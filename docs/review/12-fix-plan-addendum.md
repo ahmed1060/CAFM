@@ -17,7 +17,7 @@ It follows the project's three development phases:
 | 2 | Prepare the system for the new modules |
 | 3 | Implement the new modules |
 
-All 74 findings are planned below. Only WO-06 is split, into an interim fix in Phase 1 and the full fix in Phase 2. The checklist in section 6 can be used to track them.
+All 74 findings are planned below, each exactly once. The checklist in section 6 can be used to track them.
 
 **Effort:** S = under half a day · M = half a day to 2 days · L = more than 2 days. Workstream totals are rough developer-day ranges, including tests.
 
@@ -35,6 +35,17 @@ These choices change the design of several workstreams, so the owner should conf
 | D4 | **Do company admins see only their departments' work orders?** | Department-scoped (today) · Whole company | **Whole company.** Admins manage the company. Department scope then applies only to supervisors (and technicians for assignment). |
 | D5 | **Legacy data without a department** (correctives with NULL department, all PPM plans) | Leave NULL · Backfill by rule · Assign by hand | **Backfill by an agreed rule, then assign the rest by hand.** Make the field required only once the "missing department" report is empty. |
 | D6 | **Who may execute a work order?** | Permission only · Permission + "assigned to me" | **Both.** A new `work_orders.execute` permission plus a policy that lets a technician act only on work orders assigned to them, for corrective and PPM alike. |
+
+### Decision log (owner answers, 2026-11-23)
+
+| # | Status | Decision and its effect on this plan |
+|---|---|---|
+| D1 | **Under discussion** | Routing model: options with examples have been shared and await a choice. Until then, 2.A steps 1–2 stay as written. |
+| D2 | **Agreed: per company** | Departments get a `company_id`. Because PPM departments (1.D) and department-scoped admins (D4) build on this, **per-company departments move from Phase 2 (2.A) into Phase 1 (1.C step 8)**. |
+| D3 | **Agreed: on the plan** | Each PPM plan has one department, inherited by its generated work orders. A machine needing two trades gets one plan per trade. |
+| D4 | **Decided: admins stay department-scoped** (today's behaviour) | Admins need at least one department (1.C step 7). `WorkOrderVisibility` scopes admins exactly like supervisors (1.D step 2). Notifications and summaries go to admins *of the work order's department* (1.D step 4, 1.G step 2). Site managers and the super admin keep site-wide or global visibility. |
+| D5 | **Decided: everything existing is Maintenance** | The backfill sets the Maintenance department on every corrective with a NULL department, every PPM plan and every open PPM. The initial department ↔ service-type mapping (D1) sends every type to Maintenance, so nothing changes for users until a company adds more departments. |
+| D6 | **Under discussion** | Execution model: options with examples have been shared and await a choice. Until then, 1.A step 1 stays as written. |
 
 ---
 
@@ -75,7 +86,7 @@ Order of work: **1.A first**, because it unblocks core workflows. Then 1.B and 1
 
 **Done when:** each field in the comparison tables in `11-sweep-forms-notifications.md` has the same rule on web, mobile and backend, and there's a test per renamed field that checks the value is actually saved.
 
-### 1.C Corrective type and department integrity, about 4–6 days
+### 1.C Corrective type and department integrity, about 6–9 days
 
 | Step | Change | Closes | Effort |
 |---|---|---|---|
@@ -85,8 +96,8 @@ Order of work: **1.A first**, because it unblocks core workflows. Then 1.B and 1
 | 4 | **Missing SLA:** fall back to a company default or block creation when `require_sla_configuration` is on. Show "No SLA" as its own bucket in reports instead of "on time". Fix re-creating a deleted SLA row. | WO-05, INT-10 | S |
 | 5 | Add permission middleware to `assignDepartments`, check that the actor may manage the target user, and allow only departments of the same company. | WO-07 | S |
 | 6 | Resolve `site_id` **before** validation (`prepareForValidation`), then check the building/floor/unit chain and `asset.site_id` against it. | WO-09 | S |
-| 7 | Require at least one active department for admin (if D4 keeps admins scoped), supervisor and technician, on create and on role change. `assignDepartments` always syncs, and users without a department see an explicit "no department" state. | INT-08 | S |
-| 8 | **Interim for WO-06:** until departments are per company (2.A), only super admins may create, rename or delete departments. Validate `department_id` as active and not deleted, and show only active departments in dropdowns. | WO-06 (part 1) | S |
+| 7 | Require at least one active department for admin (D4), supervisor and technician, on create and on role change. `assignDepartments` always syncs, and users without a department see an explicit "no department" state. | INT-08 | S |
+| 8 | **Departments per company (D2):** add `departments.company_id`. The migration copies today's rows to each company that uses them (in practice "Maintenance", per D5) and rewires `work_orders.department_id`, `users.department_id` and `department_user`. Scope every lookup by the actor's company, let only that company's admins (and the super admin) manage them, validate `department_id` as same-company, active and not deleted, and show only active departments in dropdowns. | WO-06 | M |
 
 **Done when:** a request can't be created without a department, edits keep SLA and assignee consistent, and only authorized users can change departments.
 
@@ -97,9 +108,9 @@ This is the detailed design in **section 3**. It closes the PPM side of the depa
 | Step | Change | Closes | Effort |
 |---|---|---|---|
 | 1 | Add a department to PPM plans and copy it onto the work orders they generate (section 3, steps B1–B5). | New feature; PPM part of CLS-02 | M–L |
-| 2 | One visibility service, `WorkOrderVisibility::scope($query, $user)` (site + department, per D4), used by **every** list, count, show and action for both work-order types: dashboards, analytics, supervisor endpoints, open PPMs and exports. | CLS-04 | M |
+| 2 | One visibility service, `WorkOrderVisibility::scope($query, $user)` (site + department; admins and supervisors department-scoped per D4), used by **every** list, count, show and action for both work-order types: dashboards, analytics, supervisor endpoints, open PPMs and exports. | CLS-04 | M |
 | 3 | One `AssignableTechnicianRule`: active, technician role, member of the work order's site, in its department. Used by corrective assign, PPM assign, bulk assign and every technician picker. | INT-06, FRM-14 | S |
-| 4 | Notifications follow the same rule. New corrective → site managers + supervisors of its department (D4: + company admins). Generator run → one digest per site and department to users with `work_orders.assign`. Delete or rescope the dead `WorkOrderCreated` listener. | WO-08, FRM-16 | M |
+| 4 | Notifications follow the same rule. New corrective → site managers, plus supervisors and admins of its department (D4). Generator run → one digest per site and department to users with `work_orders.assign`. Delete or rescope the dead `WorkOrderCreated` listener. | WO-08, FRM-16 | M |
 
 **Done when:** every PPM plan and open PPM has a department, supervisors see and assign only their departments' PPMs and correctives, and lists, counts, dashboards and notifications agree.
 
@@ -139,7 +150,7 @@ All of these reuse the recipient rules from 1.D step 4.
 | Step | Change | Closes | Effort |
 |---|---|---|---|
 | 1 | Site manager on a site: must have the `site_manager` role in the same company, and is added as a site member (store, update, `assign-manager`, import). | FRM-06 | S |
-| 2 | Daily and weekly summaries: admins only for sites they can access; supervisors get department-scoped KPIs or none. | FRM-15 | S |
+| 2 | Daily and weekly summaries: admins and supervisors get KPIs for their departments at sites they can access (D4); site managers get the whole site. | FRM-15 | S |
 | 3 | Events per work-order step: pending review → department supervisors; reassigned or rejected → old and new technician; on hold, closed → requester; spare-parts request → procurement + supervisors. | FRM-17 | M |
 | 4 | "Technician or client pending approval" goes to users with `users.activate` who can access the site. | FRM-18 | S |
 | 5 | SLA breach alerts: a scheduled job (every 5–15 min) notifies the assignee and department supervisors once per breach. Hide the setting until the job exists. | FRM-19 | M |
@@ -153,7 +164,7 @@ All of these reuse the recipient rules from 1.D step 4.
 | 1 | Translate enum labels by id (`t(\`types.${id}\`)`), move Dart labels into the ARB files, and fix raw keys and English text in the Arabic UI. | CLS-11 | S |
 | 2 | Delete dead maps and enums (`usersDepartmentMap`, `OpenPpmStatusEnum`, unused `SiteSlaConfig`, …). Show all assigned departments as a technician's "specialty". | CLS-13, WO-10 | S |
 
-**Phase 1 addendum total: about 41–61 developer-days (8–12 developer-weeks).** Some of this overlaps with the Phase 1 security work in `PROJECT_REVIEW.md` (tenant scoping SEC-02/SEC-08 and INT-17 share the same helpers), so planned together the combined Phase 1 is roughly **12–16 developer-weeks**, not the sum of the two.
+**Phase 1 addendum total: about 43–64 developer-days (9–13 developer-weeks).** Some of this overlaps with the Phase 1 security work in `PROJECT_REVIEW.md` (tenant scoping SEC-02/SEC-08 and INT-17 share the same helpers), so planned together the combined Phase 1 is roughly **12–17 developer-weeks**, not the sum of the two.
 
 ---
 
@@ -175,7 +186,7 @@ All of these reuse the recipient rules from 1.D step 4.
 | # | Change | Where |
 |---|---|---|
 | B1 | Migration: `ppm_plans.department_id` (nullable at first, FK → `departments`, `restrictOnDelete`, indexed). `work_orders.department_id` already exists. | new migration |
-| B2 | Backfill command (idempotent, dry-run first): (1) report plans and open PPM work orders without a department; (2) apply the agreed rule (D5, for example by the D1 service-type mapping, or by the checklist's asset category → department); (3) copy `plan.department_id` onto every **non-closed** PPM work order; (4) list what's left for manual assignment. | `app/Console/Commands/` |
+| B2 | Backfill command (idempotent, dry-run first): (1) report plans and open PPM work orders without a department; (2) apply the agreed rule (D5: the company's **Maintenance** department); (3) copy `plan.department_id` onto every **non-closed** PPM work order; (4) list what's left for manual assignment. | `app/Console/Commands/` |
 | B3 | Validation: `department_id` required in `StorePpmPlanRequest` and `UpdatePpmPlanRequest` once the backfill report is empty, using `ActiveExists::department($companyId)` (1.E). Department-scoped actors may only pick their own departments. Add a required **Department** column (by name or code) to the plan import template. | `app/Http/Requests/Dashboard/PpmPlans/*`, `app/Imports/PpmPlanTemplateImport.php` |
 | B4 | Generator copies `department_id` from the plan onto each new work order. After 2.A it also copies service type and category. | `GeneratePpmWorkOrders.php:211-231` |
 | B5 | Plan department change: update open **unassigned** PPM work orders. For assigned ones, keep the assignee only if they belong to the new department, otherwise unassign and notify. Write a system log entry either way. | `PpmPlanService` / `PpmPlanController::update` |
@@ -215,7 +226,7 @@ All of these reuse the recipient rules from 1.D step 4.
 3. Enable department visibility for PPMs (B6) and the department-aware picker and assignment rule (B7).
 4. Enable notifications (B8), then reports and exports (B9, W2, W3, M1).
 
-**Prerequisites:** 1.A step 1 (permissions), 1.C step 5 (department assignment is protected), and 1.C step 7 (users have departments). Without them, department scope hides work from people who need it.
+**Prerequisites:** 1.A step 1 (permissions), 1.C step 5 (department assignment is protected), 1.C step 7 (users have departments) and 1.C step 8 (departments per company). Without them, department scope hides work from people who need it.
 
 **Effort:** backend 4–6 days, web 2–3, mobile 1–2, QA 1–2, so **8–13 developer-days** (inside the 1.D total).
 
@@ -225,15 +236,14 @@ All of these reuse the recipient rules from 1.D step 4.
 
 These items consolidate the data model. The industrial (operating-hours PPM) and warehouse modules build directly on 2.A–2.D.
 
-### 2.A One classification model for work, about 10–15 days
+### 2.A One classification model for work, about 8–12 days
 
 | Step | Change | Closes | Effort |
 |---|---|---|---|
 | 1 | Move service types from the enum into a table (id, name en/ar, Soft/Hard, active), seeded with today's 6 values and the same ids, so new clients (e.g. a factory "Production" type) need no code change. Both clients load types from the API with caching and fall back to the server label (`/service-types` already exists). | WO-01, CLS-03, CLS-12 | L |
 | 2 | Add the **department ↔ service type (↔ maintenance category)** mapping (D1). On create, propose the department from the type and accept only mapped departments. Derive Soft/Hard from the service type and drop `assets.service_class`, or validate it. | WO-01, CLS-03 | M |
-| 3 | Make departments per company (D2): `departments.company_id`, copy existing rows per company, rewire foreign keys, scope every lookup, and only that company's admins may manage them. | WO-06 (part 2) | M |
-| 4 | PPM plans carry the same classification as correctives (service type, category, department from 1.D), copied onto generated work orders. No more hard-coded Maintenance/Medium. | CLS-02 | M |
-| 5 | Inventory of global tables: for each one, decide "platform-wide, super admin only" or "per company" (`company_id`, NULL = platform default). Scope `findOrCreateByName` in imports and block deleting rows that are in use. | INT-20 | M |
+| 3 | PPM plans carry the same classification as correctives (service type, category, department from 1.D), copied onto generated work orders. No more hard-coded Maintenance/Medium. | CLS-02 | M |
+| 4 | Inventory of global tables: for each one, decide "platform-wide, super admin only" or "per company" (`company_id`, NULL = platform default). Scope `findOrCreateByName` in imports and block deleting rows that are in use. | INT-20 | M |
 
 ### 2.B One vocabulary per domain, about 5–8 days
 
@@ -256,7 +266,7 @@ These items consolidate the data model. The industrial (operating-hours PPM) and
 |---|---|---|---|
 | 1 | One `work_order_parts` table with a status (requested → approved → issued → used) for both work-order types, gated by `work_orders.execute`. **This is the base the warehouse module builds on** (catalogue item, reservation and issue link to these rows). | CLS-10 | M |
 
-**Phase 2 addendum total: about 22–34 developer-days (4.5–7 developer-weeks).**
+**Phase 2 addendum total: about 20–31 developer-days (4–6 developer-weeks).**
 
 ---
 
@@ -267,7 +277,7 @@ No addendum finding belongs to Phase 3. Its prerequisites from this plan:
 | New module | Depends on |
 |---|---|
 | Operating-hours PPM | 1.A (execute/assign permissions), 1.D (PPM departments and visibility), 2.A (classification on plans), 2.C (asset location and status) |
-| Warehouse & spare parts | 2.D (one parts model), 1.E (tenant-aware validation), 2.A step 5 (catalogue ownership) |
+| Warehouse & spare parts | 2.D (one parts model), 1.E (tenant-aware validation), 2.A step 4 (catalogue ownership) |
 | Incident ↔ machine links | 2.B step 1 |
 
 ---
@@ -278,13 +288,13 @@ No addendum finding belongs to Phase 3. Its prerequisites from this plan:
 |---|---|
 | 1.A | [ ] CLS-01 · [ ] FRM-01 · [ ] WO-03 · [ ] FRM-02 · [ ] INT-01 |
 | 1.B | [ ] FRM-03 · [ ] FRM-04 · [ ] FRM-05 · [ ] FRM-07 · [ ] FRM-08 · [ ] FRM-09 · [ ] FRM-10 · [ ] FRM-11 · [ ] FRM-12 · [ ] FRM-13 · [ ] FRM-20 · [ ] FRM-21 · [ ] FRM-24 · [ ] FRM-25 |
-| 1.C | [ ] WO-02 · [ ] WO-04 · [ ] FRM-26 · [ ] WO-05 · [ ] INT-10 · [ ] WO-07 · [ ] WO-09 · [ ] INT-08 · [ ] WO-06 (part 1) |
+| 1.C | [ ] WO-02 · [ ] WO-04 · [ ] FRM-26 · [ ] WO-05 · [ ] INT-10 · [ ] WO-07 · [ ] WO-09 · [ ] INT-08 · [ ] WO-06 |
 | 1.D | [ ] PPM department (new) · [ ] CLS-04 · [ ] INT-06 · [ ] FRM-14 · [ ] WO-08 · [ ] FRM-16 |
 | 1.E | [ ] INT-17 · [ ] INT-02 · [ ] INT-03 · [ ] INT-25 · [ ] INT-13 · [ ] INT-14 · [ ] INT-15 · [ ] INT-21 |
 | 1.F | [ ] INT-04 · [ ] INT-05 · [ ] INT-07 · [ ] INT-09 · [ ] INT-11 · [ ] INT-12 · [ ] INT-16 · [ ] INT-18 · [ ] INT-19 · [ ] INT-22 · [ ] INT-23 · [ ] INT-24 |
 | 1.G | [ ] FRM-06 · [ ] FRM-15 · [ ] FRM-17 · [ ] FRM-18 · [ ] FRM-19 · [ ] FRM-22 · [ ] FRM-23 |
 | 1.H | [ ] CLS-11 · [ ] CLS-13 · [ ] WO-10 |
-| 2.A | [ ] WO-01 · [ ] CLS-03 · [ ] CLS-12 · [ ] WO-06 (part 2) · [ ] CLS-02 · [ ] INT-20 |
+| 2.A | [ ] WO-01 · [ ] CLS-03 · [ ] CLS-12 · [ ] CLS-02 · [ ] INT-20 |
 | 2.B | [ ] CLS-05 · [ ] CLS-06 · [ ] CLS-07 |
 | 2.C | [ ] CLS-08 · [ ] CLS-09 |
 | 2.D | [ ] CLS-10 |
