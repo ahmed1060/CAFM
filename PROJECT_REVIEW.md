@@ -26,6 +26,7 @@
 | 9 | [`docs/review/09-sweep-backend-integrity.md`](docs/review/09-sweep-backend-integrity.md) | Sweep: optional, unscoped and stale fields (`INT-*`) |
 | 10 | [`docs/review/10-sweep-classifications.md`](docs/review/10-sweep-classifications.md) | Sweep: duplicated classifications & reference data (`CLS-*`) |
 | 11 | [`docs/review/11-sweep-forms-notifications.md`](docs/review/11-sweep-forms-notifications.md) | Sweep: form rules across clients & notifications (`FRM-*`) |
+| 12 | [`docs/review/12-fix-plan-addendum.md`](docs/review/12-fix-plan-addendum.md) | **Fix plan for files 8–11**, in the three development phases, including the new **PPM department** feature design |
 
 **Severity scale**
 
@@ -396,11 +397,22 @@ These are counted once in the fix plan:
 | Department scope applied only in the corrective controller | CLS-04 extends WO-02 and WO-08 |
 | CSV/Excel import mismatch | FRM-21 covers every import |
 
-### Provisional mapping onto the three development phases
+### Fix plan
+
+The full fix plan for these 74 findings is in **[`docs/review/12-fix-plan-addendum.md`](docs/review/12-fix-plan-addendum.md)**. It has:
+
+- decisions to make first (D1–D6)
+- step-by-step workstreams 1.A–1.H and 2.A–2.D, with effort and "done when" criteria
+- the **department for PPMs** feature design: schema, backfill, generator, visibility, assignment, notifications, web, mobile, tests and rollout order
+- a checklist of all 74 findings
+
+Estimates: Phase 1 addendum about 8–12 developer-weeks, Phase 2 addendum about 4.5–7 developer-weeks. Some of this overlaps with the Phase 1 security work above.
+
+Summary by phase:
 
 | Phase | Addendum findings |
 |---|---|
-| **Phase 1: fix, enhance and stabilize** | All Critical and High bugs and the contract mismatches: INT-01…09, CLS-01, WO-02…05, WO-07…09, FRM-03…06, plus the Medium and Low items that are straight bug fixes (FRM-07…26, INT-10…19, INT-21…25, WO-10, CLS-11, CLS-13) |
+| **Phase 1: fix, enhance and stabilize** | **New feature: department for PPMs** (workstream 1.D, with one visibility, assignment and notification rule for both work-order types). Plus all Critical and High bugs and the contract mismatches: INT-01…09, CLS-01, WO-02…05, WO-07…09, FRM-03…06, plus the Medium and Low items that are straight bug fixes (FRM-07…26, INT-10…19, INT-21…25, WO-10, CLS-11, CLS-13) |
 | **Phase 2: prepare for the new modules** | Data-model consolidation the industrial and warehouse modules depend on: **WO-01** (link department ↔ service type; move service types to a table), **WO-06** (company-scoped departments), **CLS-02/03** (real PPM classification), **CLS-04** (one department-scope helper applied everywhere), **CLS-05/07** (incident and permit vocabularies), **CLS-06** (one frequency/scope source), **CLS-08** (asset location model, needed for machines on lines), **CLS-09** (asset status derived from work orders, needed for downtime), **CLS-10** (one spare-parts model, needed for the warehouse), **CLS-12** (clients load reference data from the API), **INT-17/20** (shared tenant-aware validation rules, ownership of global tables) |
 | **Phase 3: new modules** | Built on the Phase 2 consolidation above |
 

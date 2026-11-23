@@ -1,0 +1,290 @@
+# Fix Plan: Work-Order Type & Department, and the System-Wide Sweep
+
+This plan covers the 74 findings in:
+
+- [`08-work-order-type-department.md`](08-work-order-type-department.md) (`WO-*`)
+- [`09-sweep-backend-integrity.md`](09-sweep-backend-integrity.md) (`INT-*`)
+- [`10-sweep-classifications.md`](10-sweep-classifications.md) (`CLS-*`)
+- [`11-sweep-forms-notifications.md`](11-sweep-forms-notifications.md) (`FRM-*`)
+
+It also includes the requested **new feature: a department for PPMs** (section 3).
+
+It follows the project's three development phases:
+
+| Phase | Name |
+|---|---|
+| 1 | Fix, enhance and stabilize the system |
+| 2 | Prepare the system for the new modules |
+| 3 | Implement the new modules |
+
+All 74 findings are planned below. Only WO-06 is split, into an interim fix in Phase 1 and the full fix in Phase 2. The checklist in section 6 can be used to track them.
+
+**Effort:** S = under half a day · M = half a day to 2 days · L = more than 2 days. Workstream totals are rough developer-day ranges, including tests.
+
+---
+
+## 1. Decisions needed before coding
+
+These choices change the design of several workstreams, so the owner should confirm them first.
+
+| # | Decision | Options | Recommendation |
+|---|---|---|---|
+| D1 | **What routes a work order to a team:** department or service type? | (a) Department; service type only sets the SLA · (b) Service type; drop departments · (c) Keep both and link them | **(c):** keep departments as the routing unit and add a *department ↔ service type (↔ maintenance category)* mapping. The requester picks the type; the system proposes the department and only allows departments that serve that type. |
+| D2 | **Are departments per company or global?** | Global (today) · Per company | **Per company:** `departments.company_id`, with today's rows copied to each company that uses them. |
+| D3 | **Where does a PPM's department live?** | Plan · Asset · Checklist · Per work order | **On the plan.** Every generated work order inherits it. A machine that needs two disciplines gets one plan per discipline. A per-asset override can come later. |
+| D4 | **Do company admins see only their departments' work orders?** | Department-scoped (today) · Whole company | **Whole company.** Admins manage the company. Department scope then applies only to supervisors (and technicians for assignment). |
+| D5 | **Legacy data without a department** (correctives with NULL department, all PPM plans) | Leave NULL · Backfill by rule · Assign by hand | **Backfill by an agreed rule, then assign the rest by hand.** Make the field required only once the "missing department" report is empty. |
+| D6 | **Who may execute a work order?** | Permission only · Permission + "assigned to me" | **Both.** A new `work_orders.execute` permission plus a policy that lets a technician act only on work orders assigned to them, for corrective and PPM alike. |
+
+---
+
+## 2. Phase 1: fix, enhance and stabilize
+
+Order of work: **1.A first**, because it unblocks core workflows. Then 1.B and 1.C in parallel. 1.D (PPM departments) after 1.A and 1.C. 1.E–1.H in any order.
+
+### 1.A Unblock the core workflows (Critical), about 4–6 days
+
+**Before coding,** compare production role permissions with `RolePermissionSeeder`, and list admins with zero site memberships. These two checks confirm how severe CLS-01, WO-03 and INT-01 are in production.
+
+| Step | Change | Closes | Effort |
+|---|---|---|---|
+| 1 | Add `work_orders.execute` (start, hold, resume, complete, tick tasks, log parts) and use `work_orders.assign` for assignment, **for both corrective and PPM controllers** (`OpenPpmController`, `WorkOrderController`, corrective controller). Add a policy that lets technicians act only on work orders where `assigned_to = auth()->id()`. Grant `execute` to technician, and `assign` to supervisor and site manager. Ship the permission change as a **migration**, not by re-running the role seeder, which would overwrite customised roles (DB-10). | CLS-01, FRM-01 | M |
+| 2 | Add `GET /departments/options` (id + name, active only, the actor's company). Allow it for every role that can create a request, and use it in the web and mobile create forms. | WO-03, FRM-02 | S |
+| 3 | **Fail closed on site scoping:** an empty site list with no current site returns nothing (`whereRaw('0=1')`). Give admins a `company_id` and scope them by `sites.company_id`, or attach every company admin to each new site in `SiteService::create`. | INT-01 | S–M |
+| 4 | Add feature tests per role for each mobile and web action touched above: technician executes a PPM, supervisor assigns a PPM, client creates a request, and a new company admin sees only their own company. | All of 1.A | M |
+
+**Done when:** a seeded technician can complete a PPM on mobile, a supervisor can assign one, a client user can submit a request on mobile, and an admin of a new company sees only that company.
+
+### 1.B Make the clients and the backend agree, about 5–8 days
+
+| Step | Change | Closes | Effort |
+|---|---|---|---|
+| 1 | Web "Complete order": send `notes` instead of `note`. | FRM-03 | S |
+| 2 | Mobile "PPM on hold": send `remarks` instead of `on_hold_comments`, and validate both dialog fields. | FRM-04 | S |
+| 3 | Edit forms for incidents and assets: send only new uploads plus `removed_media_ids[]`. The backend syncs media and ignores URLs that are already attached. | FRM-05 | M |
+| 4 | One password policy (`Password::defaults()`) for register, change, reset and user create/update, mirrored on both clients. | FRM-07 | S |
+| 5 | Asset "Notes": add the column and resource field, or remove it from the UI. | FRM-08 | S |
+| 6 | Site settings: show the zone and building counts read-only and stop sending them. | FRM-09 | S |
+| 7 | Site on create and update: honour the requested `site_id` when `Gate::allows('access-site')`, otherwise use the current site. Authorize `site_id`/`company_id` the same way on every update, and hide site pickers that would be ignored. | FRM-10 | M |
+| 8 | User edit: `sometimes|required` for email, first name and last name. | FRM-11 | S |
+| 9 | Work-permit edit: carry task `id` and `work_type` through the form; validate `work_type` with `Rule::in`. | FRM-12 | S |
+| 10 | Mobile task tick: keep `notes` (`nullable|string|max:1000`) and update it only when sent. | FRM-13 | S |
+| 11 | Bulk user activation: rotate the password only for accounts created without one. | FRM-20 | S |
+| 12 | Imports: web `accept=".xlsx,.xls"` everywhere, or add CSV on the backend after testing it. | FRM-21 | S |
+| 13 | Field-by-field rules: the backend FormRequest is the source of truth and both clients mirror it, including max lengths and ranges. Derive `reported_by` on the server. | FRM-24, FRM-25 | M |
+
+**Done when:** each field in the comparison tables in `11-sweep-forms-notifications.md` has the same rule on web, mobile and backend, and there's a test per renamed field that checks the value is actually saved.
+
+### 1.C Corrective type and department integrity, about 4–6 days
+
+| Step | Change | Closes | Effort |
+|---|---|---|---|
+| 1 | Make `department_id` **required** on corrective create (backend rule, plus restore the web `required` rule). Run a one-off report of existing correctives with a NULL department and assign them (D5). | WO-02 | S |
+| 2 | On update: recompute SLA targets when `service_type` or `priority` changes. Clear `maintenance_category` when the type isn't Maintenance. When the department changes, re-check the assignee (unassign them if they don't belong) and only allow departments the actor belongs to. Use the same rule objects on create and update, add `Rule::in` for `priority` on create, and fix `===` vs `==` in `requiredIf`. | WO-04 | M |
+| 3 | Only users with `corrective_requests.change_priority` may change priority. | FRM-26 | S |
+| 4 | **Missing SLA:** fall back to a company default or block creation when `require_sla_configuration` is on. Show "No SLA" as its own bucket in reports instead of "on time". Fix re-creating a deleted SLA row. | WO-05, INT-10 | S |
+| 5 | Add permission middleware to `assignDepartments`, check that the actor may manage the target user, and allow only departments of the same company. | WO-07 | S |
+| 6 | Resolve `site_id` **before** validation (`prepareForValidation`), then check the building/floor/unit chain and `asset.site_id` against it. | WO-09 | S |
+| 7 | Require at least one active department for admin (if D4 keeps admins scoped), supervisor and technician, on create and on role change. `assignDepartments` always syncs, and users without a department see an explicit "no department" state. | INT-08 | S |
+| 8 | **Interim for WO-06:** until departments are per company (2.A), only super admins may create, rename or delete departments. Validate `department_id` as active and not deleted, and show only active departments in dropdowns. | WO-06 (part 1) | S |
+
+**Done when:** a request can't be created without a department, edits keep SLA and assignee consistent, and only authorized users can change departments.
+
+### 1.D New feature: department routing for PPMs, about 10–15 days
+
+This is the detailed design in **section 3**. It closes the PPM side of the department problem and makes visibility, assignment and notifications follow one rule for both work-order types.
+
+| Step | Change | Closes | Effort |
+|---|---|---|---|
+| 1 | Add a department to PPM plans and copy it onto the work orders they generate (section 3, steps B1–B5). | New feature; PPM part of CLS-02 | M–L |
+| 2 | One visibility service, `WorkOrderVisibility::scope($query, $user)` (site + department, per D4), used by **every** list, count, show and action for both work-order types: dashboards, analytics, supervisor endpoints, open PPMs and exports. | CLS-04 | M |
+| 3 | One `AssignableTechnicianRule`: active, technician role, member of the work order's site, in its department. Used by corrective assign, PPM assign, bulk assign and every technician picker. | INT-06, FRM-14 | S |
+| 4 | Notifications follow the same rule. New corrective → site managers + supervisors of its department (D4: + company admins). Generator run → one digest per site and department to users with `work_orders.assign`. Delete or rescope the dead `WorkOrderCreated` listener. | WO-08, FRM-16 | M |
+
+**Done when:** every PPM plan and open PPM has a department, supervisors see and assign only their departments' PPMs and correctives, and lists, counts, dashboards and notifications agree.
+
+### 1.E Tenant and reference integrity, about 5–7 days
+
+| Step | Change | Closes | Effort |
+|---|---|---|---|
+| 1 | Add a validation rule factory, `ActiveExists::site()`, `::technician($siteId)`, `::department($companyId)`, `::asset($siteId)` and so on, applying `whereNull('deleted_at')`, the active/status column and the tenant column. Replace bare `exists:` rules, starting with write paths. | INT-17 | M |
+| 2 | PPM plans: `site_id` required, assets and checklists must belong to the plan's site, and the generator skips and logs mismatches. | INT-02 | S |
+| 3 | Asset categories: reject cycles (parent = self or a descendant), require `level = parent.level + 1`, cap recursion depth, block deleting categories that are in use, and validate the category → sub → type chain. | INT-03, INT-25 | S |
+| 4 | Zones and units derive `site_id` from their building. Moving a building updates its children in one transaction, or is blocked while children exist. | INT-13 | S |
+| 5 | Work-order task endpoints: only touch tasks already attached; reject edits on CLOSED or PENDING_REVIEW work orders. | INT-14 | S |
+| 6 | Checklists: `asset_id` and `category_id` are mutually exclusive (cleared on the server), `asset.site_id = checklist.site_id`, and the meaning of NULL-site (global) checklists is defined. | INT-15 | S |
+| 7 | Work-permit update: read the `work_permit` route parameter (so the unique and ownership checks actually run), and add a test. | INT-21 | S |
+
+### 1.F Lifecycle and state consistency, about 7–10 days
+
+| Step | Change | Closes | Effort |
+|---|---|---|---|
+| 1 | Incidents: `site_id` required on create, import and update; backfill or flag NULL-site incidents. | INT-04 | S |
+| 2 | Active PPM plans require `start_date`/`next_due` (request and import). Unparsable import dates become row errors. Add a health check that lists Active plans with no `next_due`. | INT-05 | S |
+| 3 | Define what an **inactive site** means and enforce it in one `operational()` scope: login, current-site switch, `setSiteIdForCreate`, the generator, and validation of site references. | INT-07 | M |
+| 4 | User lifecycle: `removeSite` falls back to another membership. On suspend, delete, role change or site removal, unassign open work orders (with a system log entry and a notification). Validate role, site and department rules against the *effective* result. | INT-09 | M |
+| 5 | PPM plan update: recompute `next_due` when frequency or start date changes, forbid a NULL site, and re-validate assets and checklists when the site changes. | INT-11 | M |
+| 6 | Asset site change: detach the asset from other sites' plans and permits (or block the change) and re-home open work orders. Permit re-sync keeps manual attachments. | INT-12 | M |
+| 7 | Refuse plan assets that no checklist covers. The generator skips and logs them, and a PPM needs at least one task to complete. Leave building and floor NULL instead of guessing (full fix in 2.C). | INT-16 | S |
+| 8 | Site notification recipients: active, non-deleted users only. | INT-18 | S |
+| 9 | Site `company_id` is immutable except through a super-admin "transfer site" action that re-syncs quotas, memberships and settings. | INT-19 | S |
+| 10 | Deleting a PPM plan cancels its open work orders in the same transaction, or is blocked. | INT-22 | S |
+| 11 | Spare-part `asset_id`: read it from the work order instead of a copied snapshot. | INT-23 | S |
+| 12 | Self-registration requires a self-service role (with SEC-06), and site leaders are notified of every pending registration. | INT-24 | S |
+
+### 1.G Notifications follow who can act, about 5–7 days
+
+All of these reuse the recipient rules from 1.D step 4.
+
+| Step | Change | Closes | Effort |
+|---|---|---|---|
+| 1 | Site manager on a site: must have the `site_manager` role in the same company, and is added as a site member (store, update, `assign-manager`, import). | FRM-06 | S |
+| 2 | Daily and weekly summaries: admins only for sites they can access; supervisors get department-scoped KPIs or none. | FRM-15 | S |
+| 3 | Events per work-order step: pending review → department supervisors; reassigned or rejected → old and new technician; on hold, closed → requester; spare-parts request → procurement + supervisors. | FRM-17 | M |
+| 4 | "Technician or client pending approval" goes to users with `users.activate` who can access the site. | FRM-18 | S |
+| 5 | SLA breach alerts: a scheduled job (every 5–15 min) notifies the assignee and department supervisors once per breach. Hide the setting until the job exists. | FRM-19 | M |
+| 6 | Incident imports send one summary instead of one push per row; add incident routes on both clients. | FRM-22 | S |
+| 7 | Mobile notification taps: route open PPMs to the PPM detail page, and add routes for incidents and users. | FRM-23 | S |
+
+### 1.H Small cleanups, about 1–2 days
+
+| Step | Change | Closes | Effort |
+|---|---|---|---|
+| 1 | Translate enum labels by id (`t(\`types.${id}\`)`), move Dart labels into the ARB files, and fix raw keys and English text in the Arabic UI. | CLS-11 | S |
+| 2 | Delete dead maps and enums (`usersDepartmentMap`, `OpenPpmStatusEnum`, unused `SiteSlaConfig`, …). Show all assigned departments as a technician's "specialty". | CLS-13, WO-10 | S |
+
+**Phase 1 addendum total: about 41–61 developer-days (8–12 developer-weeks).** Some of this overlaps with the Phase 1 security work in `PROJECT_REVIEW.md` (tenant scoping SEC-02/SEC-08 and INT-17 share the same helpers), so planned together the combined Phase 1 is roughly **12–16 developer-weeks**, not the sum of the two.
+
+---
+
+## 3. Feature design: department for PPMs
+
+**Today:**
+
+- `ppm_plans` has no department.
+- The generator writes PPM work orders with `department_id = NULL`, `service_type = Maintenance`, no category and Medium priority (`Website/Backend/app/Console/Commands/GeneratePpmWorkOrders.php:211-231`).
+- The PPM technician picker falls back to the *assigner's* departments (`CorrectiveAssignableTechnicians::departmentIdsForWorkOrder` returns `[]` for PPMs).
+- PPM assignment accepts any user (`AssignPpmWorkOrderRequest.php:25`).
+- Open-PPM lists ignore department scope.
+- The analytics department filter drops every PPM.
+
+**Goal:** each PPM plan belongs to one department (D3), and its work orders inherit it, so visibility, technician lists, assignment, notifications and reports work the same way as for correctives.
+
+### Backend
+
+| # | Change | Where |
+|---|---|---|
+| B1 | Migration: `ppm_plans.department_id` (nullable at first, FK → `departments`, `restrictOnDelete`, indexed). `work_orders.department_id` already exists. | new migration |
+| B2 | Backfill command (idempotent, dry-run first): (1) report plans and open PPM work orders without a department; (2) apply the agreed rule (D5, for example by the D1 service-type mapping, or by the checklist's asset category → department); (3) copy `plan.department_id` onto every **non-closed** PPM work order; (4) list what's left for manual assignment. | `app/Console/Commands/` |
+| B3 | Validation: `department_id` required in `StorePpmPlanRequest` and `UpdatePpmPlanRequest` once the backfill report is empty, using `ActiveExists::department($companyId)` (1.E). Department-scoped actors may only pick their own departments. Add a required **Department** column (by name or code) to the plan import template. | `app/Http/Requests/Dashboard/PpmPlans/*`, `app/Imports/PpmPlanTemplateImport.php` |
+| B4 | Generator copies `department_id` from the plan onto each new work order. After 2.A it also copies service type and category. | `GeneratePpmWorkOrders.php:211-231` |
+| B5 | Plan department change: update open **unassigned** PPM work orders. For assigned ones, keep the assignee only if they belong to the new department, otherwise unassign and notify. Write a system log entry either way. | `PpmPlanService` / `PpmPlanController::update` |
+| B6 | Visibility: open PPM list, show, actions, stats and exports use `WorkOrderVisibility` (1.D step 2). **Switch this on only after B2 is complete**, or PPMs will disappear for supervisors. | `OpenPpmController`, `WorkOrderController`, dashboards, analytics |
+| B7 | Assignment: the PPM technician picker is forced to the work order's department (`departmentIdsForWorkOrder` works once it's set). `AssignPpmWorkOrderRequest` and `BulkOpenPpmRequest` use `AssignableTechnicianRule`. | `OpenPpmController.php:267-320`, assign requests |
+| B8 | Notifications: generator digest per site **and department** (1.D step 4). | listeners |
+| B9 | Resources and exports: `PpmPlanResource` and the open-PPM resources return `department_id` and `department`. Plan and open-PPM exports gain a Department column. The analytics department filter includes PPMs. | `app/Http/Resources/Dashboard/*`, `app/Exports/*`, `AnalyticsController` |
+
+### Web
+
+| # | Change | Where |
+|---|---|---|
+| W1 | Plan form: required **Department** select fed by `GET /departments/options`. Show it in plan details and as a plan-list column and filter. | `src/dashboard/ppms/components/createPlan/PPMPlanForm.tsx` and plan pages |
+| W2 | Open PPMs: Department column and filter. The assign page is fixed to the work order's department (no free department filter). | `src/dashboard/ppms/components/OpenPPMsTable.tsx`, `src/dashboard/ppms/pages/PPMAssign.tsx` |
+| W3 | Import/export templates and English and Arabic translations. | `public/locales/{en,ar}/ppms.json` |
+
+### Mobile
+
+| # | Change | Where |
+|---|---|---|
+| M1 | Add `department` to the PPM plan, order and task entities. Supervisor and manager lists show it; the supervisor's technician picker follows the work order's department. | `lib/domain/entities/manager/ppm_plans_response.dart`, order/task entities, supervisor screens |
+
+### Tests
+
+- Generation copies the department.
+- A plan without a department is rejected after the cut-over.
+- A supervisor sees only their departments' PPMs.
+- Assigning a technician from another department fails.
+- The backfill is idempotent.
+- The digest reaches the right supervisors.
+- Analytics department totals include PPMs.
+
+### Rollout order
+
+1. Run B1 and B2 (dry-run, then apply) and B4, so new work orders already get a department.
+2. When the "missing department" report is **zero**, make the field required (B3, W1).
+3. Enable department visibility for PPMs (B6) and the department-aware picker and assignment rule (B7).
+4. Enable notifications (B8), then reports and exports (B9, W2, W3, M1).
+
+**Prerequisites:** 1.A step 1 (permissions), 1.C step 5 (department assignment is protected), and 1.C step 7 (users have departments). Without them, department scope hides work from people who need it.
+
+**Effort:** backend 4–6 days, web 2–3, mobile 1–2, QA 1–2, so **8–13 developer-days** (inside the 1.D total).
+
+---
+
+## 4. Phase 2: prepare the system for the new modules
+
+These items consolidate the data model. The industrial (operating-hours PPM) and warehouse modules build directly on 2.A–2.D.
+
+### 2.A One classification model for work, about 10–15 days
+
+| Step | Change | Closes | Effort |
+|---|---|---|---|
+| 1 | Move service types from the enum into a table (id, name en/ar, Soft/Hard, active), seeded with today's 6 values and the same ids, so new clients (e.g. a factory "Production" type) need no code change. Both clients load types from the API with caching and fall back to the server label (`/service-types` already exists). | WO-01, CLS-03, CLS-12 | L |
+| 2 | Add the **department ↔ service type (↔ maintenance category)** mapping (D1). On create, propose the department from the type and accept only mapped departments. Derive Soft/Hard from the service type and drop `assets.service_class`, or validate it. | WO-01, CLS-03 | M |
+| 3 | Make departments per company (D2): `departments.company_id`, copy existing rows per company, rewire foreign keys, scope every lookup, and only that company's admins may manage them. | WO-06 (part 2) | M |
+| 4 | PPM plans carry the same classification as correctives (service type, category, department from 1.D), copied onto generated work orders. No more hard-coded Maintenance/Medium. | CLS-02 | M |
+| 5 | Inventory of global tables: for each one, decide "platform-wide, super admin only" or "per company" (`company_id`, NULL = platform default). Scope `findOrCreateByName` in imports and block deleting rows that are in use. | INT-20 | M |
+
+### 2.B One vocabulary per domain, about 5–8 days
+
+| Step | Change | Closes | Effort |
+|---|---|---|---|
+| 1 | Incidents: one type taxonomy that carries its classification (derived on the server), plus nullable `asset_id` and building/floor links (this also prepares "incident → machine" for the industrial module). | CLS-05 | M |
+| 2 | Plan vs checklist: drop `ppm_checklists.frequency` (or keep it read-only and equal to the plan's), and validate plan assets against the checklists' categories. | CLS-06 | M |
+| 3 | Work permits: the permit type becomes a permit-level field. Retire or split `SafetyCategoryEnum`. Covered assets are resolved from the category, or manual links are validated and kept. | CLS-07 | M |
+
+### 2.C Asset model ready for machines, about 4–6 days
+
+| Step | Change | Closes | Effort |
+|---|---|---|---|
+| 1 | Assets get `building_id`/`floor_id`/`unit_id` (optionally `zone_id`, or a production-line concept for factories), with a backfill. They're copied onto PPM work orders and left NULL when unknown. | CLS-08 | M |
+| 2 | Asset maintenance dates and "Under Maintenance" status are derived from work orders and read-only in forms. This is needed for downtime and runtime tracking. | CLS-09 | S–M |
+
+### 2.D One spare-parts model, about 3–5 days
+
+| Step | Change | Closes | Effort |
+|---|---|---|---|
+| 1 | One `work_order_parts` table with a status (requested → approved → issued → used) for both work-order types, gated by `work_orders.execute`. **This is the base the warehouse module builds on** (catalogue item, reservation and issue link to these rows). | CLS-10 | M |
+
+**Phase 2 addendum total: about 22–34 developer-days (4.5–7 developer-weeks).**
+
+---
+
+## 5. Phase 3: new modules
+
+No addendum finding belongs to Phase 3. Its prerequisites from this plan:
+
+| New module | Depends on |
+|---|---|
+| Operating-hours PPM | 1.A (execute/assign permissions), 1.D (PPM departments and visibility), 2.A (classification on plans), 2.C (asset location and status) |
+| Warehouse & spare parts | 2.D (one parts model), 1.E (tenant-aware validation), 2.A step 5 (catalogue ownership) |
+| Incident ↔ machine links | 2.B step 1 |
+
+---
+
+## 6. Tracking checklist (all 74 findings)
+
+| Workstream | Findings |
+|---|---|
+| 1.A | [ ] CLS-01 · [ ] FRM-01 · [ ] WO-03 · [ ] FRM-02 · [ ] INT-01 |
+| 1.B | [ ] FRM-03 · [ ] FRM-04 · [ ] FRM-05 · [ ] FRM-07 · [ ] FRM-08 · [ ] FRM-09 · [ ] FRM-10 · [ ] FRM-11 · [ ] FRM-12 · [ ] FRM-13 · [ ] FRM-20 · [ ] FRM-21 · [ ] FRM-24 · [ ] FRM-25 |
+| 1.C | [ ] WO-02 · [ ] WO-04 · [ ] FRM-26 · [ ] WO-05 · [ ] INT-10 · [ ] WO-07 · [ ] WO-09 · [ ] INT-08 · [ ] WO-06 (part 1) |
+| 1.D | [ ] PPM department (new) · [ ] CLS-04 · [ ] INT-06 · [ ] FRM-14 · [ ] WO-08 · [ ] FRM-16 |
+| 1.E | [ ] INT-17 · [ ] INT-02 · [ ] INT-03 · [ ] INT-25 · [ ] INT-13 · [ ] INT-14 · [ ] INT-15 · [ ] INT-21 |
+| 1.F | [ ] INT-04 · [ ] INT-05 · [ ] INT-07 · [ ] INT-09 · [ ] INT-11 · [ ] INT-12 · [ ] INT-16 · [ ] INT-18 · [ ] INT-19 · [ ] INT-22 · [ ] INT-23 · [ ] INT-24 |
+| 1.G | [ ] FRM-06 · [ ] FRM-15 · [ ] FRM-17 · [ ] FRM-18 · [ ] FRM-19 · [ ] FRM-22 · [ ] FRM-23 |
+| 1.H | [ ] CLS-11 · [ ] CLS-13 · [ ] WO-10 |
+| 2.A | [ ] WO-01 · [ ] CLS-03 · [ ] CLS-12 · [ ] WO-06 (part 2) · [ ] CLS-02 · [ ] INT-20 |
+| 2.B | [ ] CLS-05 · [ ] CLS-06 · [ ] CLS-07 |
+| 2.C | [ ] CLS-08 · [ ] CLS-09 |
+| 2.D | [ ] CLS-10 |
