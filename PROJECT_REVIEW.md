@@ -22,6 +22,10 @@
 | 5 | [`docs/review/05-mobile.md`](docs/review/05-mobile.md) | Flutter mobile app (`MOB-*`) |
 | 6 | [`docs/review/06-api-contract.md`](docs/review/06-api-contract.md) | API contract between backend, web and mobile (`API-*`) |
 | 7 | [`docs/review/07-testing-ci-deps-hygiene.md`](docs/review/07-testing-ci-deps-hygiene.md) | Testing (`TEST-*`), CI/CD & config (`OPS-*`), dependencies & licensing (`DEP-*`), repo hygiene & docs (`HYG-*`) |
+| 8 | [`docs/review/08-work-order-type-department.md`](docs/review/08-work-order-type-department.md) | Work-order type & department investigation (`WO-*`), see [section 8](#8-addendum-work-order-type-and-department-investigation-and-a-system-wide-consistency-sweep) |
+| 9 | [`docs/review/09-sweep-backend-integrity.md`](docs/review/09-sweep-backend-integrity.md) | Sweep: optional, unscoped and stale fields (`INT-*`) |
+| 10 | [`docs/review/10-sweep-classifications.md`](docs/review/10-sweep-classifications.md) | Sweep: duplicated classifications & reference data (`CLS-*`) |
+| 11 | [`docs/review/11-sweep-forms-notifications.md`](docs/review/11-sweep-forms-notifications.md) | Sweep: form rules across clients & notifications (`FRM-*`) |
 
 **Severity scale**
 
@@ -344,6 +348,64 @@ Each detail file ends with its own **Needs confirmation** section with more of t
 
 ---
 
+## 8. Addendum: work-order type and department investigation, and a system-wide consistency sweep
+
+The project owner asked for an investigation of the two values chosen when creating a work order, the **type** and the **department**, followed by a search of the whole system for similar problems. This adds **74 findings** (5 Critical, 18 High, 35 Medium, 16 Low) in four detail files.
+
+| # | Detail file | Prefix | Critical | High | Medium | Low |
+|---|---|---|---:|---:|---:|---:|
+| 8 | [`docs/review/08-work-order-type-department.md`](docs/review/08-work-order-type-department.md) | `WO-*` | 1 | 5 | 3 | 1 |
+| 9 | [`docs/review/09-sweep-backend-integrity.md`](docs/review/09-sweep-backend-integrity.md): optional, unscoped and stale fields | `INT-*` | 1 | 8 | 11 | 5 |
+| 10 | [`docs/review/10-sweep-classifications.md`](docs/review/10-sweep-classifications.md): duplicated classifications, reference data, client enum copies | `CLS-*` | 1 | 1 | 7 | 4 |
+| 11 | [`docs/review/11-sweep-forms-notifications.md`](docs/review/11-sweep-forms-notifications.md): form rules across clients, notifications vs visibility | `FRM-*` | 2 | 4 | 14 | 6 |
+
+### Root cause in one sentence
+
+"What kind of work is this" is stored twice, as a hard-coded **service type** (plus maintenance category) and as an admin-managed **department**, and the two are never linked. The service type decides the **SLA**; the department decides **who can see the request and who can be assigned**. The `work_order_type` field (PPM/Corrective) itself is handled correctly; the server sets it.
+
+### The patterns the sweep found across the system
+
+1. **Empty scope fails open or fails closed.** A NULL department hides a corrective from admins and supervisors (WO-02). A company admin with no site membership sees **every tenant's data** (INT-01). Incidents and checklists with no site disappear (INT-04, INT-15).
+2. **Permissions are split between two families for one lifecycle.** Corrective actions use `corrective_requests.*` and PPM actions use `work_orders.*`. The seeded roles miss key PPM permissions, so technicians can't execute PPMs and supervisors can't assign them (CLS-01).
+3. **Reference data that a role needs but can't load.** Client users can't load departments, so the mobile request form can't be submitted (WO-03).
+4. **Clients and backend disagree on field names and rules.** Examples: `note` vs `notes` (FRM-03), `on_hold_comments` vs `remarks` (FRM-04), edit forms re-sending photos (FRM-05), CSV accepted by the web but rejected by every backend import (FRM-21), and different password rules (FRM-07).
+5. **Foreign IDs are checked only for existence.** About 130 `exists:` rules ignore tenant, soft-delete and active state (INT-17). Plans, assignments and locations can point across sites or companies (INT-02, INT-06, INT-13, WO-09).
+6. **Updates don't re-derive dependent data.** SLA targets, schedules, asset scope, assignees and denormalised copies go stale after edits (WO-04, INT-09, INT-11, INT-12, INT-19).
+7. **Notifications don't follow visibility.** People are notified about records they can't open, while the people who can act get nothing (WO-08, FRM-15 to FRM-18).
+8. **Global data is editable by tenants.** Departments, asset categories and other shared tables can be changed by one company for all companies (WO-06, INT-03, INT-20).
+
+### Unique Critical issues
+
+| ID | Issue | Production check |
+|---|---|---|
+| **INT-01** | A company admin with no site membership gets no site filter, so they see every company's data in 12 list endpoints. Sites created later are never added to the admin. | Check whether any admin has zero site memberships |
+| **CLS-01** (= FRM-01) | Seeded roles: technicians lack `work_orders.edit`, so they can't tick PPM tasks or complete, hold or resume a PPM. Supervisors and site managers lack `work_orders.assign`, so they can't assign PPMs. | Compare production role permissions with `RolePermissionSeeder` |
+| **WO-03** (= FRM-02) | Client users can't load `GET /departments`, so the mobile request form, which requires a department, can never be submitted. | Same as above, for `client_user` |
+
+### Overlaps between files
+
+These are counted once in the fix plan:
+
+| Same issue | Reported as |
+|---|---|
+| Technicians and supervisors blocked on PPMs | CLS-01 = FRM-01 (and listed as unconfirmed in INT) |
+| Client can't load departments | WO-03 = FRM-02 |
+| PPM assignment accepts any user | INT-06 ≈ FRM-14 |
+| Users without departments | INT-08 extends WO-02 |
+| Missing SLA | INT-10 extends WO-05 |
+| Department scope applied only in the corrective controller | CLS-04 extends WO-02 and WO-08 |
+| CSV/Excel import mismatch | FRM-21 covers every import |
+
+### Provisional mapping onto the three development phases
+
+| Phase | Addendum findings |
+|---|---|
+| **Phase 1: fix, enhance and stabilize** | All Critical and High bugs and the contract mismatches: INT-01…09, CLS-01, WO-02…05, WO-07…09, FRM-03…06, plus the Medium and Low items that are straight bug fixes (FRM-07…26, INT-10…19, INT-21…25, WO-10, CLS-11, CLS-13) |
+| **Phase 2: prepare for the new modules** | Data-model consolidation the industrial and warehouse modules depend on: **WO-01** (link department ↔ service type; move service types to a table), **WO-06** (company-scoped departments), **CLS-02/03** (real PPM classification), **CLS-04** (one department-scope helper applied everywhere), **CLS-05/07** (incident and permit vocabularies), **CLS-06** (one frequency/scope source), **CLS-08** (asset location model, needed for machines on lines), **CLS-09** (asset status derived from work orders, needed for downtime), **CLS-10** (one spare-parts model, needed for the warehouse), **CLS-12** (clients load reference data from the API), **INT-17/20** (shared tenant-aware validation rules, ownership of global tables) |
+| **Phase 3: new modules** | Built on the Phase 2 consolidation above |
+
+---
+
 ## Appendix — Index of all findings
 
 Severity and effort are as rated in each detail file. Open the linked file for location, evidence and fix.
@@ -586,3 +648,101 @@ Severity and effort are as rated in each detail file. Open the linked file for l
 | HYG-06 | Directory names with spaces and mixed case | Low | S |
 
 ¹ The detail file qualifies this severity, for example "High (Critical if …)". See the finding for the condition.
+
+
+### Addendum findings (section 8)
+
+
+#### Work-order type & department — [`docs/review/08-work-order-type-department.md`](docs/review/08-work-order-type-department.md)
+
+| ID | Finding | Severity | Effort |
+|---|---|---|---|
+| WO-01 | Service type and department are two unlinked classifications of the same thing | High | M |
+| WO-02 | `department_id` is optional, but a NULL department hides the request from admins and supervisors | High | S |
+| WO-03 | Client users can't load departments, so the mobile request form can never be submitted | Critical ¹ | S |
+| WO-04 | Editing type, priority or department doesn't recompute the SLA or recheck the assignee; conditional rule differs between create and update | Medium | M |
+| WO-05 | Missing SLA rows are silent | Medium | S |
+| WO-06 | Departments are global, editable by any company admin, and their state isn't checked | High | M |
+| WO-07 | `assignDepartments` has no permission check, so anyone can widen their own visibility | High ¹ | S |
+| WO-08 | The creation notification ignores department scope | Medium | S |
+| WO-09 | Location and asset aren't checked against the request's site for non-admin creators | High ¹ | S |
+| WO-10 | Leftovers that show the confusion | Low | S |
+
+#### Sweep: backend data integrity — [`docs/review/09-sweep-backend-integrity.md`](docs/review/09-sweep-backend-integrity.md)
+
+| ID | Finding | Severity | Effort |
+|---|---|---|---|
+| INT-01 | Company admin with no site membership gets unscoped, all-tenant lists; admins never gain new sites | Critical | S |
+| INT-02 | PPM plans accept assets and checklists from any site or company; the scheduler then creates work orders in the asset's site | High | S |
+| INT-03 | Asset-category tree: a parent cycle crashes the nightly PPM run for all tenants; deletes have no usage check | High | S |
+| INT-04 | Incidents with no site are invisible to everyone but super admins, and nobody is notified | High | S |
+| INT-05 | An Active PPM plan with no `next_due` is never scheduled and never shows as overdue | High | S |
+| INT-06 | Open PPM assignment accepts any user ID (any role, status, site or company); corrective assignment doesn't check site membership | High | S |
+| INT-07 | Site deactivation (`INACTIVE`) is stored but nothing enforces it | High | M |
+| INT-08 | Users can be created with no department, leaving admins and supervisors blind and technicians unassignable; clearing departments doesn't clear them | High | S |
+| INT-09 | User lifecycle changes don't revalidate dependent state; removing a site can lock a multi-site user out | High | M |
+| INT-10 | A missing SLA counts as "on time" in every report; `require_sla_configuration` is never enforced; a deleted SLA can't be recreated | Medium ¹ | S |
+| INT-11 | Updating a PPM plan doesn't re-derive its schedule or asset scope | Medium ¹ | M |
+| INT-12 | Moving an asset or changing its category doesn't propagate; editing a work permit wipes manually attached assets | Medium | M |
+| INT-13 | Location hierarchy isn't kept consistent: zones and units can point across sites, and a building move leaves stale copies | Medium ¹ | S |
+| INT-14 | Work-order task endpoints attach any maintenance task and edit closed work orders | Medium | S |
+| INT-15 | Checklist scope fields go stale on update, and checklists with no site are invisible | Medium | S |
+| INT-16 | PPM work orders for uncategorised assets have zero tasks and can be closed with one photo; derived location is arbitrary | Medium ¹ | S |
+| INT-17 | About 130 `exists:` rules accept soft-deleted rows and ignore `active`/`status` | Medium | M |
+| INT-18 | Site notifications go to suspended and inactive users | Medium ¹ | S |
+| INT-19 | Changing a site's `company_id` doesn't re-derive quotas, memberships or notification settings | Medium | S |
+| INT-20 | Inventory of global (cross-tenant) tables: no ownership, and imports create shared rows | Medium | M |
+| INT-21 | The work-permit update request reads the wrong route parameter, so its unique-ignore and task-ownership checks never run | Low | S |
+| INT-22 | Deleting a PPM plan leaves its open PPM work orders actionable | Low | S |
+| INT-23 | Spare-part `asset_id` is a snapshot that goes stale when the work order's asset changes | Low | S |
+| INT-24 | Self-registration without a role creates a role-less account, and site leaders aren't told about it | Low | S |
+| INT-25 | Asset and checklist category inputs aren't checked for hierarchy or level | Low | S |
+
+#### Sweep: classifications & reference data — [`docs/review/10-sweep-classifications.md`](docs/review/10-sweep-classifications.md)
+
+| ID | Finding | Severity | Effort |
+|---|---|---|---|
+| CLS-01 | One work-order lifecycle, two permission families: technicians can't execute PPMs; supervisors and site managers can't assign them | Critical ¹ | M |
+| CLS-02 | PPM work orders carry made-up classifications; the plan's own classification is linked to none of them | High | M |
+| CLS-03 | Soft/Hard service class is stored on both plan and asset, is optional, and isn't derived from service type | Medium | S |
+| CLS-04 | Department scope is enforced only in `CorrectiveWorkOrderController`; dashboards, analytics, supervisor mobile and open PPMs ignore it | Medium | M |
+| CLS-05 | Incident "type" and "classification" are two unlinked vocabularies; each client interprets them differently | Medium | M |
+| CLS-06 | PPM plan and checklist each carry their own frequency and asset scope; the checklist's values are silently ignored or mismatched | Medium | M |
+| CLS-07 | Work permits: three classification axes, and asset links that are both derived from the category and edited by hand | Medium | M |
+| CLS-08 | Location is modelled three ways; PPM work orders get a made-up building and floor | Medium | M |
+| CLS-09 | Asset status and maintenance dates are manual copies of work-order state | Medium | S–M |
+| CLS-10 | Spare parts are split into "requested" (correctives) and "used" (PPMs) tables that never meet | Low | M |
+| CLS-11 | Hand-copied labels: raw i18n keys, English text in the Arabic UI, and labels generated from code | Low | S |
+| CLS-12 | Reference-data endpoints exist but both clients hard-code; unknown ids break the UI | Low ¹ | M |
+| CLS-13 | Dead and conflicting duplicates | Low | S |
+
+#### Sweep: forms & notifications — [`docs/review/11-sweep-forms-notifications.md`](docs/review/11-sweep-forms-notifications.md)
+
+| ID | Finding | Severity | Effort |
+|---|---|---|---|
+| FRM-01 | Technicians cannot complete, hold, resume or tick tasks on Open PPMs from mobile (missing `work_orders.edit`) | Critical | S |
+| FRM-02 | Client users cannot create corrective requests on mobile: the required department list is forbidden to them | Critical | S |
+| FRM-03 | Web "Complete order" sends `note`; backend reads `notes`, so the mandatory completion note is silently discarded | High | S |
+| FRM-04 | Mobile "Put PPM on hold" sends `on_hold_comments`; backend requires `remarks` | High | S |
+| FRM-05 | Incident and asset edit forms re-send existing photos; each save duplicates every photo and removed photos are never deleted | High | M |
+| FRM-06 | The "Site manager" chosen on a site is not a member of that site, so they cannot open it and receive none of its notifications | High | S |
+| FRM-07 | Password rules differ: mobile 6, backend 8, web change-password adds complexity | Medium | S |
+| FRM-08 | Asset "Notes" field is collected on register and edit but never stored | Medium | S |
+| FRM-09 | Site Settings lets users edit "Zones" and "Buildings" counts that the backend drops | Medium | S |
+| FRM-10 | The site shown on screen is ignored on create for non-admins and honoured inconsistently on update | Medium | M |
+| FRM-11 | User edit allows blanking email, first and last name | Medium | S |
+| FRM-12 | Saving a work permit recreates all its tasks and wipes their work types | Medium | S |
+| FRM-13 | Ticking a PPM task on mobile erases the task's notes | Medium | S |
+| FRM-14 | PPM assignment accepts any user id, and corrective assignment doesn't check the site; the assignee is notified about a work order they can't open | Medium | S |
+| FRM-15 | Company admins receive daily and weekly KPI summaries for sibling sites they can't access | Medium | S |
+| FRM-16 | New Open PPMs notify nobody; the `WorkOrderCreated` listener is dead and would target the wrong people if wired | Medium | M |
+| FRM-17 | No notifications for any work-order step after assignment; requesters are never notified | Medium | M |
+| FRM-18 | "New technician pending approval" goes to roles that can't activate users and misses the people who can | Medium | S |
+| FRM-19 | "SLA breach alerts" setting is offered but nothing sends SLA breach notifications | Medium | M |
+| FRM-20 | Activating users: bulk activation silently replaces the password the user chose; single activation keeps it | Medium | S |
+| FRM-21 | Every web import accepts `.csv`; every backend import accepts only xlsx/xls | Low | S |
+| FRM-22 | Incident notifications: imports send one push per row, and taps lead nowhere | Low | S |
+| FRM-23 | Mobile notification taps route Open PPM notifications to the QR scanner and drop every other kind | Low | S |
+| FRM-24 | Fields required on one client but not the other or the backend | Low | M |
+| FRM-25 | Minor length and range mismatches | Low | S |
+| FRM-26 | `corrective_requests.change_priority` is never enforced; client users can change priority via update | Low | S |
