@@ -1,0 +1,518 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\UserRoleEnum;
+use App\Enums\UserStatusEnum;
+use App\Events\NotificationEvent;
+use App\Mail\AccountActivatedMail;
+use App\Models\Site;
+use App\Models\User;
+use App\Repositories\UserRepository;
+use App\Traits\HandlesUserSiteAssignment;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+
+class UserService extends BaseService
+{
+    use HandlesUserSiteAssignment;
+
+    /**
+     * User service constructor.
+     *
+     * @param  \App\Repositories\UserRepository $userRepository
+     */
+    public function __construct(
+        private UserRepository $userRepository,
+        private CompanyQuotaService $companyQuotaService
+    ) {
+        parent::__construct($userRepository);
+    }
+
+    /**
+     * Create a new user with role assignment.
+     *
+     * Site assignment rules by role:
+     * - admin       : company_id required → all sites under that company are synced
+     * - supervisor / site_manager : site_ids array (≥1) synced
+     * - technician / client_user  : site_ids array of exactly 1 element
+     * - super_admin               : no site required
+     *
+     * @param array $data
+     * @param string|null $roleName
+     * @return \App\Models\User
+     */
+    public function createUser(array $data, ?string $roleName = null)
+    {
+        if (isset($data['password'])) {
+            $data['password'] = Hash::make($data['password']);
+        }
+
+        // Extract site-assignment fields before persisting the user row
+        $siteIds = array_map('intval', $data['site_ids'] ?? []);
+        $companyId = isset($data['company_id']) ? (int) $data['company_id'] : null;
+        $departmentIds = $this->extractDepartmentIdsFromPayload($data);
+        unset($data['site_ids'], $data['company_id'], $data['department_ids']);
+
+        if ($departmentIds !== null) {
+            $data['department_id'] = $departmentIds[0] ?? null;
+        }
+
+        // For admin role: resolve all sites that belong to the given company
+        if ($roleName === UserRoleEnum::ADMIN && $companyId) {
+            $siteIds = Site::where('company_id', $companyId)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->toArray();
+        }
+
+        if (isset($data['status'])) {
+            $data['status'] = $data['status'] ?? UserStatusEnum::INACTIVE;
+        }
+
+        // Quota check: use the first resolved site's company
+        if (! empty($siteIds)) {
+            $site = Site::query()->find($siteIds[0]);
+            if ($site?->company) {
+                $this->companyQuotaService->assertCanAddUserToCompany($site->company);
+            }
+        }
+
+        // Auto-generate employee_id for non-client roles when not provided
+        if ($roleName !== UserRoleEnum::CLIENT_USER && empty($data['employee_id'])) {
+            $data['employee_id'] = User::generateNextEmployeeId();
+        }
+
+        // Retry on duplicate employee_id in the unlikely event of a concurrent insert race
+        $attempts = 0;
+        do {
+            try {
+                $user = $this->create($data);
+
+                break;
+            } catch (UniqueConstraintViolationException $e) {
+                if ($attempts++ >= 3 || ! isset($data['employee_id']) || ! str_starts_with($data['employee_id'], 'EMP-')) {
+                    throw $e;
+                }
+                $data['employee_id'] = User::generateNextEmployeeId();
+            }
+        } while (true);
+
+        if ($roleName) {
+            $user->assignRole($roleName);
+        }
+
+        // Sync site memberships; assignSites also keeps current_site_id consistent
+        if (! empty($siteIds)) {
+            $this->assignSites($user, $siteIds);
+        }
+
+        if ($departmentIds !== null) {
+            $this->assignDepartments($user, $departmentIds);
+        }
+
+        if ($user->email && auth()->check()) {
+            $loginUrl = $this->frontendLoginUrl();
+            event(new NotificationEvent(
+                receiver: $user,
+                sender: auth()->user(),
+                title: 'Welcome to '.config('app.name'),
+                content: 'Your account has been created. Sign in to get started: '.$loginUrl,
+                reference: $user,
+                sendEmail: true
+            ));
+        }
+
+        return $user;
+    }
+
+    /**
+     * Absolute URL of the web app login screen (for welcome emails).
+     */
+    private function frontendLoginUrl(): string
+    {
+        $base = rtrim((string) config('app.frontend_url'), '/');
+        $path = (string) config('app.frontend_login_path', '/login');
+        if ($path === '') {
+            return $base;
+        }
+
+        return $base.'/'.ltrim($path, '/');
+    }
+
+    /**
+     * List users with custom filtering.
+     * Supports filtering by site_id, department_id, status, active, role
+     * and searching by first_name, middle_name, last_name, email.
+     *
+     * @return Collection|LengthAwarePaginator|array
+     */
+    public function index()
+    {
+        return $this->userRepository->list(
+            withRelations: ['site', 'assignedSites', 'assignedDepartments', 'department', 'roles', 'permissions'],
+            callback: function ($query) {
+                $query->where(function ($searchQuery) {
+                    // Exact match filters
+                    if (request('site_id')) {
+                        $searchQuery->whereHas('assignedSites', function ($q) {
+                            $q->where('sites.id', request('site_id'));
+                        });
+                    }
+
+                    if (request('department_id')) {
+                        $departmentId = (int) request('department_id');
+                        $searchQuery->where(function ($deptQuery) use ($departmentId) {
+                            $deptQuery->where('department_id', $departmentId)
+                                ->orWhereHas('assignedDepartments', function ($q) use ($departmentId) {
+                                    $q->where('departments.id', $departmentId);
+                                });
+                        });
+                    }
+
+                    if (request('status')) {
+                        $searchQuery->where('status', request('status'));
+                    }
+
+                    // LIKE search filters
+                    if (request('first_name')) {
+                        $searchQuery->where('first_name', 'LIKE', '%' . request('first_name') . '%');
+                    }
+
+                    if (request('middle_name')) {
+                        $searchQuery->where('middle_name', 'LIKE', '%' . request('middle_name') . '%');
+                    }
+
+                    if (request('last_name')) {
+                        $searchQuery->where('last_name', 'LIKE', '%' . request('last_name') . '%');
+                    }
+
+                    if (request('email')) {
+                        $searchQuery->where('email', 'LIKE', '%' . request('email') . '%');
+                    }
+
+                    // Role filtering (via relationship)
+                    if (request('role')) {
+                        $searchQuery->whereHas('roles', function ($q) {
+                            $q->where('name', request('role'));
+                        });
+                    }
+                });
+            }
+        );
+    }
+
+    /**
+     * Update user with optional role assignment.
+     *
+     * Site assignment sync rules (only applied when site_ids or company_id is present):
+     * - admin           : company_id provided → re-sync to all sites under that company
+     * - supervisor / site_manager : site_ids array synced (array-diff: removed IDs are detached)
+     * - technician / client_user  : site_ids must have exactly 1 element; single site is synced
+     *
+     * When a user is removed from a site where they were the site_manager_id, that
+     * manager reference is automatically cleared.
+     *
+     * @param \App\Models\User $user
+     * @param array $data
+     * @param string|null $roleName
+     * @return \App\Models\User
+     */
+    public function updateUser($user, array $data, ?string $roleName = null)
+    {
+        $oldStatus = $user->status;
+
+        // Extract site-assignment fields; null means "not provided, leave unchanged"
+        $siteIds = array_key_exists('site_ids', $data) ? array_map('intval', (array) $data['site_ids']) : null;
+        $companyId = array_key_exists('company_id', $data) ? (isset($data['company_id']) ? (int) $data['company_id'] : null) : false;
+        $departmentIds = $this->extractDepartmentIdsFromPayload($data);
+        unset($data['site_ids'], $data['company_id'], $data['department_ids']);
+
+        if ($departmentIds !== null) {
+            $data['department_id'] = $departmentIds[0] ?? null;
+        }
+
+        if (isset($data['password'])) {
+            $data['password'] = Hash::make($data['password']);
+        }
+
+        // Auto-generate employee_id for non-client roles when missing
+        if ($roleName !== UserRoleEnum::CLIENT_USER && empty($data['employee_id']) && empty($user->employee_id)) {
+            $data['employee_id'] = User::generateNextEmployeeId();
+        }
+
+        $user = $this->update($user, $data);
+
+        if ($roleName) {
+            $user->syncRoles([$roleName]);
+        }
+
+        // Determine effective role (after potential role sync)
+        $effectiveRole = $roleName ?? $user->getRoleNames()->first();
+
+        // --- Site assignment sync ---
+        if ($effectiveRole === UserRoleEnum::ADMIN && $companyId !== false && $companyId !== null) {
+            // Re-derive all sites for the company and sync
+            $companySiteIds = Site::where('company_id', $companyId)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->toArray();
+
+            if (! empty($companySiteIds)) {
+                // Clear stale site_manager_id references before sync
+                $this->clearStaleSiteManagerReferences($user, $companySiteIds);
+                $this->assignSites($user, $companySiteIds);
+            }
+        } elseif ($siteIds !== null) {
+            // For technician/client validation ensures ≤1; take only the first
+            if (in_array($effectiveRole, [UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER], true)) {
+                $siteIds = ! empty($siteIds) ? [$siteIds[0]] : [];
+            }
+
+            if (! empty($siteIds)) {
+                $this->clearStaleSiteManagerReferences($user, $siteIds);
+                $this->assignSites($user, $siteIds);
+            }
+        }
+
+        if ($departmentIds !== null) {
+            $this->assignDepartments($user, $departmentIds);
+        }
+
+        if (array_key_exists('status', $data) && $oldStatus !== $user->status) {
+            $statusLabel = match ($user->status) {
+                UserStatusEnum::ACTIVE => 'activated',
+                UserStatusEnum::INACTIVE => 'deactivated',
+                UserStatusEnum::SUSPENDED => 'suspended',
+                default => 'updated',
+            };
+
+            if ($user->email) {
+                event(new NotificationEvent(
+                    receiver: $user,
+                    sender: auth()->user() ?? $user,
+                    title: 'Your account status was ' . $statusLabel,
+                    content: 'Your account status has been changed to ' . $statusLabel . '.',
+                    reference: $user,
+                    sendEmail: true
+                ));
+            }
+        }
+
+        return $user;
+    }
+
+    /**
+     * For every site the user is currently the site_manager of, clear that reference
+     * if the site is no longer in the new allowed set.
+     *
+     * @param \App\Models\User $user
+     * @param int[] $newSiteIds  The incoming site IDs that will remain assigned
+     */
+    private function clearStaleSiteManagerReferences(User $user, array $newSiteIds): void
+    {
+        Site::where('site_manager_id', $user->id)
+            ->whereNotIn('id', $newSiteIds)
+            ->update(['site_manager_id' => null]);
+    }
+
+    /**
+     * Assign multiple sites to a user (for Site Manager and Supervisor roles).
+     *
+     * @param \App\Models\User $user
+     * @param array $siteIds
+     * @return \App\Models\User
+     */
+    public function assignSites($user, array $siteIds)
+    {
+        $user->loadMissing('assignedSites');
+        $this->companyQuotaService->assertAssignSitesDoesNotExceedUserQuotas($user, $siteIds);
+
+        // Sync sites to user via site_memberships pivot table
+        $this->syncRelations($user, 'assignedSites', $siteIds);
+
+        $user = $user->fresh(['assignedSites', 'site']);
+
+        // Sync current_site_id against site_memberships only (not getAllowedSiteIds(), which
+        // also injects stale current_site_id and would block updates after site_ids change).
+        $membershipSiteIds = $user->assignedSites
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+
+        if ($membershipSiteIds === []) {
+            if ($user->current_site_id !== null) {
+                $user->current_site_id = null;
+                $user->save();
+            }
+
+            return $user;
+        }
+
+        $currentSiteId = $user->current_site_id !== null ? (int) $user->current_site_id : null;
+        $currentIsValid = $currentSiteId !== null && in_array($currentSiteId, $membershipSiteIds, true);
+
+        // Always keep a valid current_site_id when the user has memberships.
+        // Previously multi-site users were left with null, which broke current.site middleware.
+        if (! $currentIsValid) {
+            $user->current_site_id = $membershipSiteIds[0];
+            $user->save();
+        }
+
+        return $user;
+    }
+
+    /**
+     * Assign multiple departments to a user (syncs department_user pivot).
+     * Also keeps users.department_id as the first assigned department for backward compatibility.
+     *
+     * @param  \App\Models\User  $user
+     * @param  int[]  $departmentIds
+     * @return \App\Models\User
+     */
+    public function assignDepartments($user, array $departmentIds)
+    {
+        $departmentIds = array_values(array_unique(array_map('intval', $departmentIds)));
+
+        $this->syncRelations($user, 'assignedDepartments', $departmentIds);
+
+        $primaryDepartmentId = $departmentIds[0] ?? null;
+        if ((int) ($user->department_id ?? 0) !== (int) ($primaryDepartmentId ?? 0)) {
+            $user->department_id = $primaryDepartmentId;
+            $user->save();
+        }
+
+        return $user->fresh(['assignedDepartments', 'department']);
+    }
+
+    /**
+     * Resolve department_ids from request payload.
+     * Prefers department_ids when present; otherwise wraps legacy department_id when that key is present.
+     * Returns null when neither key was provided (leave unchanged on update).
+     *
+     * @return int[]|null
+     */
+    private function extractDepartmentIdsFromPayload(array &$data): ?array
+    {
+        if (array_key_exists('department_ids', $data)) {
+            return array_values(array_unique(array_map('intval', (array) ($data['department_ids'] ?? []))));
+        }
+
+        if (array_key_exists('department_id', $data)) {
+            return $data['department_id'] !== null && $data['department_id'] !== ''
+                ? [(int) $data['department_id']]
+                : [];
+        }
+
+        return null;
+    }
+
+    /**
+     * Remove a site assignment from a user.
+     *
+     * @param \App\Models\User $user
+     * @param int $siteId
+     * @return \App\Models\User
+     */
+    public function removeSite($user, int $siteId)
+    {
+        // Detach specific site from user
+        $user->assignedSites()->detach($siteId);
+
+        // If current_site_id was this site, clear it
+        if ($user->current_site_id === $siteId) {
+            $user->current_site_id = null;
+            $user->save();
+        }
+
+        // Also check if user is the site manager and remove them
+        $site = Site::find($siteId);
+        if ($site && $site->site_manager_id === $user->id) {
+            $site->update(['site_manager_id' => null]);
+        }
+
+        return $user->fresh(['assignedSites']);
+    }
+
+    /**
+     * Get all sites a user has access to (via site_id or site_memberships).
+     *
+     * @param \App\Models\User $user
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public function getUserSites($user)
+    {
+        return $user->getAllSites();
+    }
+
+    /**
+     * Bulk activate users: set ACTIVE, rotate password, email credentials.
+     *
+     * @param  array<int, int>  $userIds
+     * @return array{activated: array<int, array{id: int, email: string}>, skipped: array<int, array{id: int, reason: string}>, failed: array<int, array{id: int, reason: string}>}
+     */
+    public function bulkActivate(array $userIds): array
+    {
+        $activated = [];
+        $skipped = [];
+        $failed = [];
+        $loginUrl = $this->frontendLoginUrl();
+
+        foreach (array_unique(array_map('intval', $userIds)) as $userId) {
+            $user = User::query()->find($userId);
+
+            if (! $user) {
+                $failed[] = ['id' => $userId, 'reason' => 'not_found'];
+
+                continue;
+            }
+
+            if ((int) $user->status === UserStatusEnum::ACTIVE) {
+                $skipped[] = ['id' => $userId, 'reason' => 'already_active'];
+
+                continue;
+            }
+
+            if (empty($user->email)) {
+                $skipped[] = ['id' => $userId, 'reason' => 'no_email'];
+
+                continue;
+            }
+
+            $plainPassword = Str::password(12);
+
+            try {
+                DB::transaction(function () use ($user, $plainPassword) {
+                    $user->forceFill([
+                        'password' => Hash::make($plainPassword),
+                        'status' => UserStatusEnum::ACTIVE,
+                    ])->save();
+                });
+
+                try {
+                    Mail::to($user->email)->queue(new AccountActivatedMail($user, $plainPassword, $loginUrl));
+                } catch (\Throwable $e) {
+                    $failed[] = ['id' => $userId, 'reason' => 'mail_failed'];
+
+                    continue;
+                }
+
+                $activated[] = ['id' => $userId, 'email' => $user->email];
+            } catch (\Throwable $e) {
+                $failed[] = ['id' => $userId, 'reason' => 'error'];
+            }
+        }
+
+        return [
+            'activated' => $activated,
+            'skipped' => $skipped,
+            'failed' => $failed,
+        ];
+    }
+}

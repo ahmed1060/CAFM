@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\MaintenanceTask;
+use App\Traits\UseBaseQueryBuilder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Translatable\HasTranslations;
+
+class Checklist extends Model
+{
+    use HasFactory;
+    use HasTranslations;
+    use UseBaseQueryBuilder;
+    use SoftDeletes;
+
+    /**
+     * The table associated with the model.
+     *
+     * @var string
+     */
+    protected $table = 'ppm_checklists';
+
+    /**
+     * Translatable attributes.
+     *
+     * @var array
+     */
+    protected $translatable = [
+        'name',
+    ];
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'site_id',
+        'category_id',
+        'asset_id',
+        'name',
+        'frequency',
+        'duration',
+        'safety_notes',
+        'description',
+        'required_tools',
+    ];
+
+    /**
+     * Filterable attributes for BaseQueryBuilder filtering.
+     *
+     * @var array
+     */
+    public $filterable = [
+        'category_id',
+        'asset_id',
+        'frequency',
+        'site_id',
+    ];
+
+    /**
+     * Searchable attributes for BaseQueryBuilder search.
+     *
+     * @var array
+     */
+    public $searchable = [
+        'name',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'frequency' => 'integer',
+        'required_tools' => 'array',
+    ];
+
+    /**
+     * Site this checklist was created/imported for (onboarding or upload site).
+     */
+    public function site(): BelongsTo
+    {
+        return $this->belongsTo(Site::class, 'site_id');
+    }
+
+    /**
+     * PPM plans that use this checklist as a template.
+     */
+    public function ppmPlans(): BelongsToMany
+    {
+        return $this->belongsToMany(PpmPlan::class, 'ppm_plan_checklist');
+    }
+
+    /**
+     * Get the category for this checklist.
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(AssetCategory::class, 'category_id');
+    }
+
+    /**
+     * Get the specific asset this checklist is assigned to (when not category-wide).
+     */
+    public function asset(): BelongsTo
+    {
+        return $this->belongsTo(Asset::class);
+    }
+
+    /**
+     * Get the maintenance tasks for this checklist.
+     */
+    public function maintenanceTasks(): HasMany
+    {
+        return $this->hasMany(MaintenanceTask::class, 'checklist_id')->orderBy('order');
+    }
+
+    /**
+     * Task groups belonging to this checklist.
+     */
+    public function taskGroups(): HasMany
+    {
+        return $this->hasMany(ChecklistTaskGroup::class, 'checklist_id')->orderBy('order');
+    }
+}

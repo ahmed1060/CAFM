@@ -1,0 +1,212 @@
+{
+  "corrective": {
+    "header": {
+      "title": "Corrective Requests",
+      "description": "Manage and track all corrective requests"
+    },
+    "filters": {
+      "filters": "Filters",
+      "pending_assignment": "Pending Assignment",
+      "open_requests": "Open Requests",
+      "inprogress": "In Progress",
+      "pending_review": "Pending Review",
+      "closed": "Closed",
+      "reassigned": "Reassigned",
+      "on_hold": "On Hold",
+      "new_work_order": "New Work Order",
+      "overdue": "Overdue",
+      "search_placeholder": "WO Number or Unit-Building-Project",
+      "all_sites": "All Sites",
+      "all_buildings": "All Buildings",
+      "all_floors": "All Floors",
+      "all_units": "All Units",
+      "all_departments": "All Departments",
+      "departments": "Departments",
+      "clear_filters": "Clear Filters"
+    },
+    "table": {
+      "id": "ID",
+      "type": "Type",
+      "description": "Description",
+      "location": "Location",
+      "site": "Site",
+      "unit": "Unit",
+      "priority": "Priority",
+      "status": "Status",
+      "reported_by": "Reported By",
+      "assigned_to": "Assigned To",
+      "time": "Time",
+      "actions": "Actions",
+      "reopen": "Re Open",
+      "wo_number": "Wo Number",
+      "on_hold": "On Hold"
+    },
+    "on_hold_dialog": {
+      "title": "Put Work Order on Hold",
+      "description": "This action will temporarily pause the work order until the issue is resolved.",
+      "reason_label": "Reason",
+      "reason_placeholder": "Enter hold reason",
+      "reason_required": "Reason is required",
+      "comment_label": "Comment",
+      "comment_placeholder": "Add additional details...",
+      "cancel": "Cancel",
+      "submit": "Set On Hold"
+    },
+    "statuses": {
+      "1": "Pending to Assign",
+      "2": "Assigned",
+      "3": "Responding",
+      "4": "In Progress",
+      "5": "On Hold",
+      "6": "Pending Review",
+      "7": "Reassigned",
+      "8": "Closed",
+      "9": "Overdue"
+    },
+    "priorities": {
+      "1": "Emergency",
+      "2": "High",
+      "3": "Medium",
+      "4": "Low"
+    },
+    "assign": {
+      "filters": {
+        "search_placeholder": "Search technician by name or email...",
+        "department": "Department",
+        "all_departments": "All Departments"
+      },
+      "success_title": "Assignment Successful",
+      "assign_button": "Assign to Technician",
+      "empty_state": {
+        "title": "No Technicians Found",
+        "description": "Try adjusting your search or filters to find a technician."
+      }
+    },
+    "create": {
+      "header": {
+        "title": "Create New Work Order",
+        "description": "Submit a new corrective maintenance request",
+        "back_button": "Back To Work Orders"
+      },
+      "form": {
+        "priority": "Priority",
+        "work_order_type": "Work Order Type",
+        "department": "Department",
+        "description": "Description",
+        "building": "Building",
+        "floor": "Floor",
+        "unit": "Unit",
+        "sub_location": "Sub-Location (Room / Area / Zone)",
+        "photos": "Photos (Optional)",
+        "take_photo": "Upload Photo",
+        "placeholders": {
+          "select_type": "Select Work Order Type",
+          "select_department": "Select Department...",
+          "description": "Detailed description of the issue...",
+          "select_building": "Select Building...",
+          "select_floor": "Select Floor...",
+          "select_unit": "Select Unit...",
+          "select_maintenance_category": "Select Maintenance Category",
+          "select_site": "Select Site...",
+          "select_asset": "Select Asset ⟶ Serial ...",
+          "sub_location": "e.g. Room / Area / Zone"
+        },
+        "submit": "Submit Work Order",
+        "cancel": "Cancel",
+        "asset": "Asset",
+        "maintenance_category": "Maintenance Category",
+        "all_sites": "All Sites",
+        "clear_location": "Clear Selection"
+      },
+      "validation": {
+        "priority_required": "Priority is required",
+        "type_required": "Work order type is required",
+        "department_required": "Department is required",
+        "maintenance_category_required": "Maintenance category is required",
+        "asset_required": "Asset is required",
+        "description_required": "Description is required",
+        "building_required": "Building is required",
+        "floor_required": "Floor is required",
+        "sub_location_required": "Sub location is required",
+        "site_required": "Site is required"
+      },
+      "priorities": {
+        "emergency": "Emergency",
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      },
+      "types": {
+        "maintenance": "Maintenance",
+        "cleaning": "Cleaning",
+        "pest_control": "Pest Control",
+        "landscape": "Landscape",
+        "security": "Security",
+        "transportation": "Transportation"
+      },
+      "categories": {
+        "civil": "Civil",
+        "electrical": "Electrical",
+        "mechanical": "Mechanical",
+        "plumbing": "Plumbing",
+        "fire_fighting": "Fire Fighting",
+        "fire_alarm": "Fire Alarm",
+        "hvac": "HVAC"
+      }
+    },
+    "details": {
+      "not_available": "N/A",
+      "status_history": "Status History",
+      "audit_trail": "Audit Trail",
+      "corrective_type": "Corrective Type",
+      "work_order_description": "Work Order Description",
+      "completion_notes": "Completion Notes",
+      "sla": {
+        "title": "SLA Performance",
+        "response": "Response Time",
+        "resolution": "Resolution Time",
+        "met": "MET",
+        "not_met": "NOT MET",
+        "expected": "Expected",
+        "actual": "Actual",
+        "variance": "Variance",
+        "minutes_unit": "min"
+      },
+      "time_tracking": {
+        "title": "Time Tracking",
+        "total_duration": "Total Duration",
+        "active_sla": "Active SLA Time",
+        "frozen": "Frozen Time"
+      },
+      "related_images": "Related Images",
+      "spare_parts": {
+        "title": "Spare Parts Requests",
+        "add_button": "Request Spare Part",
+        "no_requests": "No spare parts requested yet.",
+        "success_title": "Spare Part Request Submitted",
+        "part_name": "Part Name",
+        "quantity": "Quantity",
+        "reason": "Reason",
+        "requested_by": "Requested By",
+        "requested_at": "Requested At",
+        "status": "Status",
+        "form": {
+          "title": "Request New Spare Part",
+          "submit": "Submit Request",
+          "cancel": "Cancel",
+          "placeholders": {
+            "part_name": "Enter part name...",
+            "quantity": "e.g. 5",
+            "reason": "Why is this part needed?"
+          }
+        }
+      },
+      "actions": {
+        "approve_and_close": "Approve & Close",
+        "reassign": "Re-assign to Same Tech",
+        "start_implement": "Start Implement",
+        "complete_order": "Complete Order"
+      }
+    }
+  }
+}

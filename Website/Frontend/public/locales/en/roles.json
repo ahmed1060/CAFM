@@ -1,0 +1,48 @@
+{
+  "header": {
+    "title": "Roles",
+    "description": "System roles and permission assignment"
+  },
+  "table": {
+    "name": "Role",
+    "guard_name": "Guard",
+    "can_sync_permissions": "Sync permissions",
+    "actions": "Actions"
+  },
+  "sync": {
+    "yes": "Yes",
+    "no": "No"
+  },
+  "actions": {
+    "assign_permissions": "Assign permissions",
+    "assign_disabled": "Locked",
+    "none": "—"
+  },
+  "stats": {
+    "total": "Total",
+    "guard": "Guard",
+    "sync_enabled": "Sync Enabled"
+  },
+  "assign": {
+    "title": "Permissions: {{role}}",
+    "description": "Choose which permissions belong to this role, then save.",
+    "description_readonly": "This role cannot be edited from the dashboard.",
+    "readonly_notice": "Permission changes for this role are managed at the system level.",
+    "back": "Back to roles",
+    "cancel": "Cancel",
+    "save": "Save permissions",
+    "search_label": "Find permissions",
+    "search_placeholder": "Search by name or group…",
+    "selection_label": "Overall selection",
+    "summary": "{{selected}} of {{total}} permissions selected",
+    "visible_count": "Showing {{count}} of {{total}}",
+    "sections_count": "{{count}} groups",
+    "group_summary": "{{selected}} / {{total}} in this group",
+    "toggle_group": "Select entire group",
+    "toggle_all_visible": "Select all shown below",
+    "no_results": "No permissions match your search.",
+    "no_permissions": "No permissions are available.",
+    "not_found_title": "Role not found",
+    "not_found_description": "The role id in the URL does not exist or you cannot access it."
+  }
+}

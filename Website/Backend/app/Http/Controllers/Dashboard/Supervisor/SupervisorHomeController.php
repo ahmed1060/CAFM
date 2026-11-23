@@ -1,0 +1,640 @@
+<?php
+
+namespace App\Http\Controllers\Dashboard\Supervisor;
+
+use App\Enums\UserRoleEnum;
+use App\Enums\UserStatusEnum;
+use App\Enums\WorkOrderStatusEnum;
+use App\Http\Controllers\Controller;
+use App\Http\Resources\Dashboard\SupervisorAvailableTechnicianResource;
+use App\Http\Resources\Dashboard\SupervisorTaskDetailWorkOrderResource;
+use App\Http\Resources\Dashboard\SupervisorTeamMemberResource;
+use App\Http\Resources\Dashboard\SupervisorUnassignedTaskResource;
+use App\Http\Resources\Dashboard\SupervisorWorkOrderTaskResource;
+use App\Models\Site;
+use App\Models\User;
+use App\Models\WorkOrder;
+use App\Support\CorrectiveAssignableTechnicians;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Symfony\Component\HttpFoundation\Response;
+
+class SupervisorHomeController extends Controller
+{
+    /**
+     * Supervisor dashboard home: team size, work order counts, recent unassigned tasks.
+     */
+    public function home(Request $request)
+    {
+        $user = $request->user();
+
+        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+            return $this->showMessage('Forbidden.', 403);
+        }
+
+        $siteId = $this->resolveSiteId($request, $user);
+
+        $teamMembersCount = $this->techniciansOnSiteQuery($siteId)->count();
+
+        $baseWorkOrders = WorkOrder::query()->where('site_id', $siteId);
+
+        $openTasksCount = (clone $baseWorkOrders)
+            ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
+            ->count();
+
+        $pendingCount = (clone $baseWorkOrders)
+            ->where('status', WorkOrderStatusEnum::PENDING_REVIEW)
+            ->count();
+
+        $doneCount = (clone $baseWorkOrders)
+            ->where('status', WorkOrderStatusEnum::CLOSED)
+            ->count();
+
+        $unassignedTasks = WorkOrder::query()
+            ->where('site_id', $siteId)
+            ->whereNull('assigned_to')
+            ->with('site')
+            ->orderByDesc('updated_at')
+            ->orderByDesc('created_at')
+            ->limit(5)
+            ->get();
+
+        return $this->responseData([
+            'team_members_count' => $teamMembersCount,
+            'open_tasks_count' => $openTasksCount,
+            'pending_count' => $pendingCount,
+            'done_count' => $doneCount,
+            'unassigned_tasks' => SupervisorUnassignedTaskResource::collection($unassignedTasks),
+        ]);
+    }
+
+    /**
+     * Supervisor profile for mobile: identity, contact, site, and site-scoped performance stats.
+     * Query: site_id (required for super admin only).
+     */
+    public function profile(Request $request)
+    {
+        $user = $request->user();
+
+        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+            return $this->showMessage('Forbidden.', Response::HTTP_FORBIDDEN);
+        }
+
+        $siteId = $this->resolveSiteId($request, $user);
+        $site = Site::query()->find($siteId);
+
+        $teamMembersCount = $this->techniciansOnSiteQuery($siteId)->count();
+
+        $tasksAssignedCount = WorkOrder::query()
+            ->where('site_id', $siteId)
+            ->whereNotNull('assigned_to')
+            ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
+            ->count();
+
+        $tasksCompletedTotal = WorkOrder::query()
+            ->where('site_id', $siteId)
+            ->where('status', WorkOrderStatusEnum::CLOSED)
+            ->count();
+
+        $monthStart = now()->copy()->startOfMonth()->startOfDay();
+        $monthEnd = now()->copy()->endOfMonth()->endOfDay();
+
+        $tasksCompletedThisMonth = WorkOrder::query()
+            ->where('site_id', $siteId)
+            ->where('status', WorkOrderStatusEnum::CLOSED)
+            ->whereNotNull('completed_at')
+            ->whereBetween('completed_at', [$monthStart, $monthEnd])
+            ->count();
+
+        return $this->responseData([
+            'name' => $user->full_name,
+            'role' => 'Supervisor',
+            'avatar_url' => $user->avatar_url,
+            'contact_info' => [
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'location' => $site ? $site->getTranslations('name') : null,
+            ],
+            'performance_stats' => [
+                'team_members_count' => $teamMembersCount,
+                'tasks_assigned_count' => $tasksAssignedCount,
+                'tasks_completed_total' => $tasksCompletedTotal,
+                'tasks_completed_this_month' => $tasksCompletedThisMonth,
+            ],
+        ]);
+    }
+
+    /**
+     * Supervisor mobile dashboard: team overview, tasks this week (by day), top performers.
+     * Query: site_id (required for super admin only).
+     */
+    public function dashboard(Request $request)
+    {
+        $user = $request->user();
+
+        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+            return $this->showMessage('Forbidden.', Response::HTTP_FORBIDDEN);
+        }
+
+        $siteId = $this->resolveSiteId($request, $user);
+
+        $totalTeam = $this->techniciansOnSiteQuery($siteId)->count();
+        $onDuty = $this->techniciansOnSiteQuery($siteId)
+            ->where('status', UserStatusEnum::ACTIVE)
+            ->count();
+
+        $activeTasks = WorkOrder::query()
+            ->where('site_id', $siteId)
+            ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
+            ->count();
+
+        $weekStart = now()->copy()->startOfWeek(CarbonInterface::MONDAY)->startOfDay();
+        $weekEnd = now()->copy()->endOfWeek(CarbonInterface::SUNDAY)->endOfDay();
+        $today = now()->copy()->startOfDay();
+
+        $tasksThisWeek = [];
+        $cursor = $weekStart->copy();
+        while ($cursor->lte($weekEnd) && $cursor->lte($today)) {
+            $counts = $this->dayTaskCountsForSite($siteId, $cursor);
+            $tasksThisWeek[] = [
+                'date' => $cursor->toDateString(),
+                'day_name' => $cursor->copy()->locale('en')->translatedFormat('l'),
+                'is_today' => $cursor->isSameDay($today),
+                'completed' => $counts['completed'],
+                'total' => $counts['total'],
+            ];
+            $cursor->addDay();
+        }
+
+        $topPerformers = $this->topPerformersThisWeek($siteId, $weekStart, $weekEnd);
+
+        return $this->responseData([
+            'team_overview' => [
+                'total_team' => $totalTeam,
+                'on_duty' => $onDuty,
+                'active_tasks' => $activeTasks,
+            ],
+            'week' => [
+                'start' => $weekStart->toDateString(),
+                'end' => $weekEnd->toDateString(),
+            ],
+            'tasks_this_week' => $tasksThisWeek,
+            'top_performers' => $topPerformers,
+        ]);
+    }
+
+    /**
+     * List work orders for the supervisor's current site with tab filters:
+     * all | unassigned (no assignee) | pending (PENDING_REVIEW) | done (CLOSED).
+     *
+     * Query: filter (optional, default all), page, per_page, site_id (super admin only).
+     */
+    public function tasks(Request $request)
+    {
+        $user = $request->user();
+
+        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+            return $this->showMessage('Forbidden.', 403);
+        }
+
+        $siteId = $this->resolveSiteId($request, $user);
+
+        $filter = strtolower((string) $request->input('filter', 'all'));
+        $allowedFilters = ['all', 'unassigned', 'pending', 'done'];
+        if (! in_array($filter, $allowedFilters, true)) {
+            return $this->showMessage('Invalid filter. Allowed: all, unassigned, pending, done.', 422);
+        }
+
+        $query = WorkOrder::query()
+            ->where('site_id', $siteId)
+            ->with(['site', 'assignedTo'])
+            ->orderByDesc('updated_at')
+            ->orderByDesc('created_at');
+
+        match ($filter) {
+            'unassigned' => $query->whereNull('assigned_to'),
+            'pending' => $query->where('status', WorkOrderStatusEnum::PENDING_REVIEW),
+            'done' => $query->where('status', WorkOrderStatusEnum::CLOSED),
+            default => null,
+        };
+
+        $perPage = (int) $request->input('per_page', 15);
+        $perPage = max(1, min($perPage, 100));
+        $page = max(1, (int) $request->input('page', 1));
+
+        $paginator = $query->paginate($perPage, ['*'], 'page', $page);
+
+        return $this->responseData([
+            'filter' => $filter,
+            'data' => SupervisorWorkOrderTaskResource::collection($paginator->items())->resolve(),
+            'pagination' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * Technicians assigned to the supervisor's current site (team list for UI cards).
+     *
+     * Query: page, per_page, site_id (super admin only).
+     */
+    public function members(Request $request)
+    {
+        $user = $request->user();
+
+        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+            return $this->showMessage('Forbidden.', 403);
+        }
+
+        $siteId = $this->resolveSiteId($request, $user);
+        $site = Site::query()->find($siteId);
+
+        if (! $site) {
+            return $this->showMessage('Site not found.', 404);
+        }
+
+        $query = $this->techniciansOnSiteQuery($siteId)
+            ->with('department')
+            ->withCount([
+                'assignedWorkOrders as active_tasks_count' => function ($q) use ($siteId) {
+                    $q->where('site_id', $siteId)
+                        ->where('status', '!=', WorkOrderStatusEnum::CLOSED);
+                },
+            ])
+            ->orderBy('first_name')
+            ->orderBy('last_name');
+
+        $perPage = (int) $request->input('per_page', 15);
+        $perPage = max(1, min($perPage, 100));
+        $page = max(1, (int) $request->input('page', 1));
+
+        $paginator = $query->paginate($perPage, ['*'], 'page', $page);
+        $paginator->getCollection()->each(function (User $member) use ($site) {
+            $member->setRelation('supervisorSite', $site);
+        });
+
+        return $this->responseData([
+            'data' => SupervisorTeamMemberResource::collection($paginator->items())->resolve(),
+            'pagination' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * Work order detail for assignment UI + technicians on this site who are available (active account).
+     */
+    public function taskDetails(Request $request, string $id)
+    {
+        $user = $request->user();
+
+        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+            return $this->showMessage('Forbidden.', Response::HTTP_FORBIDDEN);
+        }
+
+        $workOrder = WorkOrder::query()
+            ->with(['site', 'assignedTo'])
+            ->find($id);
+
+        if (! $workOrder) {
+            return $this->showMessage('Work order not found.', Response::HTTP_NOT_FOUND);
+        }
+
+        Gate::authorize('access-site', (int) $workOrder->site_id);
+
+        if (! $user->isSuperAdmin() && (int) $user->current_site_id !== (int) $workOrder->site_id) {
+            return $this->showMessage('Work order not found.', Response::HTTP_NOT_FOUND);
+        }
+
+        $siteId = (int) $workOrder->site_id;
+        $forcedDepartmentIds = CorrectiveAssignableTechnicians::departmentIdsForWorkOrder($workOrder);
+
+        $availableTechnicians = CorrectiveAssignableTechnicians::query(
+            $user,
+            $siteId,
+            $forcedDepartmentIds
+        )
+            ->with('department')
+            ->withCount([
+                'assignedWorkOrders as active_tasks_count' => function ($q) use ($siteId) {
+                    $q->where('site_id', $siteId)
+                        ->where('status', '!=', WorkOrderStatusEnum::CLOSED);
+                },
+            ])
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->get();
+
+        return $this->responseData([
+            'task' => SupervisorTaskDetailWorkOrderResource::make($workOrder)->resolve(),
+            'available_technicians' => SupervisorAvailableTechnicianResource::collection($availableTechnicians)->resolve(),
+        ]);
+    }
+
+    /**
+     * Team performance analytics for the supervisor's site (calendar month).
+     *
+     * Query: optional year + month (together) for a specific month; site_id required for super admin.
+     */
+    public function analytics(Request $request)
+    {
+        $user = $request->user();
+
+        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+            return $this->showMessage('Forbidden.', Response::HTTP_FORBIDDEN);
+        }
+
+        $hasYear = $request->filled('year');
+        $hasMonth = $request->filled('month');
+        if ($hasYear !== $hasMonth) {
+            return $this->showMessage('Provide both year and month, or neither to use the current month.', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        if ($hasYear) {
+            $request->validate([
+                'year' => ['required', 'integer', 'min:2000', 'max:2100'],
+                'month' => ['required', 'integer', 'min:1', 'max:12'],
+            ]);
+        }
+
+        $siteId = $this->resolveSiteId($request, $user);
+
+        if ($hasYear) {
+            $start = Carbon::create((int) $request->input('year'), (int) $request->input('month'), 1)->startOfDay();
+        } else {
+            $start = now()->copy()->startOfMonth()->startOfDay();
+        }
+        $end = (clone $start)->endOfMonth()->endOfDay();
+
+        $createdThisMonthBase = WorkOrder::query()
+            ->where('site_id', $siteId)
+            ->whereBetween('created_at', [$start, $end]);
+
+        $totalTasks = (clone $createdThisMonthBase)->count();
+
+        $completedTasks = (clone $createdThisMonthBase)
+            ->where('status', WorkOrderStatusEnum::CLOSED)
+            ->whereNotNull('completed_at')
+            ->count();
+
+        $successRate = $totalTasks > 0
+            ? round(100 * $completedTasks / $totalTasks, 1)
+            : 0.0;
+
+        $completedForAvg = WorkOrder::query()
+            ->where('site_id', $siteId)
+            ->whereBetween('created_at', [$start, $end])
+            ->where('status', WorkOrderStatusEnum::CLOSED)
+            ->whereNotNull('completed_at')
+            ->whereNotNull('created_at')
+            ->get(['created_at', 'completed_at']);
+
+        $averageCompletionHours = null;
+        if ($completedForAvg->isNotEmpty()) {
+            $avgMinutes = $completedForAvg->avg(
+                fn (WorkOrder $w) => $w->created_at->diffInMinutes($w->completed_at)
+            );
+            $averageCompletionHours = round((float) $avgMinutes / 60, 1);
+        }
+
+        $table = (new WorkOrder())->getTable();
+
+        $aggregates = DB::table($table)
+            ->where('site_id', $siteId)
+            ->whereNull('deleted_at')
+            ->whereNotNull('assigned_to')
+            ->whereNotNull('completed_at')
+            ->whereBetween('completed_at', [$start, $end])
+            ->where('status', WorkOrderStatusEnum::CLOSED)
+            ->groupBy('assigned_to')
+            ->select('assigned_to')
+            ->selectRaw('COUNT(*) as total_tasks')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NULL OR completed_at <= target_resolution_at THEN 1 ELSE 0 END) as on_time_count')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL AND completed_at > target_resolution_at THEN 1 ELSE 0 END) as delayed_count')
+            ->get()
+            ->keyBy(fn ($row) => (int) $row->assigned_to);
+
+        $technicians = User::query()
+            ->where('status', UserStatusEnum::ACTIVE)
+            ->whereHas('roles', function ($q) {
+                $q->where('name', UserRoleEnum::TECHNICIAN);
+            })
+            ->whereHas('assignedSites', function ($q) use ($siteId) {
+                $q->where('sites.id', $siteId);
+            })
+            ->with('department')
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->get();
+
+        $team = $technicians->map(function (User $tech) use ($aggregates) {
+            $row = $aggregates->get($tech->id);
+
+            return [
+                'user_id' => $tech->id,
+                'full_name' => $tech->full_name,
+                'specialty' => $tech->department
+                    ? $tech->department->getTranslations('name')
+                    : [
+                        'en' => 'Technician',
+                        'ar' => 'فني',
+                    ],
+                'total_tasks' => (int) ($row->total_tasks ?? 0),
+                'on_time_count' => (int) ($row->on_time_count ?? 0),
+                'delayed_count' => (int) ($row->delayed_count ?? 0),
+            ];
+        })->values()->all();
+
+        return $this->responseData([
+            'period' => [
+                'year' => (int) $start->format('Y'),
+                'month' => (int) $start->format('n'),
+                'start' => $start->toIso8601String(),
+                'end' => $end->toIso8601String(),
+            ],
+            'summary' => [
+                'total_tasks' => $totalTasks,
+                'completed_tasks' => $completedTasks,
+                'success_rate' => $successRate,
+                'average_completion_hours' => $averageCompletionHours,
+            ],
+            'team' => $team,
+        ]);
+    }
+
+    private function resolveSiteId(Request $request, User $user): int
+    {
+        if ($user->isSuperAdmin()) {
+            if (! $request->filled('site_id')) {
+                abort(422, 'site_id is required.');
+            }
+            $siteId = (int) $request->input('site_id');
+            Gate::authorize('access-site', $siteId);
+
+            return $siteId;
+        }
+
+        return (int) $user->current_site_id;
+    }
+
+    /**
+     * Technicians assigned to the given site (Spatie role + site_memberships).
+     */
+    private function techniciansOnSiteQuery(int $siteId)
+    {
+        return User::query()
+            ->whereHas('roles', function ($q) {
+                $q->where('name', UserRoleEnum::TECHNICIAN);
+            })
+            ->whereHas('assignedSites', function ($q) use ($siteId) {
+                $q->where('sites.id', $siteId);
+            });
+    }
+
+    /**
+     * Per-day completed vs workload for the site (calendar day, app timezone).
+     *
+     * @return array{completed: int, total: int}
+     */
+    private function dayTaskCountsForSite(int $siteId, Carbon $day): array
+    {
+        $dayStart = $day->copy()->startOfDay();
+        $dayEnd = $day->copy()->endOfDay();
+
+        $completed = WorkOrder::query()
+            ->where('site_id', $siteId)
+            ->where('status', WorkOrderStatusEnum::CLOSED)
+            ->whereNotNull('completed_at')
+            ->whereBetween('completed_at', [$dayStart, $dayEnd])
+            ->count();
+
+        $total = WorkOrder::query()
+            ->where('site_id', $siteId)
+            ->where(function ($q) use ($dayStart, $dayEnd) {
+                $q->whereBetween('target_resolution_at', [$dayStart, $dayEnd])
+                    ->orWhere(function ($q2) use ($dayStart, $dayEnd) {
+                        $q2->whereNull('target_resolution_at')
+                            ->whereBetween('created_at', [$dayStart, $dayEnd]);
+                    });
+            })
+            ->count();
+
+        $total = max($total, $completed);
+
+        return [
+            'completed' => $completed,
+            'total' => $total,
+        ];
+    }
+
+    /**
+     * Top 3 technicians by on-time completion rate for closed work in the current week.
+     *
+     * @return list<array{user_id: int, full_name: string, initials: string, title: array<string, string>, performance_percent: float}>
+     */
+    private function topPerformersThisWeek(int $siteId, Carbon $weekStart, Carbon $weekEnd): array
+    {
+        $table = (new WorkOrder())->getTable();
+
+        $rows = DB::table($table)
+            ->where('site_id', $siteId)
+            ->whereNull('deleted_at')
+            ->whereNotNull('assigned_to')
+            ->whereNotNull('completed_at')
+            ->whereBetween('completed_at', [$weekStart, $weekEnd])
+            ->where('status', WorkOrderStatusEnum::CLOSED)
+            ->groupBy('assigned_to')
+            ->select('assigned_to')
+            ->selectRaw('COUNT(*) as total_tasks')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NULL OR completed_at <= target_resolution_at THEN 1 ELSE 0 END) as on_time_count')
+            ->get();
+
+        $ranked = $rows->map(function ($row) {
+            $total = (int) $row->total_tasks;
+            $onTime = (int) $row->on_time_count;
+            $pct = $total > 0 ? round(100 * $onTime / $total, 1) : 0.0;
+
+            return [
+                'user_id' => (int) $row->assigned_to,
+                'performance_percent' => $pct,
+                'total_tasks' => $total,
+            ];
+        })->sort(function ($a, $b) {
+            if ($a['performance_percent'] !== $b['performance_percent']) {
+                return $b['performance_percent'] <=> $a['performance_percent'];
+            }
+
+            return $b['total_tasks'] <=> $a['total_tasks'];
+        })->values();
+
+        $siteTechnicianIds = $this->techniciansOnSiteQuery($siteId)->pluck('id')->all();
+        $siteTechnicianIdSet = array_flip($siteTechnicianIds);
+
+        $topThree = $ranked
+            ->filter(function ($row) use ($siteTechnicianIdSet) {
+                return isset($siteTechnicianIdSet[$row['user_id']]);
+            })
+            ->values()
+            ->take(3);
+
+        $userIds = $topThree->pluck('user_id')->all();
+        if ($userIds === []) {
+            return [];
+        }
+
+        $users = User::query()
+            ->whereIn('id', $userIds)
+            ->with('department')
+            ->get()
+            ->keyBy('id');
+
+        $out = [];
+        foreach ($topThree as $row) {
+            $tech = $users->get($row['user_id']);
+            if (! $tech) {
+                continue;
+            }
+            $out[] = [
+                'user_id' => $tech->id,
+                'full_name' => $tech->full_name,
+                'initials' => $this->userInitials($tech),
+                'title' => $tech->department
+                    ? $tech->department->getTranslations('name')
+                    : [
+                        'en' => 'Technician',
+                        'ar' => 'فني',
+                    ],
+                'performance_percent' => $row['performance_percent'],
+            ];
+        }
+
+        return $out;
+    }
+
+    private function userInitials(User $user): string
+    {
+        $first = trim((string) $user->first_name);
+        $last = trim((string) $user->last_name);
+
+        if ($first !== '' && $last !== '') {
+            return mb_strtoupper(mb_substr($first, 0, 1) . mb_substr($last, 0, 1));
+        }
+
+        if ($first !== '') {
+            $len = mb_strlen($first);
+
+            return mb_strtoupper(mb_substr($first, 0, min(2, $len)));
+        }
+
+        return '?';
+    }
+}

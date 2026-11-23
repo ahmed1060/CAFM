@@ -1,0 +1,100 @@
+# Bitbucket Pipelines CI/CD Configuration for Tameer Backend
+#
+# REQUIRED SERVER SETUP:
+# Add these lines to /etc/sudoers on your deployment server (use `sudo visudo`):
+#   Defaults:$SSH_USER !requiretty
+#   $SSH_USER ALL=(ALL) NOPASSWD: /usr/bin/chown
+#   $SSH_USER ALL=(ALL) NOPASSWD: /bin/chmod
+#   $SSH_USER ALL=(ALL) NOPASSWD: /bin/systemctl reload php8.2-fpm
+#   $SSH_USER ALL=(ALL) NOPASSWD: /bin/systemctl reload nginx
+# Replace $SSH_USER with your actual deployment SSH user (e.g., deploy)
+
+definitions:
+  caches:
+    composer: ~/.composer/cache
+  steps:
+    - step: &build-step
+        name: Build (Composer install)
+        image: php:8.2-cli
+        script:
+          # Install system deps + PHP extensions (GD for phpspreadsheet/simple-qrcode, ZIP for Composer/Laravel)
+          - apt-get update && apt-get install -y git unzip libfreetype6-dev libjpeg62-turbo-dev libpng-dev libzip-dev
+          - docker-php-ext-configure gd --with-freetype --with-jpeg
+          - docker-php-ext-install -j$(nproc) gd zip
+          # Install Composer
+          - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+          - composer install --no-interaction --prefer-dist --optimize-autoloader
+        caches:
+          - composer
+    - step: &deploy-step
+        name: Deploy to Server
+        deployment: production
+        image: atlassian/default-image:3
+        script:
+          # Install SSH client
+          - apt-get update && apt-get install -y openssh-client sudo
+          # Create SSH directory
+          - mkdir -p ~/.ssh
+          # Write private key (prefer base64 single-line var to avoid newline/CRLF issues)
+          - |
+            if [ -n "${SSH_PRIVATE_KEY_B64:-}" ]; then
+              # Strip whitespace in case Bitbucket wrapped the value
+              echo "$SSH_PRIVATE_KEY_B64" | tr -d '\r\n ' | base64 -d > ~/.ssh/deploy_key
+            else
+              printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+            fi
+            # Normalize Windows CRLF if present
+            sed -i 's/\r$//' ~/.ssh/deploy_key
+          - chmod 600 ~/.ssh/deploy_key
+          - ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts || true
+          # Debug (safe): ensure key looks multi-line + correct header/footer
+          - head -1 ~/.ssh/deploy_key
+          - tail -1 ~/.ssh/deploy_key
+          - wc -l ~/.ssh/deploy_key
+          # Debug (safe): print fingerprint of the key being used (compare with your local key)
+          - ssh-keygen -y -f ~/.ssh/deploy_key | ssh-keygen -lf -
+          # Verify SSH key auth before deploy
+          - ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o BatchMode=yes "$SSH_USER@$SSH_HOST" "echo CONNECTED"
+
+          # Create deployment script
+          - |
+            cat > deploy_script.sh << 'EOF'
+            #!/bin/bash
+            set -e
+            cd "$DEPLOY_PATH"
+
+            # Use -n (non-interactive) to prevent password prompts over SSH
+            sudo -n chown -R "$SSH_USER:$SSH_USER" .
+
+            git fetch origin
+            git reset --hard origin/main
+
+            composer install --no-interaction --prefer-dist --optimize-autoloader --no-dev
+
+            php artisan migrate --force
+
+            php artisan config:clear
+            php artisan config:cache
+            php artisan route:clear
+            php artisan route:cache
+            php artisan view:clear
+            php artisan view:cache
+            php artisan optimize
+
+            sudo -n chown -R www-data:www-data storage bootstrap/cache
+            sudo -n chmod -R 775 storage bootstrap/cache
+
+            sudo -n systemctl reload php8.2-fpm
+            sudo -n systemctl reload nginx
+
+            echo '✅ Deployment completed successfully!'
+            EOF
+
+          # Execute deployment script on server (export vars on remote so script can use them)
+          - ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o BatchMode=yes "$SSH_USER@$SSH_HOST" "export DEPLOY_PATH='$DEPLOY_PATH'; export SSH_USER='$SSH_USER'; bash -s" < deploy_script.sh
+
+pipelines:
+  branches:
+    main:
+      - step: *build-step
+      - step: *deploy-step

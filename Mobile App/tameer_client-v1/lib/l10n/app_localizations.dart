@@ -1,0 +1,2247 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_ar.dart';
+import 'app_localizations_en.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations? of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations);
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('en')
+  ];
+
+  /// No description provided for @appName.
+  ///
+  /// In en, this message translates to:
+  /// **'Tameer'**
+  String get appName;
+
+  /// No description provided for @app_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Facilities Management Platform'**
+  String get app_subtitle;
+
+  /// No description provided for @client_app_text.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit & Track Requests'**
+  String get client_app_text;
+
+  /// No description provided for @home.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get home;
+
+  /// No description provided for @welcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome!'**
+  String get welcome;
+
+  /// No description provided for @changeTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Theme'**
+  String get changeTheme;
+
+  /// No description provided for @changeLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Language'**
+  String get changeLanguage;
+
+  /// No description provided for @changePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Password'**
+  String get changePassword;
+
+  /// No description provided for @selectTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Theme'**
+  String get selectTheme;
+
+  /// No description provided for @selectLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Language'**
+  String get selectLanguage;
+
+  /// No description provided for @lightTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Light Theme'**
+  String get lightTheme;
+
+  /// No description provided for @darkTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark Theme'**
+  String get darkTheme;
+
+  /// No description provided for @systemTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'System Theme'**
+  String get systemTheme;
+
+  /// No description provided for @welcome_back.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome Back'**
+  String get welcome_back;
+
+  /// No description provided for @login_slogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to continue.'**
+  String get login_slogo;
+
+  /// No description provided for @email.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get email;
+
+  /// No description provided for @enter_your_email.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Your Email'**
+  String get enter_your_email;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @enter_your_password.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Your Password'**
+  String get enter_your_password;
+
+  /// No description provided for @login.
+  ///
+  /// In en, this message translates to:
+  /// **'Login'**
+  String get login;
+
+  /// No description provided for @donot_have_account.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t have an account?'**
+  String get donot_have_account;
+
+  /// No description provided for @sign_up.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign Up'**
+  String get sign_up;
+
+  /// No description provided for @forget_password.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget password?'**
+  String get forget_password;
+
+  /// No description provided for @email_error_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email'**
+  String get email_error_msg;
+
+  /// No description provided for @password_error_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must be at least 6 characters'**
+  String get password_error_msg;
+
+  /// No description provided for @forbidden_exception.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbidden exception'**
+  String get forbidden_exception;
+
+  /// No description provided for @unknown_exception.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown exception'**
+  String get unknown_exception;
+
+  /// No description provided for @no_found_exception.
+  ///
+  /// In en, this message translates to:
+  /// **'Not Founded!'**
+  String get no_found_exception;
+
+  /// No description provided for @internal_server_error.
+  ///
+  /// In en, this message translates to:
+  /// **'internal server exception'**
+  String get internal_server_error;
+
+  /// No description provided for @unauthorized_exception.
+  ///
+  /// In en, this message translates to:
+  /// **'Session is expired, please login again!'**
+  String get unauthorized_exception;
+
+  /// No description provided for @limit_exception.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit exception'**
+  String get limit_exception;
+
+  /// No description provided for @record_exception.
+  ///
+  /// In en, this message translates to:
+  /// **'Record Expired exception'**
+  String get record_exception;
+
+  /// No description provided for @not_found_exception.
+  ///
+  /// In en, this message translates to:
+  /// **'Not Found Exception exception'**
+  String get not_found_exception;
+
+  /// No description provided for @cant_reach_exception.
+  ///
+  /// In en, this message translates to:
+  /// **'Can not reach exception'**
+  String get cant_reach_exception;
+
+  /// No description provided for @conflict_exception.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflict exception'**
+  String get conflict_exception;
+
+  /// No description provided for @dialog_msg_some_thing_went_wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Something wrong happened!'**
+  String get dialog_msg_some_thing_went_wrong;
+
+  /// No description provided for @dialog_msg_sorry.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorry'**
+  String get dialog_msg_sorry;
+
+  /// No description provided for @location_exception.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to reach your location'**
+  String get location_exception;
+
+  /// No description provided for @location_permission_exception.
+  ///
+  /// In en, this message translates to:
+  /// **'Please, give permission to select your location'**
+  String get location_permission_exception;
+
+  /// No description provided for @button_ok.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get button_ok;
+
+  /// No description provided for @button_yes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get button_yes;
+
+  /// No description provided for @button_no.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get button_no;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @auth_enter_failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect credentials, Please try again'**
+  String get auth_enter_failure;
+
+  /// No description provided for @home_logout_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get home_logout_title;
+
+  /// No description provided for @home_logout_confirm_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you are Signed out?'**
+  String get home_logout_confirm_msg;
+
+  /// No description provided for @home_logout_confirm_slogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Logout from app'**
+  String get home_logout_confirm_slogo;
+
+  /// No description provided for @lbl_delete_account.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get lbl_delete_account;
+
+  /// No description provided for @delete_account_confirmation_message.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to permanently delete your account?'**
+  String get delete_account_confirmation_message;
+
+  /// No description provided for @delete_account_permanently.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete permanently'**
+  String get delete_account_permanently;
+
+  /// No description provided for @nav_home.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get nav_home;
+
+  /// No description provided for @nav_requests.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get nav_requests;
+
+  /// No description provided for @nav_notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get nav_notifications;
+
+  /// No description provided for @nav_support.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get nav_support;
+
+  /// No description provided for @nav_profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get nav_profile;
+
+  /// No description provided for @nav_scan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan'**
+  String get nav_scan;
+
+  /// No description provided for @nav_orders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get nav_orders;
+
+  /// No description provided for @nav_stats.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats'**
+  String get nav_stats;
+
+  /// No description provided for @nav_teams.
+  ///
+  /// In en, this message translates to:
+  /// **'Teams'**
+  String get nav_teams;
+
+  /// No description provided for @nav_tasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get nav_tasks;
+
+  /// No description provided for @nav_analytics.
+  ///
+  /// In en, this message translates to:
+  /// **'Analytics'**
+  String get nav_analytics;
+
+  /// No description provided for @nav_sites.
+  ///
+  /// In en, this message translates to:
+  /// **'Sites'**
+  String get nav_sites;
+
+  /// No description provided for @nav_settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get nav_settings;
+
+  /// No description provided for @nav_assets.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets'**
+  String get nav_assets;
+
+  /// No description provided for @nav_reports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get nav_reports;
+
+  /// No description provided for @new_request.
+  ///
+  /// In en, this message translates to:
+  /// **'New Request'**
+  String get new_request;
+
+  /// No description provided for @create_request.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Request'**
+  String get create_request;
+
+  /// No description provided for @today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get today;
+
+  /// No description provided for @pending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get pending;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @waiting_parts.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting Parts'**
+  String get waiting_parts;
+
+  /// No description provided for @my_requests.
+  ///
+  /// In en, this message translates to:
+  /// **'My Requests'**
+  String get my_requests;
+
+  /// No description provided for @view_all.
+  ///
+  /// In en, this message translates to:
+  /// **'View All'**
+  String get view_all;
+
+  /// No description provided for @continue_lbl.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continue_lbl;
+
+  /// No description provided for @submit_request.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Request'**
+  String get submit_request;
+
+  /// No description provided for @category.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get category;
+
+  /// No description provided for @issueDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Issue Description'**
+  String get issueDescription;
+
+  /// No description provided for @describeIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the issue...'**
+  String get describeIssue;
+
+  /// No description provided for @location.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get location;
+
+  /// No description provided for @roomFloorBuilding.
+  ///
+  /// In en, this message translates to:
+  /// **'Room / Floor / Building'**
+  String get roomFloorBuilding;
+
+  /// No description provided for @priority.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get priority;
+
+  /// No description provided for @low.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get low;
+
+  /// No description provided for @medium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get medium;
+
+  /// No description provided for @high.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get high;
+
+  /// No description provided for @emergency.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency'**
+  String get emergency;
+
+  /// No description provided for @addPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Photos'**
+  String get addPhotos;
+
+  /// No description provided for @tapToUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to upload photos'**
+  String get tapToUpload;
+
+  /// No description provided for @submitRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Request'**
+  String get submitRequest;
+
+  /// No description provided for @select_category.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Category'**
+  String get select_category;
+
+  /// No description provided for @select_sub_category.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Category Type'**
+  String get select_sub_category;
+
+  /// No description provided for @capture_image.
+  ///
+  /// In en, this message translates to:
+  /// **'Take Photo'**
+  String get capture_image;
+
+  /// No description provided for @open_gallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Gallery'**
+  String get open_gallery;
+
+  /// No description provided for @select_category_type_message.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Category Type'**
+  String get select_category_type_message;
+
+  /// No description provided for @enter_description_message.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter description'**
+  String get enter_description_message;
+
+  /// No description provided for @enter_location_message.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter Location'**
+  String get enter_location_message;
+
+  /// No description provided for @select_priority_message.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select the priority'**
+  String get select_priority_message;
+
+  /// No description provided for @select_photo_message.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select at least one photo'**
+  String get select_photo_message;
+
+  /// No description provided for @request_created_message.
+  ///
+  /// In en, this message translates to:
+  /// **'Request is Created successfully'**
+  String get request_created_message;
+
+  /// No description provided for @request_details.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Details'**
+  String get request_details;
+
+  /// No description provided for @created.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get created;
+
+  /// No description provided for @description.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get description;
+
+  /// No description provided for @assign_to.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign To'**
+  String get assign_to;
+
+  /// No description provided for @timeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get timeline;
+
+  /// No description provided for @create_account.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Account'**
+  String get create_account;
+
+  /// No description provided for @file_account_info.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in your details to get started'**
+  String get file_account_info;
+
+  /// No description provided for @full_name.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Name'**
+  String get full_name;
+
+  /// No description provided for @enter_full_name.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your full name'**
+  String get enter_full_name;
+
+  /// No description provided for @phone_number.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Number (Optional)'**
+  String get phone_number;
+
+  /// No description provided for @confirm_password.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Password'**
+  String get confirm_password;
+
+  /// No description provided for @create_password.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a password'**
+  String get create_password;
+
+  /// No description provided for @phone_is_required.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number is required'**
+  String get phone_is_required;
+
+  /// No description provided for @phone_is_invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid Egyptian phone number'**
+  String get phone_is_invalid;
+
+  /// No description provided for @full_name_required.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name is required'**
+  String get full_name_required;
+
+  /// No description provided for @full_name_invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your full name (first and last name)'**
+  String get full_name_invalid;
+
+  /// No description provided for @full_name_letters_only.
+  ///
+  /// In en, this message translates to:
+  /// **'Name can only contain letters'**
+  String get full_name_letters_only;
+
+  /// No description provided for @full_name_too_short.
+  ///
+  /// In en, this message translates to:
+  /// **'Name is too short'**
+  String get full_name_too_short;
+
+  /// No description provided for @select_role.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Role'**
+  String get select_role;
+
+  /// No description provided for @should_select_role.
+  ///
+  /// In en, this message translates to:
+  /// **'You should select a role'**
+  String get should_select_role;
+
+  /// No description provided for @password_confirm_not_matched.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password is not matched'**
+  String get password_confirm_not_matched;
+
+  /// No description provided for @select_site.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Your Site'**
+  String get select_site;
+
+  /// No description provided for @choose_site_slogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the site you want to be associated with. Your request will be sent to the site admin for approval.'**
+  String get choose_site_slogo;
+
+  /// No description provided for @pending_approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending Approval'**
+  String get pending_approval;
+
+  /// No description provided for @account_under_review.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is under review'**
+  String get account_under_review;
+
+  /// No description provided for @approval_message.
+  ///
+  /// In en, this message translates to:
+  /// **'The site admin will approve your request shortly'**
+  String get approval_message;
+
+  /// No description provided for @account_details.
+  ///
+  /// In en, this message translates to:
+  /// **'Account Details'**
+  String get account_details;
+
+  /// No description provided for @site.
+  ///
+  /// In en, this message translates to:
+  /// **'Site'**
+  String get site;
+
+  /// No description provided for @requested_role.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested Role'**
+  String get requested_role;
+
+  /// No description provided for @status.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get status;
+
+  /// No description provided for @back_to_login.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Login'**
+  String get back_to_login;
+
+  /// No description provided for @search_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search requests...'**
+  String get search_hint;
+
+  /// No description provided for @filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get filter;
+
+  /// No description provided for @filter_by_status.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by Status'**
+  String get filter_by_status;
+
+  /// No description provided for @apply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get apply;
+
+  /// No description provided for @clear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clear;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @no_orders_found.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests Found'**
+  String get no_orders_found;
+
+  /// No description provided for @loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading...'**
+  String get loading;
+
+  /// No description provided for @error_occurred.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get error_occurred;
+
+  /// No description provided for @technician.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance Technician'**
+  String get technician;
+
+  /// No description provided for @lbl_terms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms & Conditions'**
+  String get lbl_terms;
+
+  /// No description provided for @lbl_auth.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication & Security'**
+  String get lbl_auth;
+
+  /// No description provided for @lbl_change_language.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Language'**
+  String get lbl_change_language;
+
+  /// No description provided for @assigned_tasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned Tasks'**
+  String get assigned_tasks;
+
+  /// No description provided for @incident_report.
+  ///
+  /// In en, this message translates to:
+  /// **'Incident Report'**
+  String get incident_report;
+
+  /// No description provided for @create_incident_report.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Incident Report'**
+  String get create_incident_report;
+
+  /// No description provided for @performance_statistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance Statistics'**
+  String get performance_statistics;
+
+  /// No description provided for @this_month.
+  ///
+  /// In en, this message translates to:
+  /// **'This Month'**
+  String get this_month;
+
+  /// No description provided for @total_tasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Tasks'**
+  String get total_tasks;
+
+  /// No description provided for @completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get completed;
+
+  /// No description provided for @avg_time.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg. Time'**
+  String get avg_time;
+
+  /// No description provided for @tasks_by_type.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks by Type'**
+  String get tasks_by_type;
+
+  /// No description provided for @ppm.
+  ///
+  /// In en, this message translates to:
+  /// **'PPM'**
+  String get ppm;
+
+  /// No description provided for @ppm_plans.
+  ///
+  /// In en, this message translates to:
+  /// **'PPM Plans'**
+  String get ppm_plans;
+
+  /// No description provided for @corrective.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrective'**
+  String get corrective;
+
+  /// No description provided for @scan_qR.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR'**
+  String get scan_qR;
+
+  /// No description provided for @start_work.
+  ///
+  /// In en, this message translates to:
+  /// **'Start work'**
+  String get start_work;
+
+  /// No description provided for @my_orders.
+  ///
+  /// In en, this message translates to:
+  /// **'My Orders'**
+  String get my_orders;
+
+  /// No description provided for @view_tasks.
+  ///
+  /// In en, this message translates to:
+  /// **'View tasks'**
+  String get view_tasks;
+
+  /// No description provided for @scan_qr_code.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR Code'**
+  String get scan_qr_code;
+
+  /// No description provided for @scan_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point your camera at a QR code'**
+  String get scan_hint;
+
+  /// No description provided for @scan_hint_tap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the viewfinder to simulate a scan'**
+  String get scan_hint_tap;
+
+  /// No description provided for @code_detected.
+  ///
+  /// In en, this message translates to:
+  /// **'Code detected'**
+  String get code_detected;
+
+  /// No description provided for @proceed.
+  ///
+  /// In en, this message translates to:
+  /// **'Proceed'**
+  String get proceed;
+
+  /// No description provided for @scan_again.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Again'**
+  String get scan_again;
+
+  /// No description provided for @start_scan.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Scan'**
+  String get start_scan;
+
+  /// No description provided for @camera_will_open_auto.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera will open automatically'**
+  String get camera_will_open_auto;
+
+  /// No description provided for @recent_completions.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent Completions'**
+  String get recent_completions;
+
+  /// No description provided for @work_type.
+  ///
+  /// In en, this message translates to:
+  /// **'Work Type'**
+  String get work_type;
+
+  /// No description provided for @service_type.
+  ///
+  /// In en, this message translates to:
+  /// **'Service Type'**
+  String get service_type;
+
+  /// No description provided for @asset_equipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset / Equipment'**
+  String get asset_equipment;
+
+  /// No description provided for @order_details.
+  ///
+  /// In en, this message translates to:
+  /// **'Order Details'**
+  String get order_details;
+
+  /// No description provided for @all.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get all;
+
+  /// No description provided for @complete_order.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete Order'**
+  String get complete_order;
+
+  /// No description provided for @add_note.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Note'**
+  String get add_note;
+
+  /// No description provided for @capture_photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture Photo'**
+  String get capture_photo;
+
+  /// No description provided for @report_issue.
+  ///
+  /// In en, this message translates to:
+  /// **'Report Issue'**
+  String get report_issue;
+
+  /// No description provided for @report_issue_message.
+  ///
+  /// In en, this message translates to:
+  /// **'The issue has been reported'**
+  String get report_issue_message;
+
+  /// No description provided for @reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get reason;
+
+  /// No description provided for @remark.
+  ///
+  /// In en, this message translates to:
+  /// **'Remarks'**
+  String get remark;
+
+  /// No description provided for @enter_details.
+  ///
+  /// In en, this message translates to:
+  /// **'enter_details'**
+  String get enter_details;
+
+  /// No description provided for @submit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get submit;
+
+  /// No description provided for @severity.
+  ///
+  /// In en, this message translates to:
+  /// **'Severity'**
+  String get severity;
+
+  /// No description provided for @incident_type.
+  ///
+  /// In en, this message translates to:
+  /// **'Incident Type'**
+  String get incident_type;
+
+  /// No description provided for @what_happened.
+  ///
+  /// In en, this message translates to:
+  /// **'What Happened?'**
+  String get what_happened;
+
+  /// No description provided for @describe_incident.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the incident in detail...'**
+  String get describe_incident;
+
+  /// No description provided for @location_place_holder.
+  ///
+  /// In en, this message translates to:
+  /// **'Alexandria Industrial Park - Building'**
+  String get location_place_holder;
+
+  /// No description provided for @assign_task.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign Task'**
+  String get assign_task;
+
+  /// No description provided for @team_status.
+  ///
+  /// In en, this message translates to:
+  /// **'Team Status'**
+  String get team_status;
+
+  /// No description provided for @unassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Unassigned'**
+  String get unassigned;
+
+  /// No description provided for @dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard'**
+  String get dashboard;
+
+  /// No description provided for @unassigned_tasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Unassigned Tasks'**
+  String get unassigned_tasks;
+
+  /// No description provided for @team_members.
+  ///
+  /// In en, this message translates to:
+  /// **'Team Members'**
+  String get team_members;
+
+  /// No description provided for @open_tasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Tasks'**
+  String get open_tasks;
+
+  /// No description provided for @team_performance.
+  ///
+  /// In en, this message translates to:
+  /// **'Team Performance'**
+  String get team_performance;
+
+  /// No description provided for @success_rate.
+  ///
+  /// In en, this message translates to:
+  /// **'Success Rate'**
+  String get success_rate;
+
+  /// No description provided for @on_time.
+  ///
+  /// In en, this message translates to:
+  /// **'On Time:'**
+  String get on_time;
+
+  /// No description provided for @delayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Delayed:'**
+  String get delayed;
+
+  /// No description provided for @task_details.
+  ///
+  /// In en, this message translates to:
+  /// **'Task Details'**
+  String get task_details;
+
+  /// No description provided for @task_id.
+  ///
+  /// In en, this message translates to:
+  /// **'Task ID'**
+  String get task_id;
+
+  /// No description provided for @select_technician.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Technician'**
+  String get select_technician;
+
+  /// No description provided for @task_is_assigned_successfully.
+  ///
+  /// In en, this message translates to:
+  /// **'The task is assigned successfully'**
+  String get task_is_assigned_successfully;
+
+  /// No description provided for @recent_activity.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent Activity'**
+  String get recent_activity;
+
+  /// No description provided for @total_assets.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Assets'**
+  String get total_assets;
+
+  /// No description provided for @active_ppms.
+  ///
+  /// In en, this message translates to:
+  /// **'Active PPMs'**
+  String get active_ppms;
+
+  /// No description provided for @year_to_date.
+  ///
+  /// In en, this message translates to:
+  /// **'Year to Date'**
+  String get year_to_date;
+
+  /// No description provided for @completion_rate.
+  ///
+  /// In en, this message translates to:
+  /// **'Completion Rate'**
+  String get completion_rate;
+
+  /// No description provided for @avg_response.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg Response'**
+  String get avg_response;
+
+  /// No description provided for @uptime.
+  ///
+  /// In en, this message translates to:
+  /// **'Uptime'**
+  String get uptime;
+
+  /// No description provided for @work_distribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Work Distribution'**
+  String get work_distribution;
+
+  /// No description provided for @preventive_maintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Preventive Maintenance'**
+  String get preventive_maintenance;
+
+  /// No description provided for @corrective_maintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrective Maintenance'**
+  String get corrective_maintenance;
+
+  /// No description provided for @cost_trends.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost Trends'**
+  String get cost_trends;
+
+  /// No description provided for @parts_materials.
+  ///
+  /// In en, this message translates to:
+  /// **'Parts & Materials'**
+  String get parts_materials;
+
+  /// No description provided for @eGP.
+  ///
+  /// In en, this message translates to:
+  /// **'{data} EGP'**
+  String eGP(Object data);
+
+  /// No description provided for @labor.
+  ///
+  /// In en, this message translates to:
+  /// **'Labor'**
+  String get labor;
+
+  /// No description provided for @last_maintennace.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Maintenance:'**
+  String get last_maintennace;
+
+  /// No description provided for @due_this_week.
+  ///
+  /// In en, this message translates to:
+  /// **'Due This Week'**
+  String get due_this_week;
+
+  /// No description provided for @upcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get upcoming;
+
+  /// No description provided for @due.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get due;
+
+  /// No description provided for @current_password.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Password'**
+  String get current_password;
+
+  /// No description provided for @new_password.
+  ///
+  /// In en, this message translates to:
+  /// **'New Password'**
+  String get new_password;
+
+  /// No description provided for @enter_current_password.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter current password'**
+  String get enter_current_password;
+
+  /// No description provided for @enter_new_password.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter new password'**
+  String get enter_new_password;
+
+  /// No description provided for @enter_confirm_password.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your password'**
+  String get enter_confirm_password;
+
+  /// No description provided for @password_min_length.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must be at least 6 characters'**
+  String get password_min_length;
+
+  /// No description provided for @password_not_match.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match'**
+  String get password_not_match;
+
+  /// No description provided for @password_changed_success.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed successfully'**
+  String get password_changed_success;
+
+  /// No description provided for @operationsOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations Overview'**
+  String get operationsOverview;
+
+  /// No description provided for @completed_this_month.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed this Month'**
+  String get completed_this_month;
+
+  /// No description provided for @activeUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Users'**
+  String get activeUsers;
+
+  /// No description provided for @activeAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Assets'**
+  String get activeAssets;
+
+  /// No description provided for @monthlyTrends.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Trends'**
+  String get monthlyTrends;
+
+  /// No description provided for @site_performance.
+  ///
+  /// In en, this message translates to:
+  /// **'Site Performance'**
+  String get site_performance;
+
+  /// No description provided for @building.
+  ///
+  /// In en, this message translates to:
+  /// **'Building'**
+  String get building;
+
+  /// No description provided for @floor.
+  ///
+  /// In en, this message translates to:
+  /// **'Floor'**
+  String get floor;
+
+  /// No description provided for @contact_information.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Information'**
+  String get contact_information;
+
+  /// No description provided for @termsAndConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms & Conditions'**
+  String get termsAndConditions;
+
+  /// No description provided for @lastUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated: April 27, 2026'**
+  String get lastUpdated;
+
+  /// No description provided for @termsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Tameer Facilities Management System. By accessing or using our services, you agree to be bound by these Terms and Conditions.'**
+  String get termsIntro;
+
+  /// No description provided for @section1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Acceptance of Terms'**
+  String get section1Title;
+
+  /// No description provided for @section1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'By creating an account and using Tameer, you acknowledge that you have read, understood, and agree to be bound by these Terms and Conditions and our Privacy Policy.'**
+  String get section1Body;
+
+  /// No description provided for @section2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'2. User Accounts'**
+  String get section2Title;
+
+  /// No description provided for @section2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'You are responsible for maintaining the confidentiality of your account credentials. You agree to:'**
+  String get section2Body;
+
+  /// No description provided for @section2Bullet1.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide accurate and complete information'**
+  String get section2Bullet1;
+
+  /// No description provided for @section2Bullet2.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your password secure and confidential'**
+  String get section2Bullet2;
+
+  /// No description provided for @section2Bullet3.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify us immediately of any unauthorized access'**
+  String get section2Bullet3;
+
+  /// No description provided for @section2Bullet4.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept responsibility for all activities under your account'**
+  String get section2Bullet4;
+
+  /// No description provided for @section3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Permitted Use'**
+  String get section3Title;
+
+  /// No description provided for @section3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Tameer is designed for facilities management purposes only. You agree not to use the service for any unlawful purpose or in any way that could damage, disable, or impair the service.'**
+  String get section3Body;
+
+  /// No description provided for @section4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'4. Data Privacy'**
+  String get section4Title;
+
+  /// No description provided for @section4Body.
+  ///
+  /// In en, this message translates to:
+  /// **'We collect and process personal data in accordance with our Privacy Policy. By using Tameer, you consent to such processing and you warrant that all data provided by you is accurate.'**
+  String get section4Body;
+
+  /// No description provided for @section5Title.
+  ///
+  /// In en, this message translates to:
+  /// **'5. Service Availability'**
+  String get section5Title;
+
+  /// No description provided for @section5Body.
+  ///
+  /// In en, this message translates to:
+  /// **'We strive to maintain continuous service availability but do not guarantee uninterrupted access. We reserve the right to modify or discontinue the service at any time without notice.'**
+  String get section5Body;
+
+  /// No description provided for @section6Title.
+  ///
+  /// In en, this message translates to:
+  /// **'6. Intellectual Property'**
+  String get section6Title;
+
+  /// No description provided for @section6Body.
+  ///
+  /// In en, this message translates to:
+  /// **'All content, features, and functionality of Tameer are owned by us and protected by international copyright, trademark, and other intellectual property laws.'**
+  String get section6Body;
+
+  /// No description provided for @section7Title.
+  ///
+  /// In en, this message translates to:
+  /// **'7. Limitation of Liability'**
+  String get section7Title;
+
+  /// No description provided for @section7Body.
+  ///
+  /// In en, this message translates to:
+  /// **'To the maximum extent permitted by law, Tameer shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use of the service.'**
+  String get section7Body;
+
+  /// No description provided for @section8Title.
+  ///
+  /// In en, this message translates to:
+  /// **'8. Termination'**
+  String get section8Title;
+
+  /// No description provided for @section8Body.
+  ///
+  /// In en, this message translates to:
+  /// **'We reserve the right to terminate or suspend your account immediately, without prior notice, for any breach of these Terms and Conditions.'**
+  String get section8Body;
+
+  /// No description provided for @section9Title.
+  ///
+  /// In en, this message translates to:
+  /// **'9. Changes to Terms'**
+  String get section9Title;
+
+  /// No description provided for @section9Body.
+  ///
+  /// In en, this message translates to:
+  /// **'We may revise these Terms and Conditions from time to time. The most current version will always be posted on our platform. Continued use after changes constitutes acceptance of the new terms.'**
+  String get section9Body;
+
+  /// No description provided for @section10Title.
+  ///
+  /// In en, this message translates to:
+  /// **'10. Contact Information'**
+  String get section10Title;
+
+  /// No description provided for @section10Body.
+  ///
+  /// In en, this message translates to:
+  /// **'If you have questions about these Terms and Conditions, please contact us at:'**
+  String get section10Body;
+
+  /// No description provided for @contactEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get contactEmail;
+
+  /// No description provided for @contactEmailValue.
+  ///
+  /// In en, this message translates to:
+  /// **'legal@tameer.eg'**
+  String get contactEmailValue;
+
+  /// No description provided for @contactPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get contactPhone;
+
+  /// No description provided for @contactPhoneValue.
+  ///
+  /// In en, this message translates to:
+  /// **'+20 2 1234 5678'**
+  String get contactPhoneValue;
+
+  /// No description provided for @contactAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get contactAddress;
+
+  /// No description provided for @contactAddressValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Cairo, Egypt'**
+  String get contactAddressValue;
+
+  /// No description provided for @footerCopyright.
+  ///
+  /// In en, this message translates to:
+  /// **'© 2026 Tameer. All rights reserved.'**
+  String get footerCopyright;
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot Password?'**
+  String get forgotPassword;
+
+  /// No description provided for @forgotPasswordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email address and we\'ll send you instructions to reset your password'**
+  String get forgotPasswordSubtitle;
+
+  /// No description provided for @emailAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Email Address'**
+  String get emailAddress;
+
+  /// No description provided for @emailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'name@company.com'**
+  String get emailHint;
+
+  /// No description provided for @sendResetLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Reset Link'**
+  String get sendResetLink;
+
+  /// No description provided for @rememberPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember your password?'**
+  String get rememberPassword;
+
+  /// No description provided for @signIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In'**
+  String get signIn;
+
+  /// No description provided for @resetLinkSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset link sent! Check your inbox.'**
+  String get resetLinkSent;
+
+  /// No description provided for @assetDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset Details'**
+  String get assetDetails;
+
+  /// No description provided for @assetInformation.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset Information'**
+  String get assetInformation;
+
+  /// No description provided for @assetId.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset ID'**
+  String get assetId;
+
+  /// No description provided for @type.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get type;
+
+  /// No description provided for @operational.
+  ///
+  /// In en, this message translates to:
+  /// **'Operational'**
+  String get operational;
+
+  /// No description provided for @maintenanceSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance Schedule'**
+  String get maintenanceSchedule;
+
+  /// No description provided for @lastMaintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Maintenance'**
+  String get lastMaintenance;
+
+  /// No description provided for @nextMaintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Next Maintenance'**
+  String get nextMaintenance;
+
+  /// No description provided for @routineInspectionCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Routine inspection completed'**
+  String get routineInspectionCompleted;
+
+  /// No description provided for @scheduledPpmService.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled PPM service'**
+  String get scheduledPpmService;
+
+  /// No description provided for @noWorkOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'No Work Order On This Asset'**
+  String get noWorkOrder;
+
+  /// No description provided for @noWorkOrderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This asset is in good condition with no active work orders'**
+  String get noWorkOrderSubtitle;
+
+  /// No description provided for @security.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get security;
+
+  /// No description provided for @twoFactorAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-Factor Authentication'**
+  String get twoFactorAuth;
+
+  /// No description provided for @twoFactorSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an extra layer of security'**
+  String get twoFactorSubtitle;
+
+  /// No description provided for @accountCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Account Credentials'**
+  String get accountCredentials;
+
+  /// No description provided for @passwordLastChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Last changed 2 months ago'**
+  String get passwordLastChanged;
+
+  /// No description provided for @phoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Number'**
+  String get phoneNumber;
+
+  /// No description provided for @activeSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Sessions'**
+  String get activeSessions;
+
+  /// No description provided for @activeSessionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices where you\'re currently signed in'**
+  String get activeSessionsSubtitle;
+
+  /// No description provided for @current.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get current;
+
+  /// No description provided for @revoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get revoke;
+
+  /// No description provided for @lastActiveNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Last active now'**
+  String get lastActiveNow;
+
+  /// No description provided for @daysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days ago'**
+  String daysAgo(Object count);
+
+  /// No description provided for @securityTips.
+  ///
+  /// In en, this message translates to:
+  /// **'Security Tips'**
+  String get securityTips;
+
+  /// No description provided for @tip1.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a strong, unique password'**
+  String get tip1;
+
+  /// No description provided for @tip2.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable two-factor authentication'**
+  String get tip2;
+
+  /// No description provided for @tip3.
+  ///
+  /// In en, this message translates to:
+  /// **'Review active sessions regularly'**
+  String get tip3;
+
+  /// No description provided for @tip4.
+  ///
+  /// In en, this message translates to:
+  /// **'Never share your credentials'**
+  String get tip4;
+
+  /// No description provided for @onboarding1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Tameer'**
+  String get onboarding1Title;
+
+  /// No description provided for @onboarding1Subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Facility. Your Requests. Powered by us.'**
+  String get onboarding1Subtitle;
+
+  /// No description provided for @onboarding1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit maintenance requests and track their progress in real-time, all from your mobile device.'**
+  String get onboarding1Body;
+
+  /// No description provided for @onboarding2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Requests Instantly'**
+  String get onboarding2Title;
+
+  /// No description provided for @onboarding2Subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report Issues in Seconds'**
+  String get onboarding2Subtitle;
+
+  /// No description provided for @onboarding2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a category, describe the issue, and submit. Our team gets notified immediately.'**
+  String get onboarding2Body;
+
+  /// No description provided for @onboarding3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Track Everything'**
+  String get onboarding3Title;
+
+  /// No description provided for @onboarding3Subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Real-Time Updates'**
+  String get onboarding3Subtitle;
+
+  /// No description provided for @onboarding3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Get instant notifications when your request is assigned, in progress, or completed.'**
+  String get onboarding3Body;
+
+  /// No description provided for @onboarding4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to Start?'**
+  String get onboarding4Title;
+
+  /// No description provided for @onboarding4Subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Facility Management Partner'**
+  String get onboarding4Subtitle;
+
+  /// No description provided for @onboarding4Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Join hundreds of clients using Tameer for seamless facility management.'**
+  String get onboarding4Body;
+
+  /// No description provided for @statusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Completed'**
+  String get statusCompleted;
+
+  /// No description provided for @statusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In Progress'**
+  String get statusInProgress;
+
+  /// No description provided for @statusAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned'**
+  String get statusAssigned;
+
+  /// No description provided for @btnNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get btnNext;
+
+  /// No description provided for @btnSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get btnSkip;
+
+  /// No description provided for @btnGetStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Started'**
+  String get btnGetStarted;
+
+  /// No description provided for @onboardingStaff1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Tameer'**
+  String get onboardingStaff1Title;
+
+  /// No description provided for @onboardingStaff1Subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Work. Your Tools. Powered by us.'**
+  String get onboardingStaff1Subtitle;
+
+  /// No description provided for @onboardingStaff1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything you need to manage tasks, track assets, and collaborate with your team.'**
+  String get onboardingStaff1Body;
+
+  /// No description provided for @onboardingStaff2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan & Track Assets'**
+  String get onboardingStaff2Title;
+
+  /// No description provided for @onboardingStaff2Subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'QR Code Scanning'**
+  String get onboardingStaff2Subtitle;
+
+  /// No description provided for @onboardingStaff2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan any asset to view maintenance history, create work orders, and track service records instantly.'**
+  String get onboardingStaff2Body;
+
+  /// No description provided for @onboarding2ScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Position QR code within frame'**
+  String get onboarding2ScanHint;
+
+  /// No description provided for @onboardingStaff3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Your Tasks'**
+  String get onboardingStaff3Title;
+
+  /// No description provided for @onboardingStaff3Subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Real-Time Updates'**
+  String get onboardingStaff3Subtitle;
+
+  /// No description provided for @onboardingStaff3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'View assigned tasks, update status, report incidents, and communicate with your team seamlessly.'**
+  String get onboardingStaff3Body;
+
+  /// No description provided for @task1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix HVAC System'**
+  String get task1Title;
+
+  /// No description provided for @task1Location.
+  ///
+  /// In en, this message translates to:
+  /// **'Building A - Floor 3'**
+  String get task1Location;
+
+  /// No description provided for @task2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspect Fire System'**
+  String get task2Title;
+
+  /// No description provided for @task2Location.
+  ///
+  /// In en, this message translates to:
+  /// **'Building B - Floor 1'**
+  String get task2Location;
+
+  /// No description provided for @task3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Routine Maintenance'**
+  String get task3Title;
+
+  /// No description provided for @task3Location.
+  ///
+  /// In en, this message translates to:
+  /// **'Building C - Rooftop'**
+  String get task3Location;
+
+  /// No description provided for @onboardingStaff4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to Start?'**
+  String get onboardingStaff4Title;
+
+  /// No description provided for @onboardingStaff4Subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Your Role'**
+  String get onboardingStaff4Subtitle;
+
+  /// No description provided for @onboardingStaff4Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Select your role to access your personalized dashboard and start working.'**
+  String get onboardingStaff4Body;
+
+  /// No description provided for @roleSupervisor.
+  ///
+  /// In en, this message translates to:
+  /// **'Supervisor'**
+  String get roleSupervisor;
+
+  /// No description provided for @roleTechnician.
+  ///
+  /// In en, this message translates to:
+  /// **'Technician'**
+  String get roleTechnician;
+
+  /// No description provided for @roleManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager'**
+  String get roleManager;
+
+  /// No description provided for @roleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get roleAdmin;
+
+  /// No description provided for @continueAsTechnician.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue as Technician'**
+  String get continueAsTechnician;
+
+  /// No description provided for @continueAsSupervisor.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue as Supervisor'**
+  String get continueAsSupervisor;
+
+  /// No description provided for @continueAsManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue as Manager'**
+  String get continueAsManager;
+
+  /// No description provided for @continueAsAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue as Admin'**
+  String get continueAsAdmin;
+
+  /// No description provided for @forget_password_email_sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check your email. A password reset link has been sent successfully.'**
+  String get forget_password_email_sent;
+}
+
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+
+
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'ar': return AppLocalizationsAr();
+    case 'en': return AppLocalizationsEn();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.'
+  );
+}

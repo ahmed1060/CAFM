@@ -1,0 +1,47 @@
+import type { SiteType } from "@/dashboard/sites/types/sites.types";
+
+export interface User {
+  id: number;
+  first_name: string;
+  middle_name?: string;
+  last_name: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  roles: number[];
+  role: string;
+  site: SiteType | null;
+  current_site_id?: number;
+  current_site?: SiteType | null;
+  permissions: string[];
+  data?: User;
+  two_factor_verified: boolean;
+}
+export interface UserResponse {
+  data: User;
+}
+
+export interface LoginVariables {
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  data: {
+    message: string;
+    token: string;
+    user: User;
+  };
+}
+
+export interface UpdateProfileVariables {
+  name: string;
+  email: string;
+  phone: string;
+}
+
+export interface ChangePasswordVariables {
+  current_password: string;
+  password: string;
+  password_confirmation: string;
+}

@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Imports\Support;
+
+use InvalidArgumentException;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+
+class ImportChunkPlanner
+{
+    /**
+     * Build inclusive row ranges for chunked import jobs.
+     *
+     * Uses listWorksheetInfo() so large XLSX files are not fully loaded into memory
+     * just to discover the row count (full IOFactory::load OOMs at ~128MB).
+     *
+     * @return list<array{start: int, end: int}>
+     */
+    public function planChunks(string $absolutePath, string $type): array
+    {
+        $sheetConfig = config("imports.sheets.{$type}");
+
+        if (! is_array($sheetConfig)) {
+            throw new InvalidArgumentException('Unknown import batch type: ' . $type);
+        }
+
+        $sheetName = (string) ($sheetConfig['name'] ?? '');
+        $startRow = (int) ($sheetConfig['start_row'] ?? 2);
+        $chunkSize = max(1, (int) (config("imports.chunk_sizes.{$type}") ?? config('imports.chunk_size', 25)));
+
+        $highestRow = $this->resolveHighestDataRow($absolutePath, $sheetName);
+
+        if ($highestRow < $startRow) {
+            return [];
+        }
+
+        $chunks = [];
+
+        for ($from = $startRow; $from <= $highestRow; $from += $chunkSize) {
+            $chunks[] = [
+                'start' => $from,
+                'end' => min($from + $chunkSize - 1, $highestRow),
+            ];
+        }
+
+        return $chunks;
+    }
+
+    private function resolveHighestDataRow(string $absolutePath, string $preferredSheetName): int
+    {
+        $reader = IOFactory::createReaderForFile($absolutePath);
+        $worksheets = $reader->listWorksheetInfo($absolutePath);
+
+        if ($worksheets === []) {
+            return 0;
+        }
+
+        foreach ($worksheets as $worksheet) {
+            if (($worksheet['worksheetName'] ?? '') === $preferredSheetName) {
+                return (int) ($worksheet['totalRows'] ?? 0);
+            }
+        }
+
+        return (int) ($worksheets[0]['totalRows'] ?? 0);
+    }
+}

@@ -1,0 +1,255 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\WorkOrderTypeEnum;
+use App\Enums\FrequencyEnum;
+use App\Models\PpmPlan;
+use App\Models\WorkOrder;
+use App\Repositories\PpmPlanRepository;
+use Carbon\Carbon;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+class PpmPlanService extends BaseService
+{
+    /**
+     * PPM plan service constructor.
+     *
+     * @param  \App\Repositories\PpmPlanRepository $ppmPlanRepository
+     */
+    public function __construct(
+        private PpmPlanRepository $ppmPlanRepository
+    ) {
+        parent::__construct($ppmPlanRepository);
+    }
+
+    /**
+     * Create a new PPM plan with auto-generated plan number.
+     *
+     * @param  array $data
+     * @return \App\Models\PpmPlan
+     */
+    public function create($data)
+    {
+        $data = $this->normalizeScheduleDates($data);
+
+        $autoGenerate = empty($data['plan_number']);
+
+        // Retry when parallel imports race on the same next sequence.
+        $attempts = $autoGenerate ? 5 : 1;
+        $lastException = null;
+
+        for ($i = 0; $i < $attempts; $i++) {
+            if ($autoGenerate) {
+                $data['plan_number'] = $this->generatePlanNumber();
+            }
+
+            try {
+                return parent::create($data);
+            } catch (\Illuminate\Database\QueryException $e) {
+                $lastException = $e;
+                if (! $autoGenerate || ! $this->isDuplicatePlanNumberException($e)) {
+                    throw $e;
+                }
+            }
+        }
+
+        throw $lastException;
+    }
+
+    /**
+     * Persist start_date and derive next_due when only the schedule anchor is provided.
+     *
+     * @param  array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public function normalizeScheduleDates(array $data): array
+    {
+        $hasStart = ! empty($data['start_date']);
+        $hasNextDue = ! empty($data['next_due']);
+
+        // Legacy create form sent the Start Date field as next_due only.
+        if (! $hasStart && $hasNextDue) {
+            $data['start_date'] = $data['next_due'];
+            $hasStart = true;
+        }
+
+        if ($hasStart && ! $hasNextDue && ! empty($data['frequency'])) {
+            $data['next_due'] = $this->calculateNextDueFromStartDate(
+                (string) $data['start_date'],
+                (int) $data['frequency']
+            );
+        }
+
+        return $data;
+    }
+
+    /**
+     * Derive the first next_due from the schedule start_date.
+     *
+     * First Open PPM opens on start_date when that day is today or in the future.
+     * If start_date is in the past, roll forward by frequency until next_due is today or later.
+     * Later cycles are driven by advancing next_due after each generation.
+     */
+    public function calculateNextDueFromStartDate(string $startDate, int $frequency): string
+    {
+        $due = Carbon::parse($startDate)->startOfDay();
+        $today = Carbon::today()->startOfDay();
+
+        while ($due->lt($today)) {
+            $due = $this->addFrequencyOnce($due, $frequency);
+        }
+
+        return $due->toDateString();
+    }
+
+    private function addFrequencyOnce(Carbon $date, int $frequency): Carbon
+    {
+        return match ($frequency) {
+            FrequencyEnum::DAILY => $date->copy()->addDay(),
+            FrequencyEnum::WEEKLY => $date->copy()->addWeek(),
+            FrequencyEnum::MONTHLY => $date->copy()->addMonth(),
+            FrequencyEnum::QUARTERLY => $date->copy()->addMonths(3),
+            FrequencyEnum::YEARLY => $date->copy()->addYear(),
+            default => $date->copy()->addMonth(),
+        };
+    }
+
+    /**
+     * Generate plan number in format: PPM-{YEAR}-{SEQUENCE}
+     * Example: PPM-2026-001
+     *
+     * Uses the base table (no SoftDeletes scope) because the unique index
+     * still applies to soft-deleted rows. Skipping them regenerates a taken
+     * number and fails the insert after delete → re-import.
+     *
+     * @return string
+     */
+    private function generatePlanNumber(): string
+    {
+        $year = date('Y');
+        $prefix = "PPM-{$year}-";
+
+        // DB::table bypasses SoftDeletes; MAX only over active-format numbers
+        // (ignore released soft-deleted values like PPM-2026-001__del__12).
+        $maxSequence = (int) (DB::table('ppm_plans')
+            ->where('plan_number', 'like', $prefix . '%')
+            ->where('plan_number', 'not like', '%__del__%')
+            ->max(DB::raw('CAST(SUBSTRING_INDEX(plan_number, "-", -1) AS UNSIGNED)')) ?? 0);
+
+        do {
+            $maxSequence++;
+            $candidate = sprintf('PPM-%s-%03d', $year, $maxSequence);
+        } while (DB::table('ppm_plans')->where('plan_number', $candidate)->exists());
+
+        return $candidate;
+    }
+
+    private function isDuplicatePlanNumberException(\Illuminate\Database\QueryException $exception): bool
+    {
+        if ($exception->getCode() !== '23000') {
+            return false;
+        }
+
+        return str_contains($exception->getMessage(), 'plan_number')
+            || str_contains($exception->getMessage(), 'ppm_plans_plan_number_unique')
+            || str_contains($exception->getMessage(), 'Duplicate entry');
+    }
+
+    /**
+     * Eager-load work orders for each plan so completion can be computed from
+     * work_order_maintenance_tasks (same pivot logic as Open PPM detail).
+     *
+     * Uses current schedule: WO ppm_due_date matches plan next_due. If that
+     * yields no tasks, falls back to WOs whose ppm_due_date matches last_completed.
+     *
+     * @param  \Illuminate\Database\Eloquent\Collection|\Illuminate\Contracts\Pagination\LengthAwarePaginator|array<int, \App\Models\PpmPlan>|\App\Models\PpmPlan  $plans
+     */
+    public function loadScheduleCompletionForPlans(Collection|LengthAwarePaginator|array|PpmPlan $plans): void
+    {
+        if ($plans instanceof PpmPlan) {
+            $collection = Collection::wrap([$plans]);
+        } elseif ($plans instanceof LengthAwarePaginator) {
+            $collection = $plans->getCollection();
+        } elseif (is_array($plans)) {
+            $collection = Collection::wrap($plans);
+        } else {
+            $collection = $plans;
+        }
+
+        if ($collection->isEmpty()) {
+            return;
+        }
+
+        $planIds = $collection->pluck('id')->filter()->values()->all();
+        if ($planIds === []) {
+            return;
+        }
+
+        $currentByPlan = WorkOrder::query()
+            ->join('ppm_plans', 'ppm_plans.id', '=', 'work_orders.ppm_plan_id')
+            ->where('work_orders.work_order_type', WorkOrderTypeEnum::PPM)
+            ->whereIn('work_orders.ppm_plan_id', $planIds)
+            ->whereColumn('work_orders.ppm_due_date', 'ppm_plans.next_due')
+            ->select('work_orders.*')
+            ->with('maintenanceTasks')
+            ->get()
+            ->groupBy('ppm_plan_id');
+
+        foreach ($collection as $plan) {
+            $plan->setRelation(
+                'current_schedule_work_orders',
+                $currentByPlan->get($plan->id, collect())
+            );
+        }
+
+        $fallbackIds = $collection->filter(function (PpmPlan $plan) {
+            $wos = $plan->relationLoaded('current_schedule_work_orders')
+                ? $plan->getRelation('current_schedule_work_orders')
+                : collect();
+
+            return $this->countTaskRows($wos) === 0 && $plan->last_completed !== null;
+        })->pluck('id')->values()->all();
+
+        if ($fallbackIds === []) {
+            return;
+        }
+
+        $fallbackByPlan = WorkOrder::query()
+            ->join('ppm_plans', 'ppm_plans.id', '=', 'work_orders.ppm_plan_id')
+            ->where('work_orders.work_order_type', WorkOrderTypeEnum::PPM)
+            ->whereIn('work_orders.ppm_plan_id', $fallbackIds)
+            ->whereColumn('work_orders.ppm_due_date', 'ppm_plans.last_completed')
+            ->select('work_orders.*')
+            ->with('maintenanceTasks')
+            ->get()
+            ->groupBy('ppm_plan_id');
+
+        foreach ($collection as $plan) {
+            if (! in_array($plan->id, $fallbackIds, true)) {
+                continue;
+            }
+            $plan->setRelation(
+                'current_schedule_work_orders',
+                $fallbackByPlan->get($plan->id, collect())
+            );
+        }
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, \App\Models\WorkOrder>  $workOrders
+     */
+    private function countTaskRows(Collection $workOrders): int
+    {
+        $n = 0;
+        foreach ($workOrders as $wo) {
+            $n += $wo->relationLoaded('maintenanceTasks')
+                ? $wo->maintenanceTasks->count()
+                : 0;
+        }
+
+        return $n;
+    }
+}

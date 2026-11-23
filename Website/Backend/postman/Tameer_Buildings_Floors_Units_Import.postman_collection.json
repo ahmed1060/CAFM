@@ -1,0 +1,230 @@
+{
+	"info": {
+		"name": "Tameer — Buildings / Floors / Units Import",
+		"description": "Download Excel templates and bulk-import buildings, floors, and units.\n\n**Base URL must include `/api/v1`** — set `local_host` or `base_url` (e.g. `http://127.0.0.1:8000/api/v1`).\n\nRequires Sanctum Bearer token (`{{token}}`). Routes use `auth:sanctum` + `current.site`: set `current_site_id` via `PATCH /api/v1/me` if needed.\n\n**Import flow:** POST import → `202` with batch UUID → poll `GET /import-batches/{uuid}` until completed.\n\n**site_id:** optional on import (defaults to user's current site). Optional on floors/units template download to filter reference sheets.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "local_host",
+			"value": "http://127.0.0.1:8000/api/v1"
+		},
+		{
+			"key": "base_url",
+			"value": "http://localhost/tameer/public/api/v1"
+		},
+		{
+			"key": "token",
+			"value": ""
+		},
+		{
+			"key": "site_id",
+			"value": "1"
+		},
+		{
+			"key": "import_batch_uuid",
+			"value": ""
+		}
+	],
+	"item": [
+		{
+			"name": "Buildings",
+			"item": [
+				{
+					"name": "Download buildings template",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": "{{local_host}}/buildings/template",
+						"description": "Returns Excel file: `buildings_template_YYYY-MM-DD.xlsx`\n\nSheet **Buildings**: Name (EN/AR) *, Description (EN/AR).\n\nPass `site_id` on import (form), not on template download."
+					}
+				},
+				{
+					"name": "Import buildings",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "file",
+									"type": "file",
+									"src": [],
+									"description": "Filled buildings template (.xlsx)"
+								},
+								{
+									"key": "site_id",
+									"value": "{{site_id}}",
+									"type": "text",
+									"description": "Optional — defaults to current_site_id"
+								}
+							]
+						},
+						"url": "{{local_host}}/buildings/import",
+						"description": "Queues import. Response `202` with batch UUID. Poll import-batches/{uuid}."
+					}
+				}
+			]
+		},
+		{
+			"name": "Floors",
+			"item": [
+				{
+					"name": "Download floors template",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{local_host}}/floors/template?site_id={{site_id}}",
+							"host": ["{{local_host}}"],
+							"path": ["floors", "template"],
+							"query": [
+								{
+									"key": "site_id",
+									"value": "{{site_id}}",
+									"description": "Optional — limits Buildings reference sheet"
+								}
+							]
+						},
+						"description": "Returns Excel: `floors_template_YYYY-MM-DD.xlsx`\n\nSheet **Floors**: Building * (dropdown), Name (EN/AR) *, Description.\n\nReference sheet **Buildings** filtered by site_id when provided."
+					}
+				},
+				{
+					"name": "Import floors",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "file",
+									"type": "file",
+									"src": []
+								},
+								{
+									"key": "site_id",
+									"value": "{{site_id}}",
+									"type": "text",
+									"description": "Optional — validates buildings belong to site"
+								}
+							]
+						},
+						"url": "{{local_host}}/floors/import",
+						"description": "Queues import. Building column: ID or dropdown label `ID - EN | AR`."
+					}
+				}
+			]
+		},
+		{
+			"name": "Units",
+			"item": [
+				{
+					"name": "Download units template",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{local_host}}/units/template?site_id={{site_id}}",
+							"host": ["{{local_host}}"],
+							"path": ["units", "template"],
+							"query": [
+								{
+									"key": "site_id",
+									"value": "{{site_id}}",
+									"description": "Optional — limits Buildings + Floors sheets"
+								}
+							]
+						},
+						"description": "Returns Excel: `units_template_YYYY-MM-DD.xlsx`\n\nSheet **Units**: Building *, Floor (optional), Name (EN/AR) *, Description, Unit Code, Status.\n\nLeave Floor empty for building-level units."
+					}
+				},
+				{
+					"name": "Import units",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "file",
+									"type": "file",
+									"src": []
+								},
+								{
+									"key": "site_id",
+									"value": "{{site_id}}",
+									"type": "text",
+									"description": "Optional — site derived from building if omitted"
+								}
+							]
+						},
+						"url": "{{local_host}}/units/import",
+						"description": "Queues import. Status: Active / Inactive (defaults Active)."
+					}
+				}
+			]
+		},
+		{
+			"name": "Import batch status",
+			"item": [
+				{
+					"name": "Get import batch",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": "{{local_host}}/import-batches/{{import_batch_uuid}}",
+						"description": "Poll after import. Copy `uuid` from import `202` response into `import_batch_uuid` variable."
+					}
+				}
+			]
+		}
+	]
+}

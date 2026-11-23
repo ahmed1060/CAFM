@@ -1,0 +1,308 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import openPpmsApi, {
+  checklistApi,
+  maintenanceTasksApi,
+  openWorkOrdersApi,
+  ppmsApi,
+  sparePartsApi,
+} from "../api/ppms.api";
+import type { GeneralResponseType } from "@/core/types/types";
+import type {
+  OpenPPMSparePartPayload,
+  OpenPPMSparePartType,
+  PPMPlanType,
+} from "../types/ppms.types";
+import { useNavigate } from "react-router";
+
+// Open PPMs
+
+export function useAssignPPMTechnician() {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  return useMutation({
+    mutationFn: ({
+      technicianId,
+      requestId,
+    }: {
+      technicianId: number | string;
+      requestId: number | string;
+    }) => openWorkOrdersApi.assignTechnician(requestId, technicianId),
+    onSuccess: (_, { requestId }) => {
+      queryClient.invalidateQueries({ queryKey: ["open-ppms"] });
+      queryClient.invalidateQueries({ queryKey: ["open-ppm"] });
+      navigate("/open-ppms/" + requestId);
+    },
+  });
+}
+export function useUpdateOpenPPM(id: string | number) {
+  const queryClient = useQueryClient();
+  return useMutation<GeneralResponseType<PPMPlanType>, Error, any>({
+    mutationFn: (data) =>
+      openWorkOrdersApi.put(`/${id}/work-orders/${data.taskId}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["open-ppm", id] });
+      queryClient.invalidateQueries({ queryKey: ["open-ppms-stats"] });
+    },
+  });
+}
+
+export function useCreateWorkOrderSparePart(workOrderId: string | number) {
+  const queryClient = useQueryClient();
+  return useMutation<
+    GeneralResponseType<{ data: OpenPPMSparePartType }>,
+    Error,
+    OpenPPMSparePartPayload
+  >({
+    mutationFn: (data) => {
+      return openWorkOrdersApi.post(`/${workOrderId}/spare-parts`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["work-order-spare-parts", workOrderId],
+      });
+    },
+  });
+}
+
+export function useUpdateWorkOrderSparePart(workOrderId: string | number) {
+  const queryClient = useQueryClient();
+  return useMutation<
+    GeneralResponseType<{ data: OpenPPMSparePartType }>,
+    Error,
+    { id: number } & OpenPPMSparePartPayload
+  >({
+    mutationFn: ({ id, ...data }) => sparePartsApi.patch(`/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["work-order-spare-parts", workOrderId],
+      });
+    },
+  });
+}
+
+export function useDeleteWorkOrderSparePart(workOrderId: string | number) {
+  const queryClient = useQueryClient();
+  return useMutation<GeneralResponseType<unknown>, Error, number>({
+    mutationFn: (sparePartId) => sparePartsApi.delete(`/${sparePartId}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["work-order-spare-parts", workOrderId],
+      });
+    },
+  });
+}
+
+export function useOpenPPMsBulkActions() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      ids,
+      action,
+      assigned_to,
+    }: {
+      ids: (number | string)[];
+      action: string;
+      assigned_to?: number;
+    }) => openPpmsApi.post("/bulk", { ids, action, assigned_to }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["open-ppms"] });
+      queryClient.invalidateQueries({ queryKey: ["open-ppms-stats"] });
+    },
+  });
+}
+
+// Export Open PPMS
+export function useExportOpenPpms() {
+  return useMutation({
+    mutationFn: (params?: any) => openPpmsApi.exportOpenPpms(params),
+  });
+}
+
+// complete ppm tasks
+export function useCompletePPMTasks() {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  return useMutation({
+    mutationFn: ({
+      ppmId,
+      data,
+    }: {
+      ppmId: number | string;
+      data: {
+        tasks: {
+          maintenance_task_id: number;
+          completed: boolean;
+          notes: string;
+        }[];
+      };
+    }) => openWorkOrdersApi.completeTasks(ppmId, data),
+    onSuccess: (_, { ppmId }) => {
+      queryClient.invalidateQueries({ queryKey: ["open-ppm"] });
+      queryClient.invalidateQueries({ queryKey: ["work-orders"] });
+      navigate(`/open-ppms/${ppmId}`);
+    },
+  });
+}
+
+// finsh work order
+export function useFinishPPMTasks() {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  return useMutation({
+    mutationFn: ({
+      ppmId,
+      data,
+    }: {
+      ppmId: number | string;
+      data: {
+        notes?: string;
+        photos?: string[];
+      };
+    }) => openPpmsApi.finishOpenPPM(ppmId, data),
+    onSuccess: (_, { ppmId }) => {
+      queryClient.invalidateQueries({ queryKey: ["open-ppm"] });
+      queryClient.invalidateQueries({ queryKey: ["work-orders"] });
+      navigate(`/open-ppms/${ppmId}`);
+    },
+  });
+}
+
+// PPM Plans
+
+export function useAddPPMPlan() {
+  const queryClient = useQueryClient();
+
+  return useMutation<GeneralResponseType<PPMPlanType>, Error, any>({
+    mutationFn: (data) => ppmsApi.post("", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ppm_plans"] });
+      queryClient.invalidateQueries({ queryKey: ["ppm_plans-stats"] });
+    },
+  });
+}
+
+export function useUpdatePPMPlan(id: string | number) {
+  const queryClient = useQueryClient();
+  return useMutation<GeneralResponseType<PPMPlanType>, Error, any>({
+    mutationFn: (data) => ppmsApi.put(`/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ppm_plans"] });
+      queryClient.invalidateQueries({ queryKey: ["ppm_plans", id] });
+      queryClient.invalidateQueries({ queryKey: ["ppm_plans-stats"] });
+    },
+  });
+}
+
+export function useDeletePPMPlan() {
+  const queryClient = useQueryClient();
+  return useMutation<GeneralResponseType<PPMPlanType>, Error, string | number>({
+    mutationFn: (id: string | number) => ppmsApi.delete(`/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ppm_plans"] });
+      queryClient.invalidateQueries({ queryKey: ["ppm_plans-stats"] });
+    },
+  });
+}
+
+export function useGetPpmPlansTemplateMutation() {
+  return useMutation({
+    mutationFn: (params: any) => ppmsApi.getTemplate(params),
+  });
+}
+
+export function useImportPpmPlans() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: FormData) => ppmsApi.importPpmPlans(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ppm_plans"] });
+    },
+  });
+}
+export function useExportPpmPlans() {
+  return useMutation({
+    mutationFn: (params: any) => ppmsApi.exportPpmPlans(params),
+  });
+}
+
+// PPMs Checklists
+
+export function useAddChecklist() {
+  const queryClient = useQueryClient();
+  return useMutation<GeneralResponseType<any>, Error, any>({
+    mutationFn: (data) => checklistApi.post("", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checklists"] });
+      queryClient.invalidateQueries({ queryKey: ["checklists-stats"] });
+    },
+  });
+}
+
+export function useDeletePPMChecklist() {
+  const queryClient = useQueryClient();
+  return useMutation<GeneralResponseType<PPMPlanType>, Error, string | number>({
+    mutationFn: (id: string | number) => checklistApi.delete(`/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checklists"] });
+      queryClient.invalidateQueries({ queryKey: ["checklists-stats"] });
+    },
+  });
+}
+
+export function useUpdateChecklist(id: string | number) {
+  const queryClient = useQueryClient();
+  return useMutation<GeneralResponseType<any>, Error, any>({
+    mutationFn: (data) => checklistApi.put(`/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checklists"] });
+      queryClient.invalidateQueries({ queryKey: ["checklists", id] });
+      queryClient.invalidateQueries({ queryKey: ["checklists-stats"] });
+    },
+  });
+}
+
+export function useGetPpmChecklistsTemplateMutation() {
+  return useMutation({
+    mutationFn: (params: any) => checklistApi.getTemplate(params),
+  });
+}
+
+export function useImportPpmChecklists() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: FormData) => checklistApi.importChecklist(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checklists"] });
+    },
+  });
+}
+
+export function useExportPpmChecklists() {
+  return useMutation({
+    mutationFn: (params: any) => checklistApi.exportChecklists(params),
+  });
+}
+
+// Maintenance Tasks
+
+export function useGetMaintenanceTasksTemplateMutation() {
+  return useMutation({
+    mutationFn: (params?: any) => maintenanceTasksApi.getTemplate(params),
+  });
+}
+
+export function useImportMaintenanceTasks(checklistId?: string | number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: FormData) => maintenanceTasksApi.importTasks(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checklists"] });
+      if (checklistId) {
+        queryClient.invalidateQueries({ queryKey: ["checklists", checklistId] });
+      }
+    },
+  });
+}

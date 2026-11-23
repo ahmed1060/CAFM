@@ -1,0 +1,372 @@
+{
+  "work_permit": {
+    "header": {
+      "title": "Work Permits",
+      "incidents": "Incidents",
+      "description": "Manage and monitor work permits and safety checklists"
+    },
+    "overview": {
+      "total_checklists": "Total Checklists",
+      "mandatory": "Mandatory",
+      "total_completions": "Total Completions",
+      "linked_assets": "Linked Assets"
+    },
+    "filters": {
+      "search": "Search By Permit Number ,Name ,Description",
+      "category": "Filter by Category",
+      "all_categories": "All Categories",
+      "site": "Filter by Site",
+      "all_sites": "All Sites",
+      "categories": {
+        "pre_work": "Pre Work",
+        "active_work": "Active Work",
+        "post_work": "Post Work",
+        "equipment_tools": "Equipment Tools",
+        "safety_isolation": "Safety Isolation",
+        "emergency": "Emergency"
+      }
+    },
+    "table": {
+      "checklist_no": "Permit Number",
+      "name": "Name",
+      "category": "Safety Category",
+      "site": "Site",
+      "all_sites": "All Sites",
+      "items": "Items",
+      "mandatory": "Mandatory",
+      "total_completions": "Total Completions",
+      "linked_assets": "Linked Assets",
+      "last_update": "Last Update",
+      "actions": "Actions",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "details": {
+      "title": "Pre-Work Safety Check",
+      "description": "Mandatory safety checklist before starting any maintenance work",
+      "badges": {
+        "per_work": "per work",
+        "mandatory": "mandatory"
+      },
+      "actions": {
+        "edit_checklist": "Edit Checklist"
+      },
+      "checklist_items": {
+        "title": "Checklist Items",
+        "total": "total",
+        "required": "Required Items",
+        "optional": "Optional Items",
+        "item_name": "Checklist Item"
+      },
+      "linked_asset_categories": "Linked Asset Categories",
+      "statistics": {
+        "title": "Statistics",
+        "completion_rate": "Completion Rate",
+        "total_completion": "Total Completion",
+        "linked_assets": "Linked Assets",
+        "linked_ppms": "Linked PPMs"
+      },
+      "applicable_sites": {
+        "title": "Applicable Sites",
+        "all_sites": "All Sites"
+      },
+      "metadata": {
+        "title": "Metadata",
+        "created_by": "Created By",
+        "last_update": "Last Update"
+      }
+    },
+    "actions": {
+      "import": "Import Work Permits",
+      "export": "Export",
+      "delete_title": "Delete Work Permit",
+      "delete_description": "This action cannot be undone.",
+      "delete_confirm_text": "Are you sure you want to delete",
+      "delete_remove_text": "This will remove it from the system."
+    },
+    "import_work_permits": {
+      "title": "Import Work Permits",
+      "description": "Import work permits from a CSV or Excel file.",
+      "instructions_title": "Import Instructions",
+      "instruction_1": "Download the template file and fill in work permit information",
+      "instruction_2": "Required fields: Checklist Name, Sites",
+      "instruction_3": "Upload the completed CSV or Excel file",
+      "instruction_4": "System will validate and import work permits automatically",
+      "download_template": "Download Template",
+      "upload_label": "Drop CSV or Excel file here or click to browse",
+      "import_button": "Import",
+      "cancel_button": "Cancel",
+      "created_count": "Successfully Created",
+      "error_count": "Failed to Create",
+      "error_details": "Error Details",
+      "done_button": "Done"
+    }
+  },
+  "incidents": {
+    "header": {
+      "title": "Incidents",
+      "description": "Report and track site accidents and safety hazards"
+    },
+    "overview": {
+      "total_incidents": "Total Incidents",
+      "critical_serious": "Critical / Serious",
+      "under_investigation": "Under Investigation",
+      "resolved": "Resolved",
+      "this_month": "This Month"
+    },
+    "filters": {
+      "search": "Search by IncidentNumber, Title, Description...",
+      "type": "Filter by Type",
+      "severity": "Filter by Severity",
+      "status": "Filter by Status",
+      "classification": "Filter by Classification",
+      "site": "Filter by Site",
+      "all_types": "All Types",
+      "all_severities": "All Severities",
+      "all_statuses": "All Statuses",
+      "all_classifications": "All Classifications",
+      "all_sites": "All Sites"
+    },
+    "severities": {
+      "1": "Minor",
+      "2": "Moderate",
+      "3": "Serious",
+      "4": "Critical"
+    },
+    "statuses": {
+      "1": "Reported",
+      "2": "Investigating",
+      "3": "Resolved",
+      "4": "Closed"
+    },
+    "classifications": {
+      "1": "Personnel",
+      "2": "Equipment Asset",
+      "3": "Environment",
+      "4": "Process Deviation",
+      "5": "Property Damage",
+      "6": "Security",
+      "7": "Near Miss"
+    },
+    "types": {
+      "slip": "Slip",
+      "leak": "Leak",
+      "fire": "Fire",
+      "theft": "Theft",
+      "injury": "Injury",
+      "accident": "Accident",
+      "near_miss": "Near Miss",
+      "hazard": "Hazard",
+      "alarm": "Alarm",
+      "safety_incident": "Safety Incident",
+      "environmental": "Environmental"
+    },
+    "table": {
+      "id": "Incident Number",
+      "title": "Title",
+      "type": "Type",
+      "classification": "Classification",
+      "severity": "Severity",
+      "status": "Status",
+      "site": "Site",
+      "date": "Date",
+      "reported_by": "Reported By",
+      "actions": "Actions"
+    },
+    "actions": {
+      "import": "Import Incidents",
+      "export": "Export",
+      "delete_title": "Delete Safety Incident",
+      "delete_description": "This action cannot be undone.",
+      "delete_confirm_text": "Are you sure you want to delete",
+      "delete_remove_text": "This will remove it from the system.",
+      "cancel": "Cancel",
+      "delete": "Delete"
+    },
+    "import_incidents": {
+      "title": "Import Incidents",
+      "description": "Import incidents from a CSV or Excel file.",
+      "instructions_title": "Import Instructions",
+      "instruction_1": "Download the template file and fill in incident information",
+      "instruction_2": "Required fields: Title, Type, Severity, Classification, Site, Date",
+      "instruction_3": "Upload the completed CSV or Excel file",
+      "instruction_4": "System will validate and import incidents automatically",
+      "download_template": "Download Template",
+      "upload_label": "Drop CSV or Excel file here or click to browse",
+      "import_button": "Import",
+      "cancel_button": "Cancel",
+      "created_count": "Successfully Created",
+      "error_count": "Failed to Create",
+      "error_details": "Error Details",
+      "done_button": "Done"
+    }
+  },
+
+  "create_work_permit": {
+    "title": "Create Work Permit",
+    "description": "Create a new work permit checklist and set approval requirements",
+    "basic_info": "Basic Information",
+    "name_en": "Checklist Name (EN)",
+    "name_ar": "Checklist Name (AR)",
+    "description_en": "Description (EN)",
+    "description_ar": "Description (AR)",
+    "sites": "Sites",
+    "site": "Site",
+    "work_types": "Work Types",
+    "mandatory_checklist": "Mark as Required Checklist",
+    "approval_requirements": "Approval Requirements",
+    "supervisor_approval": "Supervisor Approval Required",
+    "safety_officer_approval": "Safety Officer Approval Required",
+    "site_manager_approval": "Site Manager Approval Required",
+    "placeholders": {
+      "name_en": "Enter checklist name in English",
+      "name_ar": "Enter checklist name in Arabic",
+      "description_en": "Enter description in English",
+      "description_ar": "Enter description in Arabic",
+      "site": "Select site",
+      "sites": "Select sites",
+      "work_types": "Select work types"
+    },
+    "actions": {
+      "create": "Create Work Permit",
+      "update": "Update Permit",
+      "add": "Add Permit",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "required": "This field is required",
+      "name_required": "Name is required",
+      "site_required": "Site is required",
+      "sites_required": "At least one site is required",
+      "work_types_required": "At least one Asset Category is required"
+    },
+    "tasks": {
+      "add_task": "Add Task",
+      "task_number": "Task #",
+      "task_name_en": "Task Name (EN)",
+      "task_name_ar": "Task Name (AR)",
+      "work_type": "Asset Category",
+      "order": "Order",
+      "is_required": "Is Required",
+      "no_tasks": "No tasks added yet.",
+      "delete_title": "Delete Task",
+      "delete_description": "This action cannot be undone.",
+      "delete_confirm": "Are you sure you want to delete this task?",
+      "delete_button": "Delete Task"
+    },
+    "hazards": {
+      "title": "Identified Hazards",
+      "description": "Select common hazards or add custom ones:",
+      "custom_hazard": "Add Custom Hazard",
+      "selected_hazards": "Selected Hazards",
+      "common_hazards": "Common Hazards",
+      "common": {
+        "electric_shock": "Electric Shock",
+        "fire_explosion": "Fire / Explosion",
+        "falls_from_height": "Falls from Height",
+        "toxic_gases": "Toxic Gases",
+        "noise": "Noise",
+        "heavy_lifting": "Heavy Lifting",
+        "confined_space": "Confined Space"
+      },
+      "placeholders": {
+        "custom_hazard": "Type a hazard and press enter"
+      }
+    },
+    "ppe": {
+      "title": "Required Safety Equipment (PPE)",
+      "description": "Select required safety items or add custom ones:",
+      "custom_ppe": "Add Custom PPE",
+      "selected_ppe": "Selected PPE",
+      "common": {
+        "safety_helmet": "Safety Helmet",
+        "safety_glasses": "Safety Glasses",
+        "high_visibility_vest": "High Visibility Vest",
+        "safety_shoes": "Safety Shoes",
+        "protective_gloves": "Protective Gloves",
+        "ear_protection": "Ear Protection",
+        "respiratory_mask": "Respiratory Mask",
+        "safety_harness": "Safety Harness"
+      },
+      "placeholders": {
+        "custom_ppe": "Type PPE name and press enter"
+      }
+    }
+  },
+  "report_incident": {
+    "title": "Report Incident",
+    "description": "Report a new safety incident or hazard",
+    "alert": {
+      "title": "Important: Incident Reporting",
+      "description": "All incidents must be reported immediately. For emergencies, contact emergency services first, then complete this report. Provide as much detail as possible to help prevent future incidents."
+    },
+    "sections": {
+      "details": "Incident Details",
+      "location_time": "Location & Time",
+      "people": "People Involved",
+      "action_taken": "Immediate Action Taken",
+      "factors": "Contributing Factors",
+      "comments": "Additional Comments",
+      "evidence": "Photos & Evidence"
+    },
+    "fields": {
+      "title": "Incident Title",
+      "type": "Incident Type",
+      "status": "Status",
+      "severity": "Severity Level",
+      "description": "Detailed Description",
+      "site": "Site",
+      "location": "Specific Location",
+      "date": "Date of Incident",
+      "time": "Time of Incident",
+      "injured": "Injured or Affected Persons",
+      "witnesses": "Witnesses",
+      "action": "Immediate Action Taken",
+      "factors": "Contributing Factors",
+      "comments": "Additional Comments"
+    },
+    "actions": {
+      "submit": "Report Incident",
+      "cancel": "Cancel"
+    },
+    "placeholders": {
+      "title": "Enter incident title",
+      "description": "Provide a detailed description of what happened...",
+      "location": "e.g., Building A, Floor 2",
+      "injured": "Type a name and press enter",
+      "witnesses": "Type a name and press enter",
+      "action": "Describe actions taken immediately after the incident",
+      "comments": "Any other relevant information...",
+      "no_evidence": "No evidence material uploaded",
+      "site": "Select Site"
+    },
+    "factors": {
+      "inadequate_training": "Inadequate Training",
+      "unsafe_conditions": "Unsafe Conditions",
+      "lack_of_ppe": "Lack of PPE",
+      "communication_failure": "Communication Failure",
+      "equipment_failure": "Equipment Failure",
+      "procedural_violation": "Procedural Violation",
+      "poor_visibility": "Poor Visibility",
+      "time_pressure": "Time Pressure"
+    },
+    "errors": {
+      "title_required": "Title is required",
+      "type_required": "Type is required",
+      "status_required": "Status is required",
+      "severity_required": "Severity is required",
+      "classification_required": "Classification is required",
+      "site_required": "Site is required",
+      "date_required": "Date is required",
+      "time_required": "Time is required",
+      "location_required": "Location is required"
+    }
+  },
+  "edit_incident": {
+    "title": "Update Incident",
+    "description": "Update incident details and evidence",
+    "actions": {
+      "save": "Save Changes"
+    }
+  }
+}

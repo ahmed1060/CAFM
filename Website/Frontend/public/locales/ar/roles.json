@@ -1,0 +1,48 @@
+{
+  "header": {
+    "title": "الأدوار",
+    "description": "أدوار النظام وتعيين الصلاحيات"
+  },
+  "table": {
+    "name": "الدور",
+    "guard_name": "الحارس",
+    "can_sync_permissions": "مزامنة الصلاحيات",
+    "actions": "إجراءات"
+  },
+  "sync": {
+    "yes": "نعم",
+    "no": "لا"
+  },
+  "actions": {
+    "assign_permissions": "تعيين الصلاحيات",
+    "assign_disabled": "مقفل",
+    "none": "—"
+  },
+  "stats": {
+    "total": "كل الادوار",
+    "guard": "مخصص للنظام",
+    "sync_enabled": " مزامنة الصلاحيات"
+  },
+  "assign": {
+    "title": "الصلاحيات: {{role}}",
+    "description": "اختر الصلاحيات لهذا الدور ثم احفظ.",
+    "description_readonly": "لا يمكن تعديل هذا الدور من لوحة التحكم.",
+    "readonly_notice": "تعديل صلاحيات هذا الدور يتم على مستوى النظام.",
+    "back": "العودة إلى الأدوار",
+    "cancel": "إلغاء",
+    "save": "حفظ الصلاحيات",
+    "search_label": "البحث في الصلاحيات",
+    "search_placeholder": "ابحث بالاسم أو المجموعة…",
+    "selection_label": "التحديد الكلي",
+    "summary": "{{selected}} من أصل {{total}} صلاحية محددة",
+    "visible_count": "عرض {{count}} من {{total}}",
+    "sections_count": "{{count}} مجموعات",
+    "group_summary": "{{selected}} / {{total}} في هذه المجموعة",
+    "toggle_group": "تحديد المجموعة بالكامل",
+    "toggle_all_visible": "تحديد كل ما يظهر أدناه",
+    "no_results": "لا توجد صلاحيات مطابقة لبحثك.",
+    "no_permissions": "لا تتوفر صلاحيات.",
+    "not_found_title": "الدور غير موجود",
+    "not_found_description": "معرف الدور في الرابط غير موجود أو لا يمكنك الوصول إليه."
+  }
+}

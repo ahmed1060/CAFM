@@ -1,0 +1,16 @@
+{
+  "dashboard": "Dashboard",
+  "analytics": "Analytics",
+  "clients": "Clients",
+  "sites": "Sites",
+  "assets": "Assets",
+  "open_ppms": "Open PPMS",
+  "ppm": "PPM",
+  "safety": "Safety",
+  "corrective_requests": "Corrective Requests",
+  "users": "Users",
+  "roles": "Roles",
+  "settings": "Settings",
+  "onboarding": "Onboarding",
+  "logout": "Logout"
+}

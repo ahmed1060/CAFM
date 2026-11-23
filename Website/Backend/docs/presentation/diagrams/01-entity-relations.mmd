@@ -1,0 +1,19 @@
+flowchart LR
+    Company[Company] --> Site[Site]
+    Site --> Building[Building]
+    Site --> Zone[Zone]
+    Building --> Floor[Floor]
+    Site --> WorkOrder[WorkOrder]
+    Site --> Asset[Asset]
+    Site --> PpmPlan[PpmPlan]
+    Site --> Incident[Incident]
+    WorkOrder --> WorkOrderStatusHistory[StatusHistory]
+    WorkOrder --> WorkOrderAssignment[Assignment]
+    WorkOrder --> WorkOrderMedia[Media]
+    WorkOrder --> Asset
+    WorkOrder --> PpmPlan
+    PpmPlan --> Checklist[Checklist]
+    Checklist --> MaintenanceTask[MaintenanceTask]
+    Asset --> WorkPermit[WorkPermit]
+    Incident --> IncidentMedia[IncidentMedia]
+

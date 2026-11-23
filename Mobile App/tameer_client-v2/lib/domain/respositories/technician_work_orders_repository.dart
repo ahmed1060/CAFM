@@ -1,0 +1,674 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:hive/hive.dart';
+import 'package:injectable/injectable.dart' hide Order;
+import 'package:tameer_client/core/network/network_info.dart';
+import 'package:tameer_client/core/utils/enums.dart';
+import 'package:tameer_client/domain/entities/general_response.dart';
+import 'package:tameer_client/domain/entities/orders/complete_order_dto.dart';
+import 'package:tameer_client/domain/entities/orders/complete_order_response.dart';
+import 'package:tameer_client/domain/entities/orders/incident_dto.dart';
+import 'package:tameer_client/domain/entities/orders/order.dart';
+import 'package:tameer_client/domain/entities/orders/order_check_list.dart';
+import 'package:tameer_client/domain/entities/orders/order_response.dart';
+import 'package:tameer_client/domain/entities/orders/orders_response.dart';
+import 'package:tameer_client/domain/entities/orders/scan_qrcode_response.dart';
+import 'package:tameer_client/domain/entities/orders/technician_performance.dart';
+import 'package:tameer_client/domain/entities/orders/technician_stats.dart';
+import 'package:tameer_client/domain/gateways/local/technician_offline_constants.dart';
+import 'package:tameer_client/domain/gateways/local/technician_offline_store.dart';
+import 'package:tameer_client/domain/respositories/request_repo.dart';
+
+abstract class TechnicianPendingMutationTypes {
+  static const markChecklist = 'mark_checklist';
+  static const completeCorrective = 'complete_corrective';
+  static const completePpm = 'complete_ppm';
+  static const holdCorrective = 'hold_corrective';
+  static const holdPpm = 'hold_ppm';
+  static const progressCorrective = 'progress_corrective';
+  static const progressPpm = 'progress_ppm';
+  static const createIncident = 'create_incident';
+  static const scanQr = 'scan_qr';
+}
+
+abstract class TechnicianWorkOrdersRepository {
+  Future<int> syncPendingOfflineChanges();
+
+  Future<OrdersResponse> getTechnicianOrders(int? workOrderType);
+
+  Future<TechnicianStats> getTechnicianStats();
+
+  Future<TechnicianPerformance> getTechnicianPerformance();
+
+  Future<GeneralResponse> createIncident(IncidentDto dto);
+
+  Future<ScanQrcodeResponse> scanQrcode(String assetId);
+
+  Future<OrderResponse> getCorrectiveOrderDetails(int id);
+
+  Future<OrderResponse> getPpmOrderDetails(int id);
+
+  Future<GeneralResponse> markCheckList(int taskId, int orderId);
+
+  Order? readCachedOrderDetail(int orderId);
+
+  Future<CompleteOrderResponse> completeCorrectiveOrder(
+    int id,
+    CompleteOrderDto dto,
+  );
+
+  Future<CompleteOrderResponse> completePpmOrder(int id, CompleteOrderDto dto);
+
+  Future<CompleteOrderResponse> holdPpmOrder(
+    int id,
+    String reason,
+    String remark,
+  );
+
+  Future<CompleteOrderResponse> holdCorrectiveOrder(
+    int id,
+    String reason,
+    String remark,
+  );
+
+  Future<CompleteOrderResponse> progressCorrectiveOrder(int id);
+
+  Future<CompleteOrderResponse> progressPpmOrder(int id);
+}
+
+@Singleton(as: TechnicianWorkOrdersRepository)
+class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersRepository {
+  TechnicianWorkOrdersRepositoryImpl(
+    this._remote,
+    this._offlineStore,
+    this._networkInfo,
+  );
+
+  final RequestRepository _remote;
+  final TechnicianOfflineStore _offlineStore;
+  final NetworkInfo _networkInfo;
+  final Random _rand = Random();
+  Future<int>? _flushInFlight;
+
+  Future<bool> _online() async => _networkInfo.isConnected;
+
+  OrdersResponse _offlineOrdersSnapshot(int? workOrderType) {
+    final cached = _offlineStore.readOrdersSnapshot(workOrderType);
+    if (cached != null) return cached;
+
+    if (workOrderType != null) {
+      final all = _offlineStore.readOrdersSnapshot(null);
+      if (all != null) {
+        final filtered = (all.requests ?? [])
+            .where((o) => o.workOrderType == workOrderType)
+            .toList();
+        return OrdersResponse(requests: filtered, message: all.message);
+      }
+    }
+
+    return OrdersResponse(requests: const []);
+  }
+
+  String _opId() =>
+      '${DateTime.now().microsecondsSinceEpoch}_${_rand.nextInt(1 << 24)}';
+
+  Order _cloneOrder(Order o, {List<MaintenanceTasks>? tasks, int? status}) {
+    return Order(
+      id: o.id,
+      woNumber: o.woNumber,
+      workOrderType: o.workOrderType,
+      status: status ?? o.status,
+      priority: o.priority,
+      description: o.description,
+      site: o.site,
+      createdAt: o.createdAt,
+      asset: o.asset,
+      checklists: o.checklists,
+      tasks: tasks ?? o.tasks,
+    );
+  }
+
+  Order _patchTaskCompleted(Order order, int taskId) {
+    final tasks = order.tasks;
+    if (tasks == null) return order;
+
+    final newTasks = tasks
+        .map(
+          (t) => t.id == taskId
+              ? MaintenanceTasks(
+                  id: t.id,
+                  checklistId: t.checklistId,
+                  name: t.name,
+                  description: t.description,
+                  required: t.required,
+                  completed: 1,
+                  order: t.order,
+                )
+              : t,
+        )
+        .toList();
+
+    return _cloneOrder(order, tasks: newTasks);
+  }
+
+  Order? _baselineOrder(int orderId) {
+    return _offlineStore.readOrderDetail(orderId) ??
+        _offlineStore.findOrderInCachedSnapshots(orderId);
+  }
+
+  Future<void> _persistOrderEverywhere(Order order) async {
+    final id = order.id;
+    if (id == null) return;
+    await _offlineStore.cacheOrderDetail(order);
+    await _upsertOrdersListSnapshots(order);
+  }
+
+  Box<String> get _hiveBox =>
+      Hive.box<String>(TechnicianOfflineConstants.hiveBoxName);
+
+  Future<void> _upsertOrdersListSnapshots(Order order) async {
+    final id = order.id;
+    if (id == null) return;
+
+    for (final keyDyn in _hiveBox.keys) {
+      final key = keyDyn.toString();
+      if (!key.startsWith('orders_')) continue;
+      final raw = _hiveBox.get(key);
+      if (raw == null || raw.isEmpty) continue;
+
+      OrdersResponse decoded;
+      try {
+        decoded = OrdersResponse.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>,
+        );
+      } catch (_) {
+        continue;
+      }
+
+      final list = decoded.requests ?? [];
+      var touched = false;
+      final updated = list.map((o) {
+        if (o.id == order.id) {
+          touched = true;
+          return order;
+        }
+        return o;
+      }).toList();
+
+      if (!touched) continue;
+
+      final next =
+          OrdersResponse(requests: updated, message: decoded.message);
+      await _hiveBox.put(key, jsonEncode(next.toJson()));
+    }
+  }
+
+  bool _isRemoteImagePath(String p) =>
+      p.startsWith('http://') || p.startsWith('https://');
+
+  Future<List<String>> _materializePhotoUrls(List<String> paths) async {
+    final out = <String>[];
+    for (final p in paths) {
+      if (_isRemoteImagePath(p)) {
+        out.add(p);
+      } else {
+        final file = File(p);
+        if (!await file.exists()) {
+          throw StateError('Missing photo file for sync: $p');
+        }
+        final upload = await _remote.uploadFile(file);
+        final url = upload.path;
+        if (url == null || url.isEmpty) {
+          throw StateError('Upload failed for $p');
+        }
+        out.add(url);
+      }
+    }
+    return out;
+  }
+
+  @override
+  Future<int> syncPendingOfflineChanges() async {
+    final existing = _flushInFlight;
+    if (existing != null) return existing;
+
+    final job = _runFlushInternal();
+    _flushInFlight = job;
+    try {
+      return await job;
+    } finally {
+      if (identical(_flushInFlight, job)) _flushInFlight = null;
+    }
+  }
+
+  Future<int> _runFlushInternal() async {
+    if (!(await _online())) return 0;
+
+    var remaining = [..._offlineStore.readPendingOperations()];
+    if (remaining.isEmpty) return 0;
+
+    var synced = 0;
+    final next = <Map<String, dynamic>>[];
+
+    for (final op in remaining) {
+      final ok = await _replayOneMutation(op);
+      if (ok) {
+        synced++;
+      } else {
+        next.add(op);
+      }
+    }
+
+    await _offlineStore.overwritePendingOperations(next);
+    return synced;
+  }
+
+  Future<bool> _replayOneMutation(Map<String, dynamic> op) async {
+    final type = op['type'] as String?;
+
+    Map<String, dynamic>? payload;
+    final rawPayload = op['payload'];
+    if (rawPayload is Map) {
+      payload = Map<String, dynamic>.from(rawPayload);
+    }
+
+    try {
+      switch (type) {
+        case TechnicianPendingMutationTypes.markChecklist:
+          await _remote.markCheckList(
+            payload!['taskId'] as int,
+            payload['orderId'] as int,
+          );
+          return true;
+        case TechnicianPendingMutationTypes.completeCorrective:
+          final urls =
+              await _materializePhotoUrls(
+                List<String>.from(payload!['photos'] as List? ?? []),
+              );
+          final dto = CompleteOrderDto(
+            notes: payload['notes'] as String?,
+            photos: urls,
+          );
+          await _remote.completeCorrectiveOrder(
+            payload['orderId'] as int,
+            dto,
+          );
+          return true;
+        case TechnicianPendingMutationTypes.completePpm:
+          final urls =
+              await _materializePhotoUrls(
+                List<String>.from(payload!['photos'] as List? ?? []),
+              );
+          final dto = CompleteOrderDto(
+            notes: payload['notes'] as String?,
+            photos: urls,
+          );
+          await _remote.completePpmOrder(payload['orderId'] as int, dto);
+          return true;
+        case TechnicianPendingMutationTypes.holdCorrective:
+          await _remote.holdCorrectiveOrder(
+            payload!['orderId'] as int,
+            payload['reason'] as String,
+            payload['remark'] as String,
+          );
+          return true;
+        case TechnicianPendingMutationTypes.holdPpm:
+          await _remote.holdPpmOrder(
+            payload!['orderId'] as int,
+            payload['reason'] as String,
+            payload['remark'] as String,
+          );
+          return true;
+        case TechnicianPendingMutationTypes.progressCorrective:
+          await _remote.progressCorrectiveOrder(payload!['orderId'] as int);
+          return true;
+        case TechnicianPendingMutationTypes.progressPpm:
+          await _remote.progressPpmOrder(payload!['orderId'] as int);
+          return true;
+        case TechnicianPendingMutationTypes.createIncident:
+          await _remote.createIncident(
+            IncidentDto.fromJson(
+              Map<String, dynamic>.from(payload ?? {}),
+            ),
+          );
+          return true;
+        case TechnicianPendingMutationTypes.scanQr:
+          await _remote.scanQrcode(payload!['assetId'] as String);
+          return true;
+        default:
+          return true;
+      }
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _enqueue(String type, Map<String, dynamic> payload) async {
+    await _offlineStore.enqueueOperation({
+      'id': _opId(),
+      'type': type,
+      'payload': payload,
+      'queuedAtMs': DateTime.now().millisecondsSinceEpoch,
+    });
+  }
+
+  @override
+  Future<OrdersResponse> getTechnicianOrders(int? workOrderType) async {
+    if (await _online()) {
+      try {
+        final res = await _remote.getTechnicianOrders(workOrderType);
+        await _offlineStore.cacheOrdersSnapshot(workOrderType, res);
+
+        final list = res.requests ?? [];
+        for (final o in list) {
+          if (o.id != null) await _offlineStore.cacheOrderDetail(o);
+        }
+        return res;
+      } catch (_) {
+        final cached = _offlineStore.readOrdersSnapshot(workOrderType);
+        if (cached != null) return cached;
+        if (workOrderType != null) {
+          final fromAll = _offlineOrdersSnapshot(workOrderType);
+          if (fromAll.requests?.isNotEmpty == true) return fromAll;
+        }
+        rethrow;
+      }
+    }
+
+    return _offlineOrdersSnapshot(workOrderType);
+  }
+
+  @override
+  Future<TechnicianStats> getTechnicianStats() async {
+    if (await _online()) {
+      final s = await _remote.getTechnicianStats();
+      await _offlineStore.cacheStats(s);
+      return s;
+    }
+    final c = _offlineStore.readStats();
+    if (c != null) return c;
+    throw Exception('No offline stats cached. Connect while online.');
+  }
+
+  @override
+  Future<TechnicianPerformance> getTechnicianPerformance() async {
+    if (await _online()) {
+      final p = await _remote.getTechnicianPerformance();
+      await _offlineStore.cachePerformance(p);
+      return p;
+    }
+    final c = _offlineStore.readPerformance();
+    if (c != null) return c;
+    throw Exception(
+      'No offline performance cached. Connect while online.',
+    );
+  }
+
+  @override
+  Future<OrderResponse> getCorrectiveOrderDetails(int id) async {
+    if (await _online()) {
+      final res = await _remote.getCorrectiveOrderDetails(id);
+      final o = res.order;
+      if (o != null) await _persistOrderEverywhere(o);
+      return res;
+    }
+    final offline = _offlineStore.readOrderDetail(id);
+    if (offline != null) {
+      return OrderResponse(order: offline);
+    }
+    throw Exception('Order #$id not available offline.');
+  }
+
+  @override
+  Future<OrderResponse> getPpmOrderDetails(int id) async {
+    if (await _online()) {
+      final res = await _remote.getPpmOrderDetails(id);
+      final o = res.order;
+      if (o != null) await _persistOrderEverywhere(o);
+      return res;
+    }
+    final offline = _offlineStore.readOrderDetail(id);
+    if (offline != null) {
+      return OrderResponse(order: offline);
+    }
+    throw Exception('Order #$id not available offline.');
+  }
+
+  @override
+  Order? readCachedOrderDetail(int orderId) => _baselineOrder(orderId);
+
+  @override
+  Future<GeneralResponse> markCheckList(int taskId, int orderId) async {
+    if (await _online()) {
+      final res = await _remote.markCheckList(taskId, orderId);
+      final base = _baselineOrder(orderId);
+      if (base != null) {
+        await _persistOrderEverywhere(_patchTaskCompleted(base, taskId));
+      }
+      return res;
+    }
+
+    final base = _baselineOrder(orderId);
+    if (base == null) {
+      throw Exception('Cannot offline-toggle checklist until order is cached.');
+    }
+    await _enqueue(
+      TechnicianPendingMutationTypes.markChecklist,
+      {'taskId': taskId, 'orderId': orderId},
+    );
+    await _persistOrderEverywhere(_patchTaskCompleted(base, taskId));
+
+    final g = GeneralResponse();
+    g.success = true;
+    g.message = 'Queued — will sync when online.';
+    return g;
+  }
+
+  @override
+  Future<CompleteOrderResponse> completeCorrectiveOrder(
+    int id,
+    CompleteOrderDto dto,
+  ) async {
+    if (await _online()) {
+      return _remote.completeCorrectiveOrder(id, dto);
+    }
+    await _enqueue(
+      TechnicianPendingMutationTypes.completeCorrective,
+      {
+        'orderId': id,
+        'notes': dto.notes,
+        'photos': dto.photos ?? [],
+      },
+    );
+
+    final base = _baselineOrder(id);
+    if (base != null) {
+      await _persistOrderEverywhere(
+        _cloneOrder(
+          base,
+          status: WorkOrderStatusEnum.pendingReview.id,
+        ),
+      );
+    }
+
+    final resp = CompleteOrderResponse();
+    resp.success = true;
+    resp.message = 'Queued — will sync when online.';
+    resp.order =
+        base != null
+            ? _cloneOrder(
+              base,
+              status: WorkOrderStatusEnum.pendingReview.id,
+            )
+            : base;
+    return resp;
+  }
+
+  @override
+  Future<CompleteOrderResponse> completePpmOrder(
+    int id,
+    CompleteOrderDto dto,
+  ) async {
+    if (await _online()) {
+      return _remote.completePpmOrder(id, dto);
+    }
+    await _enqueue(
+      TechnicianPendingMutationTypes.completePpm,
+      {
+        'orderId': id,
+        'notes': dto.notes,
+        'photos': dto.photos ?? [],
+      },
+    );
+
+    final base = _baselineOrder(id);
+    if (base != null) {
+      await _persistOrderEverywhere(
+        _cloneOrder(
+          base,
+          status: WorkOrderStatusEnum.pendingReview.id,
+        ),
+      );
+    }
+
+    final resp = CompleteOrderResponse();
+    resp.success = true;
+    resp.message = 'Queued — will sync when online.';
+    resp.order =
+        base != null
+            ? _cloneOrder(
+              base,
+              status: WorkOrderStatusEnum.pendingReview.id,
+            )
+            : base;
+    return resp;
+  }
+
+  @override
+  Future<CompleteOrderResponse> holdCorrectiveOrder(
+    int id,
+    String reason,
+    String remark,
+  ) async {
+    if (await _online()) {
+      return _remote.holdCorrectiveOrder(id, reason, remark);
+    }
+    await _enqueue(
+      TechnicianPendingMutationTypes.holdCorrective,
+      {'orderId': id, 'reason': reason, 'remark': remark},
+    );
+    final base = _baselineOrder(id);
+    if (base != null) {
+      await _persistOrderEverywhere(
+        _cloneOrder(base, status: WorkOrderStatusEnum.onHold.id),
+      );
+    }
+    final r = CompleteOrderResponse();
+    r.success = true;
+    return r;
+  }
+
+  @override
+  Future<CompleteOrderResponse> holdPpmOrder(
+    int id,
+    String reason,
+    String remark,
+  ) async {
+    if (await _online()) {
+      return _remote.holdPpmOrder(id, reason, remark);
+    }
+    await _enqueue(
+      TechnicianPendingMutationTypes.holdPpm,
+      {'orderId': id, 'reason': reason, 'remark': remark},
+    );
+    final base = _baselineOrder(id);
+    if (base != null) {
+      await _persistOrderEverywhere(
+        _cloneOrder(base, status: WorkOrderStatusEnum.onHold.id),
+      );
+    }
+    final r = CompleteOrderResponse();
+    r.success = true;
+    return r;
+  }
+
+  @override
+  Future<CompleteOrderResponse> progressCorrectiveOrder(int id) async {
+    if (await _online()) {
+      return _remote.progressCorrectiveOrder(id);
+    }
+    await _enqueue(
+      TechnicianPendingMutationTypes.progressCorrective,
+      {'orderId': id},
+    );
+    final base = _baselineOrder(id);
+    if (base != null) {
+      await _persistOrderEverywhere(
+        _cloneOrder(base, status: WorkOrderStatusEnum.inProgress.id),
+      );
+    }
+    final r = CompleteOrderResponse();
+    r.success = true;
+    return r;
+  }
+
+  @override
+  Future<CompleteOrderResponse> progressPpmOrder(int id) async {
+    if (await _online()) {
+      return _remote.progressPpmOrder(id);
+    }
+    await _enqueue(
+      TechnicianPendingMutationTypes.progressPpm,
+      {'orderId': id},
+    );
+    final base = _baselineOrder(id);
+    if (base != null) {
+      await _persistOrderEverywhere(
+        _cloneOrder(base, status: WorkOrderStatusEnum.inProgress.id),
+      );
+    }
+    final r = CompleteOrderResponse();
+    r.success = true;
+    return r;
+  }
+
+  @override
+  Future<GeneralResponse> createIncident(IncidentDto dto) async {
+    if (await _online()) {
+      return _remote.createIncident(dto);
+    }
+    await _enqueue(
+      TechnicianPendingMutationTypes.createIncident,
+      dto.toJson(),
+    );
+
+    final g = GeneralResponse();
+    g.success = true;
+    g.message = 'Queued — will sync when online.';
+    return g;
+  }
+
+  @override
+  Future<ScanQrcodeResponse> scanQrcode(String assetId) async {
+    if (await _online()) {
+      return _remote.scanQrcode(assetId);
+    }
+    await _enqueue(
+      TechnicianPendingMutationTypes.scanQr,
+      {'assetId': assetId},
+    );
+
+    return ScanQrcodeResponse(
+      success: true,
+      message: 'Queued for sync — limited details offline.',
+      hasOpenWorkOrder: false,
+      order: null,
+      maintenanceSchedule: null,
+      assetInfo: AssetInfo(
+        assetId: assetId,
+      ),
+    );
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "header": {
+    "title": "إدارة المستخدمين",
+    "description": "إدارة حسابات المستخدمين وأدوارهم على مستوى النظام"
+  },
+  "overview": {
+    "total_users": "إجمالي المستخدمين",
+    "active": "نشط",
+    "site_managers": "مديرو المواقع",
+    "supervisors": "المشرفون",
+    "technicians": "الفنيون",
+    "clients": "العملاء"
+  },
+  "filters": {
+    "search_placeholder": "البحث بالاسم أو البريد الإلكتروني أو رقم الموظف...",
+    "role": "اختر الدور",
+    "status": "اختر الحالة",
+    "site": "اختر الموقع",
+    "all_roles": "جميع الأدوار",
+    "all_statuses": "جميع الحالات",
+    "all_sites": "جميع المواقع"
+  },
+  "table": {
+    "user": "المستخدم",
+    "employee_id": "رقم الموظف",
+    "contact": "التواصل",
+    "role": "الدور",
+    "department": "القسم",
+    "performance": "الأداء",
+    "status": "الحالة",
+    "site": "الموقع",
+    "action": "الإجراء",
+    "na": "غير متوفر",
+    "performance_val": "الأداء"
+  },
+  "status": {
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "suspended": "معلق"
+  },
+  "actions": {
+    "add_user": "إضافة مستخدم",
+    "export": "تصدير",
+    "delete": "حذف"
+  },
+  "add_user": {
+    "header": {
+      "title": "إضافة مستخدم جديد",
+      "description": "إنشاء حساب مستخدم جديد وتخصيص الصلاحيات"
+    },
+    "actions": {
+      "cancel": "إلغاء",
+      "create": "إنشاء مستخدم"
+    },
+    "personal_information": {
+      "title": "المعلومات الشخصية",
+      "first_name": "الاسم الأول",
+      "first_name_required": "الاسم الأول *",
+      "first_name_placeholder": "أحمد",
+      "first_name_error": "الاسم الأول مطلوب",
+      "middle_name": "الاسم الأوسط",
+      "middle_name_placeholder": "(اختياري)",
+      "last_name": "اسم العائلة",
+      "last_name_required": "اسم العائلة *",
+      "last_name_placeholder": "حسن",
+      "last_name_error": "اسم العائلة مطلوب",
+      "email": "البريد الإلكتروني",
+      "email_required": "البريد الإلكتروني *",
+      "email_placeholder": "ahmed.hassan@example.com",
+      "email_error": "البريد الإلكتروني مطلوب",
+      "email_invalid": "بريد إلكتروني غير صحيح",
+      "phone": "رقم الهاتف",
+      "phone_required": "رقم الهاتف *",
+      "phone_placeholder": "+201234567890",
+      "phone_error": "رقم الهاتف مطلوب"
+    },
+    "role_selection": {
+      "title": "الدور والصلاحيات",
+      "select_role": "اختر الدور",
+      "select_role_required": "اختر الدور *",
+      "role_error": "يرجى تحديد دور",
+      "admin": "مدير",
+      "admin_desc": "إدارة عمليات الشركة وإعداداتها",
+      "site_manager": "مدير موقع",
+      "site_manager_desc": "الإشراف على عمليات الموقع والفرق",
+      "supervisor": "مشرف",
+      "supervisor_desc": "إدارة الفنيين وأوامر العمل",
+      "technician": "فني",
+      "technician_desc": "تنفيذ مهام الصيانة",
+      "client_user": "عميل",
+      "client_user_desc": "تقديم الطلبات وتتبعها فقط"
+    },
+    "company_site": {
+      "title": "تخصيص الشركة والموقع",
+      "select_site": "اختر الموقع",
+      "site_error": "الموقع مطلوب",
+      "select_department": "اختر القسم",
+      "department_error": "القسم مطلوب"
+    },
+    "account_settings": {
+      "title": "إعدادات الحساب",
+      "password": "كلمة المرور الأولية *",
+      "password_edit": "كلمة مرور جديدة (اتركها فارغة للإبقاء على الحالية)",
+      "password_placeholder": "أدخل كلمة مرور مؤقتة",
+      "password_placeholder_edit": "أدخل كلمة مرور جديدة (اختياري)",
+      "password_hint": "اتركها فارغة للإبقاء على كلمة المرور الحالية.",
+      "password_error": "كلمة المرور مطلوبة",
+      "password_min": "حد أدنى 8 أحرف",
+      "active_label": "تعيين حالة الحساب إلى نشط",
+      "confirm_password": "تأكيد كلمة المرور *",
+      "confirm_password_placeholder": "تأكيد كلمة المرور",
+      "confirm_password_error": "يرجى تأكيد كلمة المرور",
+      "passwords_match_error": "كلمات المرور غير متطابقة",
+      "validate_uppercase": "يجب أن تحتوي على حرف كبير واحد على الأقل",
+      "validate_number": "يجب أن تحتوي على رقم واحد على الأقل",
+      "validate_special": "يجب أن تحتوي على رمز خاص واحد على الأقل"
+    }
+  },
+  "view_user": {
+    "header": {
+      "title": "عرض المستخدم",
+      "description": "عرض وإدارة تفاصيل المستخدم"
+    },
+    "actions": {
+      "deactivate": "تعطيل",
+      "edit_user": "تعديل المستخدم",
+      "activate": "تفعيل"
+    },
+    "profile": {
+      "employee_id": "رقم الموظف",
+      "email": "البريد الإلكتروني",
+      "phone": "الهاتف",
+      "role": "الدور",
+      "department": "القسم"
+    },
+    "assignment": {
+      "title": "معلومات التكليف",
+      "company": "الشركة",
+      "primary_site": "الموقع الرئيسي",
+      "assigned_since": "مُكلَّف منذ"
+    },
+    "tickets_overview": {
+      "completed": "التذاكر المكتملة",
+      "active": "التذاكر النشطة",
+      "overdue": "التذاكر المتأخرة",
+      "avg_response_time": "متوسط وقت الاستجابة"
+    },
+    "recent_activity": {
+      "title": "النشاط الأخير",
+      "logged_in": "تسجيل الدخول",
+      "mobile_app": "تطبيق الجوال"
+    },
+    "login_information": {
+      "title": "معلومات تسجيل الدخول",
+      "last_login": "آخر تسجيل دخول"
+    }
+  },
+  "edit_user": {
+    "header": {
+      "title": "تعديل المستخدم",
+      "description": "تحديث معلومات المستخدم والصلاحيات"
+    },
+    "actions": {
+      "cancel": "إلغاء",
+      "save": "حفظ التغييرات"
+    },
+    "status": {
+      "title": "حالة الحساب",
+      "active_desc": "يمكن للمستخدم تسجيل الدخول والوصول إلى النظام.",
+      "inactive_desc": "الحساب معطل. لا يمكن للمستخدم تسجيل الدخول.",
+      "suspended_desc": "تم تعليق الحساب بانتظار المراجعة."
+    }
+  },
+  "delete_user": {
+    "title": "حذف المستخدم",
+    "description": "هذا الإجراء لا يمكن التراجع عنه.",
+    "confirmation_prefix": "هل أنت متأكد أنك تريد حذف",
+    "confirmation_suffix": "سيتم إزالته من النظام."
+  }
+}

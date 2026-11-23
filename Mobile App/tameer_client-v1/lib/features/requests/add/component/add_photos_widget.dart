@@ -1,0 +1,148 @@
+import 'package:auto_route/auto_route.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tameer_client/l10n/app_localizations.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
+
+import '../../bloc/request_bloc.dart';
+
+class AddPhotosWidget extends StatefulWidget {
+  const AddPhotosWidget({super.key});
+
+  @override
+  State<AddPhotosWidget> createState() => _AddPhotosWidgetState();
+}
+
+class _AddPhotosWidgetState extends State<AddPhotosWidget> {
+  final ImagePicker _picker = ImagePicker();
+  File? _imageFile;
+
+  // Camera
+  Future<void> pickFromCamera() async {
+    final XFile? photo = await _picker.pickImage(source: ImageSource.camera);
+    if (photo != null) {
+      context.read<RequestBloc>().add(
+        UploadRequestPhotoEvent(File(photo.path)),
+      );
+    }
+  }
+
+  // Gallery
+  Future<void> pickFromGallery() async {
+    final XFile? photo = await _picker.pickImage(source: ImageSource.gallery);
+    if (photo != null) {
+      context.read<RequestBloc>().add(
+        UploadRequestPhotoEvent(File(photo.path)),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<RequestBloc, RequestState>(
+      listener: _listenToRequestBloc,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            AppLocalizations.of(context)!.addPhotos,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF374151),
+            ),
+          ),
+          const SizedBox(height: 12),
+          InkWell(
+            onTap: () {
+              showImageSourceDialog(context);
+              // Handle photo upload
+            },
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: const Color(0xFFE5E7EB),
+                  style: BorderStyle.solid,
+                ),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                children: [
+                  _imageFile != null
+                      ? Image.file(
+                          _imageFile!,
+                          width: 250,
+                          height: 250,
+                          fit: BoxFit.fill,
+                        )
+                      : const Icon(
+                          Icons.photo_camera_outlined,
+                          size: 48,
+                          color: Color(0xFF9CA3AF),
+                        ),
+                  const SizedBox(height: 12),
+                  Text(
+                    AppLocalizations.of(context)!.tapToUpload,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF6B7280),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void showImageSourceDialog(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 5),
+              const SizedBox(width: 100, child: Divider(thickness: 3)),
+              const SizedBox(height: 10),
+              ListTile(
+                leading: const Icon(Icons.camera_alt, color: Colors.black54),
+                title: Text(AppLocalizations.of(context)!.capture_image),
+                onTap: () {
+                  Navigator.pop(context);
+                  pickFromCamera(); // function
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo, color: Colors.black54),
+                title: Text(AppLocalizations.of(context)!.open_gallery),
+                onTap: () {
+                  Navigator.pop(context);
+                  pickFromGallery(); // function
+                },
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _listenToRequestBloc(BuildContext context, RequestState state) {
+    if (state is PhotoRequestUploaded) {
+      setState(() {
+        _imageFile = state.file;
+      });
+    }
+  }
+}

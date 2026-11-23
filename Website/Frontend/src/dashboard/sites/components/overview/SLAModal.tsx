@@ -1,0 +1,245 @@
+import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
+import BaseField from "@/core/components/ui/form/BaseField";
+import BaseSelect from "@/core/components/ui/form/BaseSelect";
+import {
+  Button,
+  HStack,
+  Input,
+  SimpleGrid,
+  Text,
+  VStack,
+} from "@chakra-ui/react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect } from "react";
+import { Controller, useForm } from "react-hook-form";
+import * as z from "zod";
+import { useAddSiteSLA, useUpdateSiteSLA } from "../../hooks/sitesMutations";
+import type { SLAType } from "../../types/slas.types";
+import {
+  serviceTypeOptions,
+  slaPriorityOptions,
+} from "../../utils/sites.constants";
+
+const slaSchema = z.object({
+  service_type: z.coerce.number().min(1, "Service type is required"),
+  priority: z.coerce.number().min(1, "Priority is required"),
+  response_time_during_minutes: z.coerce
+    .number()
+    .min(0, "Time must be positive"),
+  resolution_time_during_minutes: z.coerce
+    .number()
+    .min(0, "Time must be positive"),
+  response_time_after_minutes: z.coerce
+    .number()
+    .min(0, "Time must be positive"),
+  resolution_time_after_minutes: z.coerce
+    .number()
+    .min(0, "Time must be positive"),
+});
+
+type SLAFormValues = z.infer<typeof slaSchema>;
+
+interface SLAModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  siteId: number;
+  selectedSLA?: SLAType;
+  defaultServiceType?: string;
+}
+
+export default function SLAModal({
+  open,
+  onOpenChange,
+  siteId,
+  selectedSLA,
+  defaultServiceType,
+}: SLAModalProps) {
+  const { mutate: addSLA, isPending: isAddPending } = useAddSiteSLA();
+  const { mutate: updateSLA, isPending: isUpdatePending } = useUpdateSiteSLA(
+    selectedSLA?.id || "",
+  );
+
+  const isPending = isAddPending || isUpdatePending;
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    formState: { errors },
+  } = useForm<SLAFormValues>({
+    resolver: zodResolver(slaSchema) as any,
+    defaultValues: {
+      service_type: 1,
+      priority: 1,
+      response_time_during_minutes: 0,
+      resolution_time_during_minutes: 0,
+      response_time_after_minutes: 0,
+      resolution_time_after_minutes: 0,
+    },
+  });
+
+  useEffect(() => {
+    if (selectedSLA) {
+      reset({
+        service_type: selectedSLA.service_type,
+        priority: selectedSLA.priority,
+        response_time_during_minutes: selectedSLA.response_time_during_minutes,
+        resolution_time_during_minutes:
+          selectedSLA.resolution_time_during_minutes,
+        response_time_after_minutes: selectedSLA.response_time_after_minutes,
+        resolution_time_after_minutes:
+          selectedSLA.resolution_time_after_minutes,
+      });
+    } else {
+      reset({
+        service_type: defaultServiceType ? parseInt(defaultServiceType) : 1,
+        priority: 1,
+        response_time_during_minutes: 0,
+        resolution_time_during_minutes: 0,
+        response_time_after_minutes: 0,
+        resolution_time_after_minutes: 0,
+      });
+    }
+  }, [selectedSLA, reset, open, defaultServiceType]);
+
+  const onSubmit = (values: SLAFormValues) => {
+    const data = {
+      ...values,
+      site_id: siteId,
+    };
+
+    if (selectedSLA) {
+      updateSLA(data, {
+        onSuccess: () => {
+          onOpenChange(false);
+          reset();
+        },
+      });
+    } else {
+      addSLA(data, {
+        onSuccess: () => {
+          onOpenChange(false);
+          reset();
+        },
+      });
+    }
+  };
+
+  return (
+    <BaseDialog
+      open={open}
+      onOpenChange={(e) => onOpenChange(e.open)}
+      title={selectedSLA ? "Update SLA Configuration" : "Add SLA Configuration"}
+      description="Configure response and resolution times for a specific service and priority."
+    >
+      <form onSubmit={handleSubmit(onSubmit)}>
+        <VStack gap="6" pt="4" alignItems="stretch">
+          <SimpleGrid columns={2} gap="4">
+            <Controller
+              control={control}
+              name="service_type"
+              render={({ field }) => (
+                <BaseField
+                  label="Service Type"
+                  error={errors.service_type?.message}
+                  invalid={!!errors.service_type}
+                >
+                  <BaseSelect
+                    options={serviceTypeOptions}
+                    placeholder="Select Service"
+                    value={field.value ? [String(field.value)] : []}
+                    onValueChange={(e) => field.onChange(parseInt(e.value[0]))}
+                  />
+                </BaseField>
+              )}
+            />
+            <Controller
+              control={control}
+              name="priority"
+              render={({ field }) => (
+                <BaseField
+                  label="Priority"
+                  error={errors.priority?.message}
+                  invalid={!!errors.priority}
+                >
+                  <BaseSelect
+                    options={slaPriorityOptions}
+                    placeholder="Select Priority"
+                    value={field.value ? [String(field.value)] : []}
+                    onValueChange={(e) => field.onChange(parseInt(e.value[0]))}
+                  />
+                </BaseField>
+              )}
+            />
+          </SimpleGrid>
+
+          <VStack alignItems="stretch" gap="4">
+            <Text fontWeight="semibold" fontSize="sm">
+              Working Hours Coverage
+            </Text>
+            <SimpleGrid columns={2} gap="4">
+              <BaseField
+                label="Response Time (Min)"
+                error={errors.response_time_during_minutes?.message}
+              >
+                <Input
+                  type="number"
+                  {...register("response_time_during_minutes")}
+                />
+              </BaseField>
+              <BaseField
+                label="Resolution Time (Min)"
+                error={errors.resolution_time_during_minutes?.message}
+              >
+                <Input
+                  type="number"
+                  {...register("resolution_time_during_minutes")}
+                />
+              </BaseField>
+            </SimpleGrid>
+          </VStack>
+
+          <VStack alignItems="stretch" gap="4">
+            <Text fontWeight="semibold" fontSize="sm">
+              After Hours Coverage
+            </Text>
+            <SimpleGrid columns={2} gap="4">
+              <BaseField
+                label="Response Time (Min)"
+                error={errors.response_time_after_minutes?.message}
+              >
+                <Input
+                  type="number"
+                  {...register("response_time_after_minutes")}
+                />
+              </BaseField>
+              <BaseField
+                label="Resolution Time (Min)"
+                error={errors.resolution_time_after_minutes?.message}
+              >
+                <Input
+                  type="number"
+                  {...register("resolution_time_after_minutes")}
+                />
+              </BaseField>
+            </SimpleGrid>
+          </VStack>
+
+          <HStack pt="4" justifyContent="space-end">
+            <Button
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={isPending}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" loading={isPending}>
+              {selectedSLA ? "Update SLA" : "Add SLA"}
+            </Button>
+          </HStack>
+        </VStack>
+      </form>
+    </BaseDialog>
+  );
+}

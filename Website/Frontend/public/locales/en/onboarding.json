@@ -1,0 +1,63 @@
+{
+  "title": "Site Onboarding",
+  "description": "Configure assets, maintenance plans, and team for {{location}}",
+  "steps": {
+    "asset_structure": "Asset Structure",
+    "asset_structure_desc": "Define asset categories, subcategories, and types for this site",
+    "assets": "Assets Upload",
+    "assets_desc": "Upload your assets list using the template",
+    "checklists": "PPM Checklists",
+    "checklists_desc": "Configure preventive maintenance checklists",
+    "plans": "PPM Plans",
+    "plans_desc": "Set up maintenance schedules and plans",
+    "work_permits": "Work Permits",
+    "work_permits_desc": "Define required safety permits for work",
+    "users": "Users",
+    "users_desc": "Add your team members and assign roles",
+    "buildings_floors": "Buildings & Floors",
+    "buildings_floors_desc": "Set up buildings and floors layout for this site"
+  },
+  "asset_hierarchy": {
+    "cat_count": "Categories",
+    "sub_count": "Subcategories",
+    "type_count": "Types"
+  },
+  "buildings_floors": {
+    "building_count": "Buildings"
+  },
+  "actions": {
+    "prev": "Previous",
+    "next": "Next Step",
+    "finish": "Finish Onboarding",
+    "cancel": "Cancel",
+    "add_checklist": "Add Checklist",
+    "add_plan": "Add Plan",
+    "add_permit": "Add Permit",
+    "add_user": "Add User",
+    "import_assets": "Import Assets",
+    "import_checklists": "Import Checklists",
+    "import_plans": "Import Plans",
+    "import_permits": "Import Permits",
+    "import_users": "Import Users"
+  },
+  "lists": {
+    "assets_list": "Assets List",
+    "checklists_list": "Checklists List",
+    "plans_list": "Plans List",
+    "permits_list": "Work Permits List",
+    "users_list": "Users List"
+  },
+  "modals": {
+    "delete_asset": "Delete Asset",
+    "delete_asset_desc": "This action cannot be undone.",
+    "delete_checklist": "Delete Checklist",
+    "delete_checklist_desc": "This action cannot be undone.",
+    "delete_plan": "Delete Plan",
+    "delete_plan_desc": "This action cannot be undone.",
+    "delete_permit": "Delete Permit",
+    "delete_permit_desc": "This action cannot be undone.",
+    "delete_user": "Delete User",
+    "delete_user_desc": "This action cannot be undone.",
+    "confirm_delete_msg": "Are you sure you want to delete"
+  }
+}

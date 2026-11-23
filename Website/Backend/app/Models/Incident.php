@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Models;
+
+use App\Traits\UseBaseQueryBuilder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Incident extends Model
+{
+    use HasFactory;
+    use UseBaseQueryBuilder;
+    use SoftDeletes;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'site_id',
+        'incident_number',
+        'title',
+        'type',
+        'classification',
+        'severity',
+        'status',
+        'reported_by_id',
+        'description',
+        'specific_location',
+        'injured_affected_persons',
+        'witnesses',
+        'immediate_actions_taken',
+        'contributing_factors',
+        'additional_comments',
+        'violation',
+        'escalation_required',
+        'occurred_at',
+    ];
+
+    /**
+     * Filterable attributes for BaseQueryBuilder filtering.
+     *
+     * @var array
+     */
+    public $filterable = [
+        'site_id',
+        'type',
+        'classification',
+        'severity',
+        'status',
+    ];
+
+    /**
+     * Searchable attributes for BaseQueryBuilder search.
+     *
+     * @var array
+     */
+    public $searchable = [
+        'incident_number',
+        'title',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'occurred_at' => 'datetime',
+        'classification' => 'integer',
+        'severity' => 'integer',
+        'status' => 'integer',
+        'injured_affected_persons' => 'array',
+        'witnesses' => 'array',
+        'contributing_factors' => 'array',
+        'violation' => 'boolean',
+        'escalation_required' => 'boolean',
+    ];
+
+    public function site(): BelongsTo
+    {
+        return $this->belongsTo(Site::class);
+    }
+
+    public function reportedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reported_by_id');
+    }
+
+    public function media(): HasMany
+    {
+        return $this->hasMany(IncidentMedia::class);
+    }
+}

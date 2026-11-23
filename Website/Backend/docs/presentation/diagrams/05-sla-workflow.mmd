@@ -1,0 +1,20 @@
+flowchart LR
+    subgraph atCreation [At creation]
+        A[Create corrective WO]
+        B[site_id, service_type, priority]
+        C[Lookup Site Service SLA]
+        D{During or after working hours?}
+        E[target_response_at = creation + response_mins]
+        F[target_resolution_at = creation + resolution_mins]
+        A --> B --> C --> D
+        D --> E --> F
+    end
+    subgraph onHoldResume [On hold / Resume]
+        H[WO goes On Hold]
+        I[Record on_hold_started_at]
+        J[WO resumes]
+        K[Add elapsed mins to sla_frozen_minutes]
+        L[Push out target_response_at and target_resolution_at]
+        H --> I
+        J --> K --> L
+    end

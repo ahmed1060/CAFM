@@ -1,0 +1,27 @@
+flowchart LR
+    subgraph plans [PPM Plans]
+        PpmPlan["PpmPlan\nACTIVE\nnext_due <= today"]
+        Asset["Asset(s)\nlinked via\nasset_ppm_plan"]
+        PpmPlan --- Asset
+    end
+
+    subgraph command [Scheduler]
+        GenerateCmd["ppm:generate-work-orders\n(scheduled command)"]
+    end
+
+    subgraph created [Created Work Orders]
+        WO1["WorkOrder 1\ntype=PPM\nppm_plan_id set\nstatus=SUBMITTED"]
+        WOn["WorkOrder n\n(one per plan-asset pair)"]
+    end
+
+    subgraph api [Open PPM API]
+        List["GET open-ppms\nlist with filters"]
+        Show["GET open-ppms/:id\ndetail with checklist\nand tasks"]
+    end
+
+    PpmPlan --> GenerateCmd
+    GenerateCmd --> WO1
+    GenerateCmd --> WOn
+    WO1 --> List
+    WO1 --> Show
+    WOn --> List

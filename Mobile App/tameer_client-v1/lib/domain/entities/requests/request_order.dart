@@ -1,0 +1,378 @@
+import 'dart:developer';
+
+import 'package:json_annotation/json_annotation.dart';
+
+import '../../../core/utils/enums.dart';
+import '../orders/order.dart';
+
+part 'request_order.g.dart';
+
+@JsonSerializable()
+class RequestOrder {
+  final int? id;
+  @JsonKey(name: 'work_order_type')
+  final int? workOrderType;
+  @JsonKey(name: 'wo_number')
+  final String? woNumber;
+  @JsonKey(name: 'service_type')
+  final int? serviceTypeId;
+  @JsonKey(name: 'maintenance_category')
+  final int? maintenanceCategoryId;
+  final int? priority;
+  final int? status;
+  final String? description;
+  @JsonKey(name: 'sub_location')
+  final String? subLocation;
+  final String? location;
+  @JsonKey(name: 'site_id')
+  final int? siteId;
+  final Site? site;
+  final Building? building;
+  final FloorOrder? floor;
+  final CreatedBy? createdBy;
+  final ReportedBy? reportedBy;
+  final AssignedTo? assignedTo;
+  @JsonKey(name: 'status_history')
+  final List<AssignmentHistory>? assignmentHistory;
+  @JsonKey(name: 'created_at')
+  final String? createdAt;
+
+  const RequestOrder({
+    this.id,
+    this.workOrderType,
+    this.woNumber,
+    this.serviceTypeId,
+    this.maintenanceCategoryId,
+    this.priority,
+    this.status,
+    this.description,
+    this.subLocation,
+    this.location,
+    this.siteId,
+    this.site,
+    this.building,
+    this.floor,
+    this.createdBy,
+    this.reportedBy,
+    this.assignedTo,
+    this.assignmentHistory,
+    this.createdAt,
+  });
+
+  factory RequestOrder.fromJson(Map<String, dynamic> json) =>
+      _$RequestOrderFromJson(json);
+
+  Map<String, dynamic> toJson() => _$RequestOrderToJson(this);
+
+  MaintenanceCategoryEnum? get maintenanceCategory => MaintenanceCategoryEnum.fromIdOrNull(maintenanceCategoryId);
+  ServiceTypeEnum? get serviceType => ServiceTypeEnum.fromIdOrNull(serviceTypeId);
+}
+
+@JsonSerializable()
+class Site {
+  final int? id;
+  @JsonKey(name: 'company_id')
+  final int? companyId;
+  final Name? name;
+  @JsonKey(name: 'client_name')
+  final Name? clientName;
+  @JsonKey(name: 'site_type')
+  final int? siteType;
+  final int? status;
+  final Address? address;
+  final String? city;
+  final String? country;
+  final double? latitude;
+  final double? longitude;
+
+  const Site({
+    this.id,
+    this.companyId,
+    this.name,
+    this.clientName,
+    this.siteType,
+    this.status,
+    this.address,
+    this.city,
+    this.country,
+    this.latitude,
+    this.longitude
+  });
+
+  factory Site.fromJson(Map<String, dynamic> json) =>
+      _$SiteFromJson(json);
+
+  Map<String, dynamic> toJson() => _$SiteToJson(this);
+}
+
+@JsonSerializable()
+class Address {
+  final String? ar;
+  final String? en;
+
+  const Address({
+    this.ar,
+    this.en,
+  });
+
+  factory Address.fromJson(Map<String, dynamic> json) =>
+      _$AddressFromJson(json);
+
+  Map<String, dynamic> toJson() => _$AddressToJson(this);
+}
+
+@JsonSerializable()
+class Building {
+  final int? id;
+  @JsonKey(name: 'site_id')
+  final int? siteId;
+  final Name? name;
+
+  const Building({
+    this.id,
+    this.siteId,
+    this.name
+  });
+
+  factory Building.fromJson(Map<String, dynamic> json) =>
+      _$BuildingFromJson(json);
+
+  Map<String, dynamic> toJson() => _$BuildingToJson(this);
+}
+
+
+@JsonSerializable()
+class FloorOrder {
+  final int? id;
+  final String? name;
+
+  const FloorOrder({
+    this.id,
+    this.name,
+  });
+
+  factory FloorOrder.fromJson(Map<String, dynamic> json) =>
+      _$FloorOrderFromJson(json);
+
+  Map<String, dynamic> toJson() => _$FloorOrderToJson(this);
+}
+@JsonSerializable()
+class Floor {
+  final int? id;
+  final Name? name;
+
+  const Floor({
+    this.id,
+    this.name,
+  });
+
+  factory Floor.fromJson(Map<String, dynamic> json) =>
+      _$FloorFromJson(json);
+
+  Map<String, dynamic> toJson() => _$FloorToJson(this);
+}
+
+@JsonSerializable()
+class CreatedBy {
+  final int? id;
+  @JsonKey(name: 'department_id')
+  final int? departmentId;
+  @JsonKey(name: 'first_name')
+  final String? firstName;
+  @JsonKey(name: 'last_name')
+  final String? lastName;
+  @JsonKey(name: 'full_name')
+  final String? fullName;
+  final String? email;
+  final String? phone;
+  final int? status;
+  @JsonKey(name: 'created_at')
+  final String? createdAt;
+  @JsonKey(name: 'updated_at')
+  final String? updatedAt;
+
+  const CreatedBy({
+    this.id,
+    this.departmentId,
+    this.firstName,
+    this.lastName,
+    this.fullName,
+    this.email,
+    this.phone,
+    this.status,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory CreatedBy.fromJson(Map<String, dynamic> json) =>
+      _$CreatedByFromJson(json);
+
+  Map<String, dynamic> toJson() => _$CreatedByToJson(this);
+}
+
+@JsonSerializable()
+class ReportedBy {
+  final int? id;
+  @JsonKey(name: 'department_id')
+  final int? departmentId;
+  @JsonKey(name: 'first_name')
+  final String? firstName;
+  @JsonKey(name: 'last_name')
+  final String? lastName;
+  @JsonKey(name: 'full_name')
+  final String? fullName;
+  final String? email;
+  final String? phone;
+  final int? status;
+  @JsonKey(name: 'created_at')
+  final String? createdAt;
+  @JsonKey(name: 'updated_at')
+  final String? updatedAt;
+
+  const ReportedBy({
+    this.id,
+    this.departmentId,
+    this.firstName,
+    this.lastName,
+    this.fullName,
+    this.email,
+    this.phone,
+    this.status,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory ReportedBy.fromJson(Map<String, dynamic> json) =>
+      _$ReportedByFromJson(json);
+
+  Map<String, dynamic> toJson() => _$ReportedByToJson(this);
+}
+
+@JsonSerializable()
+class AssignedTo {
+  final int? id;
+  @JsonKey(name: 'department_id')
+  final int? departmentId;
+  @JsonKey(name: 'first_name')
+  final String? firstName;
+  @JsonKey(name: 'last_name')
+  final String? lastName;
+  @JsonKey(name: 'full_name')
+  final String? fullName;
+  final String? email;
+  final int? status;
+  @JsonKey(name: 'created_at')
+  final String? createdAt;
+  @JsonKey(name: 'updated_at')
+  final String? updatedAt;
+
+  const AssignedTo({
+    this.id,
+    this.departmentId,
+    this.firstName,
+    this.lastName,
+    this.fullName,
+    this.email,
+    this.status,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory AssignedTo.fromJson(Map<String, dynamic> json) =>
+      _$AssignedToFromJson(json);
+
+  Map<String, dynamic> toJson() => _$AssignedToToJson(this);
+}
+
+@JsonSerializable()
+class AssignmentHistory {
+  final int? status;
+  final String? comments;
+  @JsonKey(name: 'created_at')
+  final String? createdAt;
+
+  const AssignmentHistory({
+    this.status,
+    this.comments,
+    this.createdAt,
+  });
+
+  factory AssignmentHistory.fromJson(Map<String, dynamic> json) =>
+      _$AssignmentHistoryFromJson(json);
+
+  Map<String, dynamic> toJson() => _$AssignmentHistoryToJson(this);
+}
+
+@JsonSerializable()
+class AssignedToUser {
+  final int? id;
+  @JsonKey(name: 'department_id')
+  final int? departmentId;
+  @JsonKey(name: 'first_name')
+  final String? firstName;
+  @JsonKey(name: 'last_name')
+  final String? lastName;
+  @JsonKey(name: 'full_name')
+  final String? fullName;
+  final String? email;
+  final int? status;
+  @JsonKey(name: 'created_at')
+  final String? createdAt;
+  @JsonKey(name: 'updated_at')
+  final String? updatedAt;
+
+  const AssignedToUser({
+    this.id,
+    this.departmentId,
+    this.firstName,
+    this.lastName,
+    this.fullName,
+    this.email,
+    this.status,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory AssignedToUser.fromJson(Map<String, dynamic> json) =>
+      _$AssignedToUserFromJson(json);
+
+  Map<String, dynamic> toJson() => _$AssignedToUserToJson(this);
+}
+
+@JsonSerializable()
+class AssignedByUser {
+  final int? id;
+  @JsonKey(name: 'department_id')
+  final int? departmentId;
+  @JsonKey(name: 'first_name')
+  final String? firstName;
+  @JsonKey(name: 'last_name')
+  final String? lastName;
+  @JsonKey(name: 'full_name')
+  final String? fullName;
+  final String? email;
+  final String? phone;
+  final int? status;
+  @JsonKey(name: 'created_at')
+  final String? createdAt;
+  @JsonKey(name: 'updated_at')
+  final String? updatedAt;
+
+  const AssignedByUser({
+    this.id,
+    this.departmentId,
+    this.firstName,
+    this.lastName,
+    this.fullName,
+    this.email,
+    this.phone,
+    this.status,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory AssignedByUser.fromJson(Map<String, dynamic> json) =>
+      _$AssignedByUserFromJson(json);
+
+  Map<String, dynamic> toJson() => _$AssignedByUserToJson(this);
+}

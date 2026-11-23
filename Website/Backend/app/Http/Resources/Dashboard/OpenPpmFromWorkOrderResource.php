@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Resources\Dashboard;
+
+use App\Enums\ServiceClassEnum;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * List view for Open PPM (work order with ppm_plan_id).
+ */
+class OpenPpmFromWorkOrderResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'wo_number' => $this->wo_number,
+            'ppm_number' => $this->wo_number,
+            'ppm_plan_id' => $this->ppm_plan_id,
+            'ppm_due_date' => $this->ppm_due_date?->toDateString(),
+            'ppm_name' => $this->whenLoaded('ppmPlan', fn () => $this->ppmPlan?->getTranslations('name')),
+            'service_class' => $this->relationLoaded('ppmPlan') ? $this->ppmPlan?->service_class : null,
+            'service_class_label' => $this->relationLoaded('ppmPlan') && $this->ppmPlan?->service_class !== null
+                ? (ServiceClassEnum::labels()[(int) $this->ppmPlan->service_class] ?? null)
+                : null,
+            'frequency' => $this->relationLoaded('ppmPlan') ? $this->ppmPlan?->frequency : null,
+            'opened_date' => $this->created_at?->toDateTimeString(),
+            'due_by_date' => $this->target_resolution_at?->toDateTimeString(),
+            'assignment_expires_at' => $this->assignment_expires_at?->toDateTimeString(),
+            'is_overdue' => $this->isPpmScheduleOverdue(),
+            'is_assignment_expired' => $this->isPpmAssignmentExpired(),
+            'can_assign' => $this->canAssignPpmTechnician(),
+            'schedule_status' => $this->ppmScheduleStatus(),
+            'status' => $this->status,
+            'site_id' => $this->site_id,
+            'site' => SiteResource::make($this->whenLoaded('site')),
+            'assigned_to' => $this->assigned_to,
+            'assigned_to_user' => UserResource::make($this->whenLoaded('assignedTo')),
+            'asset_id' => $this->asset_id,
+            'asset' => AssetResource::make($this->whenLoaded('asset')),
+            'description' => $this->description,
+            'system_logs' => SystemLogResource::collection($this->logsForApiResponse()),
+        ];
+    }
+}

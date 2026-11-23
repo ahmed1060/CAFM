@@ -1,0 +1,167 @@
+import 'dart:math';
+
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' hide ModalBottomSheetRoute;
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
+import '../../../domain/entities/notification/notification_content.dart';
+
+class AppNotifications {
+  final PRIMARY_CHANNEL_ID = "high_importance_channel";
+  final notificationId = Random().nextInt(10000);
+  final _GENERAL = "general";
+  final flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
+
+  init(FirebaseMessaging messaging) async {
+    await messaging.subscribeToTopic(_GENERAL);
+
+    const initializationSettingsAndroid =
+        AndroidInitializationSettings('@mipmap/launcher_icon');
+
+    const initializationSettingsIOS = DarwinInitializationSettings(
+      requestSoundPermission: true,
+      requestBadgePermission: true,
+      requestAlertPermission: true,
+    );
+
+    const initializationSettings = InitializationSettings(
+        android: initializationSettingsAndroid, iOS: initializationSettingsIOS);
+    await flutterLocalNotificationsPlugin.initialize(settings: initializationSettings,
+        onDidReceiveNotificationResponse: notificationTap,
+        onDidReceiveBackgroundNotificationResponse: notificationTapBackground);
+    flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin>()
+        ?.requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+    AndroidNotificationChannel channel = AndroidNotificationChannel(
+      PRIMARY_CHANNEL_ID, // id
+      'High Importance Notifications', // title
+      importance: Importance.max,
+    );
+    await flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(channel);
+  }
+
+  showNotification(String title, String body) async {
+    final androidNotificationDetails = AndroidNotificationDetails(
+      PRIMARY_CHANNEL_ID,
+      'Messages',
+      channelDescription: "Messages Notification",
+      playSound: true,
+      priority: Priority.high,
+      importance: Importance.high,
+    );
+
+    const iOSNotificationDetails = DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+        badgeNumber: 0);
+
+    final platformChannelSpecifics = NotificationDetails(
+        android: androidNotificationDetails, iOS: iOSNotificationDetails);
+
+    print("HHHHHHHNotificaiton : $notificationId");
+    await flutterLocalNotificationsPlugin.show(
+      id: notificationId,
+      title: title,
+      body: body,
+      notificationDetails: platformChannelSpecifics,
+    );
+  }
+
+  showNotificationData(Map<String, dynamic> data, BuildContext? context) async {
+    final content = getNotificationContent(data);
+    if (content != null) {
+      StyleInformation? styleInformation;
+      if (content.image.isNotEmpty) {
+        styleInformation = BigPictureStyleInformation(
+            FilePathAndroidBitmap(content.image),
+            contentTitle: content.title);
+      } else {
+        styleInformation =
+            BigTextStyleInformation(content.body, contentTitle: content.title);
+      }
+
+      final androidNotificationDetails = AndroidNotificationDetails(
+          PRIMARY_CHANNEL_ID, 'Messages',
+          channelDescription: "Messages Notification",
+          playSound: true,
+          priority: Priority.high,
+          importance: Importance.high,
+          styleInformation: styleInformation);
+
+      const iOSNotificationDetails = DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+        badgeNumber: 0,
+      );
+
+      final platformChannelSpecifics = NotificationDetails(
+          android: androidNotificationDetails, iOS: iOSNotificationDetails);
+      await flutterLocalNotificationsPlugin.show(
+          id: notificationId,title:  content.title,body:  content.body, notificationDetails: platformChannelSpecifics,
+          payload: content.deepLink);
+
+    }
+  }
+
+  cancelAll() async{
+    await flutterLocalNotificationsPlugin.cancelAll();
+  }
+
+  AppNotificationContent? getNotificationContent(Map<String, dynamic> data) {
+    try {
+      String title = data["title"];
+      String body = data["body"];
+      String? type = data.containsKey("type") ? data["type"] : "";
+      String? deepLink = data.containsKey("deepLink") ? data["deepLink"] : "";
+      String? image = data.containsKey("image") ? data["image"] : "";
+
+      return AppNotificationContent(
+          type ?? title, body, type ?? "", image ?? "");
+    } on Exception catch (e) {
+      if (kDebugMode) {
+        print(e);
+      }
+      return null;
+    }
+  }
+
+  void notificationTap(NotificationResponse notificationResponse) async {
+    try {
+      // final context = AppState.mainAppKey.currentContext;
+      // if (context != null) {
+      //   if (notificationResponse.payload?.isNotEmpty == true) {
+      //     // NavigaitonExtension.goToTargetRequest(
+      //     //     context, notificationResponse.payload!, "");
+      //   } else {
+      //     context.ro
+      //   }
+      // }
+    } catch (e) {}
+  }
+}
+
+@pragma('vm:entry-point')
+void notificationTapBackground(NotificationResponse notificationResponse) {
+  try {
+    // final context = AppState.mainAppKey.currentContext;
+    // if (context != null) {
+    //   if (notificationResponse.payload?.isNotEmpty == true) {
+    //     // NavigaitonExtension.goToTargetRequest(
+    //     //     context, notificationResponse.payload!, "");
+    //   } else {
+    //     NavigaitonExtension.pushToPage(context, SplashScreen.routeName);
+    //   }
+    // }
+  } catch (e) {}
+}

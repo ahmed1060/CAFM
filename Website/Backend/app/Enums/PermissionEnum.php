@@ -1,0 +1,617 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * Spatie permission names (guard: web). Aligned with the permissions matrix (all roles).
+ */
+class PermissionEnum
+{
+    public const DASHBOARD_HOME_VIEW = 'dashboard.home.view';
+    public const DASHBOARD_HOME_FILTER_COMPANY = 'dashboard.home.filter_company';
+    public const DASHBOARD_HOME_FILTER_SITE = 'dashboard.home.filter_site';
+
+    public const ANALYTICS_VIEW = 'analytics.view';
+    public const ANALYTICS_FILTER_COMPANY = 'analytics.filter_company';
+    public const ANALYTICS_FILTER_SITE = 'analytics.filter_site';
+
+    public const COMPANIES_VIEW_LIST = 'companies.view_list';
+
+    public const COMPANIES_VIEW_DETAILS = 'companies.view_details';
+
+    public const COMPANIES_CREATE = 'companies.create';
+
+    public const COMPANIES_EDIT = 'companies.edit';
+
+    public const COMPANIES_DELETE = 'companies.delete';
+
+    public const COMPANIES_CONFIGURE_SETTINGS = 'companies.configure_settings';
+
+    public const COMPANIES_TOGGLE_2FA = 'companies.toggle_2fa';
+
+    public const SITES_VIEW_LIST = 'sites.view_list';
+
+    public const SITES_VIEW_DETAILS = 'sites.view_details';
+
+    public const SITES_CREATE = 'sites.create';
+
+    public const SITES_EDIT = 'sites.edit';
+
+    public const SITES_DELETE = 'sites.delete';
+
+    public const SITES_EXPORT = 'sites.export';
+
+    public const SITES_IMPORT_BULK = 'sites.import_bulk';
+
+    public const SITES_DOWNLOAD_TEMPLATE = 'sites.download_template';
+
+    public const SITES_DEACTIVATE = 'sites.deactivate';
+
+    public const SITES_ASSIGN_MANAGER = 'sites.assign_manager';
+
+    public const ASSETS_VIEW_LIST = 'assets.view_list';
+
+    public const ASSETS_VIEW_DETAILS = 'assets.view_details';
+
+    public const ASSETS_REGISTER = 'assets.register';
+
+    public const ASSETS_EDIT = 'assets.edit';
+
+    public const ASSETS_DELETE = 'assets.delete';
+
+    public const ASSETS_IMPORT_BULK = 'assets.import_bulk';
+
+    public const ASSETS_EXPORT = 'assets.export';
+
+    public const ASSETS_GENERATE_QR = 'assets.generate_qr';
+
+    public const ASSETS_UPDATE_SERIAL = 'assets.update_serial';
+
+    public const ASSETS_SCAN_QR = 'assets.scan_qr';
+
+    public const PPM_VIEW_LIST = 'ppm.view_list';
+
+    public const PPM_VIEW_DETAILS = 'ppm.view_details';
+
+    public const PPM_CREATE_PLAN = 'ppm.create_plan';
+
+    public const CORRECTIVE_VIEW_LIST = 'corrective_requests.view_list';
+
+    public const CORRECTIVE_VIEW_DETAILS = 'corrective_requests.view_details';
+
+    public const CORRECTIVE_CREATE = 'corrective_requests.create';
+
+    public const CORRECTIVE_EDIT = 'corrective_requests.edit';
+
+    public const CORRECTIVE_DELETE = 'corrective_requests.delete';
+
+    public const CORRECTIVE_ASSIGN = 'corrective_requests.assign';
+
+    public const CORRECTIVE_CHANGE_PRIORITY = 'corrective_requests.change_priority';
+
+    public const CORRECTIVE_CHANGE_STATUS = 'corrective_requests.change_status';
+
+    public const CORRECTIVE_SET_ON_PROGRESS = 'corrective_requests.set_on_progress';
+
+    public const CORRECTIVE_CLOSE = 'corrective_requests.close';
+
+    public const CORRECTIVE_REOPEN = 'corrective_requests.reopen';
+
+    public const CORRECTIVE_COMMENT = 'corrective_requests.comment';
+
+    public const CORRECTIVE_UPLOAD_ATTACHMENT = 'corrective_requests.upload_attachment';
+
+    public const WORK_ORDERS_VIEW = 'work_orders.view';
+
+    public const WORK_ORDERS_CREATE = 'work_orders.create';
+
+    public const WORK_ORDERS_EDIT = 'work_orders.edit';
+
+    public const WORK_ORDERS_DELETE = 'work_orders.delete';
+
+    public const WORK_ORDERS_ASSIGN = 'work_orders.assign';
+
+    public const WORK_ORDERS_CLOSE_INCIDENT = 'work_orders.close_incident';
+
+    public const INCIDENTS_VIEW_LIST = 'incidents.view_list';
+
+    public const INCIDENTS_VIEW_DETAILS = 'incidents.view_details';
+
+    public const INCIDENTS_CREATE = 'incidents.create';
+
+    public const INCIDENTS_EDIT = 'incidents.edit';
+
+    public const INCIDENTS_DELETE = 'incidents.delete';
+
+    public const INCIDENTS_IMPORT_BULK = 'incidents.import_bulk';
+
+    public const WORK_PERMITS_VIEW_LIST = 'work_permits.view_list';
+
+    public const WORK_PERMITS_VIEW_DETAILS = 'work_permits.view_details';
+
+    public const WORK_PERMITS_CREATE = 'work_permits.create';
+
+    public const WORK_PERMITS_EDIT = 'work_permits.edit';
+
+    public const WORK_PERMITS_DELETE = 'work_permits.delete';
+
+    public const WORK_PERMITS_IMPORT_BULK = 'work_permits.import_bulk';
+
+    public const WORK_PERMITS_ATTACH_ASSETS = 'work_permits.attach_assets';
+
+    public const WORK_PERMITS_DETACH_ASSETS = 'work_permits.detach_assets';
+
+    public const WORK_PERMITS_SYNC_ASSETS = 'work_permits.sync_assets';
+
+    public const WORK_PERMIT_TASKS_VIEW_LIST = 'work_permit_tasks.view_list';
+
+    public const WORK_PERMIT_TASKS_VIEW_DETAILS = 'work_permit_tasks.view_details';
+
+    public const WORK_PERMIT_TASKS_CREATE = 'work_permit_tasks.create';
+
+    public const WORK_PERMIT_TASKS_EDIT = 'work_permit_tasks.edit';
+
+    public const WORK_PERMIT_TASKS_DELETE = 'work_permit_tasks.delete';
+
+    public const WORK_PERMIT_TASKS_IMPORT_BULK = 'work_permit_tasks.import_bulk';
+
+    public const DEPARTMENTS_VIEW_LIST = 'departments.view_list';
+
+    public const DEPARTMENTS_VIEW_DETAILS = 'departments.view_details';
+
+    public const DEPARTMENTS_CREATE = 'departments.create';
+
+    public const DEPARTMENTS_EDIT = 'departments.edit';
+
+    public const DEPARTMENTS_DELETE = 'departments.delete';
+
+    public const USERS_VIEW_LIST = 'users.view_list';
+
+    public const USERS_VIEW_DETAILS = 'users.view_details';
+
+    public const USERS_CREATE = 'users.create';
+
+    public const USERS_EDIT = 'users.edit';
+
+    public const USERS_DELETE = 'users.delete';
+
+    public const USERS_ASSIGN_TO_SITE = 'users.assign_to_site';
+
+    public const USERS_CHANGE_ROLE = 'users.change_role';
+
+    public const USERS_SUSPEND = 'users.suspend';
+
+    public const USERS_ACTIVATE = 'users.activate';
+
+    public const ROLES_VIEW_PERMISSIONS = 'roles.view_permissions';
+
+    public const ROLES_ASSIGN_PERMISSIONS = 'roles.assign_permissions';
+
+    public const SETTINGS_VIEW = 'settings.view';
+
+    /** Frontend page: Settings → General Settings tab. */
+    public const SETTINGS_GENERAL = 'settings.general';
+
+    /** Frontend page: Settings → System Configuration tab. */
+    public const SETTINGS_CONFIGURATION = 'settings.configuration';
+
+    public const SETTINGS_CLIENT_INFO = 'settings.client_info';
+
+    public const SETTINGS_NOTIFICATION = 'settings.notification';
+
+    public const SETTINGS_SECURITY = 'settings.security';
+
+    /**
+     * @return list<string>
+     */
+    public static function all(): array
+    {
+        return [
+            self::DASHBOARD_HOME_VIEW,
+            self::DASHBOARD_HOME_FILTER_COMPANY,
+            self::DASHBOARD_HOME_FILTER_SITE,
+            self::ANALYTICS_VIEW,
+            self::ANALYTICS_FILTER_COMPANY,
+            self::ANALYTICS_FILTER_SITE,
+            self::COMPANIES_VIEW_LIST,
+            self::COMPANIES_VIEW_DETAILS,
+            self::COMPANIES_CREATE,
+            self::COMPANIES_EDIT,
+            self::COMPANIES_DELETE,
+            self::COMPANIES_CONFIGURE_SETTINGS,
+            self::COMPANIES_TOGGLE_2FA,
+            self::SITES_VIEW_LIST,
+            self::SITES_VIEW_DETAILS,
+            self::SITES_CREATE,
+            self::SITES_EDIT,
+            self::SITES_DELETE,
+            self::SITES_EXPORT,
+            self::SITES_IMPORT_BULK,
+            self::SITES_DOWNLOAD_TEMPLATE,
+            self::SITES_DEACTIVATE,
+            self::SITES_ASSIGN_MANAGER,
+            self::ASSETS_VIEW_LIST,
+            self::ASSETS_VIEW_DETAILS,
+            self::ASSETS_REGISTER,
+            self::ASSETS_EDIT,
+            self::ASSETS_DELETE,
+            self::ASSETS_IMPORT_BULK,
+            self::ASSETS_EXPORT,
+            self::ASSETS_GENERATE_QR,
+            self::ASSETS_UPDATE_SERIAL,
+            self::ASSETS_SCAN_QR,
+            self::PPM_VIEW_LIST,
+            self::PPM_VIEW_DETAILS,
+            self::PPM_CREATE_PLAN,
+            self::CORRECTIVE_VIEW_LIST,
+            self::CORRECTIVE_VIEW_DETAILS,
+            self::CORRECTIVE_CREATE,
+            self::CORRECTIVE_EDIT,
+            self::CORRECTIVE_DELETE,
+            self::CORRECTIVE_ASSIGN,
+            self::CORRECTIVE_CHANGE_PRIORITY,
+            self::CORRECTIVE_CHANGE_STATUS,
+            self::CORRECTIVE_SET_ON_PROGRESS,
+            self::CORRECTIVE_CLOSE,
+            self::CORRECTIVE_REOPEN,
+            self::CORRECTIVE_COMMENT,
+            self::CORRECTIVE_UPLOAD_ATTACHMENT,
+            self::WORK_ORDERS_VIEW,
+            self::WORK_ORDERS_CREATE,
+            self::WORK_ORDERS_EDIT,
+            self::WORK_ORDERS_DELETE,
+            self::WORK_ORDERS_ASSIGN,
+            self::WORK_ORDERS_CLOSE_INCIDENT,
+            self::INCIDENTS_VIEW_LIST,
+            self::INCIDENTS_VIEW_DETAILS,
+            self::INCIDENTS_CREATE,
+            self::INCIDENTS_EDIT,
+            self::INCIDENTS_DELETE,
+            self::INCIDENTS_IMPORT_BULK,
+            self::WORK_PERMITS_VIEW_LIST,
+            self::WORK_PERMITS_VIEW_DETAILS,
+            self::WORK_PERMITS_CREATE,
+            self::WORK_PERMITS_EDIT,
+            self::WORK_PERMITS_DELETE,
+            self::WORK_PERMITS_IMPORT_BULK,
+            self::WORK_PERMITS_ATTACH_ASSETS,
+            self::WORK_PERMITS_DETACH_ASSETS,
+            self::WORK_PERMITS_SYNC_ASSETS,
+            self::WORK_PERMIT_TASKS_VIEW_LIST,
+            self::WORK_PERMIT_TASKS_VIEW_DETAILS,
+            self::WORK_PERMIT_TASKS_CREATE,
+            self::WORK_PERMIT_TASKS_EDIT,
+            self::WORK_PERMIT_TASKS_DELETE,
+            self::WORK_PERMIT_TASKS_IMPORT_BULK,
+            self::DEPARTMENTS_VIEW_LIST,
+            self::DEPARTMENTS_VIEW_DETAILS,
+            self::DEPARTMENTS_CREATE,
+            self::DEPARTMENTS_EDIT,
+            self::DEPARTMENTS_DELETE,
+            self::USERS_VIEW_LIST,
+            self::USERS_VIEW_DETAILS,
+            self::USERS_CREATE,
+            self::USERS_EDIT,
+            self::USERS_DELETE,
+            self::USERS_ASSIGN_TO_SITE,
+            self::USERS_CHANGE_ROLE,
+            self::USERS_SUSPEND,
+            self::USERS_ACTIVATE,
+            self::ROLES_VIEW_PERMISSIONS,
+            self::ROLES_ASSIGN_PERMISSIONS,
+            self::SETTINGS_VIEW,
+            self::SETTINGS_GENERAL,
+            self::SETTINGS_CONFIGURATION,
+            self::SETTINGS_CLIENT_INFO,
+            self::SETTINGS_NOTIFICATION,
+            self::SETTINGS_SECURITY,
+        ];
+    }
+
+    /**
+     * Admin role (matrix): full module access with company-scoped companies/users; no companies.create/delete, no users.delete.
+     *
+     * @return list<string>
+     */
+    public static function forAdminRole(): array
+    {
+        return [
+            self::DASHBOARD_HOME_VIEW,
+            self::DASHBOARD_HOME_FILTER_SITE,
+            self::ANALYTICS_VIEW,
+            self::ANALYTICS_FILTER_SITE,
+            self::COMPANIES_VIEW_LIST,
+            self::COMPANIES_VIEW_DETAILS,
+            self::COMPANIES_EDIT,
+            self::COMPANIES_CONFIGURE_SETTINGS,
+            self::COMPANIES_TOGGLE_2FA,
+            self::SITES_VIEW_LIST,
+            self::SITES_VIEW_DETAILS,
+            self::SITES_CREATE,
+            self::SITES_EDIT,
+            self::SITES_EXPORT,
+            self::SITES_IMPORT_BULK,
+            self::SITES_DOWNLOAD_TEMPLATE,
+            self::SITES_DEACTIVATE,
+            self::SITES_ASSIGN_MANAGER,
+            self::ASSETS_VIEW_LIST,
+            self::ASSETS_VIEW_DETAILS,
+            self::ASSETS_REGISTER,
+            self::ASSETS_EDIT,
+            self::ASSETS_DELETE,
+            self::ASSETS_IMPORT_BULK,
+            self::ASSETS_EXPORT,
+            self::ASSETS_GENERATE_QR,
+            self::ASSETS_UPDATE_SERIAL,
+            self::ASSETS_SCAN_QR,
+            self::PPM_VIEW_LIST,
+            self::PPM_VIEW_DETAILS,
+            self::PPM_CREATE_PLAN,
+            self::CORRECTIVE_VIEW_LIST,
+            self::CORRECTIVE_VIEW_DETAILS,
+            self::CORRECTIVE_CREATE,
+            self::CORRECTIVE_EDIT,
+            self::CORRECTIVE_DELETE,
+            self::CORRECTIVE_ASSIGN,
+            self::CORRECTIVE_CHANGE_PRIORITY,
+            self::CORRECTIVE_CHANGE_STATUS,
+            self::CORRECTIVE_SET_ON_PROGRESS,
+            self::CORRECTIVE_CLOSE,
+            self::CORRECTIVE_REOPEN,
+            self::CORRECTIVE_COMMENT,
+            self::CORRECTIVE_UPLOAD_ATTACHMENT,
+            self::WORK_ORDERS_VIEW,
+            self::WORK_ORDERS_CREATE,
+            self::WORK_ORDERS_EDIT,
+            self::WORK_ORDERS_DELETE,
+            self::WORK_ORDERS_ASSIGN,
+            self::WORK_ORDERS_CLOSE_INCIDENT,
+            self::INCIDENTS_VIEW_LIST,
+            self::INCIDENTS_VIEW_DETAILS,
+            self::INCIDENTS_CREATE,
+            self::INCIDENTS_EDIT,
+            self::INCIDENTS_DELETE,
+            self::INCIDENTS_IMPORT_BULK,
+            self::WORK_PERMITS_VIEW_LIST,
+            self::WORK_PERMITS_VIEW_DETAILS,
+            self::WORK_PERMITS_CREATE,
+            self::WORK_PERMITS_EDIT,
+            self::WORK_PERMITS_DELETE,
+            self::WORK_PERMITS_IMPORT_BULK,
+            self::WORK_PERMITS_ATTACH_ASSETS,
+            self::WORK_PERMITS_DETACH_ASSETS,
+            self::WORK_PERMITS_SYNC_ASSETS,
+            self::WORK_PERMIT_TASKS_VIEW_LIST,
+            self::WORK_PERMIT_TASKS_VIEW_DETAILS,
+            self::WORK_PERMIT_TASKS_CREATE,
+            self::WORK_PERMIT_TASKS_EDIT,
+            self::WORK_PERMIT_TASKS_DELETE,
+            self::WORK_PERMIT_TASKS_IMPORT_BULK,
+            self::DEPARTMENTS_VIEW_LIST,
+            self::DEPARTMENTS_VIEW_DETAILS,
+            self::DEPARTMENTS_CREATE,
+            self::DEPARTMENTS_EDIT,
+            self::DEPARTMENTS_DELETE,
+            self::USERS_VIEW_LIST,
+            self::USERS_VIEW_DETAILS,
+            self::USERS_CREATE,
+            self::USERS_EDIT,
+            self::USERS_ASSIGN_TO_SITE,
+            self::USERS_CHANGE_ROLE,
+            self::USERS_SUSPEND,
+            self::USERS_ACTIVATE,
+            self::SETTINGS_VIEW,
+            self::SETTINGS_GENERAL,
+            self::SETTINGS_CONFIGURATION,
+            self::SETTINGS_CLIENT_INFO,
+            self::SETTINGS_NOTIFICATION,
+            self::SETTINGS_SECURITY,
+        ];
+    }
+
+    /**
+     * Site Manager role (matrix).
+     *
+     * @return list<string>
+     */
+    public static function forSiteManagerRole(): array
+    {
+        return [
+            self::DASHBOARD_HOME_VIEW,
+            self::DASHBOARD_HOME_FILTER_SITE,
+            self::ANALYTICS_VIEW,
+            self::ANALYTICS_FILTER_SITE,
+            self::COMPANIES_VIEW_LIST,
+            self::COMPANIES_VIEW_DETAILS,
+            self::SITES_VIEW_LIST,
+            self::SITES_VIEW_DETAILS,
+            self::SITES_EDIT,
+            self::SITES_EXPORT,
+            self::ASSETS_VIEW_LIST,
+            self::ASSETS_VIEW_DETAILS,
+            self::ASSETS_REGISTER,
+            self::ASSETS_EDIT,
+            self::ASSETS_IMPORT_BULK,
+            self::ASSETS_EXPORT,
+            self::ASSETS_GENERATE_QR,
+            self::ASSETS_UPDATE_SERIAL,
+            self::ASSETS_SCAN_QR,
+            self::PPM_VIEW_LIST,
+            self::PPM_VIEW_DETAILS,
+            self::PPM_CREATE_PLAN,
+            self::CORRECTIVE_VIEW_LIST,
+            self::CORRECTIVE_VIEW_DETAILS,
+            self::CORRECTIVE_CREATE,
+            self::CORRECTIVE_EDIT,
+            self::CORRECTIVE_ASSIGN,
+            self::CORRECTIVE_CHANGE_PRIORITY,
+            self::CORRECTIVE_CHANGE_STATUS,
+            self::CORRECTIVE_SET_ON_PROGRESS,
+            self::CORRECTIVE_CLOSE,
+            self::CORRECTIVE_REOPEN,
+            self::CORRECTIVE_COMMENT,
+            self::CORRECTIVE_UPLOAD_ATTACHMENT,
+            self::WORK_ORDERS_VIEW,
+            self::WORK_ORDERS_CREATE,
+            self::WORK_ORDERS_EDIT,
+            self::WORK_ORDERS_CLOSE_INCIDENT,
+            self::INCIDENTS_VIEW_LIST,
+            self::INCIDENTS_VIEW_DETAILS,
+            self::INCIDENTS_CREATE,
+            self::INCIDENTS_EDIT,
+            self::INCIDENTS_IMPORT_BULK,
+            self::WORK_PERMITS_VIEW_LIST,
+            self::WORK_PERMITS_VIEW_DETAILS,
+            self::WORK_PERMITS_CREATE,
+            self::WORK_PERMITS_EDIT,
+            self::WORK_PERMITS_IMPORT_BULK,
+            self::WORK_PERMITS_ATTACH_ASSETS,
+            self::WORK_PERMITS_DETACH_ASSETS,
+            self::WORK_PERMITS_SYNC_ASSETS,
+            self::WORK_PERMIT_TASKS_VIEW_LIST,
+            self::WORK_PERMIT_TASKS_VIEW_DETAILS,
+            self::WORK_PERMIT_TASKS_CREATE,
+            self::WORK_PERMIT_TASKS_EDIT,
+            self::WORK_PERMIT_TASKS_IMPORT_BULK,
+            self::DEPARTMENTS_VIEW_LIST,
+            self::DEPARTMENTS_VIEW_DETAILS,
+            self::USERS_VIEW_LIST,
+            self::USERS_VIEW_DETAILS,
+        ];
+    }
+
+    /**
+     * Client role (matrix): companies/assets/PPM view (scoped); corrective create/edit/close/reopen/comments/upload; no work orders, users, settings.
+     *
+     * @return list<string>
+     */
+    public static function forClientUserRole(): array
+    {
+        return [
+            self::DASHBOARD_HOME_VIEW,
+            self::ANALYTICS_VIEW,
+            self::COMPANIES_VIEW_LIST,
+            self::COMPANIES_VIEW_DETAILS,
+            self::SITES_VIEW_LIST,
+            self::SITES_VIEW_DETAILS,
+            self::ASSETS_VIEW_LIST,
+            self::ASSETS_VIEW_DETAILS,
+            self::PPM_VIEW_LIST,
+            self::PPM_VIEW_DETAILS,
+            self::CORRECTIVE_VIEW_LIST,
+            self::CORRECTIVE_VIEW_DETAILS,
+            self::CORRECTIVE_CREATE,
+            self::CORRECTIVE_EDIT,
+            self::CORRECTIVE_CLOSE,
+            self::CORRECTIVE_REOPEN,
+            self::CORRECTIVE_COMMENT,
+            self::CORRECTIVE_UPLOAD_ATTACHMENT,
+            self::INCIDENTS_VIEW_LIST,
+            self::INCIDENTS_VIEW_DETAILS,
+            self::INCIDENTS_CREATE,
+            self::INCIDENTS_EDIT,
+            self::WORK_PERMITS_VIEW_LIST,
+            self::WORK_PERMITS_VIEW_DETAILS,
+        ];
+    }
+
+    /**
+     * Technician role (matrix): no work-order create/edit/delete; view assigned work orders; corrective create + change status + comments/upload; scan QR; no corrective assign/edit/close/reopen.
+     *
+     * @return list<string>
+     */
+    public static function forTechnicianRole(): array
+    {
+        return [
+            self::DASHBOARD_HOME_VIEW,
+            self::ANALYTICS_VIEW,
+            self::COMPANIES_VIEW_LIST,
+            self::COMPANIES_VIEW_DETAILS,
+            self::SITES_VIEW_LIST,
+            self::SITES_VIEW_DETAILS,
+            self::ASSETS_VIEW_LIST,
+            self::ASSETS_VIEW_DETAILS,
+            self::ASSETS_SCAN_QR,
+            self::PPM_VIEW_LIST,
+            self::PPM_VIEW_DETAILS,
+            self::CORRECTIVE_VIEW_LIST,
+            self::CORRECTIVE_VIEW_DETAILS,
+            self::CORRECTIVE_CREATE,
+            self::CORRECTIVE_CHANGE_STATUS,
+            self::CORRECTIVE_SET_ON_PROGRESS,
+            self::CORRECTIVE_COMMENT,
+            self::CORRECTIVE_UPLOAD_ATTACHMENT,
+            self::WORK_ORDERS_VIEW,
+            self::INCIDENTS_VIEW_LIST,
+            self::INCIDENTS_VIEW_DETAILS,
+            self::INCIDENTS_CREATE,
+            self::INCIDENTS_EDIT,
+            self::WORK_PERMITS_VIEW_LIST,
+            self::WORK_PERMITS_VIEW_DETAILS,
+            self::WORK_PERMIT_TASKS_VIEW_LIST,
+            self::WORK_PERMIT_TASKS_VIEW_DETAILS,
+            self::DEPARTMENTS_VIEW_LIST,
+            self::DEPARTMENTS_VIEW_DETAILS,
+        ];
+    }
+
+    /**
+     * Supervisor role (matrix): broader assets (no delete/import/serial update); PPM view only; full corrective except delete; work orders view/create/edit (no delete, no close incident); no users.
+     *
+     * @return list<string>
+     */
+    public static function forSupervisorRole(): array
+    {
+        return [
+            self::DASHBOARD_HOME_VIEW,
+            self::DASHBOARD_HOME_FILTER_SITE,
+            self::ANALYTICS_VIEW,
+            self::ANALYTICS_FILTER_SITE,
+            self::COMPANIES_VIEW_LIST,
+            self::COMPANIES_VIEW_DETAILS,
+            self::SITES_VIEW_LIST,
+            self::SITES_VIEW_DETAILS,
+            self::ASSETS_VIEW_LIST,
+            self::ASSETS_VIEW_DETAILS,
+            self::ASSETS_REGISTER,
+            self::ASSETS_EDIT,
+            self::ASSETS_EXPORT,
+            self::ASSETS_GENERATE_QR,
+            self::ASSETS_SCAN_QR,
+            self::PPM_VIEW_LIST,
+            self::PPM_VIEW_DETAILS,
+            self::CORRECTIVE_VIEW_LIST,
+            self::CORRECTIVE_VIEW_DETAILS,
+            self::CORRECTIVE_CREATE,
+            self::CORRECTIVE_EDIT,
+            self::CORRECTIVE_ASSIGN,
+            self::CORRECTIVE_CHANGE_PRIORITY,
+            self::CORRECTIVE_CHANGE_STATUS,
+            self::CORRECTIVE_SET_ON_PROGRESS,
+            self::CORRECTIVE_CLOSE,
+            self::CORRECTIVE_REOPEN,
+            self::CORRECTIVE_COMMENT,
+            self::CORRECTIVE_UPLOAD_ATTACHMENT,
+            self::WORK_ORDERS_VIEW,
+            self::WORK_ORDERS_CREATE,
+            self::WORK_ORDERS_EDIT,
+            self::INCIDENTS_VIEW_LIST,
+            self::INCIDENTS_VIEW_DETAILS,
+            self::INCIDENTS_CREATE,
+            self::INCIDENTS_EDIT,
+            self::WORK_PERMITS_VIEW_LIST,
+            self::WORK_PERMITS_VIEW_DETAILS,
+            self::WORK_PERMITS_CREATE,
+            self::WORK_PERMITS_EDIT,
+            self::WORK_PERMITS_ATTACH_ASSETS,
+            self::WORK_PERMITS_DETACH_ASSETS,
+            self::WORK_PERMITS_SYNC_ASSETS,
+            self::WORK_PERMIT_TASKS_VIEW_LIST,
+            self::WORK_PERMIT_TASKS_VIEW_DETAILS,
+            self::WORK_PERMIT_TASKS_CREATE,
+            self::WORK_PERMIT_TASKS_EDIT,
+            self::DEPARTMENTS_VIEW_LIST,
+            self::DEPARTMENTS_VIEW_DETAILS,
+        ];
+    }
+}

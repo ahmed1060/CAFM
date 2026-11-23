@@ -1,0 +1,137 @@
+{
+  "header": {
+    "title": "العملاء",
+    "description": "ادارة واعدادات العملاء"
+  },
+  "add_company_header": {
+    "title": "اضافة عميل جديد",
+    "description": "انشئ ملف عميل جديد"
+  },
+  "overview": {
+    "total_companies": "العملاء الكلية",
+    "total_sites": "المواقع الكلية",
+    "industries": "الصناعات",
+    "active_users": "المستخدمين النشطين"
+  },
+  "actions": {
+    "import": "استيراد",
+    "export": "تصدير",
+    "view_all": "عرض الكل",
+    "edit": "تعديل"
+  },
+  "import_companies": {
+    "title": "استيراد العملاء",
+    "description": "استيراد العملاء من ملف CSV أو Excel.",
+    "instructions_title": "تعليمات الاستيراد",
+    "instruction_1": "قم بتنزيل ملف القالب وتعبئة معلومات العميل",
+    "instruction_2": "الحقول المطلوبة: الاسم، النوع، الصناعة",
+    "instruction_3": "قم بتحميل ملف CSV أو Excel المكتمل",
+    "instruction_4": "سيقوم النظام بالتحقق واستيراد العملاء تلقائياً",
+    "download_template": "تنزيل النموذج",
+    "upload_label": "قم بإسقاط ملف CSV أو Excel هنا أو انقر للتصفح",
+    "import_button": "استيراد",
+    "cancel_button": "إلغاء"
+  },
+  "filters": {
+    "search": "بحث",
+    "company_type": "نوع العميل",
+    "industry": "الصناعات"
+  },
+  "table": {
+    "company_name": "اسم العميل",
+    "type": "نوع العميل",
+    "industry": "الصناعات",
+    "headquarters": "المقر الرئيسي",
+    "contact_email": "البريد الالكتروني",
+    "contact_phone": "رقم الهاتف",
+    "sites": "المواقع",
+    "assets": "الاصول",
+    "users": "المستخدمين",
+    "max_sites": "أقصى عدد للمواقع",
+    "max_assets": "أقصى عدد للأصول",
+    "max_users": "أقصى عدد للمستخدمين"
+  },
+  "form": {
+    "enable_multi_site_management": "تفعيل إدارة المواقع المتعددة",
+    "require_sla_configuration": "تطلب إعدادات SLA",
+    "enable_procurement_integration": "تفعيل تكامل المشتريات"
+  },
+  "delete": {
+    "title": "حذف العميل",
+    "description": "لا يمكن التراجع عن هذا الإجراء.",
+    "confirmation_message": "هل أنت متأكد من رغبتك في حذف العميل",
+    "warning_message": "سيؤدي هذا الإجراء إلى إزالة العميل ومواقعه وأصولها وجميع البيانات المتعلقة بها من النظام بشكل دائم ولا يمكن التراجع عنه.",
+    "verify_instruction": "للتأكيد، اكتب",
+    "verify_instruction_suffix": "في المربع أدناه.",
+    "placeholder": "أدخل رمز تأكيد العميل",
+    "next": "التالي",
+    "back": "رجوع",
+    "cancel": "إلغاء",
+    "delete_btn": "حذف",
+    "question_mark": "؟"
+  },
+  "add_company": "إضافة عميل",
+  "back_to_companies": "العودة إلى العملاء",
+  "edit_header": {
+    "description": "إعدادات وتكوين العميل"
+  },
+  "types": {
+    "placeholder": "نوع العميل",
+    "0": "جميع أنواع العملاء",
+    "1": "شركة مساهمة",
+    "2": "شركة ذات مسؤولية محدودة",
+    "3": "شراكة",
+    "4": "مؤسسة فردية",
+    "5": "غير ربحية",
+    "6": "حكومية"
+  },
+  "industries": {
+    "placeholder": "نوع الصناعة",
+    "0": "جميع الصناعات",
+    "1": "التصنيع والخدمات اللوجستية",
+    "2": "سلسلة التوريد والمستودعات",
+    "3": "العقارات التجارية",
+    "4": "التصنيع",
+    "5": "التجارة الدولية والخدمات اللوجستية"
+  },
+  "form_sections": {
+    "basic_information": "المعلومات الأساسية",
+    "company_settings": "إعدادات العميل",
+    "company_limitation": "قيود العميل",
+    "company_limitation_description": "تعيين الحد الأقصى للمواقع والأصول والمستخدمين لهذا العميل"
+  },
+  "settings": {
+    "multi_site": {
+      "title": "تفعيل إدارة المواقع المتعددة",
+      "description": "السماح لهذا العميل بإدارة مواقع متعددة"
+    },
+    "sla": {
+      "title": "تطلب إعدادات SLA",
+      "description": "فرض إعداد SLA لجميع المواقع"
+    },
+    "procurement": {
+      "title": "تفعيل تكامل المشتريات",
+      "description": "السماح بطلبات البريد الإلكتروني للمشتريات"
+    }
+  },
+  "details": {
+    "general_info": "معلومات عامة",
+    "procurement_email": "بريد المشتريات",
+    "backoffice_email": "بريد الباك أوفيس",
+    "created_at": "تاريخ الإنشاء",
+    "updated_at": "آخر تحديث",
+    "no_sites": "لا توجد مواقع",
+    "quota_usage": "استخدام الحصة",
+    "features": "الميزات",
+    "multi_site": "إدارة المواقع المتعددة",
+    "sla_config": "إعداد SLA",
+    "procurement": "تكامل المشتريات",
+    "two_factor": "المصادقة الثنائية مطلوبة",
+    "notifications": "إعدادات الإشعارات",
+    "notif_email": "إشعارات البريد الإلكتروني",
+    "notif_push": "إشعارات الدفع",
+    "notif_sla": "تنبيهات خرق SLA",
+    "notif_daily": "الملخص اليومي",
+    "notif_weekly": "التقرير الأسبوعي"
+  }
+}

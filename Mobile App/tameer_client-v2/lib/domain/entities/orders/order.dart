@@ -1,0 +1,109 @@
+import 'package:flutter/cupertino.dart';
+import 'package:json_annotation/json_annotation.dart';
+import 'package:tameer_client/core/utils/app_constants.dart';
+import 'package:tameer_client/domain/entities/orders/order_check_list.dart';
+import 'package:tameer_client/l10n/app_localizations.dart';
+
+import '../../../core/utils/enums.dart';
+
+part 'order.g.dart';
+
+@JsonSerializable(explicitToJson: true)
+class Order {
+  final int? id;
+  @JsonKey(name: 'wo_number')
+  final String? woNumber;
+  @JsonKey(name: 'work_order_type')
+  final int? workOrderType;
+  final int? status;
+  final int? priority;
+  final String? description;
+  final Site? site;
+  @JsonKey(name: 'created_at')
+  final String? createdAt;
+  final Asset? asset;
+  final List<OrderCheckList>? checklists;
+  final List<MaintenanceTasks>? tasks;
+
+  const Order({
+    this.id,
+    this.woNumber,
+    this.workOrderType,
+    this.status,
+    this.priority,
+    this.description,
+    this.site,
+    this.createdAt,
+    this.asset,
+    this.checklists,
+    this.tasks,
+  });
+
+  factory Order.fromJson(Map<String, dynamic> json) => _$OrderFromJson(json);
+
+  Map<String, dynamic> toJson() => _$OrderToJson(this);
+
+  WorkOrderTypeEnum? get orderType =>
+      WorkOrderTypeEnum.fromIdOrNull(workOrderType);
+
+  bool canCompleteOrder() {
+    bool allCheckListCompleted = true;
+    final checkList = tasks ?? [];
+    for (var action in checkList) {
+      bool isRequired = action.required ?? false;
+      if (isRequired && action.completed != 1) {
+        allCheckListCompleted = false;
+        break;
+      }
+    }
+    return allCheckListCompleted;
+  }
+}
+
+@JsonSerializable(explicitToJson: true)
+class Site {
+  final int? id;
+  @JsonKey(name: 'site_code')
+  final String? siteCode;
+  final Name? name;
+
+  const Site({this.id, this.siteCode, this.name});
+
+  factory Site.fromJson(Map<String, dynamic> json) => _$SiteFromJson(json);
+
+  Map<String, dynamic> toJson() => _$SiteToJson(this);
+}
+
+@JsonSerializable(explicitToJson: true)
+class Asset {
+  final int? id;
+  @JsonKey(name: 'site_code')
+  final String? serial_number;
+  final Name? name;
+
+  const Asset({this.id, this.serial_number, this.name});
+
+  factory Asset.fromJson(Map<String, dynamic> json) => _$AssetFromJson(json);
+
+  Map<String, dynamic> toJson() => _$AssetToJson(this);
+}
+
+@JsonSerializable()
+class Name {
+  final String? ar;
+  final String? en;
+
+  const Name({this.ar, this.en});
+
+  factory Name.fromJson(Map<String, dynamic> json) => _$NameFromJson(json);
+
+  Map<String, dynamic> toJson() => _$NameToJson(this);
+
+  String getName(BuildContext context) {
+    if (AppLocalizations.of(context)!.localeName == AppConstants.ARABIC) {
+      return ar ?? '';
+    } else {
+      return en ?? '';
+    }
+  }
+}

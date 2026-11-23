@@ -1,0 +1,123 @@
+{
+	"info": {
+		"name": "Tameer — Work Order Spare Parts",
+		"description": "Work order spare parts (used parts). Requires Sanctum Bearer token.\n\n**URL must include `/api/v1`** — e.g. `http://127.0.0.1:8000/api/v1/work-orders/18/spare-parts` (not `.../work-orders/18/...` alone).\n\nSet `local_host` or `base_url` to **origin + `/api/v1`** (see collection variables).\n\nDashboard routes also use `current.site` middleware: non–super-admin users must have `current_site_id` set (e.g. via `PATCH /api/v1/me` with a site) before calling these endpoints.\n\n`asset_id` is set server-side from the work order on create/update — do not send it in the body.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "local_host",
+			"value": "http://127.0.0.1:8000/api/v1"
+		},
+		{
+			"key": "base_url",
+			"value": "http://localhost/tameer/public/api/v1"
+		},
+		{
+			"key": "token",
+			"value": ""
+		},
+		{
+			"key": "work_order_id",
+			"value": "1"
+		},
+		{
+			"key": "spare_part_id",
+			"value": "1"
+		}
+	],
+	"item": [
+		{
+			"name": "Spare parts (by work order)",
+			"item": [
+				{
+					"name": "List spare parts",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/work-orders/{{work_order_id}}/spare-parts",
+						"description": "Permission: `work_orders.view`"
+					}
+				},
+				{
+					"name": "Add spare part",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"part_name\": \"HEPA Air Filter - Premium Grade\",\n  \"quantity\": 2,\n  \"po_number\": \"PO-2026-00123\"\n}"
+						},
+						"url": "{{base_url}}/work-orders/{{work_order_id}}/spare-parts",
+						"description": "Permission: `work_orders.edit`. `asset_id` is applied from the work order automatically."
+					}
+				}
+			]
+		},
+		{
+			"name": "Spare part by id",
+			"item": [
+				{
+					"name": "Update spare part",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"part_name\": \"Pre-Filter Set\",\n  \"quantity\": 4,\n  \"po_number\": \"PO-2026-001\"\n}"
+						},
+						"url": "{{base_url}}/spare-parts/{{spare_part_id}}",
+						"description": "Permission: `work_orders.edit`. Partial updates supported (`sometimes` rules)."
+					}
+				},
+				{
+					"name": "Delete spare part",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/spare-parts/{{spare_part_id}}",
+						"description": "Permission: `work_orders.edit`. Soft delete."
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,35 @@
+flowchart TB
+    subgraph org [Organization]
+        Company[Company]
+        Site[Site]
+        User[User]
+        Department[Department]
+        Company --> Site
+        User --> Department
+        Site --> User
+    end
+    subgraph location [Location]
+        Building[Building]
+        Floor[Floor]
+        Zone[Zone]
+        Site --> Building
+        Building --> Floor
+        Site --> Zone
+    end
+    subgraph maintenance [Maintenance]
+        WorkOrder[WorkOrder]
+        PpmPlan[PpmPlan]
+        Asset[Asset]
+        Site --> WorkOrder
+        Site --> PpmPlan
+        Site --> Asset
+        PpmPlan --> Asset
+        PpmPlan --> WorkOrder
+        Asset --> WorkOrder
+    end
+    subgraph other [Other]
+        Incident[Incident]
+        WorkPermit[WorkPermit]
+        Site --> Incident
+        WorkPermit --> Asset
+    end

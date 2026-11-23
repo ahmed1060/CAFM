@@ -1,0 +1,21 @@
+flowchart LR
+    Submitted["Submitted"]
+    Assigned["Assigned"]
+    Responding["Responding"]
+    InProgress["In Progress"]
+    OnHold["On Hold"]
+    PendingReview["Pending Review"]
+    Reassigned["Reassigned"]
+    Closed["Closed"]
+
+    Submitted -->|assign| Assigned
+    Assigned -->|start responding| Responding
+    Assigned -->|reassign| Reassigned
+    Reassigned -->|assign| Assigned
+    Responding -->|start work| InProgress
+    Responding -->|put on hold| OnHold
+    InProgress -->|put on hold| OnHold
+    OnHold -->|resume| Responding
+    OnHold -->|resume| InProgress
+    InProgress -->|submit for review| PendingReview
+    PendingReview -->|close| Closed

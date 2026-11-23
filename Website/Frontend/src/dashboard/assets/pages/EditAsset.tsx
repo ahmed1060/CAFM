@@ -1,0 +1,214 @@
+import BaseSteps from "@/core/components/ui/steps/BaseSteps";
+import { Container, Box, VStack } from "@chakra-ui/react";
+import React from "react";
+import StepOne from "../components/registerNewAsset/StepOne";
+import StepTwo from "../components/registerNewAsset/StepTwo";
+import StepThree from "../components/registerNewAsset/StepThree";
+import {
+  useForm,
+  FormProvider,
+  useWatch,
+  type FieldPath,
+} from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { useUpdateAsset } from "../hooks/assetsMutations";
+import { useGetAssetById } from "../hooks/assetsQueries";
+import { useTranslation } from "react-i18next";
+import { useNavigate, useParams } from "react-router";
+import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
+import PageHeader from "@/core/components/layout/pages/PageHeader";
+import type { AssetsType } from "../types/assets.types";
+
+const assetSchema = z.object({
+  category_id: z.string().min(1, "Category is required"),
+  sub_category_id: z.string().optional(),
+  type_id: z.string().optional(),
+  status: z.number(),
+  site_id: z.string().min(1, "Site is required"),
+  name: z.object({
+    en: z.string().min(1, "Asset English Name is required"),
+    ar: z.string().min(1, "Asset Arabic Name is required"),
+  }),
+  manufacturer: z.string().min(1, "Manufacturer is required"),
+  model: z.string().optional(),
+  location_details: z.string().min(1, "Specific Location is required"),
+  installation_date: z.string().optional(),
+  warranty_expiry: z.string().optional(),
+  notes: z.string().optional(),
+  media: z.array(z.object({ file_url: z.string() })).optional(),
+  media_uploading: z.boolean().optional(),
+});
+
+type AssetFormValues = z.infer<typeof assetSchema>;
+
+function extractAssetFromResponse(response: unknown): AssetsType | undefined {
+  let current = response as
+    | { data?: unknown; id?: unknown; serial_number?: unknown }
+    | undefined;
+
+  // Handles both local and live API shapes:
+  // data -> {data: asset}, data -> asset, or deeper nested data wrappers.
+
+  for (let i = 0; i < 4 && current; i++) {
+    if (
+      typeof current === "object" &&
+      "id" in current &&
+      "serial_number" in current
+    ) {
+      return current as AssetsType;
+    }
+    if (typeof current === "object" && "data" in current && current.data) {
+      current = current.data as typeof current;
+      continue;
+    }
+    break;
+  }
+
+  return undefined;
+}
+
+function mapAssetToFormValues(asset: AssetsType): AssetFormValues {
+  return {
+    category_id: asset.category_hierarchy?.category?.id?.toString() || "",
+    sub_category_id:
+      asset.category_hierarchy?.sub_category?.id?.toString() || "",
+    type_id: asset.category_hierarchy?.type?.id?.toString() || "",
+    status: asset?.status,
+    site_id: asset.site_id?.toString() || "",
+    name: {
+      en: asset.name?.en || "",
+      ar: asset.name?.ar || "",
+    },
+    manufacturer: asset.manufacturer || "",
+    model: asset.model || "",
+    location_details: asset.location_details || "",
+    installation_date: asset.installation_date || "",
+    warranty_expiry: asset.warranty_expiry || "",
+    notes: asset.notes || "",
+    media: asset.media?.map((m) => ({ file_url: m.file_url })) || [],
+    media_uploading: false,
+  };
+}
+
+function EditAssetForm({ asset }: { asset: AssetsType }) {
+  const { t } = useTranslation("assets");
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [activeStep, setActiveStep] = React.useState(0);
+
+  const methods = useForm<AssetFormValues>({
+    resolver: zodResolver(assetSchema),
+    defaultValues: mapAssetToFormValues(asset),
+    mode: "all",
+    reValidateMode: "onChange",
+  });
+
+  const { handleSubmit, trigger } = methods;
+  const steps = [
+    {
+      Component: StepOne,
+      title: t("modals.steps.step_1"),
+      fields: [
+        "category_id",
+        "sub_category_id",
+        "status",
+        "type_id",
+        "site_id",
+        "name.en",
+        "name.ar",
+        "manufacturer",
+        "model",
+      ],
+    },
+    {
+      Component: StepTwo,
+      title: t("modals.steps.step_2"),
+      fields: ["location_details", "installation_date", "warranty_expiry"],
+    },
+    {
+      Component: StepThree,
+      title: t("modals.steps.step_3"),
+      fields: [],
+    },
+  ];
+  // const media = useWatch({ control: methods.control, name: "media" });
+  const isMediaUploading = useWatch({
+    control: methods.control,
+    name: "media_uploading",
+  });
+  const isLastStep = activeStep === steps.length - 1;
+  // const isSubmitDisabled = isLastStep  && ((media?.length || 0) === 0 || !!isMediaUploading);
+  const isSubmitDisabled = isLastStep && !!isMediaUploading;
+
+  const handleNext = async () => {
+    const fieldsToValidate = steps[activeStep]
+      .fields as FieldPath<AssetFormValues>[];
+    const isValid = await trigger(fieldsToValidate, { shouldFocus: true });
+    if (isValid) {
+      setActiveStep((prev) => Math.min(prev + 1, steps.length - 1));
+    }
+  };
+
+  const { mutate: updateAsset, isPending: isUpdating } = useUpdateAsset(id!);
+  const onSubmit = (data: AssetFormValues) => {
+    const payload = {
+      ...data,
+      media_uploading: undefined,
+    };
+    updateAsset(payload, {
+      onSuccess: () => {
+        navigate(`/assets/${id}`);
+      },
+    });
+  };
+
+
+  return (
+    <Container>
+      <PageHeader
+        backButtonLabel={t("details.back_to_asset")}
+        backButtonTo={`/assets/${id}`}
+        title={t("edit_asset")}
+        description={asset?.serial_number || ""}
+      />
+      <FormProvider {...methods}>
+        <form id="base-form" onSubmit={handleSubmit(onSubmit)}>
+          <VStack align="stretch" gap="8" py="8">
+            <Box
+              bg="bg.panel"
+              p="10"
+              borderRadius="xl"
+              borderWidth="1px"
+              borderColor="border.subtle"
+              shadow="sm">
+              <VStack align="stretch" gap="6">
+                <BaseSteps
+                  isUpdating={isUpdating}
+                  colorPalette="green"
+                  steps={steps}
+                  step={activeStep}
+                  variant="solid"
+                  onStepChange={setActiveStep}
+                  onNext={handleNext}
+                  nextDisabled={isSubmitDisabled}
+                />
+              </VStack>
+            </Box>
+          </VStack>
+        </form>
+      </FormProvider>
+    </Container>
+  );
+}
+
+export default function EditAsset() {
+  const { id } = useParams();
+  const { data: assetData, isLoading } = useGetAssetById(id!);
+  const asset = extractAssetFromResponse(assetData);
+
+  if (isLoading) return <BaseLoader h="100vh" size="lg" />;
+  if (!asset) return <BaseLoader h="100vh" size="lg" />;
+
+  return <EditAssetForm asset={asset} />;
+}

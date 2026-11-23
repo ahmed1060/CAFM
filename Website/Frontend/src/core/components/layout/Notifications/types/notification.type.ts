@@ -1,0 +1,22 @@
+export interface NotificationType {
+  id: number;
+  user_id: number;
+  title: { en: string; ar: string };
+  content: { en: string; ar: string };
+  reference_id: number;
+  reference_type: string;
+  status: number;
+  is_global: boolean;
+  read_at: string | null;
+  created_at: string;
+  updated_at: string;
+  delivery_statuses: boolean[];
+
+}
+
+
+export interface MetaType {
+  unread_count: number;
+  total: number;
+  unread_notifications_count: number;
+}

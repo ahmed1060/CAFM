@@ -1,0 +1,231 @@
+import BaseAlert from "@/core/components/ui/Alerts/BaseAlert";
+import BaseCard from "@/core/components/ui/cards/BaseCard";
+import BaseField from "@/core/components/ui/form/BaseField";
+import BaseSelect from "@/core/components/ui/form/BaseSelect";
+import { GridItem, HStack, SimpleGrid, Text } from "@chakra-ui/react";
+import {
+  Controller,
+  useFormContext,
+  useWatch,
+  useFormState,
+} from "react-hook-form";
+import type { ChecklistFormValues } from "@/dashboard/ppms/types/ppms.types";
+import {
+  useGetAssetCategories,
+  useGetAssets,
+} from "@/dashboard/assets/hooks/assetsQueries";
+import { useTranslation } from "react-i18next";
+
+export default function AssignToAssetsSection() {
+  const { i18n, t } = useTranslation("ppms");
+  const lang = i18n.language as "en" | "ar";
+
+  const { control, setValue } = useFormContext<ChecklistFormValues>();
+  const { errors } = useFormState({ control });
+
+  const categoryId = useWatch({
+    control,
+    name: "category_id",
+  });
+  const subCategoryId = useWatch({
+    control,
+    name: "sub_category_id",
+  });
+
+  const assetId = useWatch({
+    control,
+    name: "asset_id",
+  });
+
+  // Level-1 categories
+  const { data: categoriesData, isLoading: loadingCats } =
+    useGetAssetCategories({ level: 1 });
+
+  // Level-2 sub-categories filtered by parent
+  const { data: subCategoriesData, isLoading: loadingSubs } =
+    useGetAssetCategories({ level: 2, parent_id: categoryId }, !!categoryId);
+
+  // Level-3 types filtered by sub-category
+  const { data: typesData, isLoading: loadingTypes } = useGetAssetCategories(
+    { level: 3, parent_id: subCategoryId },
+    !!subCategoryId,
+  );
+
+  const { data: assets, isLoading: loadingAssets } = useGetAssets({});
+
+  const categoryOptions =
+    categoriesData?.data?.data?.map((c) => ({
+      label: c.name[lang],
+      value: String(c.id),
+    })) || [];
+
+  const subCategoryOptions =
+    subCategoriesData?.data?.data?.map((c) => ({
+      label: c.name[lang],
+      value: String(c.id),
+    })) || [];
+
+  const typeOptions =
+    typesData?.data?.data?.map((c) => ({
+      label: c.name[lang],
+      value: String(c.id),
+    })) || [];
+
+  const assetOptions =
+    assets?.data?.data?.map((a) => ({
+      label: a.name[lang],
+      value: String(a.id),
+    })) || [];
+
+  return (
+    <BaseCard title={t("assign_assets.title")}>
+      <SimpleGrid columns={{ base: 1, md: 3 }} gap={4} pt="4">
+        {/* Category dropdown */}
+        <Controller
+          control={control}
+          name="category_id"
+          rules={{
+            validate: (value) => {
+              if (assetId != null && assetId !== 0) return true;
+
+              return value != null || t("form.errors.category_required");
+            },
+          }}
+          render={({ field }) => (
+            <BaseField
+              label={t("assign_assets.category")}
+              error={errors.category_id?.message}>
+              <BaseSelect
+                options={[
+                  { label: t("assign_assets.no_categories"), value: "null" },
+                  ...categoryOptions,
+                ]}
+                placeholder={t("assign_assets.select_category")}
+                loading={loadingCats}
+                value={
+                  field.value !== undefined && field.value !== null
+                    ? [String(field.value)]
+                    : ["null"]
+                }
+                disabled={assetId != null && assetId !== 0}
+                onValueChange={(e) => {
+                  const raw = e.value[0];
+                  const val = raw === "null" ? null : Number(raw);
+                  field.onChange(val);
+                  setValue("sub_category_id", undefined);
+                  setValue("asset_type_id", undefined);
+                  setValue("asset_id", null);
+                  setValue("asset_assignment_type", "category");
+                }}
+              />
+            </BaseField>
+          )}
+        />
+        {/* sub category dropdown */}
+        <Controller
+          control={control}
+          name="sub_category_id"
+          render={({ field }) => (
+            <BaseField label={t("assign_assets.sub_category")}>
+              <BaseSelect
+                options={subCategoryOptions}
+                placeholder={t("assign_assets.select_sub_category")}
+                loading={loadingSubs}
+                disabled={!categoryId}
+                value={field.value ? [String(field.value)] : []}
+                onValueChange={(e) => {
+                  field.onChange(Number(e.value[0]));
+                  setValue("asset_type_id", undefined);
+                  setValue("asset_id", null);
+                  setValue("asset_assignment_type", "category");
+                }}
+              />
+            </BaseField>
+          )}
+        />
+        {/* asset type dropdown */}
+        <Controller
+          control={control}
+          name="asset_type_id"
+          render={({ field }) => (
+            <BaseField label={t("assign_assets.type")}>
+              <BaseSelect
+                options={typeOptions}
+                placeholder={t("assign_assets.select_type")}
+                loading={loadingTypes}
+                disabled={!subCategoryId}
+                value={
+                  field.value !== undefined && field.value !== null
+                    ? [String(field.value)]
+                    : []
+                }
+                onValueChange={(e) => {
+                  const raw = e.value[0];
+                  const val =
+                    raw === undefined || raw === "" || raw === "null"
+                      ? undefined
+                      : Number(raw);
+                  field.onChange(val);
+                  setValue("asset_id", null);
+                  setValue("asset_assignment_type", "category");
+                }}
+              />
+            </BaseField>
+          )}
+        />
+
+        {/* asset dropdown */}
+        <Controller
+          control={control}
+          name="asset_id"
+          render={({ field }) => (
+            <BaseField label={t("assign_assets.assign_to_asset")}>
+              <BaseSelect
+                options={[
+                  { label: t("assign_assets.no_asset"), value: "null" },
+                  ...assetOptions,
+                ]}
+                placeholder={t("assign_assets.select_asset")}
+                loading={loadingAssets}
+                disabled={categoryId != null && categoryId !== 0}
+                value={
+                  field.value !== undefined && field.value !== null
+                    ? [String(field.value)]
+                    : ["null"]
+                }
+                onValueChange={(e) => {
+                  const raw = e.value[0];
+                  const val = raw === "null" ? null : Number(raw);
+                  field.onChange(val);
+                }}
+              />
+            </BaseField>
+          )}
+        />
+
+        {/* assignment preview */}
+        {categoryId !== 0 && categoryId !== null && (
+          <GridItem colSpan={{ base: 1, md: 3 }}>
+            <BaseAlert
+              title={t("assign_assets.assignment_preview")}
+              status="info">
+              <HStack>
+                <Text>{t("assign_assets.preview_message")}</Text>
+                <Text fontWeight="medium">
+                  {categoryOptions.find((c) => Number(c.value) === categoryId)
+                    ?.label ?? "—"}
+                  {subCategoryId &&
+                    ` → ${
+                      subCategoryOptions.find(
+                        (s) => Number(s.value) === subCategoryId,
+                      )?.label
+                    }`}
+                </Text>
+              </HStack>
+            </BaseAlert>
+          </GridItem>
+        )}
+      </SimpleGrid>
+    </BaseCard>
+  );
+}

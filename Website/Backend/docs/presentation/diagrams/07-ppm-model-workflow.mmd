@@ -1,0 +1,14 @@
+flowchart TB
+    Site[Site]
+    PpmPlan[PpmPlan: plan_number, frequency, next_due]
+    Asset[Asset]
+    Checklist[Checklist]
+    Task[MaintenanceTask]
+    WorkOrder[WorkOrder]
+    Site --> PpmPlan
+    PpmPlan --> Asset
+    PpmPlan --> Checklist
+    Checklist --> Task
+    PpmPlan --> WorkOrder
+    Task --> WorkOrder
+    WorkOrder --> Task

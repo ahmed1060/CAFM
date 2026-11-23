@@ -1,0 +1,73 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { authApi } from "../api/auth.api";
+import type {
+  ChangePasswordVariables,
+  LoginVariables,
+  UpdateProfileVariables,
+} from "../types/auth.types";
+
+export const useLoginMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (variables: LoginVariables) => authApi.login(variables),
+    onSuccess: (data) => {
+      // Save token to local storage
+      localStorage.setItem("token", data.data.token);
+
+      // Update user data in cache
+      queryClient.setQueryData(["user"], { data: data.data.user });
+    },
+  });
+};
+
+export const useLogoutMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => authApi.logout(),
+    onSuccess: () => {
+      // Remove token
+      localStorage.removeItem("token");
+
+      // Clear user data
+      queryClient.setQueryData(["user"], null);
+      queryClient.removeQueries({ queryKey: ["user"] });
+    },
+  });
+};
+
+export const useUserQuery = () => {
+  return useQuery({
+    queryKey: ["user"],
+    queryFn: () => authApi.me(),
+    retry: false,
+    enabled: !!localStorage.getItem("token"),
+  });
+};
+
+export const useUpdateProfileMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (variables: UpdateProfileVariables) =>
+      authApi.updateProfile(variables),
+    onSuccess: () => {
+      // Refresh user data from GET /profile
+      queryClient.invalidateQueries({ queryKey: ["user"] });
+    },
+  });
+};
+
+export const useChangePasswordMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (variables: ChangePasswordVariables) =>
+      authApi.changePassword(variables),
+    onSuccess: () => {
+      // Password change usually doesn't change user; refresh cached user if present.
+      queryClient.invalidateQueries({ queryKey: ["user"] });
+    },
+  });
+};

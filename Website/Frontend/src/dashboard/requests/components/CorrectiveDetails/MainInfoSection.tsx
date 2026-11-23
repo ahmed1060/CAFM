@@ -1,0 +1,146 @@
+import BaseCard from "@/core/components/ui/cards/BaseCard";
+import {
+  Button,
+  GridItem,
+  Heading,
+  Icon,
+  SimpleGrid,
+  VStack,
+} from "@chakra-ui/react";
+import { Link } from "react-router";
+import { useTranslation } from "react-i18next";
+import { DetailRow } from "./DetailRow";
+import type { CorrectiveRequestType } from "../../types/requests.types";
+import { workOrderTypes } from "../../utils/requests.constants";
+import { LuArrowRight } from "react-icons/lu";
+import { usePermissions } from "@/core/hooks/usePermissions";
+
+interface MainInfoSectionProps {
+  request?: CorrectiveRequestType;
+  isLoading: boolean;
+  id?: string;
+  currentLang: "en" | "ar";
+}
+
+export const MainInfoSection = ({
+  request,
+  isLoading,
+  id,
+  currentLang,
+}: MainInfoSectionProps) => {
+  const { checkPermission } = usePermissions();
+  const { t } = useTranslation("requests");
+  const typeData = workOrderTypes.find(
+    (t) => t.value === String(request?.service_type),
+  );
+
+  return (
+    <BaseCard>
+      <SimpleGrid columns={{ base: 1, md: 2 }} gap={10}>
+        <GridItem>
+          <VStack alignItems="stretch" gap="4">
+            <Heading size="md">{t("corrective.create.header.title")}</Heading>
+            <VStack alignItems="stretch" gap="3">
+              <DetailRow
+                label={t("corrective.create.form.work_order_type")}
+                value={
+                  typeData
+                    ? t(
+                        `corrective.create.types.${typeData.label.toLowerCase().replace(" ", "_")}`,
+                      )
+                    : "- - -"
+                }
+                isLoading={isLoading}
+              />
+              <DetailRow
+                label={t("corrective.create.form.building")}
+                value={
+                  request?.building?.name[currentLang] ||
+                  request?.building?.name["en"] ||
+                  "- - -"
+                }
+                isLoading={isLoading}
+              />
+              <DetailRow
+                label={t("corrective.create.form.floor")}
+                value={request?.floor?.name || "- - -"}
+                isLoading={isLoading}
+              />
+
+              <DetailRow
+                label={t("corrective.create.form.unit")}
+                value={
+                  request?.unit?.name[currentLang] ||
+                  request?.unit?.name["en"] ||
+                  "- - -"
+                }
+                isLoading={isLoading}
+              />
+
+              <DetailRow
+                label={t("corrective.create.form.sub_location")}
+                value={request?.sub_location || "- - -"}
+                isLoading={isLoading}
+              />
+            </VStack>
+          </VStack>
+        </GridItem>
+
+        <GridItem>
+          <VStack alignItems="stretch" gap="4">
+            <Heading size="md">Assignment & Timeline</Heading>
+            <VStack alignItems="stretch" gap="3">
+              <DetailRow
+                label={t("corrective.table.reported_by")}
+                value={request?.reportedBy?.full_name}
+                isLoading={isLoading}
+              />
+              {request?.asset?.name && (
+                <DetailRow
+                  label={t("corrective.create.form.asset")}
+                  value={request?.asset?.name[currentLang]}
+                  isLoading={isLoading}
+                />
+              )}
+              <DetailRow
+                label={t("corrective.table.assigned_to")}
+                value={request?.assignedTo?.full_name || "Not Assigned"}
+                isLoading={isLoading}
+              />
+              <DetailRow
+                label={t("corrective.table.time")}
+                value={
+                  request?.created_at
+                    ? new Date(request.created_at).toLocaleString()
+                    : undefined
+                }
+                isLoading={isLoading}
+              />
+              <DetailRow
+                label="Status"
+                value={
+                  request?.status
+                    ? t(`corrective.statuses.${request.status}`)
+                    : undefined
+                }
+                isLoading={isLoading}
+              />
+            </VStack>
+          </VStack>
+        </GridItem>
+
+        {request?.status === 1 &&
+          checkPermission("corrective_requests.assign") && (
+            <GridItem colSpan={{ base: 1, md: 2 }}>
+              <Link to={`/corrective-requests/${id}/assign`}>
+                <Button w="full" size="lg" colorPalette="brand">
+                  {t("corrective.assign.assign_button")}
+                  <Icon as={LuArrowRight} size="xs" />
+                </Button>
+              </Link>
+            </GridItem>
+          )}
+      </SimpleGrid>
+    </BaseCard>
+  );
+};

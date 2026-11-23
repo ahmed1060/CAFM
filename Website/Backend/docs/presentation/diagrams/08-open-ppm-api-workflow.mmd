@@ -1,0 +1,16 @@
+flowchart LR
+    subgraph listEndpoint [List endpoint]
+        L1[GET open-ppms]
+        L2[Filters: status, site_id, frequency, search_key]
+        L3[Work orders PPM type not completed]
+        L1 --> L2 --> L3
+    end
+    subgraph showEndpoint [Show endpoint]
+        S1[GET open-ppms/:id]
+        S2[WorkOrder + ppmPlan + checklists + tasks]
+        S3[asset, site, assignedTo]
+        S1 --> S2 --> S3
+    end
+    subgraph statsBlock [Stats]
+        ST[Dashboard counts: pending, in progress, completed]
+    end

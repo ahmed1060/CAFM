@@ -1,0 +1,251 @@
+import { Input, SimpleGrid, VStack } from "@chakra-ui/react";
+import {
+  useFormContext,
+  Controller,
+  useWatch,
+  useFormState,
+} from "react-hook-form";
+import { useGetAssetCategories } from "../../hooks/assetsQueries";
+import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import type { AssetFormValues } from "./RegisterNewAssetModal";
+import { useTranslation } from "react-i18next";
+import { useParams } from "react-router";
+import { assetStatusOptions } from "../../utils/assets.constants";
+
+import BaseField from "@/core/components/ui/form/BaseField";
+import BaseSelect from "@/core/components/ui/form/BaseSelect";
+import { usePermissions } from "@/core/hooks/usePermissions";
+
+export default function StepOne() {
+  const { t, i18n } = useTranslation("assets");
+  const currentLang = i18n.language as "en" | "ar";
+  const { id } = useParams();
+  const { register, control, getValues } = useFormContext<AssetFormValues>();
+  const { checkPermission } = usePermissions();
+  const { errors } = useFormState<AssetFormValues>({ control });
+
+  const watchCategoryId = useWatch({
+    control,
+    name: "category_id",
+    defaultValue: getValues("category_id") || "",
+  });
+
+  const watchSubCategoryId = useWatch({
+    control,
+    name: "sub_category_id",
+    defaultValue: getValues("sub_category_id") || "",
+  });
+
+  const watchTypeId = useWatch({
+    control,
+    name: "type_id",
+    defaultValue: getValues("type_id") || "",
+  });
+
+  const subCategoryEnabled = !!watchCategoryId;
+
+  const typeEnabled = !!watchSubCategoryId;
+
+  const { data: categoriesData, isFetching: isFetchingCategories } =
+    useGetAssetCategories({
+      level: 1,
+    });
+
+  const { data: subCategoriesData, isFetching: isFetchingSubCategories } =
+    useGetAssetCategories(
+      {
+        level: 2,
+        parent_id: watchCategoryId,
+      },
+      subCategoryEnabled,
+    );
+  const { data: typesData, isFetching: isFetchingTypes } =
+    useGetAssetCategories(
+      {
+        level: 3,
+        parent_id: watchSubCategoryId,
+      },
+      typeEnabled,
+    );
+
+  const { data: sitesData, isFetching: isFetchingSites } = useGetSites(
+    {},
+    {
+      enabled: checkPermission("sites.view_list"),
+    },
+  );
+
+  const sitesOptions =
+    sitesData?.data?.data?.map((site) => ({
+      label: site.name?.[currentLang] || site.name?.en,
+      value: site.id.toString(),
+    })) || [];
+
+  const categoriesOptions =
+    categoriesData?.data?.data?.map((category) => ({
+      label: category.name?.[currentLang] || category.name?.en,
+      value: category.id.toString(),
+    })) || [];
+
+  const subCategoriesOptions =
+    subCategoriesData?.data?.data?.map((category) => ({
+      label: category.name?.[currentLang] || category.name?.en,
+      value: category.id.toString(),
+    })) || [];
+
+  const typesOptions =
+    typesData?.data?.data?.map((category) => ({
+      label: category.name?.[currentLang] || category.name?.en,
+      value: category.id.toString(),
+    })) || [];
+
+  return (
+    <VStack alignItems="stretch" gap={4}>
+      <Controller
+        control={control}
+        name="category_id"
+        render={({ field }) => (
+          <BaseField
+            label={t("modals.form.category")}
+            error={errors.category_id?.message}>
+            <BaseSelect
+              loading={isFetchingCategories}
+              options={categoriesOptions || []}
+              placeholder={t("modals.form.category_placeholder")}
+              w="full"
+              value={field.value ? [field.value] : []}
+              onValueChange={(e) => {
+                field.onChange(e.value[0] ?? "");
+              }}
+              invalid={!!errors.category_id}
+            />
+          </BaseField>
+        )}
+      />
+      {/* asset status Drop down */}
+      <Controller
+        control={control}
+        name="status"
+        render={({ field }) => (
+          <BaseField
+            label={t("modals.form.status") || "Status"}
+            error={errors.status?.message}>
+            <BaseSelect
+              loading={isFetchingCategories}
+              options={assetStatusOptions.map((opt) => ({
+                ...opt,
+                label: t(
+                  `status.${opt.label.toLowerCase().replace(/ /g, "_")}`,
+                ),
+              }))}
+              placeholder={t("modals.form.status_placeholder")}
+              w="full"
+              value={field.value ? [field.value] : []}
+              onValueChange={(e) => {
+                field.onChange(e.value[0] ?? "");
+              }}
+              invalid={!!errors.status}
+            />
+          </BaseField>
+        )}
+      />
+
+      {/* {(subCategoryEnabled || !!watchSubCategoryId) && ( */}
+      <Controller
+        control={control}
+        name="sub_category_id"
+        render={({ field }) => (
+          <BaseField
+            label={t("modals.form.sub_category")}
+            error={errors.sub_category_id?.message}>
+            <BaseSelect
+              loading={isFetchingSubCategories}
+              options={[...(subCategoriesOptions || [])]}
+              placeholder={t("modals.form.sub_category_placeholder")}
+              w="full"
+              value={field.value ? [field.value] : []}
+              onValueChange={(e) => {
+                field.onChange(e.value[0] ?? "");
+              }}
+              invalid={!!errors.sub_category_id}
+            />
+          </BaseField>
+        )}
+      />
+      {/* )} */}
+      {(typeEnabled || !!watchTypeId) && (
+        <Controller
+          control={control}
+          name="type_id"
+          render={({ field }) => (
+            <BaseField
+              label={t("modals.form.type")}
+              error={errors.type_id?.message}>
+              <BaseSelect
+                loading={isFetchingTypes}
+                options={typesOptions || []}
+                placeholder={t("modals.form.type_placeholder")}
+                w="full"
+                value={field.value ? [field.value] : []}
+                onValueChange={(e) => {
+                  field.onChange(e.value[0] ?? "");
+                }}
+                invalid={!!errors.type_id}
+              />
+            </BaseField>
+          )}
+        />
+      )}
+      {!id && (
+        <Controller
+          control={control}
+          name="site_id"
+          render={({ field }) => (
+            <BaseField
+              label={t("modals.form.site")}
+              error={errors.site_id?.message}>
+              <BaseSelect
+                loading={isFetchingSites}
+                options={sitesOptions || []}
+                placeholder={t("modals.form.site_placeholder")}
+                w="full"
+                value={field.value ? [field.value] : []}
+                onValueChange={(e) => field.onChange(e.value[0] ?? "")}
+                invalid={!!errors.site_id}
+              />
+            </BaseField>
+          )}
+        />
+      )}
+      <BaseField
+        label={t("modals.form.asset_name_en")}
+        error={errors.name?.en?.message}>
+        <Input
+          placeholder={t("modals.form.asset_name_en")}
+          {...register("name.en")}
+        />
+      </BaseField>
+      <BaseField
+        label={t("modals.form.asset_name_ar")}
+        error={errors.name?.ar?.message}>
+        <Input
+          placeholder={t("modals.form.asset_name_ar")}
+          {...register("name.ar")}
+        />
+      </BaseField>
+      <SimpleGrid columns={{ base: 1, lg: 2 }} gap={4}>
+        <BaseField
+          label={t("modals.form.manufacturer")}
+          error={errors.manufacturer?.message}>
+          <Input
+            placeholder={t("modals.form.manufacturer")}
+            {...register("manufacturer")}
+          />
+        </BaseField>
+        <BaseField label={t("modals.form.model")} error={errors.model?.message}>
+          <Input placeholder={t("modals.form.model")} {...register("model")} />
+        </BaseField>
+      </SimpleGrid>
+    </VStack>
+  );
+}

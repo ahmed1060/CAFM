@@ -1,0 +1,239 @@
+<?php
+
+namespace App\Models;
+
+use App\Traits\UseBaseQueryBuilder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Translatable\HasTranslations;
+
+class Site extends Model
+{
+    use HasFactory;
+    use HasTranslations;
+    use UseBaseQueryBuilder;
+    use SoftDeletes;
+
+    /**
+     * Translatable attributes.
+     *
+     * @var array
+     */
+    protected $translatable = [
+        'name',
+        'client_name',
+        'address',
+    ];
+
+    protected $fillable = [
+        // Basic Information
+        'company_id',
+        'name',
+        'site_code',
+        'client_name',
+        'site_type',
+        'status',
+
+        // Location
+        'address',
+        'city',
+        'country',
+        'latitude',
+        'longitude',
+        'qr_scan_radius_meters',
+
+        // Site Manager
+        'site_manager_id',
+
+        // SLA Configuration
+        'contract_type',
+        'working_hours_type',
+        'working_hours_start',
+        'working_hours_end',
+
+        // Notification Settings (force-synced from company)
+        'notification_settings',
+    ];
+
+    protected $casts = [
+        'latitude' => 'float',
+        'longitude' => 'float',
+        'qr_scan_radius_meters' => 'integer',
+        'working_hours_start' => 'string',
+        'working_hours_end' => 'string',
+        'site_type' => 'integer',
+        'status' => 'integer',
+        'contract_type' => 'integer',
+        'working_hours_type' => 'integer',
+        'notification_settings' => 'array',
+    ];
+
+    /**
+     * Filterable attributes for BaseQueryBuilder filtering.
+     *
+     * @var array
+     */
+    public $filterable = [
+        'company_id',
+        'status',
+        'site_type',
+    ];
+
+    /**
+     * Searchable attributes for BaseQueryBuilder search.
+     *
+     * @var array
+     */
+    public $searchable = [
+        'name',
+        'client_name',
+        'address',
+        'city',
+    ];
+
+    /**
+     * Get the company that owns the site.
+     */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    /**
+     * Get the users for the site (via current_site_id).
+     */
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class, 'current_site_id');
+    }
+
+    /**
+     * Get the users assigned to this site via site_memberships (multi-site assignment).
+     */
+    public function assignedUsers(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'site_memberships');
+    }
+
+    /**
+     * Get the site manager (user).
+     */
+    public function manager(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'site_manager_id');
+    }
+
+    /**
+     * Get the zones for the site.
+     */
+    public function zones(): HasMany
+    {
+        return $this->hasMany(Zone::class);
+    }
+
+    /**
+     * Get the assets for the site.
+     */
+    public function assets(): HasMany
+    {
+        return $this->hasMany(Asset::class);
+    }
+
+    /**
+     * Get the PPM checklists created/imported for the site.
+     */
+    public function checklists(): HasMany
+    {
+        return $this->hasMany(Checklist::class);
+    }
+
+    /**
+     * Get the buildings for the site.
+     */
+    public function buildings(): HasMany
+    {
+        return $this->hasMany(Building::class);
+    }
+
+    /**
+     * Get all units for the site.
+     */
+    public function units(): HasMany
+    {
+        return $this->hasMany(Unit::class);
+    }
+
+    /**
+     * Get the employees for the site (users with a non-null employee_id and current_site_id = site id).
+     */
+    public function employees(): HasMany
+    {
+        return $this->hasMany(User::class, 'current_site_id')
+            ->whereNotNull('employee_id');
+    }
+
+    /**
+     * Get all work orders for the site.
+     */
+    public function workOrders(): HasMany
+    {
+        return $this->hasMany(WorkOrder::class);
+    }
+
+    /**
+     * Get the SLA configurations for the site per service and priority.
+     */
+    public function serviceSlas(): HasMany
+    {
+        return $this->hasMany(SiteServiceSla::class);
+    }
+
+    /**
+     * Boot the model.
+     *
+     * Automatically generate a unique site_code from the English name on create
+     * (4-5 alphabetic characters, uppercased). Ensures no redundancy by checking
+     * for existing codes and appending incremental suffix if needed.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Site $site) {
+            if ($site->site_code) {
+                return;
+            }
+
+            $name = $site->name;
+
+            // Extract English name from translatable field
+            if (is_array($name)) {
+                $englishName = $name['en'] ?? reset($name) ?? '';
+            } else {
+                $englishName = (string) $name;
+            }
+
+            // Keep only letters and take up to 5 characters
+            $lettersOnly = preg_replace('/[^A-Za-z]/', '', $englishName) ?? '';
+            $baseCode = strtoupper(substr($lettersOnly, 0, 5));
+
+            // Ensure we have a base code of at least 4 characters, pad if needed
+            if (strlen($baseCode) < 4) {
+                $baseCode = str_pad($baseCode, 4, 'X');
+            }
+
+            // Check for uniqueness and append suffix if duplicate exists
+            $siteCode = $baseCode;
+            $counter = 1;
+            while (self::where('site_code', $siteCode)->exists()) {
+                // Append counter to ensure uniqueness (e.g., SITE1, SITE2)
+                $suffix = (string) $counter;
+                $siteCode = substr($baseCode, 0, 5 - strlen($suffix)) . $suffix;
+                $counter++;
+            }
+
+            $site->site_code = $siteCode;
+        });
+    }
+}

@@ -1,0 +1,12 @@
+flowchart TB
+    WO[WorkOrder]
+    WO --> Identity[wo_number, work_order_type]
+    WO --> Location[site_id, building_id, floor_id, sub_location]
+    WO --> What[service_type, priority, description]
+    WO --> SLA[target_response_at, target_resolution_at, responded_at, completed_at]
+    WO --> People[created_by, reported_by, assigned_to]
+    WO --> Media[WorkOrderMedia]
+    WO --> History[WorkOrderStatusHistory]
+    WO --> Assignment[WorkOrderAssignment]
+    WO --> SpareParts[WorkOrderSparePartsRequest]
+    WO -.-> Asset[asset_id optional]

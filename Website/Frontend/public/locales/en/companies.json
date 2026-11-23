@@ -1,0 +1,138 @@
+{
+  "header": {
+    "title": "Clients",
+    "description": "Manage clients and their configurations"
+  },
+  "add_company_header": {
+    "title": "Add New Client",
+    "description": "Create New Client Profile"
+  },
+  "overview": {
+    "total_companies": "Total Clients",
+    "total_sites": "Total Sites",
+    "industries": "Industries",
+    "active_users": "Active Users"
+  },
+  "actions": {
+    "import": "import",
+    "export": "export",
+    "view_all": "View All",
+    "edit": "Edit"
+  },
+  "import_companies": {
+    "title": "Import Companies",
+    "description": "Import companies from a CSV or Excel file.",
+    "instructions_title": "Import Instructions",
+    "instruction_1": "Download the template file and fill in company information",
+    "instruction_2": "Required fields: Name, Type, Industry",
+    "instruction_3": "Upload the completed CSV or Excel file",
+    "instruction_4": "System will validate and import companies automatically",
+    "download_template": "Download Template",
+    "upload_label": "Drop CSV or Excel file here or click to browse",
+    "import_button": "Import",
+    "cancel_button": "Cancel"
+  },
+  "filters": {
+    "filters": "Filters",
+    "search": "Search",
+    "company_type": "Client Type",
+    "industry": "Industry"
+  },
+  "table": {
+    "company_name": "Client Name",
+    "type": "Type",
+    "industry": "Industry",
+    "headquarters": "Headquarters",
+    "contact_email": "Contact Email",
+    "contact_phone": "Contact Phone",
+    "sites": "Sites",
+    "assets": "Assets",
+    "users": "Users",
+    "max_sites": "Max Sites",
+    "max_assets": "Max Assets",
+    "max_users": "Max Users"
+  },
+  "form": {
+    "enable_multi_site_management": "Enable Multi-Site Management",
+    "require_sla_configuration": "Require SLA Configuration",
+    "enable_procurement_integration": "Enable Procurement Integration"
+  },
+  "delete": {
+    "title": "Delete Client",
+    "description": "This action cannot be undone.",
+    "confirmation_message": "Are you sure you want to delete the client",
+    "warning_message": "This action will permanently remove the client, its sites, assets, and all related data from the system and cannot be undone.",
+    "verify_instruction": "To confirm, type",
+    "verify_instruction_suffix": "in the box below.",
+    "placeholder": "Enter company confirmation code",
+    "next": "Next",
+    "back": "Back",
+    "cancel": "Cancel",
+    "delete_btn": "Delete",
+    "question_mark": "?"
+  },
+  "add_company": "Add Client",
+  "back_to_companies": "Back to Clients",
+  "edit_header": {
+    "description": "Client Configuration & Settings"
+  },
+  "types": {
+    "placeholder": "Client Type",
+    "0": "All Client Types",
+    "1": "Corporation",
+    "2": "LLC",
+    "3": "Partnership",
+    "4": "Sole Proprietorship",
+    "5": "Non Profit",
+    "6": "Government"
+  },
+  "industries": {
+    "placeholder": "Industry Type",
+    "0": "All Industries",
+    "1": "Manufacturing & Logistics",
+    "2": "Supply Chain & Warehousing",
+    "3": "Commercial Real Estate",
+    "4": "Manufacturing",
+    "5": "International Trade & Logistics"
+  },
+  "form_sections": {
+    "basic_information": "Basic Information",
+    "company_settings": "Client Settings",
+    "company_limitation": "Client Limitation",
+    "company_limitation_description": "Set maximum limits for sites, assets, and users for this client"
+  },
+  "settings": {
+    "multi_site": {
+      "title": "Enable Multi-Site Management",
+      "description": "Allow this client to manage multiple sites"
+    },
+    "sla": {
+      "title": "Require SLA Configuration",
+      "description": "Enforce SLA setup for all sites"
+    },
+    "procurement": {
+      "title": "Enable Procurement Integration",
+      "description": "Allow procurement email requests"
+    }
+  },
+  "details": {
+    "general_info": "General Information",
+    "procurement_email": "Procurement Email",
+    "backoffice_email": "Backoffice Email",
+    "created_at": "Created At",
+    "updated_at": "Last Updated",
+    "no_sites": "No sites found",
+    "quota_usage": "Quota Usage",
+    "features": "Features",
+    "multi_site": "Multi-Site Management",
+    "sla_config": "SLA Configuration",
+    "procurement": "Procurement Integration",
+    "two_factor": "2FA Required",
+    "notifications": "Notification Settings",
+    "notif_email": "Email Notifications",
+    "notif_push": "Push Notifications",
+    "notif_sla": "SLA Breach Alerts",
+    "notif_daily": "Daily Summary",
+    "notif_weekly": "Weekly Report"
+  }
+}

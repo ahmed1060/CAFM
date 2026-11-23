@@ -1,0 +1,374 @@
+{
+  "work_permit": {
+    "header": {
+      "title": "تصاريح العمل",
+      "incidents": "الحوادث",
+      "description": "إدارة ومراقبة تصاريح العمل وقوائم السلامة المرجعية"
+    },
+    "overview": {
+      "total_checklists": "إجمالي القوائم المرجعية",
+      "mandatory": "إلزامي",
+      "total_completions": "إجمالي الإنجازات",
+      "linked_assets": "الأصول المرتبطة"
+    },
+    "filters": {
+      "search": "بحث حسب رقم التصريح,الاسم,الوصف",
+      "category": "تصفية حسب الفئة",
+      "all_categories": "جميع الفئات",
+      "site": "تصفية حسب الموقع",
+      "all_sites": "جميع المواقع",
+      "categories": {
+        "pre_work": "ما قبل العمل",
+        "active_work": "أثناء العمل",
+        "post_work": "ما بعد العمل",
+        "equipment_tools": "المعدات والأدوات",
+        "safety_isolation": "عزل السلامة",
+        "emergency": "طوارئ"
+      }
+    },
+
+    "table": {
+      "checklist_no": "رقم تصريح العمل",
+      "name": "الاسم",
+      "category": "فئة السلامة",
+      "site": "الموقع",
+      "all_sites": "جميع المواقع",
+      "items": "العناصر",
+      "mandatory": "إلزامي",
+      "total_completions": "إجمالي الإنجازات",
+      "linked_assets": "الأصول المرتبطة",
+      "last_update": "آخر تحديث",
+      "actions": "الإجراءات",
+      "yes": "نعم",
+      "no": "لا"
+    },
+    "details": {
+      "title": "فحص السلامة قبل العمل",
+      "description": "قائمة مراجعة السلامة الإلزامية قبل البدء في أي أعمال صيانة",
+      "badges": {
+        "per_work": "لكل عمل",
+        "mandatory": "إلزامي"
+      },
+      "actions": {
+        "edit_checklist": "تعديل القائمة"
+      },
+      "checklist_items": {
+        "title": "عناصر القائمة",
+        "total": "الإجمالي",
+        "required": "العناصر المطلوبة",
+        "optional": "العناصر الاختيارية",
+        "item_name": "عنصر القائمة"
+      },
+      "linked_asset_categories": "فئات الأصول المرتبطة",
+      "statistics": {
+        "title": "الإحصائيات",
+        "completion_rate": "معدل الإنجاز",
+        "total_completion": "إجمالي الإنجاز",
+        "linked_assets": "الأصول المرتبطة",
+        "linked_ppms": "خطط الصيانة الوقائية المرتبطة"
+      },
+      "applicable_sites": {
+        "title": "المواقع المعنية",
+        "all_sites": "جميع المواقع"
+      },
+      "metadata": {
+        "title": "البيانات الوصفية",
+        "created_by": "أنشئ بواسطة",
+        "last_update": "آخر تحديث"
+      }
+    },
+    "actions": {
+      "import": "استيراد تصاريح العمل",
+      "export": "تصدير CSV",
+      "delete_title": "حذف تصريح العمل",
+      "delete_description": "لا يمكن التراجع عن هذا الإجراء.",
+      "delete_confirm_text": "هل أنت متأكد أنك تريد حذف",
+      "delete_remove_text": "سيؤدي هذا إلى إزالته من النظام."
+    },
+    "import_work_permits": {
+      "title": "استيراد تصاريح العمل",
+      "description": "استيراد تصاريح العمل من ملف CSV أو Excel.",
+      "instructions_title": "تعليمات الاستيراد",
+      "instruction_1": "قم بتنزيل ملف النموذج واملأ معلومات تصريح العمل",
+      "instruction_2": "الحقول المطلوبة: اسم القائمة المرجعية، المواقع",
+      "instruction_3": "قم بتحميل ملف CSV أو Excel المكتمل",
+      "instruction_4": "سيقوم النظام بالتحقق واستيراد تصاريح العمل تلقائياً",
+      "download_template": "تنزيل النموذج",
+      "upload_label": "قم بإسقاط ملف CSV أو Excel هنا أو انقر للتصفح",
+      "import_button": "استيراد",
+      "cancel_button": "إلغاء",
+      "created_count": "تم الإنشاء بنجاح",
+      "error_count": "فشل في الإنشاء",
+      "error_details": "تفاصيل الأخطاء",
+      "done_button": "تم"
+    }
+  },
+  "incidents": {
+    "header": {
+      "title": "الحوادث",
+      "description": "الإبلاغ عن حوادث الموقع ومخاطر السلامة ومتابعتها"
+    },
+    "overview": {
+      "total_incidents": "إجمالي الحوادث",
+      "critical_serious": "خطيرة / جسيمة",
+      "under_investigation": "قيد التحقيق",
+      "resolved": "تم الحل",
+      "this_month": "هذا الشهر"
+    },
+    "filters": {
+      "search": "بحث برقم الحادث, العنوان, الوصف ...",
+      "type": "تصفية حسب النوع",
+      "severity": "تصفية حسب الشدة",
+      "status": "تصفية حسب الحالة",
+      "classification": "تصفية حسب التصنيف",
+      "site": "تصفية حسب الموقع",
+      "all_types": "جميع الأنواع",
+      "all_severities": "جميع الدرجات",
+      "all_statuses": "جميع الحالات",
+      "all_classifications": "جميع التصنيفات",
+      "all_sites": "جميع المواقع"
+    },
+    "severities": {
+      "1": "بسيطة",
+      "2": "متوسطة",
+      "3": "خطيرة",
+      "4": "حرجة"
+    },
+    "statuses": {
+      "1": "مبلغ عنها",
+      "2": "قيد التحقيق",
+      "3": "تم الحل",
+      "4": "مغلقة"
+    },
+    "classifications": {
+      "1": "أفراد",
+      "2": "معدات",
+      "3": "بيئة",
+      "4": "انحراف العملية",
+      "5": "أضرار بالممتلكات",
+      "6": "أمن",
+      "7": "وشيك الوقوع"
+    },
+
+    "types": {
+      "slip": "انزلاق",
+      "leak": "تسرب",
+      "fire": "حريق",
+      "theft": "سرقة",
+      "injury": "إصابة",
+      "accident": "حادث",
+      "near_miss": "وشيك الوقوع",
+      "hazard": "خطر",
+      "alarm": "إنذار",
+      "safety_incident": "حادث سلامة",
+      "environmental": "بيئي"
+    },
+    "table": {
+      "id": "رقم الحادث",
+      "title": "العنوان",
+      "type": "النوع",
+      "classification": "التصنيف",
+      "severity": "الشدة",
+      "status": "الحالة",
+      "site": "الموقع",
+      "date": "التاريخ",
+      "reported_by": "أبلغ بواسطة",
+      "actions": "الإجراءات"
+    },
+    "actions": {
+      "import": "استيراد الحوادث",
+      "export": "تصدير CSV",
+      "delete_title": "حذف الحادث",
+      "delete_description": "لا يمكن التراجع عن هذا الإجراء.",
+      "delete_confirm_text": "هل أنت متأكد أنك تريد حذف",
+      "delete_remove_text": "سيؤدي هذا إلى إزالته من النظام.",
+      "cancel": "إلغاء",
+      "delete": "حذف"
+    },
+    "import_incidents": {
+      "title": "استيراد الحوادث",
+      "description": "استيراد الحوادث من ملف CSV أو Excel.",
+      "instructions_title": "تعليمات الاستيراد",
+      "instruction_1": "قم بتنزيل ملف القالب وتعبئة معلومات الحوادث",
+      "instruction_2": "الحقول المطلوبة: العنوان، النوع، الشدة، التصنيف، الموقع، التاريخ",
+      "instruction_3": "قم بتحميل ملف CSV أو Excel المكتمل",
+      "instruction_4": "سيقوم النظام بالتحقق واستيراد الحوادث تلقائياً",
+      "download_template": "تنزيل النموذج",
+      "upload_label": "قم بإسقاط ملف CSV أو Excel هنا أو انقر للتصفح",
+      "import_button": "استيراد",
+      "cancel_button": "إلغاء",
+      "created_count": "تم الإنشاء بنجاح",
+      "error_count": "فشل في الإنشاء",
+      "error_details": "تفاصيل الأخطاء",
+      "done_button": "تم"
+    }
+  },
+  "create_work_permit": {
+    "title": "إنشاء تصريح عمل",
+    "description": "إنشاء قائمة مرجعية جديدة لتصريح العمل وتحديد متطلبات الموافقة",
+    "basic_info": "المعلومات الأساسية",
+    "name_en": "اسم القائمة (EN)",
+    "name_ar": "اسم القائمة (AR)",
+    "description_en": "الوصف (EN)",
+    "description_ar": "الوصف (AR)",
+    "sites": "المواقع",
+    "site": "الموقع",
+    "work_types": "فئة الأصول",
+    "mandatory_checklist": "قم بتعيينها كقائمة مرجعية إلزامية",
+    "approval_requirements": "متطلبات الموافقة",
+    "supervisor_approval": "موافقة المشرف مطلوبة",
+    "safety_officer_approval": "موافقة مسؤول السلامة مطلوبة",
+    "site_manager_approval": "موافقة مدير الموقع مطلوبة",
+    "placeholders": {
+      "name_en": "أدخل اسم القائمة باللغة الإنجليزية",
+      "name_ar": "أدخل اسم القائمة باللغة العربية",
+      "description_en": "أدخل الوصف باللغة الإنجليزية",
+      "description_ar": "أدخل الوصف باللغة العربية",
+      "site": "اختر الموقع",
+      "sites": "اختر المواقع",
+      "work_types": "اختر أنواع العمل"
+    },
+    "actions": {
+      "create": "إنشاء تصريح عمل",
+      "update": "تحديث التصريح",
+      "add": "إضافة تصريح",
+      "cancel": "إلغاء"
+    },
+    "errors": {
+      "required": "هذا الحقل مطلوب",
+      "name_required": "الاسم مطلوب",
+      "site_required": "الموقع مطلوب",
+      "sites_required": "موقع واحد على الأقل مطلوب",
+      "work_types_required": "نوع عمل واحد على الأقل مطلوب"
+    },
+    "tasks": {
+      "add_task": "إضافة مهمة",
+      "task_number": "مهمة #",
+      "task_name_en": "اسم المهمة (EN)",
+      "task_name_ar": "اسم المهمة (AR)",
+      "work_type": "نوع العمل",
+      "order": "الترتيب",
+      "is_required": "مطلوب",
+      "no_tasks": "لم يتم إضافة مهام بعد.",
+      "delete_title": "حذف المهمة",
+      "delete_description": "لا يمكن التراجع عن هذا الإجراء.",
+      "delete_confirm": "هل أنت متأكد أنك تريد حذف هذه المهمة؟",
+      "delete_button": "حذف المهمة"
+    },
+    "hazards": {
+      "title": "المخاطر المحددة",
+      "description": "اختر المخاطر الشائعة أو أضف مخاطر مخصصة:",
+      "custom_hazard": "إضافة خطر مخصص",
+      "selected_hazards": "المخاطر المختارة",
+      "common_hazards": "المخاطر الشائعة",
+      "common": {
+        "electric_shock": "صدمة كهربائية",
+        "fire_explosion": "حريق / انفجار",
+        "falls_from_height": "السقوط من المرتفعات",
+        "toxic_gases": "غازات سامة",
+        "noise": "ضوضاء",
+        "heavy_lifting": "رفع الأثقال",
+        "confined_space": "مكان مغلق"
+      },
+      "placeholders": {
+        "custom_hazard": "اكتب الخطر واضغط enter"
+      }
+    },
+    "ppe": {
+      "title": "معدات السلامة المطلوبة (PPE)",
+      "description": "اختر عناصر السلامة المطلوبة أو أضف عناصر مخصصة:",
+      "custom_ppe": "إضافة معدات مخصصة",
+      "selected_ppe": "المعدات المختارة",
+      "common": {
+        "safety_helmet": "خوذة سلامة",
+        "safety_glasses": "نظارات سلامة",
+        "high_visibility_vest": "سترة عاكسة",
+        "safety_shoes": "حذاء سلامة",
+        "protective_gloves": "قفازات واقية",
+        "ear_protection": "واقي أذن",
+        "respiratory_mask": "كمامة تنفس",
+        "safety_harness": "حزام أمان"
+      },
+      "placeholders": {
+        "custom_ppe": "اكتب اسم المعدات واضغط enter"
+      }
+    }
+  },
+  "report_incident": {
+    "title": "الإبلاغ عن حادث",
+
+    "description": "الإبلاغ عن حادث سلامة جديد أو خطر",
+    "alert": {
+      "title": "هام: الإبلاغ عن الحوادث",
+      "description": "يجب الإبلاغ عن جميع الحوادث فوراً. في حالات الطوارئ، اتصل بخدمات الطوارئ أولاً، ثم أكمل هذا التقرير. قدم أكبر قدر ممكن من التفاصيل للمساعدة في منع الحوادث المستقبلية."
+    },
+    "sections": {
+      "details": "تفاصيل الحادث",
+      "location_time": "الموقع والوقت",
+      "people": "الأشخاص المعنيون",
+      "action_taken": "الإجراء الفوري المتخذ",
+      "factors": "العوامل المساهمة",
+      "comments": "تعليقات إضافية",
+      "evidence": "الصور والأدلة"
+    },
+    "fields": {
+      "title": "عنوان الحادث",
+      "type": "نوع الحادث",
+      "status": "الحالة",
+      "severity": "مستوى الشدة",
+      "description": "وصف تفصيلي",
+      "site": "الموقع",
+      "location": "موقع محدد",
+      "date": "تاريخ الحادث",
+      "time": "وقت الحادث",
+      "injured": "الأشخاص المصابون أو المتأثرون",
+      "witnesses": "الشهود",
+      "action": "الإجراء الفوري المتخذ",
+      "factors": "العوامل المساهمة",
+      "comments": "تعليقات إضافية"
+    },
+    "actions": {
+      "submit": "الإبلاغ عن الحادث",
+      "cancel": "إلغاء"
+    },
+    "placeholders": {
+      "title": "أدخل عنوان الحادث",
+      "description": "قدم وصفاً تفصيلياً لما حدث...",
+      "location": "مثال: المبنى أ، الطابق الثاني",
+      "injured": "اكتب اسماً واضغط enter",
+      "witnesses": "اكتب اسماً واضغط enter",
+      "action": "صف الإجراءات المتخذة فور وقوع الحادث",
+      "comments": "أي معلومات أخرى ذات صلة...",
+      "no_evidence": "لم يتم تحميل أي أدلة",
+      "site": "اختر الموقع"
+    },
+    "factors": {
+      "inadequate_training": "نقص التدريب",
+      "unsafe_conditions": "ظروف غير آمنة",
+      "lack_of_ppe": "نقص معدات الوقاية الشخصية",
+      "communication_failure": "فشل الاتصال",
+      "equipment_failure": "فشل المعدات",
+      "procedural_violation": "مخالفة الإجراءات",
+      "poor_visibility": "رؤية سيئة",
+      "time_pressure": "ضغط الوقت"
+    },
+    "errors": {
+      "title_required": "العنوان مطلوب",
+      "type_required": "النوع مطلوب",
+      "status_required": "الحالة مطلوبة",
+      "severity_required": "الشدة مطلوبة",
+      "classification_required": "التصنيف مطلوب",
+      "site_required": "الموقع مطلوب",
+      "date_required": "التاريخ مطلوب",
+      "location_required": "الموقع مطلوب",
+      "time_required": "الوقت مطلوب"
+    }
+  },
+  "edit_incident": {
+    "title": "تحديث الحادث",
+    "description": "تحديث تفاصيل الحادث والأدلة",
+    "actions": {
+      "save": "حفظ التغييرات"
+    }
+  }
+}

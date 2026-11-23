@@ -1,0 +1,403 @@
+{
+  "created_at": "Created At",
+  "last_updated": "Last Updated",
+  "ppm_plan_id": "PPM Plan ID",
+  "nav": {
+    "plans": "PPMs Plans",
+    "checklists": "PPM Checklists"
+  },
+  "header": {
+    "title": "PPMs",
+    "description": "Manage and track all preventive maintenance tasks"
+  },
+  "open_ppms_header": {
+    "title": "Open PPMS",
+    "description": "Track scheduled preventive maintenance tasks across all sites"
+  },
+  "open_ppms_stats": {
+    "pending": "Pending",
+    "assigned": "Assigned",
+    "in_progress": "In Progress",
+    "completed": "Completed",
+    "overdue": "Overdue"
+  },
+  "view": {
+    "back_to_open_ppms": "Back to Open PPMS",
+    "complete_tasks": "Complete Tasks",
+    "save_progress": "Save Progress",
+    "complete_ppm": "Complete PPM",
+    "finish_ppm": "Finish PPM",
+    "description": "Description",
+    "no_description": "No description available",
+    "asset_information": "Asset Information",
+    "asset_name": "Asset Name",
+    "serial_number": "Serial Number",
+    "site_location": "Site Location",
+    "schedule_information": "Schedule Information",
+    "open_date": "Open Date",
+    "due_by_date": "Due By Date",
+    "this_ppm_is_overdue": "This PPM is overdue",
+    "assigned_to": "Assigned To",
+    "checklist_progress": "Checklist Progress",
+    "items_completed": "{{count}}/{{total}} items completed",
+    "required_items": "Required {{count}}/{{total}}",
+    "all_required_items_must_be_completed": "All required items must be completed before submitting",
+    "ppm_checklist": "PPM Checklist ({{count}} Items)",
+    "completed_by_current_user": "Completed by Current User",
+    "assign_button": "Assign Technician",
+    "assign_success": "Technician Assigned Successfully",
+    "empty_technicians_title": "No Technicians Found",
+    "empty_technicians_desc": "Try adjusting your search or filters to find a technician.",
+    "spare_parts_title": "Spare Parts Used ({{count}})",
+    "spare_parts_add": "Add Part",
+    "spare_parts_part_label": "Part #{{index}}",
+    "spare_parts_part_name": "Part Name",
+    "spare_parts_quantity": "Quantity",
+    "spare_parts_po_optional": "PO Number (Optional)",
+    "spare_parts_po_assigned": "PO Number: {{po}}",
+    "spare_parts_po_none": "No PO number assigned",
+    "spare_parts_required": "Required",
+    "spare_parts_empty": "No spare parts recorded yet. Use Add Part to list parts used for this work order.",
+    "purchase_spare_parts_external": "Purchase Spare Parts",
+    "purchase_spare_parts_desc": "Purchase spare parts from our external system source by clicking the button below.",
+    "purchase_button": "Go to Purchase Form"
+  },
+  "details": {
+    "next_execution_due_soon": "Next Execution Due Soon",
+    "scheduled_message": "This PPM is scheduled for {{date}}. Ensure personnel are available.",
+    "renewal_available": "Renewal Available",
+    "renewal_description": "This plan is eligible for renewal. Click to extend the end date.",
+    "no_checklists": "No checklists attached to this plan.",
+    "statistics": {
+      "title": "Statistics",
+      "total_executions": "Total Executions",
+      "ontime_completion": "On-time Completion",
+      "delayed": "Delayed",
+      "average_duration": "Average Duration"
+    }
+  },
+  "checklist_header": {
+    "title": "PPM Checklists",
+    "description": "Create and manage maintenance checklist templates"
+  },
+  "overview": {
+    "1": "Pending to Assign",
+    "2": "Assigned",
+    "3": "Responding",
+    "4": "In Progress",
+    "5": "On Hold",
+    "6": "Pending Review",
+    "7": "Reassigned",
+    "8": "Closed",
+    "9": "Overdue"
+  },
+  "plans_overview": {
+    "total_plans": "Total Plans",
+    "active_plans": "Active Plans",
+    "overdue": "Overdue",
+    "due_this_week": "Due This Week",
+    "avg_completion": "Avg. Completion"
+  },
+  "checklist_overview": {
+    "total_templates": "Total Templates",
+    "daily_checks": "Daily Checks",
+    "weekly_monthly": "Weekly/Monthly",
+    "quarterly": "Quarterly"
+  },
+  "filters": {
+    "search": "Search PPMs",
+    "search_plans": "Search by Plan Number, Name",
+    "status": "Filter by Status",
+    "frequency": "Filter by Frequency",
+    "site": "Filter by Site",
+    "all_status": "All Statuses",
+    "all_frequencies": "All Frequencies",
+    "all_sites": "All Sites",
+    "search_checklists": "Search by Checklist Name",
+    "category": "Filter by Category",
+    "all_categories": "All Categories",
+    "service_type": "Select Service Type",
+    "all_services": "All Services",
+    "soft_services": "Soft Services",
+    "hard_services": "Hard Services",
+    "spare_parts": "Spare Parts",
+    "all_assets": "Spare Parts",
+    "with_spare_part": "With Spare Part",
+    "without_spare_part": "Without Spare Part",
+    "search_open_ppms": "Search by WO-Number, Assets, Location Name..."
+  },
+  "frequencies": {
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "quarterly": "Quarterly",
+    "annually": "Annually",
+    "1": "Daily",
+    "2": "Weekly",
+    "3": "Monthly",
+    "4": "Quarterly",
+    "5": "Annually"
+  },
+  "statuses": {
+    "1": "Active",
+    "2": "Paused",
+    "3": "Completed",
+    "4": "Draft"
+  },
+  "table": {
+    "ppm_number": "PPM Number",
+    "ppm_name": "PPM Name",
+    "plan_number": "Plan Number",
+    "plan_name": "Plan Name",
+    "asset": "Asset",
+    "frequency": "Frequency",
+    "opened_date": "Opened Date",
+    "due_by_date": "Due By Date",
+    "next_due": "Next Due",
+    "last_completed": "Last Completed",
+    "site": "Site",
+    "assigned_to": "Assigned To",
+    "status": "Status",
+    "assets_count": "Assets Count",
+    "location": "Location",
+    "completion": "Completion",
+    "tasks": "tasks",
+    "unassigned": "Unassigned"
+  },
+  "checklist_table": {
+    "checklist_name": "Checklist Name",
+    "category": "Category",
+    "asset_name": "Asset Name",
+    "asset_type": "Asset Type",
+    "frequency": "Frequency",
+    "duration": "Duration",
+    "tasks": "Tasks",
+    "actions": "Actions",
+    "duration_placeholder": "{{count}} min"
+  },
+  "actions": {
+    "add_plan": "Add PPM Plan",
+    "add_plan_description": "Define a new preventive maintenance schedule",
+    "edit_plan": "Edit PPM Plan",
+    "edit_plan_description": "Update the existing preventive maintenance schedule",
+    "create_plan": "Create PPM Plan",
+    "save_changes": "Save Changes",
+    "cancel": "Cancel",
+    "save": "Save Plan",
+    "view": "View",
+    "edit": "Edit",
+    "delete": "Delete",
+    "add_checklist": "Add Checklist",
+    "update_checklist": "Update Checklist",
+    "renew": "Renew",
+    "back_to_plans": "Back to Plans",
+    "back_to_checklists": "Back to Checklists",
+    "edit_checklist": "Edit Checklist",
+    "export": "Export Open PPMs",
+    "bulk_assign": "Bulk Assign ({{count}})",
+    "delete_selected": "Delete Selected ({{count}})"
+  },
+  "bulk_delete": {
+    "title": "Confirm Deletion",
+    "description": "Are you sure you want to delete the selected PPMs? This action cannot be undone."
+  },
+  "messages": {
+    "renew_success": "PPM Plan renewed successfully"
+  },
+  "add_checklist_header": {
+    "title": "Add Checklist",
+    "description": "Create a new checklist template"
+  },
+  "checklist_view_header": {
+    "title": "Checklist Details",
+    "description": "View details of the preventive maintenance checklist template"
+  },
+  "edit_checklist_header": {
+    "title": "Edit Checklist",
+    "description": "Update the existing checklist template"
+  },
+  "form": {
+    "basic_info": "Basic Information",
+    "name_en": "Plan Name (EN)",
+    "name_ar": "Plan Name (AR)",
+    "description": "Description",
+    "description_en": "Description (EN)",
+    "description_ar": "Description (AR)",
+    "description_ar_placeholder": "Enter Arabic description",
+    "target_site": "Target Site",
+    "assets": "Assets",
+    "service_class": "Service Class",
+    "service_class_placeholder": "Select Service Class",
+    "service_classes": {
+      "soft": "Soft Services",
+      "hard": "Hard Services",
+      "none": "None"
+    },
+    "schedule": "Schedule & Frequency",
+    "frequency": "Select Frequency",
+    "start_date": "Start Date",
+    "estimated_duration": "Estimated Duration (Hours)",
+    "assign_due_days": "Assign Due Date (Days)",
+    "assign_due_days_placeholder": "e.g. 1 (0 - 360)",
+    "assign_due_days_helper": "Days allowed after PPM opens to assign a technician (0 to 360). Leave empty for no lock.",
+    "no_assign_limit": "No lock",
+    "days_unit": "days",
+    "checklist_template": "Checklist Template (Optional)",
+    "status": "Plan Status",
+    "name_placeholder": "Enter plan name",
+    "name_ar_placeholder": "اسم الخطة بالعربي",
+    "description_placeholder": "Describe the purpose of this plan",
+    "site_placeholder": "Select Site",
+    "asset_placeholder": "Select Assets",
+    "checklist_placeholder": "Select Checklist Template",
+    "selected_assets": "Selected Assets",
+    "clear_all": "Clear all",
+    "templates_loading": "Loading templates...",
+    "no_templates": "No templates found",
+    "frequency_descriptions": {
+      "daily": "Every day",
+      "weekly": "Every week",
+      "monthly": "Every month",
+      "quarterly": "Every 3 months",
+      "annually": "Every year"
+    },
+    "errors": {
+      "name_required": "Name is required",
+      "site_required": "Site is required",
+      "start_date_required": "Start date is required",
+      "duration_required": "Duration is required",
+      "duration_min": "Duration must be at least 1 hour",
+      "assign_due_days_min": "Assign due days must be at least 0",
+      "assign_due_days_max": "Assign due days cannot exceed 360",
+      "assign_due_days_integer": "Assign due days must be a whole number",
+      "frequency_required": "Frequency is required",
+      "category_required": "Category is required select category or asset",
+      "tasks_count": "{{count}} tasks"
+    }
+  },
+  "ppm_plans": {
+    "actions": {
+      "import": "Import PPM Plans",
+      "export": "Export"
+    },
+    "import_ppm_plans": {
+      "title": "Import PPM Plans",
+      "description": "Import preventive maintenance plans from a CSV or Excel file.",
+      "instructions_title": "Import Instructions",
+      "instruction_1": "Download the template file and fill in PPM plan information",
+      "instruction_2": "Required fields: Plan Name, Frequency, Site, Start Date, Assets",
+      "instruction_3": "Upload the completed CSV or Excel file",
+      "instruction_4": "System will validate and import PPM plans automatically",
+      "download_template": "Download Template",
+      "upload_label": "Drop CSV or Excel file here or click to browse",
+      "import_button": "Import",
+      "cancel_button": "Cancel",
+      "created_count": "Successfully Created",
+      "error_count": "Failed to Create",
+      "error_details": "Error Details",
+      "done_button": "Done"
+    }
+  },
+  "ppm_checklists": {
+    "actions": {
+      "import": "Import Checklists",
+      "export": "Export"
+    },
+    "import_ppm_checklists": {
+      "title": "Import Checklists",
+      "description": "Import preventive maintenance checklists from a CSV or Excel file.",
+      "instructions_title": "Import Instructions",
+      "instruction_1": "Download the template file and fill in checklist information",
+      "instruction_2": "Required fields: Checklist Name, Category, Frequency, Site, Assets",
+      "instruction_3": "Upload the completed CSV or Excel file",
+      "instruction_4": "System will validate and import checklists automatically",
+      "download_template": "Download Template",
+      "upload_label": "Drop CSV or Excel file here or click to browse",
+      "import_button": "Import",
+      "cancel_button": "Cancel",
+      "created_count": "Successfully Created",
+      "error_count": "Failed to Create",
+      "error_details": "Error Details",
+      "done_button": "Done"
+    }
+  },
+  "tasks": {
+    "title": "Maintenance Tasks",
+    "name_en": "Task Name (EN)",
+    "name_ar": "Task Name (AR)",
+    "description": "Task Description",
+    "name_placeholder_en": "Enter Task Name in English",
+    "name_placeholder_ar": "Enter Task Name in Arabic",
+    "description_placeholder": "Enter Task Description",
+    "is_required": "This task is required",
+    "add_task": "Add Task",
+    "update_task": "Update Task",
+    "no_tasks": "No tasks added yet. Add at least one task to save this template.",
+    "tasks_list": "Tasks",
+    "required": "Required",
+    "no_tasks_defined": "No tasks defined.",
+    "task_group": "Task Group",
+    "select_group": "Select Task Group",
+    "no_group": "General (No Group)",
+    "ungrouped_tasks": "General / Ungrouped Tasks",
+    "no_tasks_in_group": "No tasks in this group yet.",
+    "add_task_to_group": "Add Task to Group",
+    "group_required": "Task group is required",
+    "no_groups_warning": "No task groups found. Please create at least one task group to add tasks.",
+    "import_tasks": {
+      "title": "Import Tasks",
+      "description": "Import maintenance tasks from a CSV or Excel file.",
+      "instructions_title": "Import Instructions",
+      "instruction_1": "Download the template file and fill in task information",
+      "instruction_2": "Required fields: Task Name (EN / AR), Task Group, Required flag",
+      "instruction_3": "Upload the completed CSV or Excel file",
+      "instruction_4": "System will validate and import maintenance tasks automatically",
+      "download_template": "Export Template",
+      "upload_label": "Drop CSV or Excel file here or click to browse",
+      "import_button": "Import Tasks",
+      "cancel_button": "Cancel",
+      "done_button": "Done"
+    }
+  },
+  "additional_info": {
+    "title": "Additional Information",
+    "required_tools": "Required Tools",
+    "tools_description": "Select or add tools required to perform this checklist",
+    "add_custom_tool": "Add Custom Tool",
+    "selected_tools": "Selected Tools",
+    "tool_placeholder": "e.g. Safety Harness",
+    "safety_notes": "Safety Notes",
+    "safety_notes_placeholder": "Enter any safety notes or precautions for technicians..."
+  },
+  "assign_assets": {
+    "title": "Assign to Assets",
+    "category": "Category",
+    "sub_category": "Sub Category (Optional)",
+    "type": "Type (Optional)",
+    "select_category": "Select Category",
+    "select_sub_category": "Select Sub Category",
+    "select_type": "Select Type",
+    "assignment_preview": "Assignment Preview:",
+    "preview_message": "This template will be applied to all assets in:",
+    "no_categories": "No Categories",
+    "assign_to_asset": "Assign to Asset",
+    "no_asset": "No Asset",
+    "select_asset": "Select Asset"
+  },
+  "common_tools": {
+    "multimeter": "Multimeter",
+    "wrench_set": "Wrench Set",
+    "screwdriver_set": "Screwdriver Set",
+    "pressure_gauge": "Pressure Gauge",
+    "thermometer": "Thermometer",
+    "torque_wrench": "Torque Wrench",
+    "cable_tester": "Cable Tester",
+    "hydraulic_jack": "Hydraulic Jack"
+  },
+  "delete_dialog": {
+    "title": "Delete PPM Checklist",
+    "description": "This action cannot be undone.",
+    "confirmation_text": "Are you sure you want to delete",
+    "remove_message": "This will remove it from the system."
+  }
+}

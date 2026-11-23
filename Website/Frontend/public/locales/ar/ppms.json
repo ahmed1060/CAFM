@@ -1,0 +1,403 @@
+{
+  "created_at": "تاريخ الإنشاء",
+  "last_updated": "آخر تحديث",
+  "ppm_plan_id": "معرف خطة PPM",
+  "nav": {
+    "plans": "خطط PPM",
+    "checklists": "قوائم PPM المرجعية"
+  },
+  "header": {
+    "title": "خطط الصيانة الوقائية",
+    "description": "إدارة وتتبع جميع مهام الصيانة الوقائية"
+  },
+  "open_ppms_header": {
+    "title": "الصيانة الوقائية المفتوحة",
+    "description": "تتبع مهام الصيانة الوقائية المجدولة في جميع المواقع"
+  },
+  "open_ppms_stats": {
+    "pending": "قيد الانتظار",
+    "assigned": "تم التعيين",
+    "in_progress": "قيد التنفيذ",
+    "completed": "مكتمل",
+    "overdue": "متأخر"
+  },
+  "view": {
+    "back_to_open_ppms": "العودة إلى أوامر الصيانة المفتوحة",
+    "complete_tasks": "إكمال المهام",
+    "save_progress": "حفظ التقدم",
+    "complete_ppm": "إكمال أمر الصيانة",
+    "finish_ppm": "إنهاء أمر الصيانة",
+    "description": "الوصف",
+    "no_description": "لا يوجد وصف متاح",
+    "asset_information": "معلومات الأصل",
+    "asset_name": "اسم الأصل",
+    "serial_number": "الرقم التسلسلي",
+    "site_location": "موقع الأصل",
+    "schedule_information": "معلومات الجدول",
+    "open_date": "تاريخ الفتح",
+    "due_by_date": "تاريخ الاستحقاق",
+    "this_ppm_is_overdue": "أمر الصيانة هذا متأخر",
+    "assigned_to": "تم التعيين إلى",
+    "checklist_progress": "تقدم القائمة",
+    "items_completed": "{{count}}/{{total}} مهام مكتملة",
+    "required_items": "مطلوب {{count}}/{{total}}",
+    "all_required_items_must_be_completed": "يجب إكمال جميع العناصر المطلوبة قبل الإرسال",
+    "ppm_checklist": "قائمة المهام ({{count}} عناصر)",
+    "completed_by_current_user": "أكملت بواسطة المستخدم الحالي",
+    "assign_button": "تعيين فني",
+    "assign_success": "تم تعيين الفني بنجاح",
+    "empty_technicians_title": "لم يتم العثور على فنيين",
+    "empty_technicians_desc": "حاول تعديل البحث أو الفلاتر للعثور على فني.",
+    "spare_parts_title": "قطع الغيار المستخدمة ({{count}})",
+    "spare_parts_add": "إضافة قطعة",
+    "spare_parts_part_label": "قطعة #{{index}}",
+    "spare_parts_part_name": "اسم القطعة",
+    "spare_parts_quantity": "الكمية",
+    "spare_parts_po_optional": "رقم أمر الشراء (اختياري)",
+    "spare_parts_po_assigned": "رقم أمر الشراء: {{po}}",
+    "spare_parts_po_none": "لا يوجد رقم أمر شراء",
+    "spare_parts_required": "مطلوب",
+    "spare_parts_empty": "لا توجد قطع غيار مسجلة بعد. استخدم «إضافة قطعة» لإدراج القطع المستخدمة في أمر العمل هذا.",
+    "purchase_spare_parts_external": "شراء قطع الغيار",
+    "purchase_spare_parts_desc": "يمكنك شراء قطع الغيار من نظامنا الخارجي بالضغط على الزر أدناه.",
+    "purchase_button": "الانتقال إلى نموذج الشراء"
+  },
+  "details": {
+    "next_execution_due_soon": "موعد التنفيذ القادم قريباً",
+    "scheduled_message": "تم جدولة هذا PPM في {{date}}. تأكد من توفر الموظفين.",
+    "renewal_available": "التجديد متاح",
+    "renewal_description": "هذه الخطة مؤهلة للتجديد. انقر لتمديد تاريخ الانتهاء.",
+    "no_checklists": "لا توجد قوائم فحص مرفقة بهذه الخطة.",
+    "statistics": {
+      "title": "الإحصائيات",
+      "total_executions": "إجمالي التنفيذات",
+      "ontime_completion": "الإكمال في الوقت المحدد",
+      "delayed": "المتأخرة",
+      "average_duration": "متوسط المدة"
+    }
+  },
+  "checklist_header": {
+    "title": "قوائم الفحص",
+    "description": "إنشاء وإدارة قوالب قوائم فحص الصيانة"
+  },
+  "overview": {
+    "1": "قيد الانتظار",
+    "2": "تم التعيين",
+    "3": "جارٍ الاستجابة",
+    "4": "قيد التنفيذ",
+    "5": "معلق",
+    "6": "قيد المراجعة",
+    "7": "أُعيد التعيين",
+    "8": "مغلق",
+    "9": "متأخر"
+  },
+  "plans_overview": {
+    "total_plans": "إجمالي الخطط",
+    "active_plans": "الخطط النشطة",
+    "overdue": "المتأخرة",
+    "due_this_week": "المستحقة هذا الأسبوع",
+    "avg_completion": "متوسط الإنجاز"
+  },
+  "checklist_overview": {
+    "total_templates": "إجمالي القوالب",
+    "daily_checks": "الفحوصات اليومية",
+    "weekly_monthly": "أسبوعية/شهرية",
+    "quarterly": "ربع سنوية"
+  },
+  "filters": {
+    "search": "البحث في خطط الصيانة",
+    "search_plans": "بحث برقم الخطة، الاسم",
+    "status": "تصفية حسب الحالة",
+    "frequency": "تصفية حسب التكرار",
+    "site": "تصفية حسب الموقع",
+    "all_status": "جميع الحالات",
+    "all_frequencies": "جميع التكرارات",
+    "all_sites": "جميع المواقع",
+    "search_checklists":"البحث حسب اسم قائمة المراجعة",
+    "category": "تصفية حسب الفئة",
+    "all_categories": "جميع الفئات",
+    "service_type": "اختر نوع الخدمة",
+    "all_services": "جميع الخدمات",
+    "soft_services": "خدمات لينة (Soft)",
+    "hard_services": "خدمات صلبة (Hard)",
+    "spare_parts": "قطع الغيار",
+    "all_assets": "قطع الغيار",
+    "with_spare_part": "مع قطع غيار",
+    "without_spare_part": "بدون قطع غيار",
+    "search_open_ppms": "البحث برقم أمر العمل، الأصول، اسم الموقع..."
+  },
+  "frequencies": {
+    "daily": "يومي",
+    "weekly": "أسبوعي",
+    "monthly": "شهري",
+    "quarterly": "ربع سنوي",
+    "annually": "سنوي",
+    "1": "يومي",
+    "2": "أسبوعي",
+    "3": "شهري",
+    "4": "ربع سنوي",
+    "5": "سنوي"
+  },
+  "statuses": {
+    "1": "نشط",
+    "2": "متوقف مؤقتاً",
+    "3": "مكتمل",
+    "4": "مسودة"
+  },
+  "table": {
+    "ppm_number": "رقم الصيانة الوقائية",
+    "ppm_name": "اسم الصيانة الوقائية",
+    "plan_number": "رقم الخطة",
+    "plan_name": "اسم الخطة",
+    "asset": "الأصل",
+    "frequency": "التكرار",
+    "opened_date": "تاريخ الفتح",
+    "due_by_date": "تاريخ الاستحقاق",
+    "next_due": "الموعد القادم",
+    "last_completed": "آخر تنفيذ",
+    "site": "الموقع",
+    "assigned_to": "تم التعيين لـ",
+    "status": "الحالة",
+    "assets_count": "عدد الأصول",
+    "location": "الموقع",
+    "completion": "الإنجاز",
+    "tasks": "مهام",
+    "unassigned": "غير معين"
+  },
+  "checklist_table": {
+    "checklist_name": "اسم قائمة الفحص",
+    "category": "الفئة",
+    "asset_name": "اسم الأصل",
+    "asset_type": "نوع الأصل",
+    "frequency": "التكرار",
+    "duration": "المدة",
+    "tasks": "المهام",
+    "actions": "الإجراءات",
+    "duration_placeholder": "{{count}} دقيقة"
+  },
+  "actions": {
+    "add_plan": "إضافة خطة PPM",
+    "add_plan_description": "تحديد جدول صيانة وقائية جديد",
+    "edit_plan": "تعديل خطة PPM",
+    "edit_plan_description": "تحديث جدول صيانة وقائية موجود",
+    "create_plan": "إنشاء خطة PPM",
+    "save_changes": "حفظ التغييرات",
+    "cancel": "إلغاء",
+    "save": "حفظ الخطة",
+    "view": "عرض",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "add_checklist": "إضافة قائمة فحص",
+    "update_checklist": "تحديث قائمة الفحص",
+    "renew": "تجديد",
+    "back_to_plans": "العودة إلى الخطط",
+    "back_to_checklists": "العودة إلى قوائم الفحص",
+    "edit_checklist": "تعديل قائمة الفحص",
+    "export": "تصدير البيانات",
+    "bulk_assign": "تعيين جماعي ({{count}})",
+    "delete_selected": "حذف المحدد ({{count}})"
+  },
+  "bulk_delete": {
+    "title": "تأكيد الحذف",
+    "description": "هل أنت متأكد من حذف مهام الصيانة الوقائية المحددة؟ لا يمكن التراجع عن هذا الإجراء."
+  },
+  "messages": {
+    "renew_success": "تم تجديد خطة الصيانة بنجاح"
+  },
+  "add_checklist_header": {
+    "title": "إضافة قائمة فحص",
+    "description": "إنشاء قالب قائمة فحص جديد"
+  },
+  "checklist_view_header": {
+    "title": "تفاصيل قائمة الفحص",
+    "description": "عرض تفاصيل قالب قائمة فحص الصيانة الوقائية"
+  },
+  "edit_checklist_header": {
+    "title": "تعديل قائمة الفحص",
+    "description": "تحديث قالب قائمة الفحص الموجود"
+  },
+  "form": {
+    "basic_info": "المعلومات الأساسية",
+    "name_en": "اسم الخطة (EN)",
+    "name_ar": "اسم الخطة (AR)",
+    "description": "الوصف",
+    "description_en": "الوصف (EN)",
+    "description_ar": "الوصف (AR)",
+    "description_ar_placeholder": "أدخل الوصف بالعربي",
+    "target_site": "الموقع المستهدف",
+    "assets": "الأصول",
+    "service_class": "فئة الخدمة",
+    "service_class_placeholder": "اختر فئة الخدمة",
+    "service_classes": {
+      "soft": "خدمات لينة (Soft)",
+      "hard": "خدمات صلبة (Hard)",
+      "none": "لا شيء"
+    },
+    "schedule": "الجدول الزمني والتكرار",
+    "frequency": "اختيار التكرار",
+    "start_date": "تاريخ البدء",
+    "estimated_duration": "المدة المقدرة (ساعات)",
+    "assign_due_days": "مهلة تعيين الفني (بالأيام)",
+    "assign_due_days_placeholder": "مثال: 1 (من 0 إلى 360)",
+    "assign_due_days_helper": "عدد الأيام المسموح بها لتعيين فني بعد فتح الـ PPM (من 0 إلى 360). اتركه فارغاً لعدم القفل.",
+    "no_assign_limit": "بدون قفل",
+    "days_unit": "يوم",
+    "checklist_template": "قالب قائمة الفحص (اختياري)",
+    "status": "حالة الخطة",
+    "name_placeholder": "أدخل اسم الخطة",
+    "name_ar_placeholder": "أدخل اسم الخطة بالعربي",
+    "description_placeholder": "صف الغرض من هذه الخطة",
+    "site_placeholder": "اختر الموقع",
+    "asset_placeholder": "اختر الأصول",
+    "checklist_placeholder": "اختر قالب قائمة الفحص",
+    "selected_assets": "الأصول المختارة",
+    "clear_all": "مسح الكل",
+    "templates_loading": "جاري تحميل القوالب...",
+    "no_templates": "لم يتم العثور على قوالب",
+    "frequency_descriptions": {
+      "daily": "كل يوم",
+      "weekly": "كل أسبوع",
+      "monthly": "كل شهر",
+      "quarterly": "كل 3 أشهر",
+      "annually": "كل سنة"
+    },
+    "errors": {
+      "name_required": "الاسم مطلوب",
+      "site_required": "الموقع مطلوب",
+      "start_date_required": "تاريخ البدء مطلوب",
+      "duration_required": "المدة مطلوبة",
+      "duration_min": "يجب أن تكون المدة ساعة واحدة على الأقل",
+      "assign_due_days_min": "مهلة التعيين يجب أن تكون 0 على الأقل",
+      "assign_due_days_max": "مهلة التعيين يجب ألا تتجاوز 360",
+      "assign_due_days_integer": "مهلة التعيين يجب أن تكون رقماً صحيحاً",
+      "frequency_required": "التكرار مطلوب",
+      "category_required": "الفئة مطلوبة اختر فئة أو أصلاً",
+      "tasks_count": "{{count}} مهام"
+    }
+  },
+  "ppm_plans": {
+    "actions": {
+      "import": "استيراد خطط PPM",
+      "export": "تصدير CSV"
+    },
+    "import_ppm_plans": {
+      "title": "استيراد خطط PPM",
+      "description": "استيراد خطط الصيانة الوقائية من ملف CSV أو Excel.",
+      "instructions_title": "تعليمات الاستيراد",
+      "instruction_1": "قم بتنزيل ملف القالب وتعبئة معلومات خطط PPM",
+      "instruction_2": "الحقول المطلوبة: اسم الخطة، التكرار، الموقع، تاريخ البدء، الأصول",
+      "instruction_3": "قم بتحميل ملف CSV أو Excel المكتمل",
+      "instruction_4": "سيقوم النظام بالتحقق واستيراد خطط PPM تلقائياً",
+      "download_template": "تنزيل النموذج",
+      "upload_label": "قم بإسقاط ملف CSV أو Excel هنا أو انقر للتصفح",
+      "import_button": "استيراد",
+      "cancel_button": "إلغاء",
+      "created_count": "تم الإنشاء بنجاح",
+      "error_count": "فشل في الإنشاء",
+      "error_details": "تفاصيل الأخطاء",
+      "done_button": "تم"
+    }
+  },
+  "ppm_checklists": {
+    "actions": {
+      "import": "استيراد قوائم الفحص",
+      "export": "تصدير CSV"
+    },
+    "import_ppm_checklists": {
+      "title": "استيراد قوائم الفحص",
+      "description": "استيراد قوائم فحص الصيانة الوقائية من ملف CSV أو Excel.",
+      "instructions_title": "تعليمات الاستيراد",
+      "instruction_1": "قم بتنزيل ملف القالب وتعبئة معلومات القائمة",
+      "instruction_2": "الحقول المطلوبة: اسم القائمة، الفئة، التكرار، الموقع، الأصول",
+      "instruction_3": "قم بتحميل ملف CSV أو Excel المكتمل",
+      "instruction_4": "سيقوم النظام بالتحقق واستيراد القوائم تلقائياً",
+      "download_template": "تنزيل النموذج",
+      "upload_label": "قم بإسقاط ملف CSV أو Excel هنا أو انقر للتصفح",
+      "import_button": "استيراد",
+      "cancel_button": "إلغاء",
+      "created_count": "تم الإنشاء بنجاح",
+      "error_count": "فشل في الإنشاء",
+      "error_details": "تفاصيل الأخطاء",
+      "done_button": "تم"
+    }
+  },
+  "tasks": {
+    "title": "مهام الصيانة",
+    "name_en": "اسم المهمة (EN)",
+    "name_ar": "اسم المهمة (AR)",
+    "description": "وصف المهمة",
+    "name_placeholder_en": "أدخل اسم المهمة بالإنجليزية",
+    "name_placeholder_ar": "أدخل اسم المهمة بالعربية",
+    "description_placeholder": "أدخل وصف المهمة",
+    "is_required": "هذه المهمة مطلوبة",
+    "add_task": "إضافة مهمة",
+    "update_task": "تحديث المهمة",
+    "no_tasks": "لم يتم إضافة مهام بعد. أضف مهمة واحدة على الأقل لحفظ هذا القالب.",
+    "tasks_list": "المهام",
+    "required": "مطلوب",
+    "no_tasks_defined": "لم يتم تحديد أي مهام.",
+    "task_group": "مجموعة المهام",
+    "select_group": "اختر مجموعة المهام",
+    "no_group": "عامة (بدون مجموعة)",
+    "ungrouped_tasks": "مهام عامة / بدون مجموعة",
+    "no_tasks_in_group": "لا توجد مهام في هذه المجموعة بعد.",
+    "add_task_to_group": "إضافة مهمة لهذه المجموعة",
+    "group_required": "مجموعة المهام مطلوبة",
+    "no_groups_warning": "لا توجد مجموعات مهام. يرجى إنشاء مجموعة مهام واحدة على الأقل لإضافة المهام.",
+    "import_tasks": {
+      "title": "استيراد المهام",
+      "description": "استيراد مهام الصيانة من ملف CSV أو Excel.",
+      "instructions_title": "تعليمات الاستيراد",
+      "instruction_1": "قم بتنزيل ملف النموذج وتعبئة معلومات المهام",
+      "instruction_2": "الحقول المطلوبة: اسم المهمة (عربي / إنجليزي)، مجموعة المهام، حالة الإلزامية",
+      "instruction_3": "قم برفع ملف CSV أو Excel بعد إكماله",
+      "instruction_4": "سيقوم النظام بالتحقق من صحة البيانات واستيراد المهام تلقائياً",
+      "download_template": "تصدير النموذج",
+      "upload_label": "اسحب وأفلت ملف CSV أو Excel هنا أو اضغط للاختيار",
+      "import_button": "استيراد المهام",
+      "cancel_button": "إلغاء",
+      "done_button": "تم"
+    }
+  },
+  "additional_info": {
+    "title": "معلومات إضافية",
+    "required_tools": "الأدوات المطلوبة",
+    "tools_description": "اختر أو أضف الأدوات المطلوبة لتنفيذ هذه القائمة",
+    "add_custom_tool": "إضافة أداة مخصصة",
+    "selected_tools": "الأدوات المختارة",
+    "tool_placeholder": "مثال: حزام الأمان",
+    "safety_notes": "ملاحظات السلامة",
+    "safety_notes_placeholder": "أدخل أي ملاحظات أو احتياطات سلامة للفنيين..."
+  },
+  "assign_assets": {
+    "title": "التعيين للأصول",
+    "category": "الفئة",
+    "sub_category": "الفئة الفرعية (اختياري)",
+    "type": "النوع (اختياري)",
+    "select_category": "اختر الفئة",
+    "select_sub_category": "اختر الفئة الفرعية",
+    "select_type": "اختر النوع",
+    "assignment_preview": "معاينة التعيين:",
+    "preview_message": "سيتم تطبيق هذا القالب على جميع الأصول في:",
+    "no_categories": "لا توجد فئات",
+    "assign_to_asset": "التعيين لأصل",
+    "no_asset": "لا يوجد أصل",
+    "select_asset": "اختر أصل"
+  },
+  "common_tools": {
+    "multimeter": "مقياس متعدد (Multimeter)",
+    "wrench_set": "طقم مفاتيح ربط",
+    "screwdriver_set": "طقم مفكات",
+    "pressure_gauge": "مقياس الضغط",
+    "thermometer": "ميزان حرارة",
+    "torque_wrench": "مفتاح عزم",
+    "cable_tester": "فاحص كابلات",
+    "hydraulic_jack": "رافعة هيدروليكية"
+  },
+  "delete_dialog": {
+    "title": "حذف قائمة فحص PPM",
+    "description": "هذا الإجراء لا يمكن التراجع عنه.",
+    "confirmation_text": "هل أنت متأكد أنك تريد حذف",
+    "remove_message": "سيؤدي هذا إلى إزالته من النظام."
+  }
+}

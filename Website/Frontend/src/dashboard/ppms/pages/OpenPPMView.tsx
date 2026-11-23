@@ -1,0 +1,143 @@
+import {
+  Button,
+  Container,
+  VStack,
+  Grid,
+  Box,
+  HStack,
+  Text,
+  Icon,
+  Badge,
+} from "@chakra-ui/react";
+import { IoArrowBack } from "react-icons/io5";
+import { Link, useNavigate, useParams } from "react-router";
+import { useTranslation } from "react-i18next";
+import { useGetOpenPPM } from "../hooks/ppmsQueries";
+import { LuExternalLink, LuPackage, LuShoppingCart } from "react-icons/lu";
+import { usePermissions } from "@/core/hooks/usePermissions";
+import ProgressChecking from "../components/openPPMsView/ProgressChecking";
+import PPMChecklist from "../components/openPPMsView/PPMChecklist";
+import SpareParts from "../components/openPPMsView/SpareParts";
+import AssetInformation from "../components/openPPMsView/AssetInformation";
+import ScheduleInformation from "../components/openPPMsView/ScheduleInformation";
+import PPMTopbar from "../components/openPPMsView/PPMTopbar";
+import BaseCard from "@/core/components/ui/cards/BaseCard";
+import FinshOpenPPM from "../components/FinshOpenPPM";
+
+export default function OpenPPMView() {
+  const { checkPermission } = usePermissions();
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const { t } = useTranslation("ppms");
+
+  const { data: ppmData, isLoading: isLoadingPPM } = useGetOpenPPM(Number(id));
+  const isAssigned = !(ppmData?.data?.data?.status === 1);
+  const ppm = ppmData?.data?.data;
+  const isAssignedStatus = ppm?.status === 2;
+  const isCompleteTasks =
+    ppm?.checklist_progress.required_completed ===
+    ppm?.checklist_progress.required_items;
+  // assign expiered (estimated time allocated for the technician has elapsed expire)
+  const assignAvalibality = ppm?.schedule?.can_assign;
+
+
+  return (
+    <Container fluid pb={10} py={4} userSelect={"none"}>
+      <HStack justify="space-between" w="full">
+        <Button
+          size={"sm"}
+          variant={"outline"}
+          onClick={() => navigate("/open-ppms")}>
+          <IoArrowBack />
+          {t("view.back_to_open_ppms")}
+        </Button>
+        {!isLoadingPPM && (
+          <HStack gap={2}>
+            {checkPermission("work_orders.assign") && !isAssigned && (
+              <Link to={`/open-ppms/assign/${id}`}>
+                <Button
+                  disabled={!assignAvalibality}
+                  loading={isLoadingPPM}
+                  size={"sm"}
+                  colorPalette="brand">
+                  {t("view.assign_button") || "Assign Technician"}
+                </Button>
+              </Link>
+            )}
+
+            {isAssignedStatus && !isCompleteTasks && (
+              <Link to={`/open-ppms/${id}/complete-tasks`}>
+                <Button size={"sm"} colorPalette="green">
+                  {t("view.complete_tasks") || "Complete Tasks"}
+                </Button>
+              </Link>
+            )}
+
+            {isAssignedStatus && isCompleteTasks && <FinshOpenPPM />}
+          </HStack>
+        )}
+      </HStack>
+      <PPMTopbar />
+
+      <Grid templateColumns={{ base: "1fr", lg: "2fr 1fr" }} gap={6}>
+        <Box>
+          <VStack alignItems={"start"} gap={4}>
+            <ProgressChecking />
+            <PPMChecklist />
+            <SpareParts key={id} />
+          </VStack>
+        </Box>
+        <Box spaceY={4}>
+          <AssetInformation />
+
+          <ScheduleInformation />
+
+          {/* Links to Spare Parts PO */}
+          <BaseCard rounded="xl" overflow="hidden" alignItems="start">
+            <Box py={2}>
+              <Badge
+                gap={2}
+                px={2}
+                py={1}
+                mb={2}
+                rounded="lg"
+                fontSize="sm"
+                bg="green.200"
+                color="green.700">
+                <Icon as={LuPackage} boxSize={4} />
+                <Text
+                  fontWeight="semibold"
+                  letterSpacing="wide"
+                  textTransform="uppercase">
+                  {t("view.purchase_spare_parts_external")}
+                </Text>
+              </Badge>
+            </Box>
+
+            <VStack align="stretch" gap={4}>
+              <HStack gap={3} align="start">
+                <Box flexShrink={0} bg="brand.50" rounded="lg" p={2.5}>
+                  <Icon as={LuShoppingCart} color="brand.500" boxSize={5} />
+                </Box>
+                <Text fontSize="sm" color="gray.600" lineHeight="tall">
+                  {t("view.purchase_spare_parts_desc")}
+                </Text>
+              </HStack>
+
+              <a
+                href="https://forms.office.com/Pages/ResponsePage.aspx?id=-FXPPkYhxEKsnFCtHEOLUcrdeMB5x5JMvC_LttoT5qBUNlFIQURUODU0UlJSNTFLWUpKN1BFSElKVi4u"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ width: "100%", textDecoration: "none" }}>
+                <Button colorPalette="brand" size="sm" w="full" gap={2}>
+                  <Icon as={LuExternalLink} boxSize={3.5} />
+                  {t("view.purchase_button")}
+                </Button>
+              </a>
+            </VStack>
+          </BaseCard>
+        </Box>
+      </Grid>
+    </Container>
+  );
+}

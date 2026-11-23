@@ -1,0 +1,40 @@
+<?php
+
+return [
+    'site' => [
+        'created_successfully' => 'Site created successfully',
+        'updated_successfully' => 'Site updated successfully',
+        'deleted_successfully' => 'Site deleted successfully',
+        'not_found' => 'Site not found',
+        'manager_assigned_successfully' => 'Site manager assigned successfully',
+    ],
+    'zone' => [
+        'created_successfully' => 'Zone created successfully',
+        'updated_successfully' => 'Zone updated successfully',
+        'deleted_successfully' => 'Zone deleted successfully',
+        'not_found' => 'Zone not found',
+    ],
+    'building' => [
+        'created_successfully' => 'Building created successfully',
+        'updated_successfully' => 'Building updated successfully',
+        'deleted_successfully' => 'Building deleted successfully',
+        'not_found' => 'Building not found',
+    ],
+    'department' => [
+        'created_successfully' => 'Department created successfully',
+        'updated_successfully' => 'Department updated successfully',
+        'deleted_successfully' => 'Department deleted successfully',
+        'not_found' => 'Department not found',
+    ],
+    'user' => [
+        'created_successfully' => 'User created successfully',
+        'updated_successfully' => 'User updated successfully',
+        'deleted_successfully' => 'User deleted successfully',
+        'not_found' => 'User not found',
+    ],
+    'company' => [
+        'max_sites_reached' => 'This company has reached its maximum number of sites (:max).',
+        'max_assets_reached' => 'This company has reached its maximum number of assets (:max). Current count: :current.',
+        'max_users_reached' => 'This company has reached its maximum number of users (:max).',
+    ],
+];

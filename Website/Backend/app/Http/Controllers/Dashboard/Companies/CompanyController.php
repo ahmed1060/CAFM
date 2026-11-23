@@ -1,0 +1,345 @@
+<?php
+
+namespace App\Http\Controllers\Dashboard\Companies;
+
+use App\Enums\PermissionEnum;
+use App\Enums\UserRoleEnum;
+use App\Enums\UserStatusEnum;
+use App\Exports\CompanyExport;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Dashboard\Companies\StoreCompanyRequest;
+use App\Http\Requests\Dashboard\Companies\UpdateCompanyRequest;
+use App\Http\Resources\Dashboard\CompanyResource;
+use App\Models\Company;
+use App\Models\Site;
+use App\Models\User;
+use App\Services\CompanyService;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+
+class CompanyController extends Controller
+{
+    /**
+     * Company controller constructor.
+     *
+     * @param  \App\Services\CompanyService $companyService
+     */
+    public function __construct(
+        private CompanyService $companyService,
+        private CompanyExport $companyExport
+    ) {
+        $this->middleware('permission:'.PermissionEnum::COMPANIES_VIEW_LIST)->only(['index', 'stats']);
+        // Company settings should only be visible/editable by Admin/Super Admin.
+        $this->middleware('permission:'.PermissionEnum::COMPANIES_CONFIGURE_SETTINGS)->only(['show', 'update']);
+        $this->middleware('permission:'.PermissionEnum::COMPANIES_CREATE)->only(['store']);
+        $this->middleware('permission:'.PermissionEnum::COMPANIES_DELETE)->only(['destroy']);
+    }
+
+    /**
+     * Display a listing of companies.
+     */
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $callback = null;
+
+        // Super admin: can see all companies (no scoping by current site).
+        if ($user->isSuperAdmin()) {
+            $callback = null;
+        } elseif ($user->isCompanyAdmin()) {
+            $cid = $user->resolveCompanyIdFromContext();
+            if ($cid === null) {
+                return CompanyResource::collection(collect());
+            }
+            $callback = fn ($q) => $q->where('id', $cid);
+        } elseif ($user->hasRole(UserRoleEnum::SITE_MANAGER)) {
+            $ids = $user->getCompanyIdsFromAssignedSites();
+            if ($ids === []) {
+                return CompanyResource::collection(collect());
+            }
+            $callback = fn ($q) => $q->whereIn('id', $ids);
+        } else {
+            $cid = $user->resolveCompanyIdFromContext();
+            if ($cid === null) {
+                return CompanyResource::collection(collect());
+            }
+            $callback = fn ($q) => $q->where('id', $cid);
+        }
+
+        $companies = $this->companyService->list(
+            withRelations: [],
+            withCountRelations: ['sites'],
+            orderBy: 'created_at',
+            orderType: 'desc',
+            enableDefaultSort: true,
+            callback: $callback
+        );
+
+        // Get asset and user counts per company
+        $counts = $this->companyService->getCountsPerCompany($companies);
+
+        // Attach counts to companies
+        foreach ($companies as $company) {
+            $company->assets_count = $counts['assets'][$company->id] ?? 0;
+            $company->users_count = $counts['users'][$company->id] ?? 0;
+        }
+
+        return CompanyResource::collection($companies);
+    }
+
+    /**
+     * Export companies to Excel (same columns as index). Uses the same query-string filters as index
+     * (type, industry, search_key, etc. via BaseQueryBuilder). Pagination params are ignored.
+     */
+    public function export(Request $request)
+    {
+        $request->query->remove('page');
+        $request->query->remove('per_page');
+
+        $companies = $this->companyService->list(
+            withRelations: [],
+            withCountRelations: ['sites'],
+            orderBy: 'created_at',
+            orderType: 'desc'
+        );
+
+        if ($companies instanceof LengthAwarePaginator) {
+            $companies = $companies->getCollection();
+        } else {
+            $companies = collect($companies);
+        }
+
+        $counts = $this->companyService->getCountsPerCompany($companies);
+
+        foreach ($companies as $company) {
+            $company->assets_count = $counts['assets'][$company->id] ?? 0;
+            $company->users_count = $counts['users'][$company->id] ?? 0;
+        }
+
+        $path = $this->companyExport->build($companies);
+        $filename = 'companies_export_' . date('Y-m-d') . '.xlsx';
+
+        return response()->download($path, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Store a newly created company.
+     */
+    public function store(StoreCompanyRequest $request)
+    {
+        abort_unless($request->user()?->isSuperAdmin(), 403);
+
+        $company = $this->companyService->create($request->validated());
+
+        return $this->responseResource(
+            CompanyResource::make($company),
+            ['message' => 'Company created successfully'],
+            201
+        );
+    }
+
+    /**
+     * Display the specified company.
+     */
+    public function show(string $id)
+    {
+        $company = $this->companyService->findFirst(['id' => $id], null, true);
+
+        if (! $company) {
+            return $this->showMessage('Company not found', 404);
+        }
+
+        /** @var Company $company */
+        $this->authorizeCompanyAccess($company);
+
+        $this->companyService->loadRelations($company, ['sites']);
+
+        return CompanyResource::make($company);
+    }
+
+    /**
+     * Update the specified company.
+     */
+    public function update(UpdateCompanyRequest $request, string $id)
+    {
+        $company = $this->companyService->findFirst(['id' => $id], null, true);
+
+        if (! $company) {
+            return $this->showMessage('Company not found', 404);
+        }
+
+        abort_unless($request->user()?->isSuperAdminOrCompanyAdmin(), 403);
+
+        /** @var Company $company */
+        $this->authorizeCompanyAccess($company);
+
+        $data = $request->validated();
+
+        // DB default is false; treat null as "not provided" to avoid accidentally storing null/triggering rules.
+        if (array_key_exists('two_factor_required', $data) && $data['two_factor_required'] === null) {
+            unset($data['two_factor_required']);
+        }
+
+        // Only super admin or users with the companies.toggle_2fa permission can change the 2FA requirement.
+        // Silently drop the field when the caller is not authorised so other fields in the same
+        // request still save correctly.
+        if (array_key_exists('two_factor_required', $data)) {
+            $user = $request->user();
+            $canToggle2Fa = $user?->isSuperAdmin()
+                || $user?->hasPermissionTo(PermissionEnum::COMPANIES_TOGGLE_2FA);
+
+            if (! $canToggle2Fa) {
+                unset($data['two_factor_required']);
+            }
+        }
+
+        $company = $this->companyService->update($company, $data);
+
+        return $this->responseResource(
+            CompanyResource::make($company),
+            ['message' => 'Company updated successfully']
+        );
+    }
+
+    /**
+     * Remove the specified company.
+     */
+    public function destroy(string $id)
+    {
+        $company = $this->companyService->findFirst(['id' => $id], null, true);
+
+        if (! $company) {
+            return $this->showMessage('Company not found', 404);
+        }
+
+        /** @var Company $company */
+        $this->authorizeCompanyAccess($company);
+
+        $this->companyService->delete($company);
+
+        return $this->showMessage('Company deleted successfully');
+    }
+
+    /**
+     * Get company statistics for dashboard cards.
+     *
+     * Returns:
+     * - total_companies: Total count of companies
+     * - total_sites: Total count of sites across all companies
+     * - active_users: Count of users with active status
+     * - industries: Count of distinct industries
+     */
+    public function stats(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->isSuperAdmin()) {
+            return $this->responseData([
+                'total_companies' => Company::count(),
+                'total_sites' => Site::count(),
+                'active_users' => User::where('status', UserStatusEnum::ACTIVE)->count(),
+                'industries' => Company::whereNotNull('industry')
+                    ->distinct('industry')
+                    ->count('industry'),
+            ]);
+        }
+
+        $companyScope = Company::query();
+        if ($user->isCompanyAdmin()) {
+            $cid = $user->resolveCompanyIdFromContext();
+            if ($cid === null) {
+                return $this->responseData([
+                    'total_companies' => 0,
+                    'total_sites' => 0,
+                    'active_users' => 0,
+                    'industries' => 0,
+                ]);
+            }
+            $companyScope->where('id', $cid);
+        } elseif ($user->hasRole(UserRoleEnum::SITE_MANAGER)) {
+            $ids = $user->getCompanyIdsFromAssignedSites();
+            if ($ids === []) {
+                return $this->responseData([
+                    'total_companies' => 0,
+                    'total_sites' => 0,
+                    'active_users' => 0,
+                    'industries' => 0,
+                ]);
+            }
+            $companyScope->whereIn('id', $ids);
+        } else {
+            $cid = $user->resolveCompanyIdFromContext();
+            if ($cid === null) {
+                return $this->responseData([
+                    'total_companies' => 0,
+                    'total_sites' => 0,
+                    'active_users' => 0,
+                    'industries' => 0,
+                ]);
+            }
+            $companyScope->where('id', $cid);
+        }
+
+        $companyIds = (clone $companyScope)->pluck('id');
+
+        $totalCompanies = (clone $companyScope)->count();
+        $totalSites = $companyIds->isEmpty()
+            ? 0
+            : Site::query()->whereIn('company_id', $companyIds)->count();
+
+        $activeUsers = User::query()
+            ->where('status', UserStatusEnum::ACTIVE)
+            ->where(function ($q) use ($companyIds) {
+                if ($companyIds->isEmpty()) {
+                    $q->whereRaw('1 = 0');
+
+                    return;
+                }
+                $q->whereHas('currentSiteById', fn ($s) => $s->whereIn('company_id', $companyIds))
+                    ->orWhereHas('assignedSites', fn ($s) => $s->whereIn('company_id', $companyIds));
+            })
+            ->count();
+
+        $industries = (clone $companyScope)->whereNotNull('industry')
+            ->distinct('industry')
+            ->count('industry');
+
+        return $this->responseData([
+            'total_companies' => $totalCompanies,
+            'total_sites' => $totalSites,
+            'active_users' => $activeUsers,
+            'industries' => $industries,
+        ]);
+    }
+
+    private function authorizeCompanyAccess(Company $company): void
+    {
+        $user = request()->user();
+        if ($user->isSuperAdmin()) {
+            return;
+        }
+
+        if ($user->isCompanyAdmin()) {
+            $cid = $user->resolveCompanyIdFromContext();
+            if ($cid !== null && (int) $company->id === (int) $cid) {
+                return;
+            }
+        }
+
+        if ($user->hasRole(UserRoleEnum::SITE_MANAGER)) {
+            $ids = $user->getCompanyIdsFromAssignedSites();
+            if (in_array((int) $company->id, array_map('intval', $ids), true)) {
+                return;
+            }
+        }
+
+        $contextCompanyId = $user->resolveCompanyIdFromContext();
+        if ($contextCompanyId !== null && (int) $company->id === (int) $contextCompanyId) {
+            return;
+        }
+
+        abort(403, __('auth.unauthorized'));
+    }
+}

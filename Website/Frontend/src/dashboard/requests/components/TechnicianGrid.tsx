@@ -1,0 +1,136 @@
+import {
+  SimpleGrid,
+  Text,
+  VStack,
+  HStack,
+  Avatar,
+  Badge,
+  Icon,
+} from "@chakra-ui/react";
+import { useTranslation } from "react-i18next";
+import { LuMapPin } from "react-icons/lu";
+import type { UsersType } from "@/dashboard/users/types/users.types";
+import { FiTool } from "react-icons/fi";
+import { FaRegCircleCheck } from "react-icons/fa6";
+
+interface TechnicianGridProps {
+  technicians: UsersType[];
+  onSelect: (technician: UsersType) => void;
+  selectedId: number | null;
+  isLoading?: boolean;
+}
+
+export default function TechnicianGrid({
+  technicians,
+  onSelect,
+  selectedId,
+}: TechnicianGridProps) {
+  const { i18n } = useTranslation();
+  const lang = i18n.language as "ar" | "en";
+
+  return (
+    <SimpleGrid columns={{ base: 1, md: 1, lg: 2 }} gap={6} w="full">
+      {technicians.map((tech) => (
+        <TechnicianCard
+          key={tech.id}
+          technician={tech}
+          isSelected={selectedId === tech.id}
+          onClick={() => onSelect(tech)}
+          lang={lang}
+        />
+      ))}
+    </SimpleGrid>
+  );
+}
+
+interface TechnicianCardProps {
+  technician: UsersType;
+  isSelected: boolean;
+  onClick: () => void;
+  lang: "ar" | "en";
+}
+
+function TechnicianCard({
+  technician,
+  isSelected,
+  onClick,
+}: TechnicianCardProps) {
+  return (
+    <VStack
+      align="stretch"
+      gap={0}
+      cursor="pointer"
+      onClick={onClick}
+      transition="all 0.2s"
+      borderColor={isSelected ? "brand.600" : "gray.100"}
+      borderWidth="2px"
+      rounded="xl"
+      bg={isSelected ? "brand.50" : "bg"}
+      _hover={{
+        bg: "brand.50",
+        borderColor: "brand.600",
+      }}
+      p={4}
+      overflow="hidden"
+      pos="relative">
+      <HStack gap={4} alignItems="start" justifyContent="space-between">
+        <HStack alignItems="start">
+          <Avatar.Root size="lg" bg="brand.500" color="white">
+            <Avatar.Fallback name={technician.full_name || "N/A"} />
+          </Avatar.Root>
+          <VStack align="flex-start" gap={0}>
+            <Text fontWeight="medium" fontSize="lg" lineClamp={1}>
+              {technician.full_name || "- - -"}
+            </Text>
+            <HStack fontSize="xs" color="gray.500" gap="1">
+              <FiTool />
+              {typeof technician.department_name === "string"
+                ? technician.department_name
+                : technician?.department_name?.en || "- - -"}
+            </HStack>
+            <HStack fontSize="xs" color="gray.500" gap="1">
+              <LuMapPin />
+              <Text textOverflow="ellipsis">
+                {technician.sites.map((site) => site.name).join(", ") ||
+                  "- - -"}
+              </Text>
+            </HStack>
+          </VStack>
+        </HStack>
+        <Badge colorPalette="green" variant="subtle" size="sm">
+          Available
+        </Badge>
+      </HStack>
+
+      <VStack p={4} align="stretch" gap={3}>
+        <HStack borderTop="1px solid {colors.gray.100}" gap="20" pt="4">
+          <VStack alignItems="start">
+            <Text color="gray.500" fontSize="xs">
+              Active Work Orders
+            </Text>
+            <Text>{technician?.active_corrective_work_orders || "- - -"}</Text>
+          </VStack>
+          <VStack alignItems="start">
+            <Text color="gray.500" fontSize="xs">
+              Complition Rate
+            </Text>
+            <Text>{technician?.corrective_completion_rate || "- - -"}</Text>
+          </VStack>
+        </HStack>
+        {isSelected && (
+          <HStack
+            justify="space-between"
+            borderTop="1px solid {colors.gray.100}"
+            pt="3">
+            <HStack gap={1} color="brand.700">
+              <Icon as={FaRegCircleCheck} />
+              <Text fontSize="md" fontWeight="semibold">
+                Selected For Assignment
+              </Text>
+            </HStack>
+          </HStack>
+        )}
+      </VStack>
+    </VStack>
+  );
+}

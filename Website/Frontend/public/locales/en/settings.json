@@ -1,0 +1,110 @@
+{
+  "header": {
+    "title": "System Settings",
+    "description": "Configure categories and asset classification hierarchy"
+  },
+  "overview": {
+    "total_categories": "Total Categories",
+    "total_subcategories": "Total Subcategories",
+    "total_types": "Total Types",
+    "total_departments": "Total Departments"
+  },
+  "actions": {
+    "add_category": "Add Category",
+    "add_subcategory": "Add Subcategory",
+    "add_type": "Add Type",
+    "add_department": "Add Department",
+    "add_task_group": "Add Task Group",
+    "export_bulk_data": "Export Bulk Data",
+    "preparing_export": "Preparing your export...",
+    "processing_export": "Processing export...",
+    "export_completed": "Export downloaded successfully.",
+    "export_failed": "Export failed. Please try again.",
+    "export_timeout": "Export timed out. Please try again."
+  },
+  "export": {
+    "estimated_time": "Est. time: ~{{time}}",
+    "rows": "rows written",
+    "downloading": "Downloading export...",
+    "cancel": "Cancel export"
+  },
+  "hierarchy": {
+    "title": "Asset Hierarchy",
+    "description": "Manage your asset categories, subcategories and types",
+    "subcategories": "subcategories",
+    "types": "types"
+  },
+  "departments": {
+    "title": "User Departments",
+    "user": "User",
+    "users": "Users",
+    "name_en": "Department Name English",
+    "name_ar": "Department Name Arabic",
+    "placeholder_en": "Enter Department Name",
+    "placeholder_ar": "Enter Department Name in Arabic"
+  },
+  "task_groups": {
+    "title": "Checklist Task Groups",
+    "description": "Organize checklist tasks into structured groups and define their sequence order.",
+    "group": "Group",
+    "groups": "Groups",
+    "tasks": "tasks",
+    "name_en": "Group Name (English)",
+    "name_ar": "Group Name (Arabic)",
+    "order": "Order",
+    "placeholder_en": "e.g. Safety Checks",
+    "placeholder_ar": "مثال: فحوصات السلامة",
+    "placeholder_order": "e.g. 1",
+    "empty_title": "No task groups found",
+    "empty_desc": "Create your first task group to organize tasks in checklists.",
+    "create_button": "Add Task Group",
+    "details_title": "Task Group Details",
+    "edit_title": "Edit Task Group",
+    "delete_title": "Delete Task Group",
+    "delete_confirmation": "Are you sure you want to delete \"{{name}}\"? Tasks in this group will not be deleted, but will have their group unassigned."
+  },
+  "forms": {
+    "category": {
+      "title": "Add New Category",
+      "description": "Create a new category for classification.",
+      "name_en": "Category Name English",
+      "name_ar": "Category Name Arabic",
+      "placeholder_en": "Enter Category Name",
+      "placeholder_ar": "Enter Category Name in Arabic",
+      "edit_title": "Edit Category",
+      "edit_description": "Update category classification details."
+    },
+    "subcategory": {
+      "title": "Add New Subcategory",
+      "description": "Add a new subcategory to organize assets.",
+      "name_en": "Subcategory Name English",
+      "name_ar": "Subcategory Name Arabic",
+      "placeholder_en": "Enter Subcategory Name in English",
+      "placeholder_ar": "Enter Subcategory Name in Arabic",
+      "select_category": "Select Category",
+      "edit_title": "Edit Subcategory",
+      "edit_description": "Update subcategory classification details."
+    },
+    "type": {
+      "title": "Add New Type",
+      "description": "Add a specific asset type under a subcategory.",
+      "name_en": "Type Name English",
+      "name_ar": "Type Name Arabic",
+      "placeholder_en": "Enter Type Name in English",
+      "placeholder_ar": "Enter Type Name in Arabic",
+      "select_category": "Select Category",
+      "select_subcategory": "Select Subcategory",
+      "edit_title": "Edit Type",
+      "edit_description": "Update type classification details."
+    },
+    "common": {
+      "cancel": "Cancel",
+      "save": "Save",
+      "add": "Add",
+      "delete": "Delete",
+      "delete_title": "Delete Item",
+      "delete_description": "This action cannot be undone.",
+      "delete_confirmation": "Are you sure you want to delete \"{{name}}\"? This will remove it from the system."
+    }
+  }
+}

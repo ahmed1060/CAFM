@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Http\Requests\Mobile\Incidents;
+
+use App\Enums\IncidentSeverityEnum;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreMobileIncidentRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Mobile create incident (based on the screen):
+     * - incident_type (string)
+     * - severity (enum int)
+     * - location (optional free text; maps to specific_location)
+     * - description (what happened) (required)
+     *
+     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'incident_type' => ['required', 'string', 'max:100'],
+            'severity' => ['required', 'integer', Rule::in(IncidentSeverityEnum::all())],
+            'location' => ['nullable', 'string', 'max:500'],
+            'description' => ['required', 'string'],
+            'occurred_at' => ['nullable', 'date'],
+        ];
+    }
+}

@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * Action keys stored on system_logs.action (stable API for clients and lang files).
+ */
+class SystemLogAction
+{
+    public const NOTIFICATION_CREATED = 'notification_created';
+
+    public const ASSET_CREATED = 'asset_created';
+
+    public const ASSET_UPDATED = 'asset_updated';
+
+    public const ASSET_DELETED = 'asset_deleted';
+
+    public const ASSET_IMPORT_BATCH = 'asset_import_batch';
+
+    public const SITE_IMPORT_BATCH = 'site_import_batch';
+
+    public const WORK_ORDER_CREATED = 'work_order_created';
+
+    public const WORK_ORDER_UPDATED = 'work_order_updated';
+
+    public const WORK_ORDER_DELETED = 'work_order_deleted';
+
+    public const WORK_ORDER_ASSIGNED = 'work_order_assigned';
+
+    public const WORK_ORDER_REASSIGNED = 'work_order_reassigned';
+
+    public const WORK_ORDER_REASSIGNED_SAME = 'work_order_reassigned_same';
+
+    public const WORK_ORDER_RESPONDING = 'work_order_responding';
+
+    public const WORK_ORDER_STARTED = 'work_order_started';
+
+    public const WORK_ORDER_QR_PROGRESS = 'work_order_qr_progress';
+
+    public const WORK_ORDER_COMPLETED = 'work_order_completed';
+
+    public const WORK_ORDER_PENDING_REVIEW = 'work_order_pending_review';
+
+    public const WORK_ORDER_ON_HOLD = 'work_order_on_hold';
+
+    public const WORK_ORDER_RESUMED = 'work_order_resumed';
+
+    public const WORK_ORDER_CLOSED = 'work_order_closed';
+
+    public const WORK_ORDER_OPEN_PPM_COMPLETED = 'work_order_open_ppm_completed';
+
+    public const WORK_ORDER_OPEN_PPM_ON_HOLD = 'work_order_open_ppm_on_hold';
+
+    public const WORK_ORDER_OPEN_PPM_RESUMED = 'work_order_open_ppm_resumed';
+
+    public const WORK_ORDER_SPARE_PARTS_REQUESTED = 'work_order_spare_parts_requested';
+
+    public const WORK_ORDER_SLA_FROZEN = 'work_order_sla_frozen';
+
+    public const WORK_ORDER_SLA_RESUMED = 'work_order_sla_resumed';
+
+    public const WORK_ORDER_PROCUREMENT_NOTIFICATION_SENT = 'work_order_procurement_notification_sent';
+
+    public const WORK_ORDER_SPARE_PARTS_DELIVERED = 'work_order_spare_parts_delivered';
+
+    public const WORK_ORDER_PHOTOS_ATTACHED = 'work_order_photos_attached';
+
+    public const WORK_ORDER_TASKS_UPDATED = 'work_order_tasks_updated';
+
+    public const WORK_ORDER_TASK_COMPLETED = 'work_order_task_completed';
+
+    public const WORK_ORDER_TASK_UNCOMPLETED = 'work_order_task_uncompleted';
+
+    /**
+     * @return list<string>
+     */
+    public static function all(): array
+    {
+        return [
+            self::NOTIFICATION_CREATED,
+            self::ASSET_CREATED,
+            self::ASSET_UPDATED,
+            self::ASSET_DELETED,
+            self::ASSET_IMPORT_BATCH,
+            self::SITE_IMPORT_BATCH,
+            self::WORK_ORDER_CREATED,
+            self::WORK_ORDER_UPDATED,
+            self::WORK_ORDER_DELETED,
+            self::WORK_ORDER_ASSIGNED,
+            self::WORK_ORDER_REASSIGNED,
+            self::WORK_ORDER_REASSIGNED_SAME,
+            self::WORK_ORDER_RESPONDING,
+            self::WORK_ORDER_STARTED,
+            self::WORK_ORDER_QR_PROGRESS,
+            self::WORK_ORDER_COMPLETED,
+            self::WORK_ORDER_PENDING_REVIEW,
+            self::WORK_ORDER_ON_HOLD,
+            self::WORK_ORDER_RESUMED,
+            self::WORK_ORDER_CLOSED,
+            self::WORK_ORDER_OPEN_PPM_COMPLETED,
+            self::WORK_ORDER_OPEN_PPM_ON_HOLD,
+            self::WORK_ORDER_OPEN_PPM_RESUMED,
+            self::WORK_ORDER_SPARE_PARTS_REQUESTED,
+            self::WORK_ORDER_SLA_FROZEN,
+            self::WORK_ORDER_SLA_RESUMED,
+            self::WORK_ORDER_PROCUREMENT_NOTIFICATION_SENT,
+            self::WORK_ORDER_SPARE_PARTS_DELIVERED,
+            self::WORK_ORDER_PHOTOS_ATTACHED,
+            self::WORK_ORDER_TASKS_UPDATED,
+            self::WORK_ORDER_TASK_COMPLETED,
+            self::WORK_ORDER_TASK_UNCOMPLETED,
+        ];
+    }
+}

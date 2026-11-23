@@ -1,0 +1,213 @@
+{
+  "corrective": {
+    "header": {
+      "title": "طلبات التصحيح",
+      "description": "إدارة وتتبع جميع طلبات التصحيحية"
+    },
+    "filters": {
+      "filters": "فلاتر",
+      "pending_assignment": "قيد الانتظار",
+      "open_requests": "طلبات مفتوحة",
+      "inprogress": "قيد التنفيذ",
+      "pending_review": "انتظار المراجعة",
+      "reassigned": "إعادة التكليف",
+      "closed": "مغلق",
+      "on_hold": "معلق",
+      "new_work_order": "طلب عمل جديد",
+      "overdue": "متأخر",
+      "search_placeholder": "رقم WO  أو الوحدة - المبنى - المشروع",
+      "all_sites": "جميع المواقع",
+      "all_buildings": "جميع المباني",
+      "all_floors": "جميع الطوابق",
+      "all_units": "جميع الوحدات",
+      "all_departments": "جميع الأقسام",
+      "departments": "الأقسام",
+      "clear_filters": "مسح الفلاتر"
+    },
+    "table": {
+      "id": "المعرف",
+      "type": "النوع",
+      "description": "الوصف",
+      "location": "الموقع",
+      "site": "الموقع",
+      "unit": "الوحدة",
+      "priority": "الأولوية",
+      "status": "الحالة",
+      "reported_by": "بواسطة",
+      "assigned_to": "مكلف إلى",
+      "time": "الوقت",
+      "actions": "إجراءات",
+      "reopen": "إعادة فتح",
+      "wo_number": "رقم أمر العمل",
+      "on_hold": "تعليق"
+    },
+    "on_hold_dialog": {
+      "title": "تعليق طلب العمل",
+      "description": "سيؤدي هذا الإجراء إلى إيقاف أمر العمل مؤقتاً حتى يتم حل المشكلة.",
+      "reason_label": "السبب",
+      "reason_placeholder": "أدخل سبب التعليق",
+      "reason_required": "السبب مطلوب",
+      "comment_label": "تعليق",
+      "comment_placeholder": "إضافة تفاصيل إضافية...",
+      "cancel": "إلغاء",
+      "submit": "تعليق الطلب"
+    },
+    "statuses": {
+      "1": "تم التقديم",
+      "2": "تم التكليف",
+      "3": "تم الاستجابة",
+      "4": "قيد التنفيذ",
+      "5": "متوقف",
+      "6": "قيد المراجعة",
+      "7": "تم إعادة التكليف",
+      "8": "تم الإغلاق",
+      "9": "متأخر"
+    },
+    "priorities": {
+      "1": "طارئ",
+      "2": "عالي",
+      "3": "متوسط",
+      "4": "منخفض"
+    },
+
+    "assign": {
+      "filters": {
+        "search_placeholder": "البحث عن فني بالاسم أو البريد الإلكتروني...",
+        "department": "القسم",
+        "all_departments": "جميع الأقسام"
+      },
+      "success_title": "تم التكليف بنجاح",
+      "assign_button": "تكليف الفني",
+      "empty_state": {
+        "title": "لم يتم العثور على فنيين",
+        "description": "حاول تعديل البحث أو الفلاتر للعثور على فني."
+      }
+    },
+    "create": {
+      "header": {
+        "title": "أنشاء طلب عمل جديد",
+        "description": "تقديم طلب صيانة تصحيحية جديد",
+        "back_button": "الرجوع للطلبات"
+      },
+      "form": {
+        "priority": "الأولوية",
+        "work_order_type": "نوع أمر العمل",
+        "department": "القسم",
+        "description": "الوصف",
+        "building": "المبنى",
+        "floor": "الطابق",
+        "unit": "الوحدة",
+        "sub_location": "موقع فرعي (غرفة / منطقة / نطاق)",
+        "photos": "الصور (اختياري)",
+        "take_photo": "رفع صورة",
+        "placeholders": {
+          "select_type": "اختر نوع أمر العمل",
+          "select_department": "اختر القسم...",
+          "description": "وصف تفصيلي للمشكلة...",
+          "select_building": "اختر المبنى...",
+          "select_floor": "اختر الطابق...",
+          "select_unit": "اختر الوحدة...",
+          "select_maintenance_category": "اختر فئة الصيانة",
+          "select_site": "اختر الموقع...",
+          "select_asset": "اختر الأصل ⟶ التسلسل...",
+          "sub_location": "مثال: غرفة / منطقة / نطاق"
+        },
+        "submit": "إرسال طلب العمل",
+        "cancel": "إلغاء",
+        "asset": "الأصل",
+        "maintenance_category": "فئة الصيانة",
+        "all_sites": "جميع المواقع",
+        "clear_location": "مسح التحديد"
+      },
+      "validation": {
+        "priority_required": "الأولوية مطلوبة",
+        "type_required": "نوع طلب العمل مطلوب",
+        "department_required": "القسم مطلوب",
+        "maintenance_category_required": "فئة الصيانة مطلوبة",
+        "asset_required": "الأصل مطلوب",
+        "description_required": "الوصف مطلوب",
+        "building_required": "المبنى مطلوب",
+        "floor_required": "الطابق مطلوب",
+        "sub_location_required": "الموقع الفرعي مطلوب",
+        "site_required": "الموقع مطلوب"
+      },
+      "priorities": {
+        "emergency": "طارئ",
+        "high": "عالي",
+        "medium": "متوسط",
+        "low": "منخفض"
+      },
+      "types": {
+        "maintenance": "صيانة",
+        "cleaning": "تنظيف",
+        "pest_control": "مكافحة آفات",
+        "landscape": "تنسيق حدائق",
+        "security": "أمن",
+        "transportation": "نقل"
+      },
+      "categories": {
+        "civil": "مدني",
+        "electrical": "كهرباء",
+        "mechanical": "ميكانيكا",
+        "plumbing": "سباكة",
+        "fire_fighting": "مكافحة حريق",
+        "fire_alarm": "إنذار حريق",
+        "hvac": "تكييف وتبريد"
+      }
+    },
+    "details": {
+      "not_available": "غير متوفر",
+      "status_history": "سجل الحالات",
+      "audit_trail": "مسار التدقيق",
+      "corrective_type": "نوع التصحيح",
+      "work_order_description": "وصف أمر العمل",
+      "completion_notes": "ملاحظات الإكمال",
+      "sla": {
+        "title": "أداء SLA",
+        "response": "وقت الاستجابة",
+        "resolution": "وقت الحل",
+        "met": "تم الالتزام",
+        "not_met": "لم يتم الالتزام",
+        "expected": "المتوقع",
+        "actual": "الفعلي",
+        "variance": "الفرق",
+        "minutes_unit": "دقيقة"
+      },
+      "time_tracking": {
+        "title": "تفاصيل التتبع الزمني",
+        "total_duration": "المدة الإجمالية",
+        "active_sla": "وقت SLA النشط",
+        "frozen": "الوقت المجمد"
+      },
+      "related_images": "الصور بعد الإصلاح",
+      "spare_parts": {
+        "title": "طلبات قطع الغيار",
+        "add_button": "طلب قطعة غيار",
+        "no_requests": "لا توجد طلبات قطع غيار حتى الآن.",
+        "success_title": "تم تقديم طلب قطعة الغيار",
+        "part_name": "اسم القطعة",
+        "quantity": "الكمية",
+        "reason": "السبب",
+        "requested_by": "بواسطة",
+        "requested_at": "تاريخ الطلب",
+        "status": "الحالة",
+        "form": {
+          "title": "طلب قطعة غيار جديدة",
+          "submit": "إرسال الطلب",
+          "cancel": "إلغاء",
+          "placeholders": {
+            "part_name": "أدخل اسم القطعة...",
+            "quantity": "مثال: 5",
+            "reason": "لماذا نحتاج هذه القطعة؟"
+          }
+        }
+      },
+      "actions": {
+        "approve_and_close": "إعتماد وإغلاق",
+        "reassign": "إعادة تعيين لنفس الفني",
+        "start_implement": "بدء التنفيذ",
+        "complete_order": "إكمال أمر الصيانة"
+      }
+    }
+  }
+}

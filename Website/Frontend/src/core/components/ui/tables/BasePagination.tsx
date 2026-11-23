@@ -1,0 +1,43 @@
+import { ButtonGroup, IconButton, Pagination } from "@chakra-ui/react";
+import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
+
+export default function BasePagination({
+  length,
+  pageSize,
+  page,
+  onPageChange,
+}: {
+  length: number;
+  pageSize: number;
+  page: number;
+  onPageChange: (page: number) => void;
+}) {
+  return (
+    <Pagination.Root count={length} pageSize={pageSize} page={page}>
+      <ButtonGroup variant="ghost" size="sm" wrap="wrap">
+        <Pagination.PrevTrigger asChild>
+          <IconButton onClick={() => onPageChange(page - 1)}>
+            <LuChevronLeft />
+          </IconButton>
+        </Pagination.PrevTrigger>
+
+        <Pagination.Items
+          render={(page) => (
+            <IconButton
+              variant={{ base: "ghost", _selected: "outline" }}
+              onClick={() => onPageChange(page.value)}
+            >
+              {page.value}
+            </IconButton>
+          )}
+        />
+
+        <Pagination.NextTrigger asChild>
+          <IconButton onClick={() => onPageChange(page + 1)}>
+            <LuChevronRight />
+          </IconButton>
+        </Pagination.NextTrigger>
+      </ButtonGroup>
+    </Pagination.Root>
+  );
+}

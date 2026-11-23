@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\WorkOrderTypeEnum;
+use App\Traits\UseBaseQueryBuilder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Translatable\HasTranslations;
+
+class Asset extends Model
+{
+    use HasFactory;
+    use HasTranslations;
+    use UseBaseQueryBuilder;
+    use SoftDeletes;
+
+    /**
+     * Translatable attributes.
+     *
+     * @var array
+     */
+    protected $translatable = [
+        'name',
+    ];
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'serial_number',
+        'name',
+        'category_id',
+        'service_class',
+        'manufacturer',
+        'model',
+        'site_id',
+        'location_details',
+        'qr_code_url',
+        'installation_date',
+        'warranty_expiry',
+        'last_maintenance_date',
+        'next_maintenance_date',
+        'specifications',
+        'status',
+    ];
+
+    /**
+     * Filterable attributes for BaseQueryBuilder filtering.
+     *
+     * @var array
+     */
+    public $filterable = [
+        'site_id',
+        'category_id',
+        'last_maintenance_date',
+    ];
+
+    /**
+     * Searchable attributes for BaseQueryBuilder search.
+     *
+     * @var array
+     */
+    public $searchable = [
+        'serial_number',
+        'name',
+        'manufacturer',
+        'model',
+        'last_maintenance_date',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'installation_date' => 'date',
+        'warranty_expiry' => 'date',
+        'last_maintenance_date' => 'date',
+        'next_maintenance_date' => 'date',
+        'specifications' => 'array',
+        'service_class' => 'integer',
+        'status' => 'integer',
+    ];
+
+    /**
+     * Get the site that owns the asset.
+     */
+    public function site(): BelongsTo
+    {
+        return $this->belongsTo(Site::class);
+    }
+
+    /**
+     * Get the category for the asset.
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(AssetCategory::class, 'category_id');
+    }
+
+    /**
+     * Get the media for the asset.
+     */
+    public function media(): HasMany
+    {
+        return $this->hasMany(AssetMedia::class);
+    }
+
+    /**
+     * PPM plans associated with this asset.
+     */
+    public function ppmPlans(): BelongsToMany
+    {
+        return $this->belongsToMany(PpmPlan::class, 'asset_ppm_plan')
+            ->withTimestamps();
+    }
+
+    /**
+     * Work permits associated with this asset.
+     */
+    public function workPermits(): BelongsToMany
+    {
+        return $this->belongsToMany(WorkPermit::class, 'asset_work_permit')
+            ->withTimestamps();
+    }
+
+    /**
+     * Work orders (maintenance history) for this asset.
+     */
+    public function workOrders(): HasMany
+    {
+        return $this->hasMany(WorkOrder::class);
+    }
+
+    /**
+     * Recent completed work orders for maintenance history (ordered by completed_at desc).
+     */
+    public function recentMaintenanceWorkOrders(): HasMany
+    {
+        return $this->hasMany(WorkOrder::class)
+            ->whereNotNull('completed_at')
+            ->orderByDesc('completed_at');
+    }
+
+    /**
+     * PPM + corrective work orders for asset maintenance log (newest activity first).
+     */
+    public function maintenanceLogWorkOrders(): HasMany
+    {
+        return $this->hasMany(WorkOrder::class)
+            ->whereIn('work_order_type', WorkOrderTypeEnum::all())
+            ->orderByRaw('COALESCE(completed_at, closed_at, updated_at, created_at) DESC');
+    }
+
+    /**
+     * Whitelisted attributes for system_logs.old_values / new_values (no relations).
+     *
+     * @return array<string, mixed>
+     */
+    public function systemLogSnapshot(): array
+    {
+        return [
+            'id' => $this->id,
+            'serial_number' => $this->serial_number,
+            'name' => $this->getTranslations('name'),
+            'category_id' => $this->category_id,
+            'manufacturer' => $this->manufacturer,
+            'model' => $this->model,
+            'site_id' => $this->site_id,
+            'location_details' => $this->location_details,
+            'installation_date' => $this->installation_date?->toDateString(),
+            'warranty_expiry' => $this->warranty_expiry?->toDateString(),
+            'last_maintenance_date' => $this->last_maintenance_date?->toDateString(),
+            'next_maintenance_date' => $this->next_maintenance_date?->toDateString(),
+            'status' => $this->status,
+        ];
+    }
+}

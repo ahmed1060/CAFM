@@ -1,0 +1,180 @@
+{
+  "header": {
+    "title": "User Management",
+    "description": "System-wide user accounts and role management"
+  },
+  "overview": {
+    "total_users": "Total Users",
+    "active": "Active",
+    "site_managers": "Site Managers",
+    "supervisors": "Supervisors",
+    "technicians": "Technicians",
+    "clients": "Clients"
+  },
+  "filters": {
+    "search_placeholder": "Search by name, email, or employee ID...",
+    "role": "Select Role",
+    "status": "Select Status",
+    "site": "Select Site",
+    "all_roles": "All Role Types",
+    "all_statuses": "All Status Types",
+    "all_sites": "All Sites"
+  },
+  "table": {
+    "user": "User",
+    "employee_id": "Employee ID",
+    "contact": "Contact",
+    "role": "Role",
+    "department": "Department",
+    "performance": "Performance",
+    "status": "Status",
+    "site": "Site",
+    "action": "Action",
+    "na": "N/A",
+    "performance_val": "Performance"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "suspended": "Suspended"
+  },
+  "actions": {
+    "add_user": "Add User",
+    "export": "Export",
+    "delete": "Delete"
+  },
+  "add_user": {
+    "header": {
+      "title": "Add New User",
+      "description": "Create a new user account and assign permissions"
+    },
+    "actions": {
+      "cancel": "Cancel",
+      "create": "Create User"
+    },
+    "personal_information": {
+      "title": "Personal Information",
+      "first_name": "First Name",
+      "first_name_required": "First Name *",
+      "first_name_placeholder": "John",
+      "first_name_error": "First name is required",
+      "middle_name": "Middle Name",
+      "middle_name_placeholder": "(optional)",
+      "last_name": "Last Name",
+      "last_name_required": "Last Name *",
+      "last_name_placeholder": "Doe",
+      "last_name_error": "Last name is required",
+      "email": "Email Address",
+      "email_required": "Email Address *",
+      "email_placeholder": "john.doe@example.com",
+      "email_error": "Email is required",
+      "email_invalid": "Invalid email address",
+      "phone": "Phone Number",
+      "phone_required": "Phone Number *",
+      "phone_placeholder": "+201234567890",
+      "phone_error": "Phone is required"
+    },
+    "role_selection": {
+      "title": "Role & Permissions",
+      "select_role": "Select Role",
+      "select_role_required": "Select Role *",
+      "role_error": "Please select a role",
+      "admin": "Admin",
+      "admin_desc": "Manage company operations and settings",
+      "site_manager": "Site Manager",
+      "site_manager_desc": "Oversee site operations and teams",
+      "supervisor": "Supervisor",
+      "supervisor_desc": "Manage technicians and work orders",
+      "technician": "Technician",
+      "technician_desc": "Execute maintenance tasks",
+      "client_user": "Client",
+      "client_user_desc": "Submit and track requests only"
+    },
+    "company_site": {
+      "title": "Company & Site Assignment",
+      "select_site": "Select Site",
+      "site_error": "Site is required",
+      "select_department": "Select Department",
+      "department_error": "Department is required"
+    },
+    "account_settings": {
+      "title": "Account Settings",
+      "password": "Initial Password *",
+      "password_edit": "New Password (leave blank to keep current)",
+      "password_placeholder": "Enter temporary password",
+      "password_placeholder_edit": "Enter new password (optional)",
+      "password_hint": "Leave blank to keep the existing password.",
+      "password_error": "Password is required",
+      "password_min": "Minimum 8 characters",
+      "active_label": "Set account status to Active",
+      "confirm_password": "Confirm Password *",
+      "confirm_password_placeholder": "Confirm password",
+      "confirm_password_error": "Please confirm your password",
+      "passwords_match_error": "Passwords do not match",
+      "validate_uppercase": "At least one uppercase letter required",
+      "validate_number": "At least one number required",
+      "validate_special": "At least one special character required"
+    }
+  },
+  "view_user": {
+    "header": {
+      "title": "View User",
+      "description": "View and manage user details"
+    },
+    "actions": {
+      "deactivate": "Deactivate",
+      "edit_user": "Edit User",
+      "activate": "Activate"
+    },
+    "profile": {
+      "employee_id": "Employee ID",
+      "email": "Email",
+      "phone": "Phone",
+      "role": "Role",
+      "department": "Department"
+    },
+    "assignment": {
+      "title": "Assignment Information",
+      "company": "Company",
+      "primary_site": "Primary Site",
+      "assigned_since": "Assigned Since"
+    },
+    "tickets_overview": {
+      "completed": "Completed Tickets",
+      "active": "Active Tickets",
+      "overdue": "Overdue Tickets",
+      "avg_response_time": "Avg. Response Time"
+    },
+    "recent_activity": {
+      "title": "Recent Activity",
+      "logged_in": "Logged In",
+      "mobile_app": "Mobile App"
+    },
+    "login_information": {
+      "title": "Login Information",
+      "last_login": "Last Login"
+    }
+  },
+  "edit_user": {
+    "header": {
+      "title": "Edit User",
+      "description": "Update user information and permissions"
+    },
+    "actions": {
+      "cancel": "Cancel",
+      "save": "Save Changes"
+    },
+    "status": {
+      "title": "Account Status",
+      "active_desc": "User can log in and access the system.",
+      "inactive_desc": "Account is disabled. User cannot log in.",
+      "suspended_desc": "Account suspended pending review."
+    }
+  },
+  "delete_user": {
+    "title": "Delete User",
+    "description": "This action cannot be undone.",
+    "confirmation_prefix": "Are you sure you want to delete",
+    "confirmation_suffix": "This will remove it from the system."
+  }
+}

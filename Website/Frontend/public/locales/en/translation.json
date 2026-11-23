@@ -1,0 +1,245 @@
+{
+  "filters": {
+    "filters": "Filters",
+    "search": "Search",
+    "apply_filters": "Apply Filters",
+    "reset": "Reset"
+  },
+  "showing": "Showing {{count}} of {{total}}",
+  "pagination": {
+    "per_page": "Per Page",
+    "showing": "Showing"
+  },
+  "table": {
+    "actions": "Actions",
+    "selected_count": "{{count}} selected",
+    "deselect_all": "Deselect all"
+  },
+  "form": {
+    "cancel": "Cancel",
+    "search_placeholder": "Search...",
+    "no_results_found": "No results found.",
+    "upload_photo": "Upload Photo",
+    "uploading": "Uploading..."
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "paused": "Paused",
+    "completed": "Completed",
+    "draft": "Draft",
+    "under_maintenance": "Under Maintenance"
+  },
+
+  "notfound": {
+    "title": "Page Not Found",
+    "description": "The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.",
+    "go_home": "Go Back Home",
+    "contact_support": "Contact Support"
+  },
+  "actions": {
+    "prev": "Previous",
+    "next": "Next",
+    "submit": "Submit",
+    "save": "Save Changes",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "view": "View",
+    "done": "Done",
+    "retry": "Retry",
+    "back": "Back",
+    "back_to_dashboard": "Back to Dashboard"
+  },
+  "errors": {
+    "failed_to_load": "Failed to load data. Please try again.",
+    "something_went_wrong": "Something went wrong"
+  },
+  "units": {
+    "hours": "hours",
+    "days": "days"
+  },
+  "import": {
+    "success_title": "Import Started",
+    "success_description": "We will notify you after importing.",
+    "title": "Import",
+    "results_title": "Import Results: {{count}} Errors Found",
+    "results_description": "The import process completed, but some rows could not be processed. Please review the errors below.",
+    "table_row": "Row",
+    "table_error": "Error Message",
+    "completed_with_errors": "Import completed with errors",
+    "total_errors": "Total errors: {{count}}",
+    "row": "Row {{count}}"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "mark_all_as_read": "Mark all as read",
+    "view_all": "View all notifications",
+    "no_notifications": "No notifications yet",
+    "new_asset": "New Asset Added",
+    "new_asset_desc": "Asset '{{name}}' has been successfully added.",
+    "maintenance_reminder": "Maintenance Reminder",
+    "maintenance_reminder_desc": "Scheduled maintenance for {{name}} is due soon.",
+    "low_inventory": "Low Inventory Alert",
+    "low_inventory_desc": "Spare parts for {{name}} are low on stock.",
+    "time_ago_one": "1 min ago",
+    "time_ago_other": "{{count}} mins ago",
+    "hour_ago_one": "1 hour ago",
+    "hour_ago_other": "{{count}} hours ago"
+  },
+  "reports_dashboard": {
+    "title": "Dashboard",
+    "description": "Central Hub for Personal Customization",
+    "filters": {
+      "all_companies": "All Companies",
+      "all_sites": "All Sites"
+    },
+    "actions": {
+      "view_profile": "View Profile"
+    },
+    "overview": {
+      "soft_services_ppm": {
+        "title": "Soft Services PPM",
+        "subtitle": "Cleaning, Security, Landscaping"
+      },
+      "hard_services_ppm": {
+        "title": "Hard Services PPM",
+        "subtitle": "HVAC, Electrical, Plumbing"
+      },
+      "open_ppms": {
+        "title": "Open PPMS",
+        "subtitle": "Pending PPM Tasks"
+      },
+      "open_corrective": {
+        "title": "Open Corrective",
+        "subtitle": "Pending Requests"
+      },
+      "completed": {
+        "title": "Completed PPMS",
+        "subtitle": "Closed PPMs Requests"
+      },
+      "completed_corrective": {
+        "title": "Completed Corrective",
+        "subtitle": "This is closed Corrective"
+      },
+      "corrective_sla_breaches": {
+        "title": "Corrective SLA breaches",
+        "subtitle": "Corrective are overdue"
+      },
+      "ppm_sla_breaches": {
+        "title": "Open PPM SLA breaches",
+        "subtitle": "Open PPMs overdue"
+      },
+      "sla_breaches": {
+        "title": "SLA Breaches",
+        "subtitle": "Requires Attention"
+      },
+      "active_assets": {
+        "title": "Active Assets",
+        "subtitle": "Total Assets"
+      },
+      "active_users": {
+        "title": "Active Users",
+        "subtitle": "Platform Users"
+      }
+    },
+    "charts": {
+      "sla_compliance_trend": "SLA Compliance Trend",
+      "source": "Source",
+      "urgency": "Urgency",
+      "actual": "Actual",
+      "target": "Target ({{percent}}%)"
+    },
+    "recent_activity": {
+      "title": "Recent Activity",
+      "view_all": "View All",
+      "columns": {
+        "id": "ID",
+        "action": "Action",
+        "title": "Title",
+        "detail": "Detail",
+        "created_at": "Created At"
+      }
+    },
+    "common": {
+      "empty_value": "-"
+    }
+  },
+  "reports_analytics": {
+    "title": "Analytics",
+    "description": "Platform-wide Performance Analytics",
+    "viewer": {
+      "admin": "Admin view",
+      "site_manager": "Site manager view",
+      "supervisor": "Supervisor view",
+      "technician": "Technician view",
+      "client_user": "Client user view"
+    },
+    "actions": {
+      "export_report": "Export Report",
+      "clear_all": "Clear All"
+    },
+    "filters": {
+      "title": "Filters:",
+      "all_companies": "All Companies",
+      "all_assigned_sites": "All Assigned Sites",
+      "all_departments": "All Departments",
+      "all_work_orders": "All Work Orders",
+      "work_order_types": {
+        "corrective": "Corrective Work Order",
+        "ppm": "Open PPMs Work Order"
+      },
+      "all_times": "All Times"
+    },
+    "overview": {
+      "period": "vs last period",
+      "total_requests": {
+        "title": "Total Requests"
+      },
+      "completion_rate": {
+        "title": "Completion Rate"
+      },
+      "avg_response_time": {
+        "title": "Avg Response Time"
+      },
+      "sla_compliance": {
+        "title": "SLA Compliance"
+      }
+    },
+    "charts": {
+      "monthly_performance_trends": "Monthly Performance Trends",
+      "site_comparison": "Site Comparison",
+      "completed": "Completed",
+      "priority_distribution": "Priority Distribution",
+      "resolution_time": "Resolution Time"
+    },
+    "tables": {
+      "service_type_performance": "Service Type Performance",
+      "top_technician_performance": "Top Technician Performance",
+      "columns": {
+        "technician": "Technician",
+        "service_type": "Service Type",
+        "total": "Total",
+        "completed": "Completed",
+        "avg_time": "Avg Time",
+        "sla": "SLA"
+      }
+    }
+  },
+  "date_range_filter": {
+    "title": "Date Range Filter",
+    "start_date": "Start Date",
+    "end_date": "End Date",
+    "apply_range": "Apply Range",
+    "reset": "Reset",
+    "select_range": "Select  date range",
+    "valid_range": "Valid Range",
+    "invalid_range": "End date cannot be earlier than start date.",
+    "presets": {
+      "today": "Today",
+      "this_week": "This Week",
+      "this_month": "This Month",
+      "this_year": "This Year"
+    }
+  }
+}

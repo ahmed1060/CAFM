@@ -1,0 +1,22 @@
+# Signing keys and secrets - never commit these
+*.jks
+*.keystore
+*.p12
+*.pem
+*.mobileprovision
+key.properties
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+vendor/
+dist/
+build/
+.dart_tool/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini

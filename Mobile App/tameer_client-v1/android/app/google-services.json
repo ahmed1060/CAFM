@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "265809743117",
+    "project_id": "tameeraapp",
+    "storage_bucket": "tameeraapp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:265809743117:android:31ffaeba0493817a727444",
+        "android_client_info": {
+          "package_name": "com.tameer.client"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDTzJFxEpbioUSUAjH5rDFrb_lJflf8Q28"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

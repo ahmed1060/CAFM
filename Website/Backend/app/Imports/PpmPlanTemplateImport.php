@@ -1,0 +1,440 @@
+<?php
+
+namespace App\Imports;
+
+use App\Imports\Concerns\ImportsRowRange;
+use App\Enums\FrequencyEnum;
+use App\Enums\PpmPlanStatusEnum;
+use App\Enums\ServiceClassEnum;
+use App\Models\Asset;
+use App\Models\Checklist;
+use App\Services\PpmPlanService;
+use App\Support\AssetCategoryHierarchy;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
+
+class PpmPlanTemplateImport
+{
+    use ImportsRowRange;
+
+    /** Template columns: A=Plan Number, B=Name EN, C=Name AR, D=Frequency, E=Status, F=Start Date, G=Asset Serial Number, H=Checklist ID/IDs, I=Service Class, J=Assign Due Days. Site ID from form data only. */
+    private const SHEET_NAME = 'PPM Plans';
+
+    /**
+     * Column indices that contain dates (Excel serial).
+     *
+     * After template update:
+     * A=Plan Number, B=Name EN, C=Name AR, D=Frequency (label), E=Status (label),
+     * F=Start Date (stored as start_date; also used to compute next_due), G=Asset Serial Number (text), H=Checklist ID or checklist label ("ID - EN | AR"),
+     * I=Service Class, J=Assign Due Days (optional integer).
+     */
+    private const DATE_COLUMNS = [5]; // F (Start Date)
+
+    /**
+     * Maps lowercased frequency/status labels to their enum values.
+     *
+     * @var array<string, int>
+     */
+    private array $frequencyLabelMap;
+
+    /**
+     * @var array<string, int>
+     */
+    private array $statusLabelMap;
+
+    /**
+     * @var array<string, int>
+     */
+    private array $serviceClassLabelMap;
+
+    public function __construct(
+        private PpmPlanService $ppmPlanService
+    ) {
+        $this->frequencyLabelMap = $this->buildLabelMap(FrequencyEnum::labels());
+        $this->statusLabelMap = $this->buildLabelMap(PpmPlanStatusEnum::labels());
+        $this->serviceClassLabelMap = $this->buildLabelMap(ServiceClassEnum::labels());
+    }
+
+    /**
+     * Import PPM plans from the uploaded template file.
+     *
+     * @param  string $filePath
+     * @param  array{site_id: int} $options
+     * @return array{created: array<int, array{id: int, plan_number: string, row: int}>, errors: array<int, array{row: int, message: string}>}
+     */
+    public function import(string $filePath, array $options = [], ?int $chunkStartRow = null, ?int $chunkEndRow = null): array
+    {
+        $spreadsheet = IOFactory::load($filePath);
+        $sheet = $spreadsheet->getSheetByName(self::SHEET_NAME) ?? $spreadsheet->getActiveSheet();
+
+        $created = [];
+        $errors = [];
+        $rowNumber = 2;
+        $highestRow = $sheet->getHighestDataRow();
+        [$fromRow, $toRow] = $this->rowLoopBounds($highestRow, 2, $chunkStartRow, $chunkEndRow);
+
+        for ($row = $fromRow; $row <= $toRow; $row++) {
+            $rowData = $this->readRow($sheet, $row);
+            if ($this->isEmptyRow($rowData)) {
+                continue;
+            }
+
+            $mapped = $this->mapRowToPlanData($rowData);
+            $assetSerialNumber = $mapped['asset_serial_number'] ?? null;
+            unset($mapped['asset_serial_number']);
+            $checklistIds = $mapped['checklist_ids'] ?? [];
+            unset($mapped['checklist_ids']);
+
+            $data = $mapped;
+            if (isset($options['site_id'])) {
+                $data['site_id'] = $options['site_id'];
+            }
+
+            $validator = Validator::make($data, $this->validationRules());
+            if ($validator->fails()) {
+                $errors[] = [
+                    'row' => $rowNumber,
+                    'message' => implode(' ', $validator->errors()->all()),
+                ];
+                $rowNumber++;
+
+                continue;
+            }
+
+            try {
+                $plan = $this->ppmPlanService->create($validator->validated());
+
+                $assetIdsToSync = [];
+
+                $validChecklistIds = [];
+                if (! empty($checklistIds)) {
+                    $validChecklistIds = Checklist::query()
+                        ->whereIn('id', $checklistIds)
+                        ->pluck('id')
+                        ->map(fn ($id) => (int) $id)
+                        ->all();
+
+                    $checklists = Checklist::query()
+                        ->whereIn('id', $validChecklistIds)
+                        ->get(['category_id', 'asset_id']);
+
+                    $assetIdsToSync = array_merge(
+                        $assetIdsToSync,
+                        AssetCategoryHierarchy::assetIdsForChecklists(
+                            $checklists,
+                            isset($options['site_id']) ? (int) $options['site_id'] : null
+                        )
+                    );
+                }
+
+                if (is_string($assetSerialNumber) && trim($assetSerialNumber) !== '') {
+                    $assetQuery = Asset::query()->where('serial_number', trim($assetSerialNumber));
+                    if (isset($options['site_id'])) {
+                        $assetQuery->where('site_id', $options['site_id']);
+                    }
+                    $assetId = $assetQuery->value('id');
+                    if ($assetId) {
+                        $assetIdsToSync[] = (int) $assetId;
+                    }
+                }
+
+                $assetIdsToSync = array_values(array_unique(array_filter($assetIdsToSync)));
+                if (! empty($assetIdsToSync)) {
+                    $this->ppmPlanService->syncRelations($plan, 'assets', $assetIdsToSync);
+                }
+
+                if (! empty($validChecklistIds)) {
+                    $this->ppmPlanService->syncRelations($plan, 'checklists', $validChecklistIds);
+                }
+
+                $created[] = [
+                    'id' => $plan->id,
+                    'plan_number' => $plan->plan_number,
+                    'row' => $rowNumber,
+                ];
+            } catch (\Throwable $e) {
+                $errors[] = [
+                    'row' => $rowNumber,
+                    'message' => $e->getMessage(),
+                ];
+            }
+
+            $rowNumber++;
+        }
+
+        return ['created' => $created, 'errors' => $errors];
+    }
+
+    private function readRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row): array
+    {
+        $values = [];
+        $colIndex = 0;
+        for ($col = 'A'; $col <= 'J'; $col++) {
+            $coord = $col . $row;
+            if (in_array($colIndex, self::DATE_COLUMNS, true)) {
+                $values[] = $this->getCellFormattedValue($sheet, $coord);
+            } else {
+                $values[] = $this->getCellValue($sheet, $coord);
+            }
+            $colIndex++;
+        }
+
+        return $values;
+    }
+
+    private function getCellValue(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, string $coordinate): mixed
+    {
+        $cell = $sheet->getCell($coordinate);
+        $value = $cell->getValue();
+        if ($value instanceof \PhpOffice\PhpSpreadsheet\RichText\RichText) {
+            return $value->getPlainText();
+        }
+
+        return $value;
+    }
+
+    private function getCellFormattedValue(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, string $coordinate): string
+    {
+        $cell = $sheet->getCell($coordinate);
+        $value = $cell->getValue();
+        if ($value === null || $value === '') {
+            return '';
+        }
+        if ($value instanceof \PhpOffice\PhpSpreadsheet\RichText\RichText) {
+            return trim($value->getPlainText());
+        }
+        if (is_numeric($value)) {
+            $floatVal = (float) $value;
+            if ($floatVal >= 1 && $floatVal <= 1000000) {
+                try {
+                    $dt = ExcelDate::excelToDateTimeObject($floatVal);
+
+                    return $dt->format('Y-m-d');
+                } catch (\Throwable) {
+                }
+            }
+        }
+
+        return trim((string) $value);
+    }
+
+    private function isEmptyRow(array $rowData): bool
+    {
+        $trimmed = array_map(function ($v) {
+            return is_scalar($v) ? trim((string) $v) : $v;
+        }, $rowData);
+
+        return implode('', $trimmed) === '';
+    }
+
+    private function mapRowToPlanData(array $row): array
+    {
+        $planNumber = $this->trim($row[0]);
+        $nameEn = $this->trim($row[1]);
+        $nameAr = $this->trim($row[2]);
+        $frequency = $this->mapEnumValue($row[3], $this->frequencyLabelMap, FrequencyEnum::all());
+        $status = $this->mapEnumValue($row[4], $this->statusLabelMap, PpmPlanStatusEnum::all());
+        $startDate = $this->parseDate($row[5]);
+        $assetSerialNumber = $this->trim($row[6] ?? null);
+        $checklistIds = $this->parseChecklistIds($row[7] ?? null);
+        $serviceClass = $this->mapEnumValue($row[8] ?? null, $this->serviceClassLabelMap, ServiceClassEnum::all());
+        $assignDueDays = $this->toInt($row[9] ?? null);
+
+        $nextDue = $startDate;
+        if ($startDate !== null && $frequency !== null) {
+            // Template "Start Date" is the schedule anchor / first Open PPM day.
+            // Past starts roll forward by frequency to the next occurrence (>= today).
+            $nextDue = $this->ppmPlanService->calculateNextDueFromStartDate($startDate, $frequency);
+        }
+
+        // If the sheet says COMPLETED but the computed next_due is still coming
+        // (today or in the future), we must set it back to ACTIVE so the system
+        // will generate the next work orders on time.
+        if ((int) ($status ?? 0) === PpmPlanStatusEnum::COMPLETED && $nextDue) {
+            $today = Carbon::today()->startOfDay();
+            $nextDueDate = Carbon::parse($nextDue)->startOfDay();
+            if ($nextDueDate->greaterThanOrEqualTo($today)) {
+                $status = PpmPlanStatusEnum::ACTIVE;
+            }
+        }
+
+        $data = [
+            'plan_number' => $planNumber ?: null,
+            'name' => [
+                'en' => $nameEn,
+                'ar' => $nameAr,
+            ],
+            'frequency' => $frequency,
+            'status' => $status,
+            // Keep the sheet Start Date; next_due is the computed schedule date.
+            'start_date' => $startDate,
+            'next_due' => $nextDue,
+            'assign_due_days' => $assignDueDays,
+            'asset_serial_number' => $assetSerialNumber !== '' ? $assetSerialNumber : null,
+            'checklist_ids' => $checklistIds,
+            'service_class' => $serviceClass,
+        ];
+
+        $filtered = array_filter($data, fn ($v) => $v !== null && $v !== '' && $v !== []);
+
+        return $filtered;
+    }
+
+    /**
+     * Parse checklist cell value into IDs.
+     * Accepts:
+     * - numeric IDs: "12" / "12,15"
+     * - dropdown labels: "12 - HVAC Monthly Inspection | فحص ..."
+     *
+     * @return array<int>
+     */
+    private function parseChecklistIds(mixed $raw): array
+    {
+        if ($raw === null || $raw === '') {
+            return [];
+        }
+
+        // Handle numeric cells directly (e.g. Excel may pass 12 or 12.0).
+        if (is_numeric($raw)) {
+            return [(int) $raw];
+        }
+
+        $value = $this->trim($raw);
+        if ($value === '') {
+            return [];
+        }
+
+        // Expected text formats:
+        // - "12"
+        // - "12,15"
+        // - "12 - Checklist EN | Checklist AR"
+        // - "12 - ... , 15 - ..."
+        $parts = preg_split('/[,;]+/', $value) ?: [];
+        $ids = [];
+        foreach ($parts as $part) {
+            $part = trim((string) $part);
+            if ($part === '') {
+                continue;
+            }
+
+            if (ctype_digit($part)) {
+                $ids[] = (int) $part;
+
+                continue;
+            }
+
+            if (is_numeric($part)) {
+                $ids[] = (int) $part;
+
+                continue;
+            }
+
+            if (preg_match('/^\s*(\d+)\s*-\s*/', $part, $matches) === 1) {
+                $ids[] = (int) $matches[1];
+
+                continue;
+            }
+
+            // Last-resort extraction when the cell has unexpected text formatting.
+            if (preg_match('/^\s*(\d+)/', $part, $matches) === 1) {
+                $ids[] = (int) $matches[1];
+            }
+        }
+
+        return array_values(array_unique(array_filter($ids)));
+    }
+
+    private function trim(mixed $v): string
+    {
+        return is_scalar($v) ? trim((string) $v) : '';
+    }
+
+    private function toInt(mixed $v): ?int
+    {
+        if ($v === null || $v === '') {
+            return null;
+        }
+        if (is_numeric($v)) {
+            return (int) $v;
+        }
+
+        return null;
+    }
+
+    private function parseDate(string $s): ?string
+    {
+        if ($s === '') {
+            return null;
+        }
+        $ts = strtotime($s);
+        if ($ts === false) {
+            return null;
+        }
+
+        return date('Y-m-d', $ts);
+    }
+
+    /**
+     * Build a lookup map from label (lowercased) to enum value.
+     *
+     * @param  array<int, string>  $labels
+     * @return array<string, int>
+     */
+    private function buildLabelMap(array $labels): array
+    {
+        $map = [];
+        foreach ($labels as $value => $label) {
+            $key = strtolower(trim($label));
+            if ($key !== '') {
+                $map[$key] = (int) $value;
+            }
+        }
+
+        return $map;
+    }
+
+    /**
+     * Map either a numeric value or a label to its enum integer value.
+     *
+     * @param  mixed  $raw
+     * @param  array<string, int>  $labelMap
+     * @param  array<int, int>  $allowedValues
+     */
+    private function mapEnumValue(mixed $raw, array $labelMap, array $allowedValues): ?int
+    {
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+
+        if (is_numeric($raw)) {
+            $int = (int) $raw;
+
+            return in_array($int, $allowedValues, true) ? $int : null;
+        }
+
+        $key = strtolower(trim((string) $raw));
+
+        return $labelMap[$key] ?? null;
+    }
+
+    private function validationRules(): array
+    {
+        return [
+            'plan_number' => ['nullable', 'string', 'max:255', 'unique:ppm_plans,plan_number'],
+            'name' => ['required', 'array'],
+            'name.en' => ['required', 'string', 'max:255'],
+            'name.ar' => ['required', 'string', 'max:255'],
+            'frequency' => ['required', 'integer', Rule::in(FrequencyEnum::all())],
+            'status' => ['required', 'integer', Rule::in(PpmPlanStatusEnum::all())],
+            'start_date' => ['nullable', 'date'],
+            'next_due' => ['nullable', 'date'],
+            'last_completed' => ['nullable', 'date'],
+            'assign_due_days' => ['nullable', 'integer', 'min:0', 'max:3660'],
+            'site_id' => ['required', 'integer', 'exists:sites,id'],
+            'service_class' => ['nullable', 'integer', Rule::in(ServiceClassEnum::all())],
+        ];
+    }
+}

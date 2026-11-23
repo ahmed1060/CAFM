@@ -1,0 +1,54 @@
+import { lazy, Suspense } from "react";
+import { Navigate } from "react-router";
+import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
+import { usePermissions } from "@/core/hooks/usePermissions";
+
+const GeneralSettengs = lazy(() => import("../pages/GeneralSettengs"));
+const Settings = lazy(() => import("../pages/Settings"));
+const SystemConfiguration = lazy(() => import("../pages/SystemConfiguration"));
+
+function SettingsIndexRedirect() {
+  const { checkPermission } = usePermissions();
+
+  // Dynamically check permission at runtime
+  const targetRoute = checkPermission("settings.general")
+    ? "general"
+    : "configuration";
+
+  return <Navigate replace to={targetRoute} />;
+}
+export const settingsRoutes = [
+  {
+    path: "settings",
+    element: (
+      <Suspense fallback={<BaseLoader h="100vh" size="lg" />}>
+        <Settings />
+      </Suspense>
+    ),
+    permission: "settings.view",
+    children: [
+      {
+        index: true,
+        element: <SettingsIndexRedirect />,
+      },
+      {
+        path: "general",
+        element: (
+          <Suspense fallback={<BaseLoader h="100vh" size="lg" />}>
+            <GeneralSettengs />
+          </Suspense>
+        ),
+        permission: "settings.general",
+      },
+      {
+        path: "configuration",
+        element: (
+          <Suspense fallback={<BaseLoader h="100vh" size="lg" />}>
+            <SystemConfiguration />
+          </Suspense>
+        ),
+        permission: "settings.configuration",
+      },
+    ],
+  },
+];

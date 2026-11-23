@@ -1,0 +1,452 @@
+<?php
+
+namespace App\Http\Controllers\Dashboard\Checklists;
+
+use App\Enums\FrequencyEnum;
+use App\Enums\ImportBatchType;
+use App\Exports\ChecklistCsvExport;
+use App\Exports\ChecklistTemplateExport;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Dashboard\Checklists\ImportChecklistsRequest;
+use App\Http\Requests\Dashboard\Checklists\StoreChecklistRequest;
+use App\Http\Requests\Dashboard\Checklists\UpdateChecklistRequest;
+use App\Http\Resources\Dashboard\ChecklistResource;
+use App\Models\Asset;
+use App\Models\Checklist;
+use App\Services\ChecklistService;
+use App\Services\QueuedImportService;
+use App\Support\TranslatableSearch;
+use App\Traits\HandlesSiteScoping;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+class ChecklistController extends Controller
+{
+    use HandlesSiteScoping;
+
+    /**
+     * Checklist controller constructor.
+     *
+     * @param  \App\Services\ChecklistService $checklistService
+     * @param  \App\Exports\ChecklistTemplateExport $checklistTemplateExport
+     */
+    public function __construct(
+        private ChecklistService $checklistService,
+        private ChecklistTemplateExport $checklistTemplateExport,
+        private ChecklistCsvExport $checklistCsvExport,
+        private QueuedImportService $queuedImportService
+    ) {
+    }
+
+    /**
+     * Download Excel template for filling PPM checklist data.
+     * Template includes Checklists sheet, Categories sheet, Assets reference sheet, and Options.
+     * Assets sheet is limited to the current site (or site_id query) when available.
+     */
+    public function downloadTemplate(Request $request): BinaryFileResponse
+    {
+        $siteId = $this->resolveSiteIdForTemplate($request);
+
+        $path = $this->checklistTemplateExport->build(array_filter([
+            'site_id' => $siteId,
+        ]));
+        $filename = 'checklists_template_' . date('Y-m-d') . '.xlsx';
+
+        return response()->download($path, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    private function resolveSiteIdForTemplate(Request $request): ?int
+    {
+        if ($request->filled('site_id')) {
+            return (int) $request->input('site_id');
+        }
+
+        $user = $request->user();
+
+        return $user?->current_site_id !== null ? (int) $user->current_site_id : null;
+    }
+
+    /**
+     * Upload filled checklist template (Excel) and create checklists in ppm_checklists table.
+     * Optional: site_id (onboarding/upload site). Non-admin: uses current_site_id when site_id not provided.
+     */
+    public function import(ImportChecklistsRequest $request)
+    {
+        $user = $request->user();
+
+        $siteId = $request->validated('site_id');
+        if ($siteId === null && $user && ! $user->isSuperAdmin()) {
+            $siteId = $user->current_site_id;
+        }
+
+        $options = array_filter(['site_id' => $siteId]);
+
+        $batch = $this->queuedImportService->queue(
+            $request->file('file'),
+            ImportBatchType::CHECKLISTS,
+            $options,
+            (int) $user->id
+        );
+
+        return $this->responseData(
+            $this->queuedImportService->toAcceptedPayload($batch),
+            202
+        );
+    }
+
+    /**
+     * Display a listing of checklists.
+     *
+     * Default list is lightweight (no maintenance tasks payload) to avoid memory issues.
+     * Pass include_tasks=1 to eager-load full maintenance tasks (e.g. checklist management UI).
+     */
+    public function index(Request $request)
+    {
+        $includeTasks = $request->boolean('include_tasks');
+
+        $withRelations = [
+            'category.parent.parent',
+            'asset:id,serial_number,name,site_id',
+        ];
+
+        if ($includeTasks) {
+            $withRelations[] = 'maintenanceTasks.taskGroup';
+        }
+
+        $checklists = $this->checklistService->list(
+            withRelations: $withRelations,
+            withCountRelations: $includeTasks ? [] : ['maintenanceTasks'],
+            orderBy: 'created_at',
+            orderType: 'desc',
+            callback: $this->mergeWithSiteScopeCallback(function ($query) use ($request) {
+                $user = $request->user();
+
+                if ($user?->isSuperAdmin()
+                    && ! $request->filled('site_id')
+                    && $user->current_site_id !== null
+                ) {
+                    $query->where('site_id', (int) $user->current_site_id);
+                }
+            })
+        );
+
+        return ChecklistResource::collection($checklists);
+    }
+
+    /**
+     * Assets for checklist dropdowns (create/edit form or list filter).
+     *
+     * Query params:
+     * - search_key: optional text search (asset serial/name, manufacturer, model)
+     * - site_id: optional site filter (honours user site access)
+     * - scope: all (default) | linked — linked = only assets already assigned on a checklist
+     * - per_page: max 200, default 100
+     */
+    public function filterAssets(Request $request)
+    {
+        $searchKey = trim((string) $request->input('search_key', ''));
+        $scope = strtolower(trim((string) $request->input('scope', 'all')));
+        $limit = min(max((int) $request->input('per_page', 100), 1), 200);
+
+        $query = Asset::query()->select(['id', 'serial_number', 'name', 'site_id']);
+        ($this->getSiteScopeCallback())($query);
+
+        if ($request->filled('site_id')) {
+            $query->where('site_id', (int) $request->input('site_id'));
+        }
+
+        if ($scope === 'linked') {
+            $linkedAssetIds = Checklist::query()
+                ->whereNotNull('asset_id')
+                ->when($request->filled('site_id'), fn ($q) => $q->where('site_id', (int) $request->input('site_id')))
+                ->distinct()
+                ->pluck('asset_id');
+
+            if ($linkedAssetIds->isEmpty()) {
+                return $this->responseData([]);
+            }
+
+            $query->whereIn('id', $linkedAssetIds);
+        }
+
+        if ($searchKey !== '') {
+            $matchingChecklistAssetIds = Checklist::query()
+                ->whereNotNull('asset_id')
+                ->when($request->filled('site_id'), fn ($q) => $q->where('site_id', (int) $request->input('site_id')))
+                ->where(function ($q) use ($searchKey) {
+                    TranslatableSearch::apply($q, ['name'], $searchKey);
+                })
+                ->pluck('asset_id')
+                ->unique()
+                ->values();
+
+            $query->where(function ($q) use ($searchKey, $matchingChecklistAssetIds) {
+                TranslatableSearch::apply($q, ['serial_number', 'name', 'manufacturer', 'model'], $searchKey);
+                if ($matchingChecklistAssetIds->isNotEmpty()) {
+                    $q->orWhereIn('id', $matchingChecklistAssetIds);
+                }
+            });
+        }
+
+        if (DB::connection()->getDriverName() === 'mysql') {
+            $query->orderByRaw("JSON_UNQUOTE(JSON_EXTRACT(name, '$.en'))");
+        } else {
+            $query->orderBy('serial_number');
+        }
+
+        $assets = $query->limit($limit)->get();
+
+        return $this->responseData($assets->map(function (Asset $asset) {
+            return $this->formatAssetDropdownOption($asset);
+        })->values());
+    }
+
+    /**
+     * @return array{id:int, serial_number:?string, name:array<string, string>, label:string}
+     */
+    private function formatAssetDropdownOption(Asset $asset): array
+    {
+        $nameEn = (string) ($asset->getTranslation('name', 'en', false) ?? '');
+        $nameAr = (string) ($asset->getTranslation('name', 'ar', false) ?? '');
+        $displayName = $nameEn !== '' ? $nameEn : $nameAr;
+
+        return [
+            'id' => $asset->id,
+            'serial_number' => $asset->serial_number,
+            'name' => $asset->getTranslations('name'),
+            'label' => trim(($asset->serial_number ? $asset->serial_number . ' - ' : '') . $displayName),
+        ];
+    }
+
+    /**
+     * Export checklists to CSV (same query-string filters as index). Pagination params are ignored.
+     */
+    public function export(Request $request): BinaryFileResponse|JsonResponse
+    {
+        $request->query->remove('page');
+        $request->query->remove('per_page');
+
+        if (function_exists('ini_set')) {
+            @ini_set('memory_limit', '512M');
+            @set_time_limit(3600);
+        }
+
+        try {
+            $query = $this->checklistsExportQuery($request);
+            $result = $this->checklistCsvExport->buildFromQuery($query);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return $this->showMessage('Export failed: ' . $e->getMessage(), 500);
+        }
+
+        $filename = 'ppm_checklists_' . date('Y-m-d_His') . '.xlsx';
+
+        return response()->download($result['path'], $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'X-Export-Row-Count' => (string) $result['rows'],
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Same filters as index list(), without loading the full result set.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<\App\Models\Checklist>
+     */
+    private function checklistsExportQuery(Request $request)
+    {
+        $query = Checklist::query();
+
+        foreach (['category_id', 'asset_id', 'frequency', 'site_id'] as $attribute) {
+            $value = $request->input($attribute);
+            if ($value !== null && $value !== '') {
+                $query->where($attribute, $value);
+            }
+        }
+
+        $searchKey = $request->input('search_key');
+        if ($searchKey !== null && $searchKey !== '') {
+            $query->where(function ($q) use ($searchKey) {
+                TranslatableSearch::apply($q, ['name'], $searchKey);
+            });
+        }
+
+        return $query;
+    }
+
+    /**
+     * Store a newly created checklist.
+     */
+    public function store(StoreChecklistRequest $request)
+    {
+        $data = $request->validated();
+        $maintenanceTasks = $data['maintenance_tasks'] ?? [];
+        unset($data['maintenance_tasks']);
+
+        $this->setSiteIdForCreate($data);
+        $this->checklistService->applySiteId($data);
+
+        $checklist = $this->checklistService->create($data);
+
+        if (! empty($maintenanceTasks)) {
+            $checklist->maintenanceTasks()->createMany($maintenanceTasks);
+        }
+
+        return $this->responseResource(
+            ChecklistResource::make($checklist->load([
+                'category.parent.parent',
+                'asset',
+                'maintenanceTasks.taskGroup',
+            ])),
+            ['message' => 'Checklist created successfully'],
+            201
+        );
+    }
+
+    /**
+     * Display the specified checklist.
+     */
+    public function show(string $checklist)
+    {
+        $checklist = $this->checklistService->findFirst(['id' => $checklist], null, true);
+
+        if (! $checklist) {
+            return $this->showMessage('Checklist not found', 404);
+        }
+
+        $this->checklistService->loadRelations($checklist, [
+            'category.parent.parent',
+            'asset',
+            'maintenanceTasks.taskGroup',
+        ]);
+
+        return ChecklistResource::make($checklist);
+    }
+
+    /**
+     * Update the specified checklist.
+     */
+    public function update(UpdateChecklistRequest $request, string $checklist)
+    {
+        $checklist = $this->checklistService->findFirst(['id' => $checklist], null, true);
+
+        if (! $checklist) {
+            return $this->showMessage('Checklist not found', 404);
+        }
+
+        $data = $request->validated();
+        $maintenanceTasks = $data['maintenance_tasks'] ?? null;
+        unset($data['maintenance_tasks']);
+
+        $this->checklistService->applySiteId($data);
+
+        $checklist = $this->checklistService->update($checklist, $data);
+
+        if (is_array($maintenanceTasks)) {
+            $this->syncMaintenanceTasksForChecklist($checklist, $maintenanceTasks);
+        }
+
+        return $this->responseResource(
+            ChecklistResource::make($checklist->load([
+                'category.parent.parent',
+                'asset',
+                'maintenanceTasks.taskGroup',
+            ])),
+            ['message' => 'Checklist updated successfully']
+        );
+    }
+
+    /**
+     * Sync maintenance tasks for a checklist:
+     * - update existing tasks by id (when id belongs to this checklist)
+     * - create tasks without id
+     * - remove existing tasks not included in the payload
+     *
+     * @param  array<int, array<string, mixed>>  $tasks
+     */
+    private function syncMaintenanceTasksForChecklist(Checklist $checklist, array $tasks): void
+    {
+        $keepIds = [];
+
+        foreach ($tasks as $taskData) {
+            if (! is_array($taskData)) {
+                continue;
+            }
+
+            $taskId = $taskData['id'] ?? null;
+            unset($taskData['id']);
+
+            if ($taskId !== null) {
+                $existingTask = $checklist->maintenanceTasks()
+                    ->where('id', (int) $taskId)
+                    ->first();
+
+                if ($existingTask) {
+                    $existingTask->update($taskData);
+                    $keepIds[] = (int) $existingTask->id;
+                }
+
+                continue;
+            }
+
+            $createdTask = $checklist->maintenanceTasks()->create($taskData);
+            $keepIds[] = (int) $createdTask->id;
+        }
+
+        $checklist->maintenanceTasks()
+            ->whereNotIn('id', $keepIds)
+            ->delete();
+    }
+
+    /**
+     * Remove the specified checklist.
+     */
+    public function destroy(string $checklist)
+    {
+        $checklist = $this->checklistService->findFirst(['id' => $checklist], null, true);
+
+        if (! $checklist) {
+            return $this->showMessage('Checklist not found', 404);
+        }
+
+        $this->checklistService->delete($checklist);
+
+        return $this->showMessage('Checklist deleted successfully');
+    }
+
+    /**
+     * Get statistics for checklists (templates) grouped by frequency.
+     *
+     * GET /api/v1/checklists/stats
+     *
+     * Cards:
+     * - total_templates: total number of checklists
+     * - daily_checks: frequency = DAILY
+     * - weekly_monthly: frequency in [WEEKLY, MONTHLY]
+     * - quarterly_plus: frequency in [QUARTERLY, YEARLY]
+     */
+    public function stats(Request $request)
+    {
+        $baseQuery = Checklist::query();
+
+        $totalTemplates = (clone $baseQuery)->count();
+        $dailyChecks = (clone $baseQuery)->where('frequency', FrequencyEnum::DAILY)->count();
+        $weeklyMonthly = (clone $baseQuery)
+            ->whereIn('frequency', [FrequencyEnum::WEEKLY, FrequencyEnum::MONTHLY])
+            ->count();
+        $quarterlyPlus = (clone $baseQuery)
+            ->whereIn('frequency', [FrequencyEnum::QUARTERLY, FrequencyEnum::YEARLY])
+            ->count();
+
+        return $this->responseData([
+            'total_templates' => $totalTemplates,
+            'daily_checks' => $dailyChecks,
+            'weekly_monthly' => $weeklyMonthly,
+            'quarterly_plus' => $quarterlyPlus,
+        ]);
+    }
+}

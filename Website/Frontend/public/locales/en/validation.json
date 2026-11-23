@@ -1,0 +1,7 @@
+{
+  "required": "This field is required",
+  "invalid_email": "Invalid email address",
+  "invalid_phone": "Invalid phone number",
+  "min_length": "Minimum length is {{count}} characters",
+  "max_length": "Maximum length is {{count}} characters"
+}

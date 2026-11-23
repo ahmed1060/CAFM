@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Http\Resources\Dashboard;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class IncidentResource extends JsonResource
+{
+    /**
+     * Transform the resource into an array.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'incident_number' => $this->incident_number,
+            'site_id' => $this->site_id,
+            'site' => SiteResource::make($this->whenLoaded('site')),
+            'title' => $this->title,
+            'type' => $this->type,
+            'classification' => $this->classification,
+            'severity' => $this->severity,
+            'status' => $this->status,
+            'description' => $this->description,
+            'specific_location' => $this->specific_location,
+            'injured_affected_persons' => $this->injured_affected_persons ?? [],
+            'witnesses' => $this->witnesses ?? [],
+            'immediate_actions_taken' => $this->immediate_actions_taken,
+            'contributing_factors' => $this->contributing_factors ?? [],
+            'additional_comments' => $this->additional_comments,
+            'violation' => $this->violation,
+            'escalation_required' => $this->escalation_required,
+            'occurred_at' => $this->occurred_at?->toDateTimeString(),
+            'reported_by_id' => $this->reported_by_id,
+            'reported_by' => UserResource::make($this->whenLoaded('reportedBy')),
+            'media' => IncidentMediaResource::collection($this->whenLoaded('media')),
+            'created_at' => $this->created_at?->toDateTimeString(),
+            'updated_at' => $this->updated_at?->toDateTimeString(),
+        ];
+    }
+}

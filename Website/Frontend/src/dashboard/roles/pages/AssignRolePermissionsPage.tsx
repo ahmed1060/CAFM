@@ -1,0 +1,528 @@
+import TopBar from "@/core/components/layout/pages/Topbar";
+import BaseCard from "@/core/components/ui/cards/BaseCard";
+import {
+  Badge,
+  Box,
+  Button,
+  Checkbox,
+  Container,
+  HStack,
+  SimpleGrid,
+  Text,
+  VStack,
+} from "@chakra-ui/react";
+import { memo, useCallback, useMemo, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router";
+import { useTranslation } from "react-i18next";
+import { LuArrowLeft } from "react-icons/lu";
+import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
+import {
+  useGetPermissions,
+  useGetRolePermissions,
+  useGetRoles,
+} from "../hooks/rolesQueries";
+import { useAssignRolePermissions } from "../hooks/rolesMutations";
+import type { Permission, Role } from "../types/roles.types";
+
+type ApiListBody<T> = { data: T };
+
+function humanizeSegment(segment: string) {
+  return segment.replace(/_/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+function humanizeDottedPath(path: string) {
+  return path.split(".").map(humanizeSegment).join(" · ");
+}
+
+/** Readable label from `name` (e.g. `assets.view_list`). */
+function formatPermissionLabel(name: string) {
+  const trimmed = name.trim();
+  if (!trimmed.includes(".")) {
+    return humanizeSegment(trimmed);
+  }
+  const parts = trimmed.split(".");
+  const action = parts.pop()!;
+  const scope = parts.join(".");
+  if (!scope) return humanizeSegment(action);
+  return `${humanizeDottedPath(scope)} · ${humanizeSegment(action)}`;
+}
+
+function formatGroupHeading(group: string) {
+  return humanizeSegment((group || "other").trim());
+}
+
+/** Shorter row label when permissions are already under a group card (drops `group.` prefix). */
+function formatPermissionLabelWithinGroup(p: Permission) {
+  const g = (p.group || "").trim();
+  const name = p.name.trim();
+  if (g && name.startsWith(`${g}.`)) {
+    const rest = name.slice(g.length + 1);
+    return formatPermissionLabel(rest);
+  }
+  return formatPermissionLabel(name);
+}
+
+function groupPermissions(items: Permission[]) {
+  const map = new Map<string, Permission[]>();
+  for (const p of items) {
+    const key = p.group || "other";
+    const list = map.get(key) ?? [];
+    list.push(p);
+    map.set(key, list);
+  }
+  for (const list of map.values()) {
+    list.sort((a, b) =>
+      formatPermissionLabelWithinGroup(a).localeCompare(
+        formatPermissionLabelWithinGroup(b),
+        undefined,
+        { sensitivity: "base" },
+      ),
+    );
+  }
+  return [...map.entries()].sort(([a], [b]) =>
+    formatGroupHeading(a).localeCompare(formatGroupHeading(b), undefined, {
+      sensitivity: "base",
+    }),
+  );
+}
+
+function countSelectedInGroup(
+  permissionNames: string[],
+  selected: Set<string>,
+) {
+  return permissionNames.reduce(
+    (n, name) => n + (selected.has(name) ? 1 : 0),
+    0,
+  );
+}
+
+function groupSelectionKey(permissionNames: string[], selected: Set<string>) {
+  const picked = permissionNames.filter((n) => selected.has(n)).sort();
+  return JSON.stringify(picked);
+}
+
+const PermissionGroupSection = memo(function PermissionGroupSection({
+  groupHeading,
+  badgeText,
+  items,
+  permissionNames,
+  groupSelectionKey,
+  canSync,
+  toggleGroupLabel,
+  onToggleGroup,
+  onTogglePermission,
+  rowLabels,
+}: {
+  groupHeading: string;
+  badgeText: string;
+  items: Permission[];
+  permissionNames: string[];
+  groupSelectionKey: string;
+  canSync: boolean;
+  toggleGroupLabel: string;
+  onToggleGroup: (names: string[], checked: boolean) => void;
+  onTogglePermission: (permissionName: string, checked: boolean) => void;
+  rowLabels: ReadonlyMap<string, string>;
+}) {
+  const selectedInGroup = useMemo(() => {
+    if (!groupSelectionKey || groupSelectionKey === "[]") {
+      return new Set<string>();
+    }
+    try {
+      const parsed = JSON.parse(groupSelectionKey) as unknown;
+      if (!Array.isArray(parsed)) return new Set<string>();
+      return new Set(parsed.filter((x): x is string => typeof x === "string"));
+    } catch {
+      return new Set<string>();
+    }
+  }, [groupSelectionKey]);
+
+  const allOn =
+    permissionNames.length > 0 &&
+    permissionNames.every((n) => selectedInGroup.has(n));
+  const someOn = permissionNames.some((n) => selectedInGroup.has(n));
+
+  return (
+    <BaseCard
+      title={
+        <HStack justify="space-between" gap={3} flexWrap="wrap">
+          <Text as="span" fontSize="lg" fontWeight="semibold">
+            {groupHeading}
+          </Text>
+          <Badge variant="subtle" colorPalette="brand">
+            {badgeText}
+          </Badge>
+        </HStack>
+      }>
+      <VStack align="stretch" gap={4}>
+        <HStack justify="flex-end">
+          <Checkbox.Root
+            size="sm"
+            checked={allOn ? true : someOn ? "indeterminate" : false}
+            onCheckedChange={(e) => {
+              const on = e.checked === true || e.checked === "indeterminate";
+              onToggleGroup(permissionNames, on);
+            }}
+            disabled={!canSync}>
+            <Checkbox.HiddenInput />
+            <Checkbox.Control />
+            <Checkbox.Label fontSize="sm" color="fg.muted">
+              {toggleGroupLabel}
+            </Checkbox.Label>
+          </Checkbox.Root>
+        </HStack>
+
+        <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} gap={3}>
+          {items.map((p) => (
+            <PermissionRow
+              key={p.name}
+              permissionName={p.name}
+              label={rowLabels.get(p.name) ?? p.name}
+              checked={selectedInGroup.has(p.name)}
+              disabled={!canSync}
+              onToggle={onTogglePermission}
+            />
+          ))}
+        </SimpleGrid>
+      </VStack>
+    </BaseCard>
+  );
+});
+
+const PermissionRow = memo(function PermissionRow({
+  permissionName,
+  label,
+  checked,
+  disabled,
+  onToggle,
+}: {
+  permissionName: string;
+  label: string;
+  checked: boolean;
+  disabled: boolean;
+  onToggle: (permissionName: string, checked: boolean) => void;
+}) {
+  return (
+    <Box
+      borderWidth="1px"
+      borderRadius="lg"
+      borderColor={checked ? "blue.400" : "border"}
+      bg={checked ? { base: "blue.50", _dark: "blue.950" } : "bg"}
+      px={3}
+      py={2.5}
+      _hover={{ borderColor: "blue.300" }}>
+      <Checkbox.Root
+        checked={checked}
+        onCheckedChange={(e) => onToggle(permissionName, !!e.checked)}
+        disabled={disabled}
+        alignItems="flex-start"
+        gap={3}>
+        <Checkbox.HiddenInput />
+        <Checkbox.Control mt={0.5} flexShrink={0} />
+        <Checkbox.Label>
+          <Text
+            fontSize="sm"
+            fontWeight="medium"
+            lineHeight="short"
+            wordBreak="break-word"
+            title={permissionName}>
+            {label}
+          </Text>
+        </Checkbox.Label>
+      </Checkbox.Root>
+    </Box>
+  );
+});
+
+function AssignPermissionsPanel({
+  allPermissions,
+  initialNames,
+  canSync,
+  onSave,
+  isSaving,
+  onCancel,
+}: {
+  allPermissions: Permission[];
+  initialNames: string[];
+  canSync: boolean;
+  onSave: (permissionNames: string[]) => void;
+  isSaving: boolean;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation("roles");
+  const [selected, setSelected] = useState(() => new Set(initialNames));
+
+  const grouped = useMemo(
+    () => groupPermissions(allPermissions),
+    [allPermissions],
+  );
+
+  const visibleNames = useMemo(
+    () => grouped.flatMap(([, items]) => items.map((p) => p.name)),
+    [grouped],
+  );
+
+  const rowLabels = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const p of allPermissions) {
+      m.set(p.name, formatPermissionLabelWithinGroup(p));
+    }
+    return m;
+  }, [allPermissions]);
+
+  const toggle = useCallback((permissionName: string, checked: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(permissionName);
+      else next.delete(permissionName);
+      return next;
+    });
+  }, []);
+
+  const toggleGroup = useCallback((names: string[], checked: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const name of names) {
+        if (checked) next.add(name);
+        else next.delete(name);
+      }
+      return next;
+    });
+  }, []);
+
+  const totalAssignable = allPermissions.length;
+  const selectedCount = selected.size;
+
+  const allVisibleOn =
+    visibleNames.length > 0 && visibleNames.every((n) => selected.has(n));
+  const someVisibleOn = visibleNames.some((n) => selected.has(n));
+
+  if (grouped.length === 0) {
+    return (
+      <BaseCard>
+        <Text textAlign="center" color="fg.muted" py={6}>
+          {t("assign.no_permissions")}
+        </Text>
+      </BaseCard>
+    );
+  }
+
+  return (
+    <VStack align="stretch" gap={6}>
+      <BaseCard>
+        <VStack align="stretch" gap={4}>
+          <Box>
+            <Text fontSize="xs" fontWeight="medium" color="fg.muted" mb={1.5}>
+              {t("assign.selection_label")}
+            </Text>
+            <HStack flexWrap="wrap" gap={2} align="center">
+              <Text fontSize="lg" fontWeight="semibold" letterSpacing="tight">
+                {t("assign.summary", {
+                  selected: selectedCount,
+                  total: totalAssignable,
+                })}
+              </Text>
+              <Badge variant="subtle" colorPalette="gray">
+                {t("assign.sections_count", { count: grouped.length })}
+              </Badge>
+            </HStack>
+          </Box>
+
+          <HStack justify="flex-start" flexWrap="wrap" gap={3} pt={1}>
+            <Checkbox.Root
+              size="sm"
+              checked={
+                allVisibleOn ? true : someVisibleOn ? "indeterminate" : false
+              }
+              onCheckedChange={(e) => {
+                const on = e.checked === true || e.checked === "indeterminate";
+                toggleGroup(visibleNames, on);
+              }}
+              disabled={!canSync || visibleNames.length === 0}>
+              <Checkbox.HiddenInput />
+              <Checkbox.Control />
+              <Checkbox.Label fontSize="sm" color="fg.muted">
+                {t("assign.toggle_all_visible")}
+              </Checkbox.Label>
+            </Checkbox.Root>
+          </HStack>
+
+          <HStack
+            justify="flex-end"
+            flexWrap="wrap"
+            gap={2}
+            pt={1}
+            borderTopWidth="1px"
+            borderColor="border">
+            <Button variant="outline" onClick={onCancel}>
+              {t("assign.cancel")}
+            </Button>
+            <Button
+              bg="brand.600"
+              onClick={() => onSave(Array.from(selected))}
+              loading={isSaving}
+              disabled={!canSync}>
+              {t("assign.save")}
+            </Button>
+          </HStack>
+        </VStack>
+      </BaseCard>
+
+      <VStack align="stretch" gap={5}>
+        {grouped.map(([groupKey, items]) => {
+          const permissionNames = items.map((p) => p.name);
+          const groupSelected = countSelectedInGroup(permissionNames, selected);
+          const selKey = groupSelectionKey(permissionNames, selected);
+          return (
+            <PermissionGroupSection
+              key={groupKey}
+              groupHeading={formatGroupHeading(groupKey)}
+              badgeText={t("assign.group_summary", {
+                selected: groupSelected,
+                total: items.length,
+              })}
+              items={items}
+              permissionNames={permissionNames}
+              groupSelectionKey={selKey}
+              canSync={canSync}
+              toggleGroupLabel={t("assign.toggle_group")}
+              onToggleGroup={toggleGroup}
+              onTogglePermission={toggle}
+              rowLabels={rowLabels}
+            />
+          );
+        })}
+      </VStack>
+    </VStack>
+  );
+}
+
+export default function AssignRolePermissionsPage() {
+  const { t } = useTranslation("roles");
+  const { roleId } = useParams<{ roleId: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const stateName = (location.state as { roleName?: string } | null)?.roleName;
+
+  const { data: rolesRes, isFetching: rolesLoading } = useGetRoles();
+  const roles = useMemo(
+    () => (rolesRes?.data as ApiListBody<Role[]> | undefined)?.data ?? [],
+    [rolesRes?.data],
+  );
+
+  const role = useMemo(
+    () => roles.find((r) => String(r.id) === String(roleId)),
+    [roles, roleId],
+  );
+  const roleName = role?.name ?? stateName ?? roleId;
+
+  const { data: permsRes, isFetching: allPermsLoading } = useGetPermissions();
+  const allPermissions = useMemo(
+    () => (permsRes?.data as ApiListBody<Permission[]> | undefined)?.data ?? [],
+    [permsRes?.data],
+  );
+
+  const {
+    data: rolePermsRes,
+    isFetching: rolePermsLoading,
+    dataUpdatedAt,
+  } = useGetRolePermissions(roleId);
+
+  const initialPermissionNames = useMemo(() => {
+    const list = (rolePermsRes?.data as ApiListBody<Permission[]> | undefined)
+      ?.data;
+    return list?.map((p) => p.name) ?? [];
+  }, [rolePermsRes?.data]);
+
+  const assignMutation = useAssignRolePermissions(roleId);
+
+  const rolesReady = !rolesLoading && roles.length > 0;
+  const invalidRole =
+    rolesReady && !roles.some((r) => String(r.id) === String(roleId));
+  const canSync = Boolean(role?.can_sync_permissions);
+
+  const isLoading = rolesLoading || allPermsLoading || rolePermsLoading;
+
+  const handleSave = (permissionNames: string[]) => {
+    if (!roleId || !canSync) return;
+    assignMutation.mutate({ permission_names: permissionNames });
+  };
+
+  const backButton = (
+    <Button
+      variant="ghost"
+      size="sm"
+      alignSelf="flex-start"
+      color="fg.muted"
+      onClick={() => navigate("/roles")}>
+      <HStack gap={1}>
+        <LuArrowLeft />
+        <Text as="span">{t("assign.back")}</Text>
+      </HStack>
+    </Button>
+  );
+
+  if (!roleId) {
+    return null;
+  }
+
+  if (invalidRole) {
+    return (
+      <Container maxW="container.xl" py={{ base: 4, md: 8 }}>
+        <VStack gap={6} align="stretch">
+          {backButton}
+          <TopBar
+            title={t("assign.not_found_title")}
+            description={t("assign.not_found_description")}
+          />
+        </VStack>
+      </Container>
+    );
+  }
+
+  if (rolesReady && role && !canSync) {
+    return (
+      <Container maxW="container.xl" py={{ base: 4, md: 8 }}>
+        <VStack gap={6} align="stretch">
+          {backButton}
+          <TopBar
+            title={t("assign.title", { role: roleName })}
+            description={t("assign.description_readonly")}
+          />
+          <BaseCard>
+            <Text fontSize="sm" color="fg.muted" lineHeight="tall">
+              {t("assign.readonly_notice")}
+            </Text>
+          </BaseCard>
+        </VStack>
+      </Container>
+    );
+  }
+
+  return (
+    <Container maxW="container.xl" py={{ base: 4, md: 8 }}>
+      <VStack gap={6} align="stretch">
+        {backButton}
+        <TopBar
+          title={t("assign.title", { role: roleName })}
+          description={t("assign.description")}
+          props={{ flexDirection: { base: "column", md: "row" } }}
+        />
+
+        {isLoading ? (
+          <BaseLoader minH="280px" w="full" />
+        ) : (
+          <AssignPermissionsPanel
+            key={`${roleId}-${dataUpdatedAt}`}
+            allPermissions={allPermissions}
+            initialNames={initialPermissionNames}
+            canSync={canSync}
+            onSave={handleSave}
+            isSaving={assignMutation.isPending}
+            onCancel={() => navigate("/roles")}
+          />
+        )}
+      </VStack>
+    </Container>
+  );
+}

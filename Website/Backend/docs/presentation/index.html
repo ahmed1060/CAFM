@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tameer Backend – Modules & Workflows</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; overflow: hidden; }
+    .deck { position: relative; width: 100vw; height: 100vh; }
+    .slide {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      padding: 2rem 3rem; display: flex; flex-direction: column; justify-content: flex-start;
+      overflow-y: auto;
+      opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    }
+    .slide.active { opacity: 1; pointer-events: auto; z-index: 2; }
+    .slide h1 { margin: 0 0 0.25rem; font-size: 1.75rem; font-weight: 700; color: #f8fafc; border-bottom: 2px solid #3b82f6; padding-bottom: 0.5rem; }
+    .slide .subtitle { font-size: 1.05rem; color: #94a3b8; margin-bottom: 1.5rem; }
+    .slide ul { margin: 0; padding-left: 1.25rem; line-height: 1.6; font-size: 0.95rem; }
+    .slide li { margin-bottom: 0.35rem; }
+    .slide code { background: #1e293b; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.9em; }
+    .mermaid-wrap { margin: 1rem 0; display: flex; align-items: center; justify-content: center; background: #1e293b; padding: 1rem; border-radius: 10px; border: 1px solid #334155; overflow: auto; }
+    .diagram-title { font-size: 0.8rem; color: #64748b; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .nav { position: fixed; bottom: 1.5rem; right: 2rem; display: flex; gap: 0.5rem; z-index: 10; }
+    .nav button { background: #2563eb; color: #fff; border: none; padding: 0.6rem 1rem; border-radius: 6px; cursor: pointer; font-size: 0.9rem; }
+    .nav button:hover { background: #1d4ed8; }
+    .nav button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .progress { position: fixed; top: 0; left: 0; height: 4px; background: linear-gradient(90deg, #3b82f6, #8b5cf6); transition: width 0.2s; z-index: 10; }
+    .slide-num { position: fixed; top: 1rem; right: 2rem; font-size: 0.85rem; color: #64748b; z-index: 5; }
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress"></div>
+  <span class="slide-num" id="slideNum">1 / 9</span>
+  <div class="deck">
+
+    <!-- Slide 1 -->
+    <section class="slide active" data-slide="1">
+      <h1>Tameer Backend – Modules & Workflows</h1>
+      <p class="subtitle">Backend modules, relations, corrective work orders, PPM & Open PPM</p>
+    </section>
+
+    <!-- Slide 2 -->
+    <section class="slide" data-slide="2">
+      <h1>Main backend modules</h1>
+      <p class="diagram-title">Module architecture workflow</p>
+      <div class="mermaid-wrap">
+        <pre class="mermaid">
+flowchart TB
+    subgraph org [Organization]
+        Company[Company]
+        Site[Site]
+        User[User]
+        Department[Department]
+        Company --> Site
+        User --> Department
+        Site --> User
+    end
+    subgraph loc [Location]
+        Building[Building]
+        Floor[Floor]
+        Zone[Zone]
+        Site --> Building
+        Building --> Floor
+        Site --> Zone
+    end
+    subgraph maint [Maintenance]
+        WorkOrder[WorkOrder]
+        PpmPlan[PpmPlan]
+        Asset[Asset]
+        Site --> WorkOrder
+        Site --> PpmPlan
+        Site --> Asset
+        PpmPlan --> Asset
+        PpmPlan --> WorkOrder
+        Asset --> WorkOrder
+    end
+    subgraph oth [Other]
+        Incident[Incident]
+        WorkPermit[WorkPermit]
+        Site --> Incident
+        WorkPermit --> Asset
+    end
+        </pre>
+      </div>
+      <ul style="margin-top: 1rem;">
+        <li><strong>Users & organization</strong> – User, Department; site membership (multi-site)</li>
+        <li><strong>Companies & sites</strong> – Company → Site; Site manager, zones, SLA config</li>
+        <li><strong>Work orders</strong> – Single <code>WorkOrder</code> for PPM and corrective; <strong>PPM</strong> – PpmPlan, Checklist, MaintenanceTask; <strong>Open PPM</strong> – API: OpenPpmController</li>
+        <li><strong>Incidents</strong>, <strong>Work permits</strong>, <strong>Reference data</strong> – service types, maintenance categories</li>
+      </ul>
+    </section>
+
+    <!-- Slide 3 -->
+    <section class="slide" data-slide="3">
+      <h1>Entity relationship overview</h1>
+      <p class="diagram-title">Entity relationship diagram</p>
+      <p style="color:#94a3b8; margin-bottom: 0.5rem; font-size: 0.9rem;">Site → WorkOrder, Asset, PpmPlan, Incident; PpmPlan → Checklist → MaintenanceTask; WorkOrder → StatusHistory, Assignment</p>
+      <div class="mermaid-wrap">
+        <pre class="mermaid">
+flowchart LR
+    Company[Company] --> Site[Site]
+    Site --> Building[Building]
+    Site --> Zone[Zone]
+    Building --> Floor[Floor]
+    Site --> WorkOrder[WorkOrder]
+    Site --> Asset[Asset]
+    Site --> PpmPlan[PpmPlan]
+    Site --> Incident[Incident]
+    WorkOrder --> StatusHistory[StatusHistory]
+    WorkOrder --> WOAssignment[Assignment]
+    WorkOrder --> WOMedia[Media]
+    WorkOrder -.-> Asset
+    WorkOrder -.-> PpmPlan
+    PpmPlan --> Checklist[Checklist]
+    Checklist --> MaintenanceTask[MaintenanceTask]
+    Asset -.-> WorkPermit[WorkPermit]
+    Incident --> IncidentMedia[IncidentMedia]
+        </pre>
+      </div>
+    </section>
+
+    <!-- Slide 4 -->
+    <section class="slide" data-slide="4">
+      <h1>Corrective work order lifecycle</h1>
+      <p class="diagram-title">Status workflow</p>
+      <div class="mermaid-wrap">
+        <pre class="mermaid">
+flowchart LR
+    Submitted["Submitted"] -->|assign| Assigned["Assigned"]
+    Assigned -->|"start responding"| Responding["Responding"]
+    Assigned -->|reassign| Reassigned["Reassigned"]
+    Reassigned -->|assign| Assigned
+    Responding -->|"start work"| InProgress["In Progress"]
+    Responding -->|"put on hold"| OnHold["On Hold"]
+    InProgress -->|"put on hold"| OnHold
+    OnHold -->|resume| Responding
+    OnHold -->|resume| InProgress
+    InProgress -->|"submit for review"| PendingReview["Pending Review"]
+    PendingReview -->|close| Closed["Closed"]
+        </pre>
+      </div>
+      <ul style="margin-top: 0.75rem;">
+        <li><strong>Definition:</strong> Corrective WO = <code>WorkOrder</code> with <code>work_order_type = corrective</code></li>
+        <li>Reassigned is another status; On Hold can be set from several states; resume → Responding or In Progress</li>
+      </ul>
+    </section>
+
+    <!-- Slide 5 -->
+    <section class="slide" data-slide="5">
+      <h1>SLA (response & resolution)</h1>
+      <p class="diagram-title">SLA workflow: set at creation and on resume from hold</p>
+      <div class="mermaid-wrap">
+        <pre class="mermaid">
+flowchart LR
+    subgraph slaCreate [At Creation]
+        A1[Create corrective WO] --> A2[site_id + service_type + priority]
+        A2 --> A3[Lookup Site Service SLA]
+        A3 --> A4{During or after working hours?}
+        A4 --> A5[target_response_at = created_at + response_mins]
+        A5 --> A6[target_resolution_at = created_at + resolution_mins]
+    end
+    subgraph slaHold [On Hold / Resume]
+        B1[WO goes On Hold] --> B2[Record on_hold_started_at]
+        B3[WO resumes] --> B4[Add elapsed mins to sla_frozen_minutes]
+        B4 --> B5[Push out target_response_at and target_resolution_at]
+    end
+        </pre>
+      </div>
+      <ul style="margin-top: 0.75rem;">
+        <li><strong>SLA =</strong> <code>target_response_at</code> + <code>target_resolution_at</code>; rules per site + service type + priority (during vs after hours)</li>
+        <li><strong>Usage:</strong> Reporting; "overdue" when now &gt; target_resolution_at and WO still open</li>
+      </ul>
+    </section>
+
+    <!-- Slide 6 -->
+    <section class="slide" data-slide="6">
+      <h1>Corrective WO: main fields and related data</h1>
+      <p class="diagram-title">Corrective work order data structure</p>
+      <div class="mermaid-wrap">
+        <pre class="mermaid">
+flowchart TB
+    WO[WorkOrder]
+    WO --> Identity["wo_number, work_order_type"]
+    WO --> Location["site_id, building_id, floor_id, sub_location"]
+    WO --> What["service_type, priority, description"]
+    WO --> SLA["target_response_at, target_resolution_at, responded_at, completed_at"]
+    WO --> People["created_by, reported_by, assigned_to"]
+    WO --> Media["WorkOrderMedia"]
+    WO --> History["WorkOrderStatusHistory"]
+    WO --> Assign["WorkOrderAssignment"]
+    WO --> SpareParts["WorkOrderSparePartsRequest"]
+    WO -.-> AssetLink["asset_id optional"]
+        </pre>
+      </div>
+      <ul style="margin-top: 0.75rem;">
+        <li><strong>People:</strong> created_by, reported_by, assigned_to; assignment record (WorkOrderAssignment)</li>
+        <li><strong>Related:</strong> WorkOrderMedia, WorkOrderStatusHistory, WorkOrderSparePartsRequest; optional asset_id, external_request_id</li>
+      </ul>
+    </section>
+
+    <!-- Slide 7 -->
+    <section class="slide" data-slide="7">
+      <h1>PPM (preventive) model</h1>
+      <p class="diagram-title">PPM plan structure and execution workflow</p>
+      <div class="mermaid-wrap">
+        <pre class="mermaid">
+flowchart TB
+    SiteNode[Site] --> Plan[PpmPlan: plan_number, frequency, next_due]
+    Plan --> AssetNode[Asset]
+    Plan --> CL[Checklist]
+    CL --> MT[MaintenanceTask]
+    Plan --> WO[WorkOrder]
+    MT --> WO
+    WO --> MT
+        </pre>
+      </div>
+      <ul style="margin-top: 0.75rem;">
+        <li><strong>PpmPlan:</strong> plan_number, name, frequency, status, next_due, last_completed, site_id</li>
+        <li><strong>Checklist</strong> → PpmPlan, AssetCategory; <strong>MaintenanceTask</strong> → Checklist; pivot to WorkOrder: completed, completed_at, completed_by, notes</li>
+      </ul>
+    </section>
+
+    <!-- Slide 8 -->
+    <section class="slide" data-slide="8">
+      <h1>How PPM becomes "Open PPM" (work order generation)</h1>
+      <p class="diagram-title">PPM work order generation workflow</p>
+      <div class="mermaid-wrap">
+        <pre class="mermaid">
+flowchart LR
+    subgraph ppmPlans [PPM Plans]
+        PP["PpmPlan ACTIVE, next_due lte today"]
+        PA["Asset linked via asset_ppm_plan"]
+        PP --- PA
+    end
+    subgraph scheduler [Scheduler]
+        CMD["ppm:generate-work-orders"]
+    end
+    subgraph createdWOs [Created Work Orders]
+        W1["WorkOrder type=PPM, ppm_plan_id set"]
+        Wn["WorkOrder n per plan-asset pair"]
+    end
+    subgraph openPpmApi [Open PPM API]
+        ListEP["GET open-ppms list"]
+        ShowEP["GET open-ppms/:id detail"]
+    end
+    PP --> CMD
+    CMD --> W1
+    CMD --> Wn
+    W1 --> ListEP
+    W1 --> ShowEP
+    Wn --> ListEP
+        </pre>
+      </div>
+      <ul style="margin-top: 0.75rem;">
+        <li><strong>Open PPM</strong> = WorkOrder with <code>work_order_type = PPM</code> and <code>ppm_plan_id</code> not null; command creates one WO per plan-asset pair (idempotent)</li>
+      </ul>
+    </section>
+
+    <!-- Slide 9 -->
+    <section class="slide" data-slide="9">
+      <h1>Open PPM API and presentation</h1>
+      <p class="diagram-title">Open PPM API workflow</p>
+      <div class="mermaid-wrap">
+        <pre class="mermaid">
+flowchart LR
+    subgraph listEP [List endpoint]
+        L1["GET open-ppms"] --> L2["Filters: status, site_id, frequency, search_key"]
+        L2 --> L3["Work orders PPM type, not completed"]
+    end
+    subgraph showEP [Show endpoint]
+        S1["GET open-ppms/:id"] --> S2["WorkOrder + ppmPlan + checklists + tasks"]
+        S2 --> S3["asset, site, assignedTo"]
+    end
+    subgraph statsEP [Stats]
+        ST["Dashboard counts: pending, in progress, completed"]
+    end
+        </pre>
+      </div>
+      <ul style="margin-top: 0.75rem;">
+        <li><strong>Controller:</strong> OpenPpmController</li>
+        <li><strong>Show one:</strong> Returns full checklist/task structure for the UI; <strong>Stats:</strong> dashboard counts for open PPM work orders</li>
+      </ul>
+    </section>
+
+  </div>
+
+  <nav class="nav">
+    <button type="button" id="prev" aria-label="Previous">&larr; Prev</button>
+    <button type="button" id="next" aria-label="Next">Next &rarr;</button>
+  </nav>
+
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: 'dark', securityLevel: 'loose' });
+
+    const slides = document.querySelectorAll('.slide');
+    const total = slides.length;
+    let current = 0;
+
+    function go(n) {
+      current = Math.max(0, Math.min(n, total - 1));
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      document.getElementById('slideNum').textContent = (current + 1) + ' / ' + total;
+      document.getElementById('progress').style.width = ((current + 1) / total * 100) + '%';
+      document.getElementById('prev').disabled = current === 0;
+      document.getElementById('next').disabled = current === total - 1;
+    }
+
+    document.getElementById('prev').onclick = () => go(current - 1);
+    document.getElementById('next').onclick = () => go(current + 1);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') go(current - 1);
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(current + 1); }
+    });
+    go(0);
+  </script>
+</body>
+</html>

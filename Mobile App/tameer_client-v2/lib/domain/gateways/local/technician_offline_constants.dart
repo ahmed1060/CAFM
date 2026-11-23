@@ -1,0 +1,14 @@
+/// Hive storage for technician-only offline mode (assigned work orders).
+class TechnicianOfflineConstants {
+  TechnicianOfflineConstants._();
+
+  static const String hiveBoxName = 'technician_offline_v1';
+  static const String pendingOperationsKey = '__pending_technician_ops__';
+  static const String statsCacheKey = '__technician_stats_cache__';
+  static const String perfCacheKey = '__technician_perf_cache__';
+
+  static String ordersCacheKey(int? workOrderType) =>
+      'orders_${workOrderType ?? 'nil'}';
+
+  static String detailKey(int orderId) => 'detail_$orderId';
+}

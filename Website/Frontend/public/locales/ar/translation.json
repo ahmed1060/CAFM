@@ -1,0 +1,250 @@
+{
+  "filters": {
+    "filters": "فلاتر",
+    "search": "بحث",
+    "apply_filters": "تطبيق الفلاتر",
+    "reset": "إعادة تعيين"
+  },
+  "showing": "عرض {{count}} من {{total}}",
+  "pagination": {
+    "per_page": "عدد العناصر",
+    "showing": "عرض"
+  },
+  "table": {
+    "actions": "الإجراءات",
+    "selected_count": "تم تحديد {{count}}",
+    "deselect_all": "إلغاء تحديد الكل"
+  },
+  "form": {
+    "cancel": "الغاء",
+    "search_placeholder": "بحث...",
+    "no_results_found": "لا توجد نتائج.",
+    "upload_photo": "رفع صورة",
+    "uploading": "جاري الرفع..."
+  },
+  "status": {
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "paused": "متوقف مؤقتاً",
+    "completed": "مكتمل",
+    "draft": "مسودة",
+    "under_maintenance": "تحت الصيانة"
+  },
+  "notfound": {
+    "title": "الصفحة غير موجودة",
+    "description": "قد تكون الصفحة التي تبحث عنها قد تمت إزالتها أو تغيير اسمها أو أنها غير متاحة مؤقتاً.",
+    "go_home": "العودة للرئيسية",
+    "contact_support": "اتصل بالدعم"
+  },
+  "actions": {
+    "prev": "السابق",
+    "next": "التالي",
+    "submit": "إرسال",
+    "save": "حفظ التغييرات",
+    "cancel": "إلغاء",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "view": "عرض",
+    "done": "تم",
+    "retry": "إعادة المحاولة",
+    "back": "العودة",
+    "back_to_dashboard": "العودة للرئيسية"
+  },
+  "errors": {
+    "failed_to_load": "فشل تحميل البيانات. يرجى المحاولة مرة أخرى.",
+    "something_went_wrong": "حدث خطأ ما"
+  },
+  "units": {
+    "hours": "ساعات",
+    "days": "أيام"
+  },
+  "import": {
+    "success_title": "بدأ الاستيراد",
+    "success_description": "سوف نقوم بإعلامك بعد اكتمال الاستيراد.",
+    "title": "استيراد",
+    "results_title": "نتائج الاستيراد: تم العثور على {{count}} أخطاء",
+    "results_description": "اكتملت عملية الاستيراد، ولكن تعذر معالجة بعض الصفوف. يرجى مراجعة الأخطاء أدناه.",
+    "table_row": "الصف",
+    "table_error": "رسالة الخطأ",
+    "completed_with_errors": "اكتمل الاستيراد مع وجود أخطاء",
+    "total_errors": "إجمالي الأخطاء: {{count}}",
+    "row": "الصف {{count}}"
+  },
+  "notifications": {
+    "title": "الإشعارات",
+    "mark_all_as_read": "تمييز الكل كمقروء",
+    "view_all": "عرض جميع الإشعارات",
+    "no_notifications": "لا توجد إشعارات بعد",
+    "new_asset": "أصل جديد تم إضافته",
+    "new_asset_desc": "تم إضافة الأصل '{{name}}' بنجاح.",
+    "maintenance_reminder": "تذكير بالصيانة",
+    "maintenance_reminder_desc": "الصيانة المجدولة لـ {{name}} تستحق قريباً.",
+    "low_inventory": "تنبيه انخفاض المخزون",
+    "low_inventory_desc": "قطع الغيار لـ {{name}} منخفضة في المخزون.",
+    "time_ago_one": "منذ دقيقة واحدة",
+    "time_ago_two": "منذ دقيقتين",
+    "time_ago_few": "منذ {{count}} دقائق",
+    "time_ago_many": "منذ {{count}} دقيقة",
+    "time_ago_other": "منذ {{count}} دقيقة",
+    "hour_ago_one": "منذ ساعة واحدة",
+    "hour_ago_two": "منذ ساعتين",
+    "hour_ago_few": "منذ {{count}} ساعات",
+    "hour_ago_many": "منذ {{count}} ساعة",
+    "hour_ago_other": "منذ {{count}} ساعة"
+  },
+  "reports_dashboard": {
+    "title": "لوحة التحكم",
+    "description": "المحور المركزي للتخصيص الشخصي",
+    "filters": {
+      "all_companies": "جميع الشركات",
+      "all_sites": "جميع المواقع"
+    },
+    "actions": {
+      "view_profile": "عرض الملف الشخصي"
+    },
+    "overview": {
+      "soft_services_ppm": {
+        "title": "PPM الخدمات الناعمة",
+        "subtitle": "نظافة، أمن، تنسيق حدائق"
+      },
+      "hard_services_ppm": {
+        "title": "PPM الخدمات الصلبة",
+        "subtitle": "تكييف، كهرباء، سباكة"
+      },
+      "open_ppms": {
+        "title": "مهام الصيانة الوقائية المفتوحة",
+        "subtitle": "مهام الصيانة الوقائية المعلقة"
+      },
+      "open_corrective": {
+        "title": "الطلبات التصحيحية المفتوحة",
+        "subtitle": "الطلبات المعلقة"
+      },
+      "completed": {
+        "title": "PPM المكتملة",
+        "subtitle": "طلبات الصيانة المكتملة"
+      },
+      "completed_corrective": {
+        "title": "الصيانة التصحيحية المكتملة",
+        "subtitle": "هذه طلبات تصحيحية مغلقة"
+      },
+      "corrective_sla_breaches": {
+        "title": "تجاوزات SLA للتصحيحية",
+        "subtitle": "صيانة تصحيحية متأخرة"
+      },
+      "ppm_sla_breaches": {
+        "title": "تجاوزات SLA لـ PPM المفتوحة",
+        "subtitle": "PPM المفتوحة المتأخرة"
+      },
+      "sla_breaches": {
+        "title": "تجاوزات اتفاقية مستوى الخدمة",
+        "subtitle": "تتطلب الانتباه"
+      },
+      "active_assets": {
+        "title": "الأصول النشطة",
+        "subtitle": "إجمالي الأصول"
+      },
+      "active_users": {
+        "title": "المستخدمون النشطون",
+        "subtitle": "مستخدمو المنصة"
+      }
+    },
+    "charts": {
+      "sla_compliance_trend": "اتجاه الالتزام باتفاقية مستوى الخدمة",
+      "source": "المصدر",
+      "urgency": "الأولوية",
+      "actual": "الفعلي",
+      "target": "المستهدف ({{percent}}%)"
+    },
+    "recent_activity": {
+      "title": "النشاط الأخير",
+      "view_all": "عرض الكل",
+      "columns": {
+        "id": "المعرف",
+        "action": "الإجراء",
+        "title": "العنوان",
+        "detail": "التفاصيل",
+        "created_at": "تاريخ الإنشاء"
+      }
+    },
+    "common": {
+      "empty_value": "-"
+    }
+  },
+  "reports_analytics": {
+    "title": "التحليلات",
+    "description": "تحليلات الأداء على مستوى المنصة",
+    "viewer": {
+      "admin": "عرض المدير",
+      "site_manager": "عرض مدير الموقع",
+      "supervisor": "عرض المشرف",
+      "technician": "عرض الفني",
+      "client_user": "عرض مستخدم العميل"
+    },
+    "actions": {
+      "export_report": "تصدير التقرير",
+      "clear_all": "مسح الكل"
+    },
+    "filters": {
+      "title": "الفلاتر:",
+      "all_companies": "جميع الشركات",
+      "all_assigned_sites": "جميع المواقع المخصصة",
+      "all_departments": "جميع الأقسام",
+      "all_work_orders": "جميع أوامر العمل",
+      "work_order_types": {
+        "corrective": "أمر عمل تصحيحي",
+        "ppm": "أمر عمل صيانة وقائية"
+      },
+      "all_times": "كل الأوقات"
+    },
+    "overview": {
+      "period": "مقارنة بالفترة السابقة",
+      "total_requests": {
+        "title": "إجمالي الطلبات"
+      },
+      "completion_rate": {
+        "title": "معدل الإكمال"
+      },
+      "avg_response_time": {
+        "title": "متوسط وقت الاستجابة"
+      },
+      "sla_compliance": {
+        "title": "الالتزام باتفاقية مستوى الخدمة"
+      }
+    },
+    "charts": {
+      "monthly_performance_trends": "اتجاهات الأداء الشهرية",
+      "site_comparison": "مقارنة المواقع",
+      "completed": "مكتمل",
+      "priority_distribution": "توزيع الأولويات",
+      "resolution_time": "وقت الحل"
+    },
+    "tables": {
+      "service_type_performance": "أداء أنواع الخدمات",
+      "top_technician_performance": "أفضل أداء للفنيين",
+      "columns": {
+        "technician": "الفني",
+        "service_type": "نوع الخدمة",
+        "total": "الإجمالي",
+        "completed": "المكتمل",
+        "avg_time": "متوسط الوقت",
+        "sla": "اتفاقية مستوى الخدمة"
+      }
+    }
+  },
+  "date_range_filter": {
+    "title": "فلتر النطاق الزمني",
+    "start_date": "تاريخ البدء",
+    "end_date": "تاريخ الانتهاء",
+    "apply_range": "تطبيق النطاق",
+    "reset": "إعادة تعيين",
+    "select_range": "اختر المدى الزمني",
+    "valid_range": "نطاق صالح",
+    "invalid_range": "تاريخ الانتهاء لا يمكن أن يكون قبل تاريخ البدء.",
+    "presets": {
+      "today": "اليوم",
+      "this_week": "هذا الأسبوع",
+      "this_month": "هذا الشهر",
+      "this_year": "هذا العام"
+    }
+  }
+}

@@ -1,0 +1,131 @@
+<?php
+
+namespace App\Http\Resources\Dashboard;
+
+use App\Support\AssetCategoryHierarchy;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
+
+/**
+ * Detail view for one Open PPM (work order) including PPM checklist and tasks.
+ */
+class OpenPpmDetailResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $ppmPlan = $this->whenLoaded('ppmPlan');
+        $checklists = $ppmPlan && $ppmPlan->relationLoaded('checklists')
+            ? $ppmPlan->checklists
+            : collect();
+
+        if ($this->relationLoaded('asset') && $this->asset && $checklists->isNotEmpty()) {
+            $checklists = $checklists->filter(
+                fn ($checklist) => AssetCategoryHierarchy::checklistAppliesToAsset($checklist, $this->asset)
+            )->values();
+        }
+
+        // Progress should be based on actual work_order_maintenance_tasks pivot entries.
+        $workOrderTasks = $this->relationLoaded('maintenanceTasks')
+            ? $this->maintenanceTasks
+            : collect();
+
+        $totalTasks = $workOrderTasks->count();
+        $requiredTasks = $workOrderTasks->where('required', true)->count();
+        $completedTasks = $workOrderTasks->where('pivot.completed', true)->count();
+        $requiredCompletedTasks = $workOrderTasks
+            ->where('required', true)
+            ->where('pivot.completed', true)
+            ->count();
+
+        return [
+            'id' => $this->id,
+            'wo_number' => $this->wo_number,
+            'ppm_plan_id' => $this->ppm_plan_id,
+            'ppm_due_date' => $this->ppm_due_date?->toDateString(),
+            'status' => $this->status,
+            'description' => $this->description,
+            'target_resolution_at' => $this->target_resolution_at?->toDateTimeString(),
+            'assignment_expires_at' => $this->assignment_expires_at?->toDateTimeString(),
+            'is_overdue' => $this->isPpmScheduleOverdue(),
+            'is_assignment_expired' => $this->isPpmAssignmentExpired(),
+            'can_assign' => $this->canAssignPpmTechnician(),
+            'schedule_status' => $this->ppmScheduleStatus(),
+            'completed_at' => $this->completed_at?->toDateTimeString(),
+
+            'ppm_plan' => PpmPlanResource::make($ppmPlan),
+
+            'checklist_progress' => [
+                'total_items' => $totalTasks,
+                'required_items' => $requiredTasks,
+                'completed_items' => $completedTasks,
+                'required_completed' => $requiredCompletedTasks,
+            ],
+
+            // Same grouping shape as checklist view (task_groups / ungrouped_tasks / maintenance_tasks),
+            // with work-order pivot completion fields on each task.
+            'maintenance_tasks' => WorkOrderMaintenanceTaskResource::collection($workOrderTasks),
+            'task_groups' => $this->taskGroupsPayload($workOrderTasks),
+            'ungrouped_tasks' => WorkOrderMaintenanceTaskResource::collection(
+                $workOrderTasks->whereNull('task_group_id')->values()
+            ),
+            // Backward-compatible flat list (same items as maintenance_tasks).
+            'tasks' => WorkOrderMaintenanceTaskResource::collection($workOrderTasks),
+
+            'checklists' => ChecklistResource::collection($checklists),
+
+            'asset' => AssetResource::make($this->whenLoaded('asset')),
+            'site' => SiteResource::make($this->whenLoaded('site')),
+            'assigned_to_user' => UserResource::make($this->whenLoaded('assignedTo')),
+
+            'schedule' => [
+                'opened_date' => $this->created_at?->toDateTimeString(),
+                'due_by_date' => $this->target_resolution_at?->toDateTimeString(),
+                'assignment_expires_at' => $this->assignment_expires_at?->toDateTimeString(),
+                'is_overdue' => $this->isPpmScheduleOverdue(),
+                'is_assignment_expired' => $this->isPpmAssignmentExpired(),
+                'can_assign' => $this->canAssignPpmTechnician(),
+                'schedule_status' => $this->ppmScheduleStatus(),
+            ],
+
+            'system_logs' => SystemLogResource::collection($this->logsForApiResponse()),
+        ];
+    }
+
+    /**
+     * Mirror ChecklistResource task_groups shape, using work-order pivot tasks.
+     *
+     * @param  Collection<int, mixed>  $workOrderTasks
+     * @return list<array<string, mixed>>
+     */
+    private function taskGroupsPayload(Collection $workOrderTasks): array
+    {
+        $grouped = $workOrderTasks
+            ->filter(fn ($task) => $task->task_group_id !== null)
+            ->groupBy('task_group_id');
+
+        return $grouped->map(function ($tasks) {
+            $group = $tasks->first()?->relationLoaded('taskGroup')
+                ? $tasks->first()->taskGroup
+                : null;
+
+            if (! $group) {
+                return null;
+            }
+
+            return [
+                'id' => $group->id,
+                'name' => $group->getTranslations('name'),
+                'order' => $group->order,
+                'maintenance_tasks' => WorkOrderMaintenanceTaskResource::collection($tasks->values()),
+                'maintenance_tasks_count' => $tasks->count(),
+                'created_at' => $group->created_at?->toDateTimeString(),
+                'updated_at' => $group->updated_at?->toDateTimeString(),
+            ];
+        })
+            ->filter()
+            ->sortBy(fn (array $group) => (int) $group['order'])
+            ->values()
+            ->all();
+    }
+}

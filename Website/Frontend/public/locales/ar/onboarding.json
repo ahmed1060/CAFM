@@ -1,0 +1,63 @@
+{
+  "title": "إعداد الموقع",
+  "description": "تكوين الأصول وخطط الصيانة والفريق لـ {{location}}",
+  "steps": {
+    "asset_structure": "هيكل الأصول",
+    "asset_structure_desc": "تحديد فئات الأصول والفئات الفرعية والأنواع لهذا الموقع",
+    "assets": "رفع الأصول",
+    "assets_desc": "رفع قائمة الأصول الخاصة بك باستخدام النموذج",
+    "checklists": "قوائم مراجعة الصيانة الوقائية",
+    "checklists_desc": "تكوين قوائم مراجعة الصيانة الوقائية",
+    "plans": "خطط الصيانة الوقائية",
+    "plans_desc": "إعداد جداول وخطط الصيانة",
+    "work_permits": "تصاريح العمل",
+    "work_permits_desc": "تحديد تصاريح السلامة المطلوبة للعمل",
+    "users": "المستخدمين",
+    "users_desc": "إضافة أعضاء فريقك وتعيين الأدوار",
+    "buildings_floors": "المباني والطوابق",
+    "buildings_floors_desc": "إعداد تخطيط المباني والطوابق لهذا الموقع"
+  },
+  "asset_hierarchy": {
+    "cat_count": "الفئات",
+    "sub_count": "الفئات الفرعية",
+    "type_count": "الأنواع"
+  },
+  "buildings_floors": {
+    "building_count": "المباني"
+  },
+  "actions": {
+    "prev": "السابق",
+    "next": "الخطوة التالية",
+    "finish": "إنهاء الإعداد",
+    "cancel": "إلغاء",
+    "add_checklist": "إضافة قائمة مراجعة",
+    "add_plan": "إضافة خطة",
+    "add_permit": "إضافة تصريح",
+    "add_user": "إضافة مستخدم",
+    "import_assets": "استيراد الأصول",
+    "import_checklists": "استيراد قوائم المراجعة",
+    "import_plans": "استيراد الخطط",
+    "import_permits": "استيراد التصاريح",
+    "import_users": "استيراد المستخدمين"
+  },
+  "lists": {
+    "assets_list": "قائمة الأصول",
+    "checklists_list": "قائمة قوائم المراجعة",
+    "plans_list": "قائمة الخطط",
+    "permits_list": "قائمة تصاريح العمل",
+    "users_list": "قائمة المستخدمين"
+  },
+  "modals": {
+    "delete_asset": "حذف الأصل",
+    "delete_asset_desc": "لا يمكن التراجع عن هذا الإجراء.",
+    "delete_checklist": "حذف قائمة المراجعة",
+    "delete_checklist_desc": "لا يمكن التراجع عن هذا الإجراء.",
+    "delete_plan": "حذف الخطة",
+    "delete_plan_desc": "لا يمكن التراجع عن هذا الإجراء.",
+    "delete_permit": "حذف التصريح",
+    "delete_permit_desc": "لا يمكن التراجع عن هذا الإجراء.",
+    "delete_user": "حذف المستخدم",
+    "delete_user_desc": "لا يمكن التراجع عن هذا الإجراء.",
+    "confirm_delete_msg": "هل أنت متأكد أنك تريد حذف"
+  }
+}

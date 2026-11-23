@@ -1,0 +1,169 @@
+import {
+  Box,
+  Button,
+  HStack,
+  Heading,
+  Icon,
+  Image,
+  Text,
+  VStack,
+  chakra,
+  useBreakpointValue,
+} from "@chakra-ui/react";
+import { useSlotRecipe } from "@chakra-ui/react";
+import { NavLink, type NavLinkProps } from "react-router";
+import LanguageSwitcher from "../../ui/LanguageSwitcher";
+import useSidebarItems from "@/core/hooks/useSidebarItems";
+import { UserInfo } from "../UserInfo/userInfo";
+import {
+  useLogoutMutation,
+  useUserQuery,
+} from "@/dashboard/auth/hooks/auth.hooks";
+import { LuLogOut } from "react-icons/lu";
+import type { UserResponse } from "@/dashboard/auth/types/auth.types";
+import { FaArrowRight } from "react-icons/fa";
+import { useEffect, useState } from "react";
+import { IoClose } from "react-icons/io5";
+import logo from "@/assets/logo.png";
+
+export interface NavItem {
+  id: string;
+  path: string;
+  label: string;
+  icon: React.ReactNode;
+  active?: boolean;
+  linkProps?: Omit<NavLinkProps, "to">;
+  permission?: string;
+}
+
+interface SidebarProps {
+  title?: string;
+  navItems?: NavItem[];
+  userName?: string;
+  theme?: "light" | "dark";
+}
+
+const StyledNavLink = chakra(NavLink);
+
+function Sidebar({ title = "Tameer", theme = "light" }: SidebarProps) {
+  const sidebar = useSlotRecipe({ key: "sidebar" });
+  const { itemsList } = useSidebarItems();
+  const { data: user } = useUserQuery();
+  const userData = (user as UserResponse | undefined)?.data;
+  const { mutate: logout, isPending } = useLogoutMutation();
+  const styles = sidebar({ theme });
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  const isMobile = useBreakpointValue({
+    base: true,
+    lg: false,
+  });
+  useEffect(() => {
+    if (isMobile && isSidebarOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isSidebarOpen, isMobile]);
+
+  return (
+    <>
+      <Button
+        display={{ base: "flex", lg: "none" }}
+        pos="fixed"
+        top="50%"
+        left="10px"
+        zIndex="1000"
+        variant="outline"
+        bg="blue.100"
+        onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
+        <FaArrowRight />
+      </Button>
+      <Box
+        css={styles.container}
+        minW={"xs"}
+        display={"flex"}
+        className={isSidebarOpen ? "open" : "closed"}>
+        <HStack
+          p="4"
+          justify={"space-between"}
+          borderBottomWidth="1px"
+          borderColor="gray.200">
+          <HStack gap={3}>
+            <Image src={logo} w="50px" h="50px" objectFit="contain" />
+            <VStack alignItems="start" gap="0">
+              <Heading fontSize="lg" fontWeight="bold">
+                {title}
+              </Heading>
+
+              <Text
+                color="gray.500"
+                fontSize="xs"
+                fontWeight="semibold"
+                textTransform={"capitalize"}>
+                {userData?.role.split("_").join(" ") + " Panel" || ""}
+              </Text>
+            </VStack>
+          </HStack>
+
+          <Button
+            display={{ base: "flex", lg: "none" }}
+            variant="subtle"
+            colorPalette="red"
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
+            <IoClose />
+          </Button>
+        </HStack>
+
+        <Box css={styles.nav}>
+          <Box pb={"4"}>
+            <LanguageSwitcher />
+          </Box>
+          {itemsList.map((item) => (
+            <StyledNavLink
+              key={item.id}
+              css={styles.navItem}
+              to={`/${item.path}`}
+              onClick={() => setIsSidebarOpen(false)}
+              {...item.linkProps}>
+              <Box color={"gray.600"} fontSize={"xl"}>
+                {item.icon}
+              </Box>
+              <Text fontSize="sm" fontWeight={"medium"}>
+                {item.label}
+              </Text>
+            </StyledNavLink>
+          ))}
+        </Box>
+        <Box css={styles.footer}>
+          <UserInfo
+            name={userData?.full_name || ""}
+            email={userData?.email || ""}
+            role={
+              userData?.first_name || "" + " " + userData?.middle_name || ""
+            }
+          />
+        </Box>
+        <Box p="4" pt="1">
+          <Button
+            variant="surface"
+            w="full"
+            colorPalette="red"
+            size="sm"
+            onClick={() => logout()}
+            disabled={isPending}>
+            <HStack align="center" justify="center">
+              <Text>Logout</Text>
+              <Icon as={LuLogOut} />
+            </HStack>
+          </Button>
+        </Box>
+      </Box>
+    </>
+  );
+}
+export default Sidebar;

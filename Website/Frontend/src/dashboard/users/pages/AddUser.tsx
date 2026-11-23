@@ -1,0 +1,93 @@
+import { Box, Button, VStack } from "@chakra-ui/react";
+import SolidTopBar from "../../../core/components/layout/pages/SolidTopBar";
+import PersonalInformation from "../components/PersonalInformation";
+import RoleSelection from "../components/RoleSelection";
+import { useNavigate } from "react-router";
+import AccountSettings from "../components/AccountSettings";
+import CompanyAndSiteAssignment from "../components/CompanyAndSiteAssignment";
+import { useForm } from "react-hook-form";
+import type {
+  CreateUserPayload,
+  UpdateUserPayload,
+} from "../types/users.types";
+import { useTranslation } from "react-i18next";
+import { useCreateUser } from "../hooks/usersMutations";
+import { usePermissions } from "@/core/hooks/usePermissions";
+
+export default function AddUser() {
+  const { checkPermission } = usePermissions();
+  const { t } = useTranslation("users");
+  const navigate = useNavigate();
+  const { mutate: createUser, isPending } = useCreateUser();
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<UpdateUserPayload>({
+    defaultValues: {
+      active: false,
+      role: "",
+      status: 3,
+      site_ids: [],
+    },
+  });
+
+  const onSubmit = (data: UpdateUserPayload) => {
+    const payload = { ...data };
+    delete payload.password_confirmation;
+
+    createUser(payload as CreateUserPayload, {
+      onSuccess: () => {
+        navigate(-1);
+      },
+    });
+  };
+
+  return (
+    <VStack w="full" as="form" onSubmit={handleSubmit(onSubmit)}>
+      <SolidTopBar
+        title={t("add_user.header.title")}
+        description={t("add_user.header.description")}
+      >
+        <Box spaceX="2">
+          <Button
+            variant="outline"
+            size="sm"
+            type="button"
+            onClick={() => navigate(-1)}
+          >
+            {t("add_user.actions.cancel")}
+          </Button>
+          <Button
+            size="sm"
+            bg="brand.600"
+            variant="solid"
+            type="submit"
+            loading={isPending}
+          >
+            {t("add_user.actions.create")}
+          </Button>
+        </Box>
+      </SolidTopBar>
+      <Box w="full" maxW="6xl" p="5" spaceY="4">
+        <PersonalInformation register={register} errors={errors} />
+        <RoleSelection
+          control={control}
+          isDisabled={!checkPermission("users.change_role")}
+        />
+        <CompanyAndSiteAssignment
+          control={control}
+          errors={errors}
+          isDisabled={!checkPermission("users.assign_to_site")}
+        />
+        <AccountSettings
+          register={register}
+          control={control}
+          errors={errors}
+        />
+      </Box>
+    </VStack>
+  );
+}
