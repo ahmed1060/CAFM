@@ -28,6 +28,7 @@
 | 11 | [`docs/review/11-sweep-forms-notifications.md`](docs/review/11-sweep-forms-notifications.md) | Sweep: form rules across clients & notifications (`FRM-*`) |
 | 12 | [`docs/review/12-fix-plan-addendum.md`](docs/review/12-fix-plan-addendum.md) | **Fix plan for files 8–11**, in the three development phases, including the new **PPM department** feature design |
 | 13 | [`docs/review/13-roles-and-permissions.md`](docs/review/13-roles-and-permissions.md) | **Production roles and permissions** (from the owner's screenshots, 2026-11-26), changes from the old seed, re-rated findings, and role settings to confirm |
+| 14 | [`docs/review/14-production-checks.md`](docs/review/14-production-checks.md) | **How-to for the open production checks** (section 5): read-only commands and SQL for whoever manages the server |
 
 **Severity scale**
 
@@ -305,7 +306,7 @@ The review had no access to servers, production `.env` files, the Firebase conso
 | Is the real CI a separate backend-only Bitbucket repo? | Decides where the CI work in Phase 3 lives | OPS-13 |
 | A full backend test run on MySQL 8 | 110 DB tests have never been run during this review | TEST-01 |
 
-Each detail file ends with its own **Needs confirmation** section with more of these checks.
+Each detail file ends with its own **Needs confirmation** section with more of these checks. **Step-by-step commands for all of them are in [`docs/review/14-production-checks.md`](docs/review/14-production-checks.md).**
 
 ---
 
@@ -418,6 +419,7 @@ Owner decisions (see the decision log in the fix plan):
 - **D5:** all existing data belongs to the Maintenance department.
 - **D6, execution:** option 2. One `work_orders.execute` permission for both types; technicians act only on their assigned work; supervisors, site managers and admins act on behalf with a recorded reason; clients close or reopen only their own requests.
 - **Owner request:** align the seeded roles with production, in both the code (`PermissionEnum`, non-destructive `RolePermissionSeeder`, migration) and the report (fix plan 1.A step 0). This is waiting for the production role screenshots.
+- **Owner answers 2026-11-26:** the Vitality pilot waits until Phases 1 and 2 are done; acting on behalf requires a reason; clients close or reopen only their own requests. Final report: HTML in the industrial document's style in `docs/` plus a private shareable link, with a current-state summary that links to the detail files. Pilot decisions are deferred, and the implementation start is to be asked once the plan is final.
 
 Summary by phase:
 
