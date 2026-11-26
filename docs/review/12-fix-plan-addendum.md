@@ -53,12 +53,13 @@ These choices change the design of several workstreams, so the owner should conf
 
 Order of work: **1.A first**, because it unblocks core workflows. Then 1.B and 1.C in parallel. 1.D (PPM departments) after 1.A and 1.C. 1.E–1.H in any order.
 
-### 1.A Unblock the core workflows (Critical), about 4–6 days
+### 1.A Unblock the core workflows (Critical), about 5–8 days
 
-**Before coding,** compare production role permissions with `RolePermissionSeeder`, and list admins with zero site memberships. These two checks confirm how severe CLS-01, WO-03 and INT-01 are in production.
+**Before coding,** capture production role permissions (step 0) and list admins with zero site memberships. These two checks confirm how severe CLS-01, WO-03 and INT-01 are in production.
 
 | Step | Change | Closes | Effort |
 |---|---|---|---|
+| 0 | **Align the seeded roles with production (owner request).** (a) Capture each role's permissions in production: the owner's Roles-screen screenshots, or exactly with `SELECT r.name AS role, p.name AS permission FROM roles r JOIN role_has_permissions rp ON rp.role_id = r.id JOIN permissions p ON p.id = rp.permission_id ORDER BY 1, 2;`. (b) Update `PermissionEnum::forAdminRole()` … `forClientUserRole()` to match production, plus the D6 changes from step 1, so a fresh install gets the same roles as production. (c) Make `RolePermissionSeeder` **non-destructive**: on an existing install it only adds missing permissions (`givePermissionTo`) and never `syncPermissions` over customised roles, which also closes the DB-10 risk. A full reset only happens on a fresh database or with an explicit `--reset` option. (d) Apply any production-vs-seed difference to existing environments through an idempotent migration. (e) Add a test that checks the seeded role ↔ permission matrix against a documented table, and update the roles table in the review report to production reality. Re-rate CLS-01, FRM-01, WO-03 and FRM-02 if production differs. | Owner request; DB-10 | S–M |
 | 1 | **Execution model (D6, option 2).** (a) New permissions `work_orders.execute` (respond, start, hold, resume, complete, tick tasks, log parts) and `work_orders.act_on_behalf`. Use them, plus `work_orders.assign`, in **both** the corrective and PPM controllers (`CorrectiveWorkOrderController`, `OpenPpmController`, `WorkOrderController`), replacing `corrective_requests.change_status`/`set_on_progress` and `work_orders.edit` for these actions. (b) A `WorkOrderPolicy::execute` that allows the assignee, or a user with `act_on_behalf` who can see the work order (site + department, D4). (c) An on-behalf action requires a `reason`, written to the status history and system log as "by X on behalf of Y". (d) Clients may close or reopen only requests they reported (`reported_by`/`created_by`); staff with `corrective_requests.close` keep full access. (e) A **migration** (not the role seeder, DB-10) grants `execute` to technician, supervisor, site manager and admin, `act_on_behalf` to supervisor, site manager and admin, and `assign` to supervisor and site manager, without touching other customised permissions. Add the new permissions to the Roles screen groups. | CLS-01, FRM-01 | M–L |
 | 2 | **Unblock clients now (D1):** the mobile client form stops asking for a department, and the backend fills it in: the company's Maintenance department (D5) until the mapping in 1.C step 9 ships, then the mapped department. Add `GET /departments/options?service_type=&maintenance_category=` (id + name, active, actor's company, only departments that handle the type) for staff forms. | WO-03, FRM-02 | S |
 | 3 | **Fail closed on site scoping:** an empty site list with no current site returns nothing (`whereRaw('0=1')`). Give admins a `company_id` and scope them by `sites.company_id`, or attach every company admin to each new site in `SiteService::create`. | INT-01 | S–M |
@@ -165,7 +166,7 @@ All of these reuse the recipient rules from 1.D step 4.
 | 1 | Translate enum labels by id (`t(\`types.${id}\`)`), move Dart labels into the ARB files, and fix raw keys and English text in the Arabic UI. | CLS-11 | S |
 | 2 | Delete dead maps and enums (`usersDepartmentMap`, `OpenPpmStatusEnum`, unused `SiteSlaConfig`, …). Show all assigned departments as a technician's "specialty". | CLS-13, WO-10 | S |
 
-**Phase 1 addendum total: about 46–69 developer-days (9–14 developer-weeks).** Some of this overlaps with the Phase 1 security work in `PROJECT_REVIEW.md` (tenant scoping SEC-02/SEC-08 and INT-17 share the same helpers), so planned together the combined Phase 1 is roughly **13–18 developer-weeks**, not the sum of the two.
+**Phase 1 addendum total: about 47–71 developer-days (9–14 developer-weeks).** Some of this overlaps with the Phase 1 security work in `PROJECT_REVIEW.md` (tenant scoping SEC-02/SEC-08 and INT-17 share the same helpers), so planned together the combined Phase 1 is roughly **13–18 developer-weeks**, not the sum of the two.
 
 ---
 
@@ -287,7 +288,7 @@ No addendum finding belongs to Phase 3. Its prerequisites from this plan:
 
 | Workstream | Findings |
 |---|---|
-| 1.A | [ ] CLS-01 · [ ] FRM-01 · [ ] WO-03 · [ ] FRM-02 · [ ] INT-01 |
+| 1.A | [ ] Seeded roles aligned with production (owner request) · [ ] CLS-01 · [ ] FRM-01 · [ ] WO-03 · [ ] FRM-02 · [ ] INT-01 |
 | 1.B | [ ] FRM-03 · [ ] FRM-04 · [ ] FRM-05 · [ ] FRM-07 · [ ] FRM-08 · [ ] FRM-09 · [ ] FRM-10 · [ ] FRM-11 · [ ] FRM-12 · [ ] FRM-13 · [ ] FRM-20 · [ ] FRM-21 · [ ] FRM-24 · [ ] FRM-25 |
 | 1.C | [ ] WO-02 · [ ] WO-04 · [ ] FRM-26 · [ ] WO-05 · [ ] INT-10 · [ ] WO-07 · [ ] WO-09 · [ ] INT-08 · [ ] WO-06 · [ ] WO-01 |
 | 1.D | [ ] PPM department (new) · [ ] CLS-04 · [ ] INT-06 · [ ] FRM-14 · [ ] WO-08 · [ ] FRM-16 |

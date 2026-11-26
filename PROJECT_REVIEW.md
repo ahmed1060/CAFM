@@ -416,6 +416,7 @@ Owner decisions (see the decision log in the fix plan):
 - **D4:** company admins stay department-scoped.
 - **D5:** all existing data belongs to the Maintenance department.
 - **D6, execution:** option 2. One `work_orders.execute` permission for both types; technicians act only on their assigned work; supervisors, site managers and admins act on behalf with a recorded reason; clients close or reopen only their own requests.
+- **Owner request:** align the seeded roles with production, in both the code (`PermissionEnum`, non-destructive `RolePermissionSeeder`, migration) and the report (fix plan 1.A step 0). This is waiting for the production role screenshots.
 
 Summary by phase:
 
