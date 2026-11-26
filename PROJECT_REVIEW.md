@@ -27,6 +27,7 @@
 | 10 | [`docs/review/10-sweep-classifications.md`](docs/review/10-sweep-classifications.md) | Sweep: duplicated classifications & reference data (`CLS-*`) |
 | 11 | [`docs/review/11-sweep-forms-notifications.md`](docs/review/11-sweep-forms-notifications.md) | Sweep: form rules across clients & notifications (`FRM-*`) |
 | 12 | [`docs/review/12-fix-plan-addendum.md`](docs/review/12-fix-plan-addendum.md) | **Fix plan for files 8–11**, in the three development phases, including the new **PPM department** feature design |
+| 13 | [`docs/review/13-roles-and-permissions.md`](docs/review/13-roles-and-permissions.md) | **Production roles and permissions** (from the owner's screenshots, 2026-11-26), changes from the old seed, re-rated findings, and role settings to confirm |
 
 **Severity scale**
 
@@ -380,8 +381,8 @@ The project owner asked for an investigation of the two values chosen when creat
 | ID | Issue | Production check |
 |---|---|---|
 | **INT-01** | A company admin with no site membership gets no site filter, so they see every company's data in 12 list endpoints. Sites created later are never added to the admin. | Check whether any admin has zero site memberships |
-| **CLS-01** (= FRM-01) | Seeded roles: technicians lack `work_orders.edit`, so they can't tick PPM tasks or complete, hold or resume a PPM. Supervisors and site managers lack `work_orders.assign`, so they can't assign PPMs. | Compare production role permissions with `RolePermissionSeeder` |
-| **WO-03** (= FRM-02) | Client users can't load `GET /departments`, so the mobile request form, which requires a department, can never be submitted. | Same as above, for `client_user` |
+| **CLS-01** (= FRM-01) | Seeded roles: technicians lack `work_orders.edit`, so they can't tick PPM tasks or complete, hold or resume a PPM. Supervisors and site managers lack `work_orders.assign`, so they can't assign PPMs. | **Checked 2026-11-26: not a production problem.** Production grants these permissions, and the seed now matches. D6 is still needed so technicians act only on their own work. See [`13-roles-and-permissions.md`](docs/review/13-roles-and-permissions.md) |
+| **WO-03** (= FRM-02) | Client users can't load `GET /departments`, so the mobile request form, which requires a department, can never be submitted. | Waiting for the client_user screenshot |
 
 ### Overlaps between files
 

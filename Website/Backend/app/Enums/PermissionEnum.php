@@ -309,7 +309,9 @@ class PermissionEnum
     }
 
     /**
-     * Admin role (matrix): full module access with company-scoped companies/users; no companies.create/delete, no users.delete.
+     * Admin role (company admin). Matches the production Roles screen (2026-11-26): correctives, work orders,
+     * incidents, work permits and settings; read-only assets, PPM, sites and departments; no company, site,
+     * department or user management (super admin only).
      *
      * @return list<string>
      */
@@ -317,41 +319,17 @@ class PermissionEnum
     {
         return [
             self::DASHBOARD_HOME_VIEW,
-            self::DASHBOARD_HOME_FILTER_SITE,
             self::ANALYTICS_VIEW,
-            self::ANALYTICS_FILTER_SITE,
-            self::COMPANIES_VIEW_LIST,
-            self::COMPANIES_VIEW_DETAILS,
-            self::COMPANIES_EDIT,
-            self::COMPANIES_CONFIGURE_SETTINGS,
-            self::COMPANIES_TOGGLE_2FA,
             self::SITES_VIEW_LIST,
-            self::SITES_VIEW_DETAILS,
-            self::SITES_CREATE,
-            self::SITES_EDIT,
-            self::SITES_EXPORT,
-            self::SITES_IMPORT_BULK,
-            self::SITES_DOWNLOAD_TEMPLATE,
-            self::SITES_DEACTIVATE,
-            self::SITES_ASSIGN_MANAGER,
             self::ASSETS_VIEW_LIST,
             self::ASSETS_VIEW_DETAILS,
-            self::ASSETS_REGISTER,
-            self::ASSETS_EDIT,
-            self::ASSETS_DELETE,
-            self::ASSETS_IMPORT_BULK,
             self::ASSETS_EXPORT,
-            self::ASSETS_GENERATE_QR,
-            self::ASSETS_UPDATE_SERIAL,
-            self::ASSETS_SCAN_QR,
             self::PPM_VIEW_LIST,
             self::PPM_VIEW_DETAILS,
-            self::PPM_CREATE_PLAN,
             self::CORRECTIVE_VIEW_LIST,
             self::CORRECTIVE_VIEW_DETAILS,
             self::CORRECTIVE_CREATE,
             self::CORRECTIVE_EDIT,
-            self::CORRECTIVE_DELETE,
             self::CORRECTIVE_ASSIGN,
             self::CORRECTIVE_CHANGE_PRIORITY,
             self::CORRECTIVE_CHANGE_STATUS,
@@ -363,46 +341,28 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
             self::WORK_ORDERS_EDIT,
-            self::WORK_ORDERS_DELETE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
             self::INCIDENTS_EDIT,
-            self::INCIDENTS_DELETE,
             self::INCIDENTS_IMPORT_BULK,
             self::WORK_PERMITS_VIEW_LIST,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMITS_CREATE,
             self::WORK_PERMITS_EDIT,
-            self::WORK_PERMITS_DELETE,
             self::WORK_PERMITS_IMPORT_BULK,
             self::WORK_PERMITS_ATTACH_ASSETS,
-            self::WORK_PERMITS_DETACH_ASSETS,
             self::WORK_PERMITS_SYNC_ASSETS,
             self::WORK_PERMIT_TASKS_VIEW_LIST,
             self::WORK_PERMIT_TASKS_VIEW_DETAILS,
             self::WORK_PERMIT_TASKS_CREATE,
             self::WORK_PERMIT_TASKS_EDIT,
-            self::WORK_PERMIT_TASKS_DELETE,
             self::WORK_PERMIT_TASKS_IMPORT_BULK,
             self::DEPARTMENTS_VIEW_LIST,
-            self::DEPARTMENTS_VIEW_DETAILS,
-            self::DEPARTMENTS_CREATE,
-            self::DEPARTMENTS_EDIT,
-            self::DEPARTMENTS_DELETE,
-            self::USERS_VIEW_LIST,
-            self::USERS_VIEW_DETAILS,
-            self::USERS_CREATE,
-            self::USERS_EDIT,
-            self::USERS_ASSIGN_TO_SITE,
-            self::USERS_CHANGE_ROLE,
-            self::USERS_SUSPEND,
-            self::USERS_ACTIVATE,
             self::SETTINGS_VIEW,
             self::SETTINGS_GENERAL,
-            self::SETTINGS_CONFIGURATION,
             self::SETTINGS_CLIENT_INFO,
             self::SETTINGS_NOTIFICATION,
             self::SETTINGS_SECURITY,
@@ -410,7 +370,7 @@ class PermissionEnum
     }
 
     /**
-     * Site Manager role (matrix).
+     * Site manager role. Matches the production Roles screen (2026-11-26).
      *
      * @return list<string>
      */
@@ -418,27 +378,15 @@ class PermissionEnum
     {
         return [
             self::DASHBOARD_HOME_VIEW,
-            self::DASHBOARD_HOME_FILTER_SITE,
             self::ANALYTICS_VIEW,
-            self::ANALYTICS_FILTER_SITE,
-            self::COMPANIES_VIEW_LIST,
-            self::COMPANIES_VIEW_DETAILS,
-            self::SITES_VIEW_LIST,
-            self::SITES_VIEW_DETAILS,
-            self::SITES_EDIT,
-            self::SITES_EXPORT,
             self::ASSETS_VIEW_LIST,
             self::ASSETS_VIEW_DETAILS,
-            self::ASSETS_REGISTER,
             self::ASSETS_EDIT,
-            self::ASSETS_IMPORT_BULK,
             self::ASSETS_EXPORT,
             self::ASSETS_GENERATE_QR,
-            self::ASSETS_UPDATE_SERIAL,
             self::ASSETS_SCAN_QR,
             self::PPM_VIEW_LIST,
             self::PPM_VIEW_DETAILS,
-            self::PPM_CREATE_PLAN,
             self::CORRECTIVE_VIEW_LIST,
             self::CORRECTIVE_VIEW_DETAILS,
             self::CORRECTIVE_CREATE,
@@ -454,6 +402,7 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
             self::WORK_ORDERS_EDIT,
+            self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
@@ -475,8 +424,10 @@ class PermissionEnum
             self::WORK_PERMIT_TASKS_IMPORT_BULK,
             self::DEPARTMENTS_VIEW_LIST,
             self::DEPARTMENTS_VIEW_DETAILS,
-            self::USERS_VIEW_LIST,
-            self::USERS_VIEW_DETAILS,
+            self::SETTINGS_VIEW,
+            self::SETTINGS_GENERAL,
+            self::SETTINGS_NOTIFICATION,
+            self::SETTINGS_SECURITY,
         ];
     }
 
@@ -516,19 +467,16 @@ class PermissionEnum
     }
 
     /**
-     * Technician role (matrix): no work-order create/edit/delete; view assigned work orders; corrective create + change status + comments/upload; scan QR; no corrective assign/edit/close/reopen.
+     * Technician role. Matches the production Roles screen (2026-11-26).
      *
      * @return list<string>
      */
     public static function forTechnicianRole(): array
     {
         return [
-            self::DASHBOARD_HOME_VIEW,
             self::ANALYTICS_VIEW,
             self::COMPANIES_VIEW_LIST,
             self::COMPANIES_VIEW_DETAILS,
-            self::SITES_VIEW_LIST,
-            self::SITES_VIEW_DETAILS,
             self::ASSETS_VIEW_LIST,
             self::ASSETS_VIEW_DETAILS,
             self::ASSETS_SCAN_QR,
@@ -536,27 +484,26 @@ class PermissionEnum
             self::PPM_VIEW_DETAILS,
             self::CORRECTIVE_VIEW_LIST,
             self::CORRECTIVE_VIEW_DETAILS,
-            self::CORRECTIVE_CREATE,
+            self::CORRECTIVE_EDIT,
             self::CORRECTIVE_CHANGE_STATUS,
             self::CORRECTIVE_SET_ON_PROGRESS,
             self::CORRECTIVE_COMMENT,
             self::CORRECTIVE_UPLOAD_ATTACHMENT,
             self::WORK_ORDERS_VIEW,
-            self::INCIDENTS_VIEW_LIST,
-            self::INCIDENTS_VIEW_DETAILS,
-            self::INCIDENTS_CREATE,
-            self::INCIDENTS_EDIT,
+            self::WORK_ORDERS_EDIT,
             self::WORK_PERMITS_VIEW_LIST,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMIT_TASKS_VIEW_LIST,
             self::WORK_PERMIT_TASKS_VIEW_DETAILS,
-            self::DEPARTMENTS_VIEW_LIST,
-            self::DEPARTMENTS_VIEW_DETAILS,
+            self::SETTINGS_VIEW,
+            self::SETTINGS_GENERAL,
+            self::SETTINGS_NOTIFICATION,
+            self::SETTINGS_SECURITY,
         ];
     }
 
     /**
-     * Supervisor role (matrix): broader assets (no delete/import/serial update); PPM view only; full corrective except delete; work orders view/create/edit (no delete, no close incident); no users.
+     * Supervisor role. Matches the production Roles screen (2026-11-26).
      *
      * @return list<string>
      */
@@ -567,8 +514,6 @@ class PermissionEnum
             self::DASHBOARD_HOME_FILTER_SITE,
             self::ANALYTICS_VIEW,
             self::ANALYTICS_FILTER_SITE,
-            self::COMPANIES_VIEW_LIST,
-            self::COMPANIES_VIEW_DETAILS,
             self::SITES_VIEW_LIST,
             self::SITES_VIEW_DETAILS,
             self::ASSETS_VIEW_LIST,
@@ -580,6 +525,7 @@ class PermissionEnum
             self::ASSETS_SCAN_QR,
             self::PPM_VIEW_LIST,
             self::PPM_VIEW_DETAILS,
+            self::PPM_CREATE_PLAN,
             self::CORRECTIVE_VIEW_LIST,
             self::CORRECTIVE_VIEW_DETAILS,
             self::CORRECTIVE_CREATE,
@@ -595,6 +541,8 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
             self::WORK_ORDERS_EDIT,
+            self::WORK_ORDERS_ASSIGN,
+            self::WORK_ORDERS_CLOSE_INCIDENT,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
@@ -610,8 +558,13 @@ class PermissionEnum
             self::WORK_PERMIT_TASKS_VIEW_DETAILS,
             self::WORK_PERMIT_TASKS_CREATE,
             self::WORK_PERMIT_TASKS_EDIT,
+            self::WORK_PERMIT_TASKS_IMPORT_BULK,
             self::DEPARTMENTS_VIEW_LIST,
             self::DEPARTMENTS_VIEW_DETAILS,
+            self::SETTINGS_VIEW,
+            self::SETTINGS_GENERAL,
+            self::SETTINGS_NOTIFICATION,
+            self::SETTINGS_SECURITY,
         ];
     }
 }

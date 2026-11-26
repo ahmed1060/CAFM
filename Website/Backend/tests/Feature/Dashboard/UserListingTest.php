@@ -3,6 +3,7 @@
 namespace Tests\Feature\Dashboard;
 
 use App\Enums\CompanyTypeEnum;
+use App\Enums\PermissionEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
@@ -58,6 +59,13 @@ class UserListingTest extends TestCase
         ], $attrs));
 
         $user->assignRole($role);
+
+        // The default admin role no longer includes users.view_list (aligned with production roles,
+        // 2026-11-26). These tests cover the listing's site scoping, so grant it explicitly.
+        if ($role === UserRoleEnum::ADMIN) {
+            $user->givePermissionTo(PermissionEnum::USERS_VIEW_LIST);
+        }
+
         $user->assignedSites()->syncWithoutDetaching([
             $site->id => ['is_primary' => true, 'joined_at' => now()],
         ]);
