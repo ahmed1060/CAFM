@@ -432,7 +432,7 @@ class PermissionEnum
     }
 
     /**
-     * Client role (matrix): companies/assets/PPM view (scoped); corrective create/edit/close/reopen/comments/upload; no work orders, users, settings.
+     * Client user role (requester). Matches the production Roles screen (2026-11-26).
      *
      * @return list<string>
      */
@@ -441,28 +441,30 @@ class PermissionEnum
         return [
             self::DASHBOARD_HOME_VIEW,
             self::ANALYTICS_VIEW,
-            self::COMPANIES_VIEW_LIST,
-            self::COMPANIES_VIEW_DETAILS,
-            self::SITES_VIEW_LIST,
-            self::SITES_VIEW_DETAILS,
-            self::ASSETS_VIEW_LIST,
-            self::ASSETS_VIEW_DETAILS,
-            self::PPM_VIEW_LIST,
-            self::PPM_VIEW_DETAILS,
             self::CORRECTIVE_VIEW_LIST,
             self::CORRECTIVE_VIEW_DETAILS,
             self::CORRECTIVE_CREATE,
-            self::CORRECTIVE_EDIT,
-            self::CORRECTIVE_CLOSE,
-            self::CORRECTIVE_REOPEN,
+            self::CORRECTIVE_CHANGE_PRIORITY,
             self::CORRECTIVE_COMMENT,
             self::CORRECTIVE_UPLOAD_ATTACHMENT,
+            self::WORK_ORDERS_VIEW,
+            self::WORK_ORDERS_CREATE,
+            self::WORK_ORDERS_EDIT,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
             self::INCIDENTS_EDIT,
             self::WORK_PERMITS_VIEW_LIST,
             self::WORK_PERMITS_VIEW_DETAILS,
+            self::WORK_PERMIT_TASKS_VIEW_LIST,
+            self::WORK_PERMIT_TASKS_VIEW_DETAILS,
+            self::WORK_PERMIT_TASKS_CREATE,
+            self::WORK_PERMIT_TASKS_EDIT,
+            self::SETTINGS_VIEW,
+            self::SETTINGS_GENERAL,
+            self::SETTINGS_CLIENT_INFO,
+            self::SETTINGS_NOTIFICATION,
+            self::SETTINGS_SECURITY,
         ];
     }
 

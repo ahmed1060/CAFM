@@ -382,7 +382,7 @@ The project owner asked for an investigation of the two values chosen when creat
 |---|---|---|
 | **INT-01** | A company admin with no site membership gets no site filter, so they see every company's data in 12 list endpoints. Sites created later are never added to the admin. | Check whether any admin has zero site memberships |
 | **CLS-01** (= FRM-01) | Seeded roles: technicians lack `work_orders.edit`, so they can't tick PPM tasks or complete, hold or resume a PPM. Supervisors and site managers lack `work_orders.assign`, so they can't assign PPMs. | **Checked 2026-11-26: not a production problem.** Production grants these permissions, and the seed now matches. D6 is still needed so technicians act only on their own work. See [`13-roles-and-permissions.md`](docs/review/13-roles-and-permissions.md) |
-| **WO-03** (= FRM-02) | Client users can't load `GET /departments`, so the mobile request form, which requires a department, can never be submitted. | Waiting for the client_user screenshot |
+| **WO-03** (= FRM-02) | Client users can't load `GET /departments`, so the mobile request form, which requires a department, can never be submitted. | **Confirmed in production 2026-11-26:** client_user has no department permission. Also new from the same screen, **R8**: client users have `work_orders.edit`, so they can complete PPMs at their site ([`13-roles-and-permissions.md`](docs/review/13-roles-and-permissions.md)) |
 
 ### Overlaps between files
 
