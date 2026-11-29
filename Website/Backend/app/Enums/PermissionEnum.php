@@ -432,7 +432,9 @@ class PermissionEnum
     }
 
     /**
-     * Client user role (requester). Matches the production Roles screen (2026-11-26).
+     * Client user role (requester). Matches the production Roles screen (2026-11-26), except
+     * work_orders.edit, removed on the owner's decision (2026-11-29): requesters must not complete,
+     * hold or resume PPMs, tick PPM tasks or edit work-order spare parts.
      *
      * @return list<string>
      */
@@ -449,7 +451,6 @@ class PermissionEnum
             self::CORRECTIVE_UPLOAD_ATTACHMENT,
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
-            self::WORK_ORDERS_EDIT,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,

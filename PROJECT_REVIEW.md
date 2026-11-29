@@ -383,7 +383,7 @@ The project owner asked for an investigation of the two values chosen when creat
 |---|---|---|
 | **INT-01** | A company admin with no site membership gets no site filter, so they see every company's data in 12 list endpoints. Sites created later are never added to the admin. | Check whether any admin has zero site memberships |
 | **CLS-01** (= FRM-01) | Seeded roles: technicians lack `work_orders.edit`, so they can't tick PPM tasks or complete, hold or resume a PPM. Supervisors and site managers lack `work_orders.assign`, so they can't assign PPMs. | **Checked 2026-11-26: not a production problem.** Production grants these permissions, and the seed now matches. D6 is still needed so technicians act only on their own work. See [`13-roles-and-permissions.md`](docs/review/13-roles-and-permissions.md) |
-| **WO-03** (= FRM-02) | Client users can't load `GET /departments`, so the mobile request form, which requires a department, can never be submitted. | **Confirmed in production 2026-11-26:** client_user has no department permission. Also new from the same screen, **R8**: client users have `work_orders.edit`, so they can complete PPMs at their site ([`13-roles-and-permissions.md`](docs/review/13-roles-and-permissions.md)) |
+| **WO-03** (= FRM-02) | Client users can't load `GET /departments`, so the mobile request form, which requires a department, can never be submitted. | **Confirmed in production 2026-11-26:** client_user has no department permission. Also new from the same screen, **R8**: client users have `work_orders.edit`, so they can complete PPMs at their site. Owner decision 2026-11-29: remove it (done in the seed; untick in production). See [`13-roles-and-permissions.md`](docs/review/13-roles-and-permissions.md) |
 
 ### Overlaps between files
 
@@ -421,6 +421,7 @@ Owner decisions (see the decision log in the fix plan):
 - **Owner request:** align the seeded roles with production, in both the code (`PermissionEnum`, non-destructive `RolePermissionSeeder`, migration) and the report (fix plan 1.A step 0). This is waiting for the production role screenshots.
 - **Owner answers 2026-11-26:** the Vitality pilot waits until Phases 1 and 2 are done; acting on behalf requires a reason; clients close or reopen only their own requests. Final report: HTML in the industrial document's style in `docs/` plus a private shareable link, with a current-state summary that links to the detail files. Pilot decisions are deferred, and the implementation start is to be asked once the plan is final.
 - **Team (2026-11-29):** two full-stack developers. Estimates stay in developer-weeks.
+- **Owner answers 2026-11-29:** the three-phase split is agreed; production role settings R1–R7, R9 and R10 are intended; R8 is changed so client users can't complete PPMs; the merged field (if D1 becomes "merge") is called **Department** on screen.
 
 Summary by phase:
 
