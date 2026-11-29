@@ -420,6 +420,7 @@ Owner decisions (see the decision log in the fix plan):
 - **D6, execution:** option 2. One `work_orders.execute` permission for both types; technicians act only on their assigned work; supervisors, site managers and admins act on behalf with a recorded reason; clients close or reopen only their own requests.
 - **Owner request:** align the seeded roles with production, in both the code (`PermissionEnum`, non-destructive `RolePermissionSeeder`, migration) and the report (fix plan 1.A step 0). This is waiting for the production role screenshots.
 - **Owner answers 2026-11-26:** the Vitality pilot waits until Phases 1 and 2 are done; acting on behalf requires a reason; clients close or reopen only their own requests. Final report: HTML in the industrial document's style in `docs/` plus a private shareable link, with a current-state summary that links to the detail files. Pilot decisions are deferred, and the implementation start is to be asked once the plan is final.
+- **Team (2026-11-29):** two full-stack developers. Estimates stay in developer-weeks.
 
 Summary by phase:
 
