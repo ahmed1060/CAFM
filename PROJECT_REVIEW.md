@@ -408,11 +408,11 @@ The full fix plan for these 74 findings is in **[`docs/review/12-fix-plan-addend
 - the **department for PPMs** feature design: schema, backfill, generator, visibility, assignment, notifications, web, mobile, tests and rollout order
 - a checklist of all 74 findings
 
-Estimates: Phase 1 addendum about 9–14 developer-weeks, Phase 2 addendum about 4–6 developer-weeks. Some of this overlaps with the Phase 1 security work above.
+Estimates: Phase 1 addendum about 11–16 developer-weeks, Phase 2 addendum about 3–5 developer-weeks. Some of this overlaps with the Phase 1 security work above.
 
 Owner decisions (see the decision log in the fix plan):
 
-- **D1, routing:** option C. Departments are linked to the service types they handle; requesters pick the type and the system sets the department; staff can change it among linked departments. This moves into Phase 1.
+- **D1, routing (revised 2026-11-29): merge.** "Work Order Type" (service type) and department are one concept: a per-company, editable **Department** list with its own categories, which decides SLA, visibility, assignment, notifications and reports. Each site ticks which departments it offers. Built in Phase 1.
 - **D2:** departments per company (moved into Phase 1).
 - **D3:** a PPM's department lives on its plan.
 - **D4:** company admins stay department-scoped.
@@ -427,8 +427,8 @@ Summary by phase:
 
 | Phase | Addendum findings |
 |---|---|
-| **Phase 1: fix, enhance and stabilize** | **New feature: department for PPMs** (workstream 1.D, with one visibility, assignment and notification rule for both work-order types). Plus all Critical and High bugs and the contract mismatches: INT-01…09, CLS-01, WO-01…09 (incl. WO-01 department ↔ type mapping and WO-06 departments per company), FRM-03…06, plus the Medium and Low items that are straight bug fixes (FRM-07…26, INT-10…19, INT-21…25, WO-10, CLS-11, CLS-13) |
-| **Phase 2: prepare for the new modules** | Data-model consolidation the industrial and warehouse modules depend on: service types moved into a table (completes WO-01), **CLS-02/03** (real PPM classification), **CLS-04** (one department-scope helper applied everywhere), **CLS-05/07** (incident and permit vocabularies), **CLS-06** (one frequency/scope source), **CLS-08** (asset location model, needed for machines on lines), **CLS-09** (asset status derived from work orders, needed for downtime), **CLS-10** (one spare-parts model, needed for the warehouse), **CLS-12** (clients load reference data from the API), **INT-17/20** (shared tenant-aware validation rules, ownership of global tables) |
+| **Phase 1: fix, enhance and stabilize** | **New feature: department for PPMs** (1.D, with one visibility, assignment and notification rule for both work-order types) and the **merge of service type into Department** (1.C step 9). Plus all Critical and High bugs, contract mismatches and integrity fixes: WO-01…10, INT-01…19, INT-21…25, CLS-01…04, CLS-11, CLS-13, FRM-01…26 (workstreams 1.A–1.H) |
+| **Phase 2: prepare for the new modules** | Data-model consolidation the industrial and warehouse modules depend on: **CLS-05/07** (incident and permit vocabularies), **CLS-06** (one frequency/scope source), **CLS-08** (asset location model, needed for machines on lines), **CLS-09** (asset status derived from work orders, needed for downtime), **CLS-10** (one spare-parts model, needed for the warehouse), **CLS-12** (remaining enums from the API), **INT-20** (ownership of global tables) |
 | **Phase 3: new modules** | Built on the Phase 2 consolidation above |
 
 ---
