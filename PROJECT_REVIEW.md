@@ -412,7 +412,7 @@ Estimates: Phase 1 addendum about 11–16 developer-weeks, Phase 2 addendum abou
 
 Owner decisions (see the decision log in the fix plan):
 
-- **D1, routing (revised 2026-11-29): merge.** "Work Order Type" (service type) and department are one concept: a per-company, editable **Department** list with its own categories, which decides SLA, visibility, assignment, notifications and reports. Each site ticks which departments it offers. Built in Phase 1.
+- **D1, routing (revised 2026-11-29): merge.** "Work Order Type" (service type) and department are one concept: a per-company, editable **Department** list with its own categories, which decides SLA, visibility, assignment, notifications and reports. Each site ticks which departments it offers. No staff-only (hidden) departments: clients see every department their site offers, for transparency. Built in Phase 1.
 - **D2:** departments per company (moved into Phase 1).
 - **D3:** a PPM's department lives on its plan.
 - **D4:** company admins stay department-scoped.
