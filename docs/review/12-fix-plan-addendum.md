@@ -7,7 +7,9 @@ This plan covers the 74 findings in:
 - [`10-sweep-classifications.md`](10-sweep-classifications.md) (`CLS-*`)
 - [`11-sweep-forms-notifications.md`](11-sweep-forms-notifications.md) (`FRM-*`)
 
-It also includes the requested **new feature: a department for PPMs** (section 3).
+It also includes the requested **new feature: a department for PPMs** (section 3), the **V2 environment and server hardening** from the production checks (1.I), and the **V2 release checklist** (section 7).
+
+**Scope (owner, 2026-11-30): this plan builds V2.** The live system (V1) keeps running under the vendor until V2 is released. Live problems are reported to the vendor (`15-production-findings.md`, section 1) and designed out of V2.
 
 It follows the project's three development phases:
 
@@ -51,7 +53,7 @@ These choices change the design of several workstreams, so the owner should conf
 
 ## 2. Phase 1: fix, enhance and stabilize
 
-Order of work: **1.A first**, because it unblocks core workflows. Then 1.B and 1.C in parallel. 1.D (PPM departments) after 1.A and 1.C. 1.E–1.H in any order.
+Order of work: **1.A first**, because it unblocks core workflows. Then 1.B and 1.C in parallel. 1.D (PPM departments) after 1.A and 1.C. 1.E–1.H in any order. **1.I (V2 environment) starts early**, because staging and CI are needed to test everything else.
 
 ### 1.A Unblock the core workflows (Critical), about 5–8 days
 
@@ -166,7 +168,120 @@ All of these reuse the recipient rules from 1.D step 4.
 | 1 | Translate enum labels by id (`t(\`types.${id}\`)`), move Dart labels into the ARB files, and fix raw keys and English text in the Arabic UI. | CLS-11 | S |
 | 2 | Delete dead maps and enums (`usersDepartmentMap`, `OpenPpmStatusEnum`, unused `SiteSlaConfig`, …). Show all assigned departments as a technician's "specialty". | CLS-13, WO-10 | S |
 
-**Phase 1 addendum total: about 55–82 developer-days (11–16 developer-weeks).** Some of this overlaps with the Phase 1 security work in `PROJECT_REVIEW.md` (tenant scoping SEC-02/SEC-08 and INT-17 share the same helpers), so planned together the combined Phase 1 is roughly **15–20 developer-weeks**, not the sum of the two.
+### 1.I V2 environment, server hardening and operations, about 7–10 days
+
+**Context (owner, 2026-11-30):** this plan builds **V2**. The live system (V1) keeps running under the vendor until V2 is finished and released. The production checks of 29–30 Nov (`14-production-checks.md`, findings PROD-01…09 in `15-production-findings.md`) go to the vendor for V1, and are designed out of V2 here. Configuration snippets are under the table.
+
+| Step | Change | Closes | Effort |
+|---|---|---|---|
+| 1 | **V2's own repository, pipeline and accounts.** This GitHub monorepo is V2's source of truth. Deploys go through the company's own CI/CD (OPS-01: tests and audits first, then staging, then production with manual approval). V2 runs on infrastructure in company accounts: server/hosting, Cloudflare zone and DNS, Firebase project, Google Play and App Store. Secrets live in a vault and are never committed. Add the live `HorizonServiceProvider.php` and `config/horizon.php` copies (taken 29 Nov) in the baseline commit and remove them from `.gitignore`. | PROD-08, BE-01 | M |
+| 2 | **PHP runs only through `index.php`.**<br>• **Server:** nginx snippet A.<br>• **Code:** SEC-04 ("Lock down uploads"): an allow-list of file types per upload, server-generated file names and extensions, and files kept on a private disk served through authorized or temporary signed URLs.<br>• **Tests:** uploading `test.php` returns 422; on staging, a harmless `.php` placed under `/storage` returns 404 and isn't executed.<br>• **Migration:** when V1 uploads are copied into V2 (release step 5), scan them with the `find` command in `15-production-findings.md` and quarantine any executable file. | PROD-02, SEC-04 | S |
+| 3 | **No phpMyAdmin on the public web.** Don't expose it on V2.<br>• Use a desktop client (DBeaver, MySQL Workbench) or a localhost-only tool through an SSH tunnel (snippet B).<br>• MySQL listens on `127.0.0.1` only, and port 3306 is closed in the firewall.<br>• The app's database user only has access to its own database (no `GRANT`, no `FILE`); a separate admin user does maintenance.<br>• **Verify:** `/phpMyAdmin/` returns 404, and `ss -ltnp \| grep 3306` shows only `127.0.0.1`. | PROD-01 | S |
+| 4 | **Real client IPs** (snippet C).<br>• nginx: `set_real_ip_from` for every Cloudflare range plus `real_ip_header CF-Connecting-IP`, updated when Cloudflare publishes changes.<br>• Laravel: `TrustProxies` trusts Cloudflare (or `*` once the firewall admits only Cloudflare, step 5).<br>• **Verify:** the access log and `request()->ip()` show the user's own IP, and login rate limits apply per user IP. | PROD-05, SEC-14 | S |
+| 5 | **Encrypted, Cloudflare-only access** (snippet D).<br>• Cloudflare SSL mode **Full (strict)** with a Cloudflare Origin Certificate on nginx port 443, for the API and websocket hosts. Port 80 redirects or is closed.<br>• The server IP isn't in any `server_name`; a default server returns 444 for unknown hosts and the bare IP.<br>• Firewall: 443 (and 80) only from Cloudflare ranges; SSH by key only, from admin IPs.<br>• **Verify:** `curl` to the server IP from outside fails, the API works through Cloudflare, and websockets connect over `wss://`. | PROD-06 | M |
+| 6 | **Backups.**<br>• Nightly `mysqldump --single-transaction --routines --triggers`, compressed and encrypted, plus the uploads folder (`storage/app`). `.env` goes to the secrets vault, not with the dump.<br>• Copies are stored **off the server** (another provider or object storage). Retention: 7 daily, 4 weekly, 12 monthly.<br>• An alert fires if a backup fails or is suspiciously small.<br>• Monthly restore test into a scratch database.<br>• The pipeline takes an on-demand backup before every deploy that runs migrations (OPS-02). | PROD-09, OPS-02 | M |
+| 7 | **One queue consumer, with a separate queue for long jobs** (snippet E).<br>• Horizon only; no separate `queue:work` program.<br>• A `default` supervisor (short timeout, retries with backoff) and an `exports` supervisor (3600 s timeout, 1 try, 1–2 processes, more memory) for site exports and imports.<br>• Long jobs are dispatched with `->onQueue('exports')`. `retry_after` (3700) stays above every timeout. `horizon:terminate` runs after each deploy (OPS-05).<br>• **V1's 844 failed jobs:** group them by job class and error to find the causes, and report them to the vendor. In V2, alert on failed-job spikes and prune old ones on a schedule.<br>• **Verify:** a full site export on staging completes on the `exports` queue. | PROD-07, OPS-05, BE-13 | M |
+
+**Snippet A: nginx, PHP only through `index.php`** (inside the V2 API `server` block):
+
+```nginx
+root /var/www/cafm-v2/Website/Backend/public;
+index index.php;
+
+location / {
+    try_files $uri $uri/ /index.php?$query_string;
+}
+
+location = /index.php {
+    fastcgi_pass unix:/run/php-fpm/www.sock;
+    fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+    include fastcgi_params;
+}
+
+# Every other .php file, uploads included, is never executed
+location ~ \.php$ {
+    return 404;
+}
+```
+
+**Snippet B: reach the database through an SSH tunnel** (then point the desktop client at `127.0.0.1:3307`):
+
+```bash
+ssh -N -L 3307:127.0.0.1:3306 <admin-user>@<v2-server>
+```
+
+**Snippet C: real client IPs.** In the nginx `http` block, add one `set_real_ip_from` line per range listed at `https://www.cloudflare.com/ips/` (IPv4 and IPv6):
+
+```nginx
+set_real_ip_from 173.245.48.0/20;   # ...and every other published Cloudflare range
+real_ip_header CF-Connecting-IP;
+```
+
+In Laravel (`app/Http/Middleware/TrustProxies.php`), once the firewall admits only Cloudflare:
+
+```php
+protected $proxies = '*';
+```
+
+**Snippet D: TLS and default server**:
+
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name api.<v2-domain>;
+    ssl_certificate     /etc/ssl/cloudflare/origin.pem;
+    ssl_certificate_key /etc/ssl/cloudflare/origin.key;
+    # ...snippet A...
+}
+
+server {
+    listen 80 default_server;
+    listen 443 ssl default_server;
+    ssl_certificate     /etc/ssl/cloudflare/origin.pem;
+    ssl_certificate_key /etc/ssl/cloudflare/origin.key;
+    return 444;   # unknown hosts and the bare IP
+}
+```
+
+Firewall (firewalld), one rule per Cloudflare range:
+
+```bash
+sudo firewall-cmd --permanent --zone=public --remove-service=http --remove-service=https
+```
+
+```bash
+sudo firewall-cmd --permanent --zone=public --add-rich-rule='rule family="ipv4" source address="173.245.48.0/20" port port="443" protocol="tcp" accept'
+```
+
+```bash
+sudo firewall-cmd --reload
+```
+
+**Snippet E: Horizon supervisors** (`config/horizon.php`, `environments.production`):
+
+```php
+'production' => [
+    'supervisor-default' => [
+        'connection' => 'redis',
+        'queue' => ['default'],
+        'balance' => 'auto',
+        'maxProcesses' => 5,
+        'tries' => 3,
+        'backoff' => [10, 60, 300],
+        'timeout' => 300,
+    ],
+    'supervisor-exports' => [
+        'connection' => 'redis',
+        'queue' => ['exports'],
+        'maxProcesses' => 2,
+        'tries' => 1,
+        'timeout' => 3600,
+        'memory' => 1024,
+    ],
+],
+```
+
+**Phase 1 addendum total: about 62–92 developer-days (12–18 developer-weeks).** Some of this overlaps with the Phase 1 security work in `PROJECT_REVIEW.md` (tenant scoping SEC-02/SEC-08 and INT-17 share the same helpers), so planned together the combined Phase 1 is roughly **16–22 developer-weeks**, not the sum of the two.
 
 ---
 
@@ -262,7 +377,7 @@ Asset location stays at site level by design (owner, 2026-11-30), so CLS-08 is h
 | Step | Change | Closes | Effort |
 |---|---|---|---|
 | 1 | Asset maintenance dates and "Under Maintenance" status are derived from work orders and read-only in forms. This is needed for downtime and runtime tracking. | CLS-09 | S–M |
-| 2 | **Machine on corrective requests (industrial review G11, owner option c, 2026-11-30).** The requester *may* link the machine, and staff can correct it.<br>(a) Backend: `GET /assets/options?search=` returns only id, name and code of active assets **at the actor's site**, and `GET /assets/lookup?id=` resolves a scanned QR (the sticker holds the asset id) under the same site check, so an id from another site or company returns 404. Both are allowed for every role that can create a request, client_user included, **without** granting `assets.view_*` (R10 stays). Create and update validate the asset as active and at the request's site (WO-09).<br>(b) Mobile client form: an optional **Machine** field with search and **Scan QR**, reusing the technicians' scanner.<br>(c) Web create form: the Machine field shows for every department, or only for Hard-service departments, instead of only for type Maintenance (the merge removes that type).<br>(d) Staff correction: editable on the web request page (exists) and on the supervisor's mobile request details (new). Every change is written to the system log.<br>(e) **Site setting (owner, 2026-11-30):** in **Site details**, "Machine on requests" is **Optional** (default) or **Required**. When Required, request forms at that site can't be submitted without a machine, and the backend enforces it too. *Open: whether "Required" means pick-or-scan or scan-only, and whether it applies to every department or only Hard-service ones.* | G11 (industrial review) | M |
+| 2 | **Machine on corrective requests (industrial review G11, owner option c, 2026-11-30).** The requester *may* link the machine, and staff can correct it.<br>(a) Backend: `GET /assets/options?search=` returns only id, name and code of active assets **at the actor's site**, and `GET /assets/lookup?id=` resolves a scanned QR (the sticker holds the asset id) under the same site check, so an id from another site or company returns 404. Both are allowed for every role that can create a request, client_user included, **without** granting `assets.view_*` (R10 stays). Create and update validate the asset as active and at the request's site (WO-09).<br>(b) Mobile client form: an optional **Machine** field with search and **Scan QR**, reusing the technicians' scanner.<br>(c) Web create form: the Machine field shows for every department, or only for Hard-service departments, instead of only for type Maintenance (the merge removes that type).<br>(d) Staff correction: editable on the web request page (exists) and on the supervisor's mobile request details (new). Every change is written to the system log.<br>(e) **Site setting (owner, 2026-11-30): "Require machine scan"** (yes/no, default no) in **Site details**. When yes, requests in that site's **Hard-service departments** can't be submitted without **scanning** the machine's QR; picking from the list isn't enough. The backend enforces it: the QR lookup returns a short-lived signed scan token, and the create request must carry a valid token for the chosen asset. When no, the machine is optional and can be picked or scanned. Soft-service departments (Cleaning and similar) are never required to scan. **Fallback for a damaged or missing sticker:** staff (supervisor, site manager, admin) can still create the request and pick the machine from the list, with a note. Clients must scan. | G11 (industrial review) | M |
 
 ### 2.D One spare-parts model, about 3–5 days
 
@@ -298,7 +413,67 @@ No addendum finding belongs to Phase 3. Its prerequisites from this plan:
 | 1.F | [ ] INT-04 · [ ] INT-05 · [ ] INT-07 · [ ] INT-09 · [ ] INT-11 · [ ] INT-12 · [ ] INT-16 · [ ] CLS-08 · [ ] INT-18 · [ ] INT-19 · [ ] INT-22 · [ ] INT-23 · [ ] INT-24 |
 | 1.G | [ ] FRM-06 · [ ] FRM-15 · [ ] FRM-17 · [ ] FRM-18 · [ ] FRM-19 · [ ] FRM-22 · [ ] FRM-23 |
 | 1.H | [ ] CLS-11 · [ ] CLS-13 · [ ] WO-10 |
+| 1.I | [ ] PROD-08 own repo, pipeline and accounts · [ ] PROD-02 PHP only via index.php · [ ] PROD-01 no public phpMyAdmin · [ ] PROD-05 real client IPs · [ ] PROD-06 TLS and Cloudflare-only access · [ ] PROD-09 backups · [ ] PROD-07 one queue consumer |
 | 2.A | [ ] CLS-12 · [ ] INT-20 |
 | 2.B | [ ] CLS-05 · [ ] CLS-06 · [ ] CLS-07 |
 | 2.C | [ ] CLS-09 · [ ] Machine on corrective requests (G11) |
 | 2.D | [ ] CLS-10 |
+
+---
+
+## 7. V2 release (go-live) checklist
+
+V2 replaces V1 when Phases 1–3 are done (owner, 2026-11-30). This checklist is the last step of the plan. It takes about **1–1.5 developer-weeks**, plus app-store review time.
+
+### 7.1 Environment and debug mode
+
+- [ ] In V2's production `.env`: `APP_ENV=production`, **`APP_DEBUG=false`**, `LOG_LEVEL=warning`, correct `APP_URL`, and `LOAD_TEST_IPS` empty.
+- [ ] Run `php artisan config:cache`, `php artisan route:cache`, `php artisan view:cache` and `php artisan event:cache`, then `php artisan horizon:terminate` and `sudo supervisorctl restart all`.
+- [ ] Confirm `php artisan about` shows **Debug Mode OFF**, and that an API error response (for example a 404 on an unknown route) is short, with no `trace`, file paths or SQL.
+- [ ] Secure cookies (`SESSION_SECURE_COOKIE=true`), CORS limited to V2's own web origins, and Sanctum token expiry set (SEC-07, SEC-19).
+
+### 7.2 Accounts and seed data
+
+- [ ] No demo seeders run in production (SEC-09). The first super admin is created by a one-time command with a random password, changed at first login.
+- [ ] The roles match `13-roles-and-permissions.md` plus the D6 permissions (`work_orders.execute`, `work_orders.act_on_behalf`), applied by migration.
+
+### 7.3 Infrastructure re-check
+
+- [ ] Re-run checks A1, B1–B4 and C2 from `14-production-checks.md` against V2:
+  - phpMyAdmin returns 404
+  - only `index.php` runs
+  - real client IPs are logged
+  - TLS is Full (strict), and the bare IP is closed
+  - `/horizon` returns 403
+  - there's one scheduler
+  - no admin is without a site
+- [ ] The last backup is less than 24 h old, and a restore test has passed (1.I step 6).
+
+### 7.4 Data migration from V1
+
+- [ ] Announce a freeze window. Take a final V1 database and uploads backup.
+- [ ] Restore it into V2, then run V2's migrations and backfills:
+  - departments per company (D2)
+  - existing records → Maintenance (D5)
+  - service type → Department, with the mismatch report reviewed (1.C step 9)
+  - PPM plans → departments (1.D)
+  - roles by migration
+- [ ] Compare record counts V1 vs V2 (users, sites, assets, plans, work orders, incidents, media).
+- [ ] Copy V1 uploads after scanning them for executable files (1.I step 2).
+
+### 7.5 Tests and apps
+
+- [ ] The automated test suite is green in CI on MySQL 8.
+- [ ] Smoke test per role:
+  - a client creates a request on mobile, with a scan where the site requires it
+  - a supervisor assigns it
+  - a technician completes a PPM
+  - acting on behalf requires a reason
+  - an admin sees only their departments
+- [ ] New mobile app versions point to the V2 API, use V2's Firebase project and **have TLS checking on** (MOB-01). A version check makes old apps prompt for an update (API-17).
+
+### 7.6 Switch over and watch
+
+- [ ] Switch DNS / Cloudflare to the V2 server. Watch error tracking, the Horizon failed-jobs count and logs closely for 48 hours.
+- [ ] **Rollback plan:** keep V1 running read-only for an agreed period, so DNS can point back. Keep the pre-migration backup as the restore point.
+- [ ] After a stable week: confirm backups and alerts are running, and retire V1 with the vendor.

@@ -26,7 +26,7 @@
 | 9 | [`docs/review/09-sweep-backend-integrity.md`](docs/review/09-sweep-backend-integrity.md) | Sweep: optional, unscoped and stale fields (`INT-*`) |
 | 10 | [`docs/review/10-sweep-classifications.md`](docs/review/10-sweep-classifications.md) | Sweep: duplicated classifications & reference data (`CLS-*`) |
 | 11 | [`docs/review/11-sweep-forms-notifications.md`](docs/review/11-sweep-forms-notifications.md) | Sweep: form rules across clients & notifications (`FRM-*`) |
-| 12 | [`docs/review/12-fix-plan-addendum.md`](docs/review/12-fix-plan-addendum.md) | **Fix plan for files 8–11**, in the three development phases, including the new **PPM department** feature design |
+| 12 | [`docs/review/12-fix-plan-addendum.md`](docs/review/12-fix-plan-addendum.md) | **Fix plan for V2** in the three development phases: files 8–11, the **PPM department** feature, the **V2 environment and server hardening** (1.I) and the **V2 release checklist** (section 7) |
 | 13 | [`docs/review/13-roles-and-permissions.md`](docs/review/13-roles-and-permissions.md) | **Production roles and permissions** (from the owner's screenshots, 2026-11-26), changes from the old seed, re-rated findings, and role settings to confirm |
 | 14 | [`docs/review/14-production-checks.md`](docs/review/14-production-checks.md) | **Production checks: how-to and results** (29–30 Nov 2026) |
 | 15 | [`docs/review/15-production-findings.md`](docs/review/15-production-findings.md) | **What the production results mean:** steps to take today, new findings PROD-01…09, and re-rated findings |
@@ -56,7 +56,7 @@ Tameer has a **sound skeleton**:
 - The web app is code-split and strict-mode TypeScript.
 - The Flutter app has a clean layering and full English/Arabic parity.
 
-**Production checks on 29–30 Nov confirmed live problems:** phpMyAdmin is open to the internet, uploaded PHP files would execute under `/storage`, the seeded super-admin account is active, and debug mode is on. All are configuration fixes for today (Phase 0 and [`docs/review/15-production-findings.md`](docs/review/15-production-findings.md)).
+**Production checks on 29–30 Nov confirmed live problems in V1:** phpMyAdmin is open to the internet, uploaded PHP files would execute under `/storage`, and debug mode is on (the seeded super-admin password has since been changed). They're reported to the vendor (Phase 0) and designed out of **V2**, which this plan builds (fix plan 1.I and section 7).
 
 **It is not yet safe to run as a multi-tenant product.** Authorization is enforced by hand, controller by controller, and about a third of controllers skip it:
 
@@ -178,24 +178,24 @@ Each row is one root cause seen from different angles. Fix it once, then close e
 
 Tick the boxes as items land. Each item lists the findings it closes; the detail files have the exact locations and code sketches.
 
-### Phase 0 — Today: production actions (no code changes)
+### Phase 0 — Live system (V1): report to the vendor
 
-**Production was checked on 29–30 Nov 2026.** Results: [`docs/review/14-production-checks.md`](docs/review/14-production-checks.md). What they mean, with exact steps: [`docs/review/15-production-findings.md`](docs/review/15-production-findings.md). Three Critical problems are open on the live server, and each is a configuration fix:
+**Scope (owner, 2026-11-30):** this plan builds **V2**. V1 keeps running under the vendor until V2 is released. Production was checked on 29–30 Nov: results in [`docs/review/14-production-checks.md`](docs/review/14-production-checks.md), meaning and steps in [`docs/review/15-production-findings.md`](docs/review/15-production-findings.md). **Section 1 of that file is the list to send the vendor.** The same problems are designed out of V2 in fix plan workstream **1.I**, and debug mode is switched off in the **V2 release checklist** (fix plan section 7).
 
-- [ ] **Take phpMyAdmin off the internet.** It's public on `api.hemaiah.app/phpMyAdmin/` and on the bare IP. *(PROD-01, Critical)*
-- [ ] **Stop PHP from running outside `index.php`**, because nginx's `location ~ \.php$` also runs files under `/storage`. Then check that no `.php` file was already uploaded. *(PROD-02 / SEC-04, Critical)*
-- [ ] **Reset the super-admin password** (`superadmin@tameer.com`, created by the seed command and active) and delete its tokens; suspend `client@tameer.com` if unused. *(PROD-03 / SEC-09, Critical)*
-- [ ] **Turn debug mode off:** `APP_DEBUG=false`, `config:cache`, restart workers. *(PROD-04 / SEC-18, High)*
-- [ ] **Pass real client IPs from Cloudflare** to nginx and Laravel. *(PROD-05 / SEC-14, High)*
-- [ ] **Close direct access to the server:** remove the bare IP from the API `server_name`, allow ports 80/443 from Cloudflare only, and use TLS between Cloudflare and the server (Full (strict)). *(PROD-06, High)*
-- [ ] **Take ownership of production:** the vendor's Bitbucket repo and pipeline (or move deploys to the company's GitHub), the Firebase/Google Cloud project, Cloudflare, the frontend host, the app store accounts, and server root and SSH keys (rotate the deploy key). Fixes in this repository won't reach production until this is done. *(PROD-08, High)*
-- [ ] **Confirm database backups** run daily, are stored off the server, and have been restore-tested. *(PROD-09 / OPS-02)*
-- [ ] **Put the Horizon files under version control.** Copies were taken from the server on 29 Nov; add them in the baseline commit and remove them from `Website/Backend/.gitignore`. *(BE-01, OPS-03, TEST-01)*
-- [ ] **Firebase console** (needs the `tameeraapp` project owner): restrict the Android/iOS keys to the app's package/bundle and signing certificate, review the security rules, and turn on App Check. *(SEC-20)*
-- [x] ~~Horizon dashboard exposure~~: **OK**, `/horizon` returns 403 to everyone.
-- [x] ~~Admins without a site membership~~: **OK**, 0 of 12. *(INT-01's fail-closed fix stays in Phase 1.)*
-- [x] ~~Scheduler on several servers~~: **OK**, one scheduler on one server. *(Two queue consumers with different timeouts, PROD-07, are handled in Phase 1.)*
-- [x] ~~Client users completing PPMs~~: **fixed** on 30 Nov (Work Orders → Edit unticked for client_user).
+For the vendor (V1):
+
+- [ ] **Take phpMyAdmin off the internet.** *(PROD-01, Critical)*
+- [ ] **Stop PHP from running outside `index.php`**, then check that no `.php` file was already uploaded. *(PROD-02 / SEC-04, Critical)*
+- [ ] **Pass real client IPs from Cloudflare**, and close direct IP access with TLS between Cloudflare and the server. *(PROD-05, PROD-06)*
+- [ ] **Confirm database backups** (daily, off the server, restore-tested). *(PROD-09)*
+- [ ] **Run only one queue consumer** and review the 844 failed jobs. *(PROD-07)*
+- [ ] **Turn debug mode off** when testing ends. *(PROD-04)*
+- [ ] **Firebase key restrictions** (needs the `tameeraapp` owner). *(SEC-20)*
+- [x] ~~Seeded super-admin password~~: **changed by the owner, 30 Nov.** Recommended: also delete that account's old tokens. *(PROD-03)*
+- [x] ~~Client users completing PPMs~~: **fixed**, Work Orders → Edit unticked for client_user (30 Nov).
+- [x] ~~Horizon dashboard~~ OK (403) · ~~admins without a site~~ OK (0 of 12) · ~~several schedulers~~ OK (one).
+
+For V2 (the team): the Horizon files copied from the server on 29 Nov go into the baseline commit (fix plan 1.I step 1). Production ownership is moved to the company (PROD-08): V2 is deployed from this repository, on company accounts.
 
 ### Phase 1 — Week 1: close the security holes
 
@@ -433,6 +433,7 @@ Owner decisions (see the decision log in the fix plan):
 - **Owner request:** align the seeded roles with production, in both the code (`PermissionEnum`, non-destructive `RolePermissionSeeder`, migration) and the report (fix plan 1.A step 0). This is waiting for the production role screenshots.
 - **Owner answers 2026-11-26:** the Vitality pilot waits until Phases 1 and 2 are done; acting on behalf requires a reason; clients close or reopen only their own requests. Final report: HTML in the industrial document's style in `docs/` plus a private shareable link, with a current-state summary that links to the detail files. Pilot decisions are deferred, and the implementation start is to be asked once the plan is final.
 - **Team (2026-11-29):** two full-stack developers. Estimates stay in developer-weeks.
+- **Owner answers 2026-11-30:** the plan is for **V2**. V1 stays live with the vendor until V2 is released, and live findings are reported to the vendor and built into V2 (1.I). The super-admin password has been changed, and client users' Work Orders → Edit is unticked. Debug mode stays on while testing, and the off-switch steps are in the V2 release checklist. **Machine scan:** a per-site setting "Require machine scan" (scan only, no picking) for Hard-service departments; staff can pick from the list when a sticker is damaged.
 - **Industrial document review (owner, 2026-11-30):** corrections C1, C3, C4 and C5 approved; **C2 withdrawn**, because site-level location for assets is intentional. **C4: imports and exports are Excel only.** Gaps G1–G8 and G10–G13 approved; G9 (AI rule drafting) deferred; G11 (machine on corrective requests) uses **option (c)**: the requester may pick or scan the machine, and staff can correct it (Phase 2, 2.C step 2).
 - **Owner answers 2026-11-29:** the three-phase split is agreed; production role settings R1–R7, R9 and R10 are intended; R8 is changed so client users can't complete PPMs; the merged field (if D1 becomes "merge") is called **Department** on screen.
 
