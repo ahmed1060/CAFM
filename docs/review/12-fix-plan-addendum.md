@@ -255,13 +255,14 @@ The work classification itself moved into Phase 1 (1.C step 9, the merge into De
 | 2 | Plan vs checklist: drop `ppm_checklists.frequency` (or keep it read-only and equal to the plan's), and validate plan assets against the checklists' categories. | CLS-06 | M |
 | 3 | Work permits: the permit type becomes a permit-level field. Retire or split `SafetyCategoryEnum`. Covered assets are resolved from the category, or manual links are validated and kept. | CLS-07 | M |
 
-### 2.C Asset status driven by work orders, about 2–3 days
+### 2.C Machines on work orders, about 4–6 days
 
 Asset location stays at site level by design (owner, 2026-11-30), so CLS-08 is handled in 1.F step 7.
 
 | Step | Change | Closes | Effort |
 |---|---|---|---|
 | 1 | Asset maintenance dates and "Under Maintenance" status are derived from work orders and read-only in forms. This is needed for downtime and runtime tracking. | CLS-09 | S–M |
+| 2 | **Machine on corrective requests (industrial review G11, owner option c, 2026-11-30).** The requester *may* link the machine, and staff can correct it.<br>(a) Backend: `GET /assets/options?search=` returns only id, name and code of active assets **at the actor's site**, and `GET /assets/lookup?id=` resolves a scanned QR (the sticker holds the asset id) under the same site check, so an id from another site or company returns 404. Both are allowed for every role that can create a request, client_user included, **without** granting `assets.view_*` (R10 stays). Create and update validate the asset as active and at the request's site (WO-09).<br>(b) Mobile client form: an optional **Machine** field with search and **Scan QR**, reusing the technicians' scanner.<br>(c) Web create form: the Machine field shows for every department, or only for Hard-service departments, instead of only for type Maintenance (the merge removes that type).<br>(d) Staff correction: editable on the web request page (exists) and on the supervisor's mobile request details (new). Every change is written to the system log. | G11 (industrial review) | M |
 
 ### 2.D One spare-parts model, about 3–5 days
 
@@ -269,7 +270,7 @@ Asset location stays at site level by design (owner, 2026-11-30), so CLS-08 is h
 |---|---|---|---|
 | 1 | One `work_order_parts` table with a status (requested → approved → issued → used) for both work-order types, gated by `work_orders.execute`. **This is the base the warehouse module builds on** (catalogue item, reservation and issue link to these rows). | CLS-10 | M |
 
-**Phase 2 addendum total: about 13–21 developer-days (3–4 developer-weeks).**
+**Phase 2 addendum total: about 15–24 developer-days (3–5 developer-weeks).**
 
 ---
 
@@ -299,5 +300,5 @@ No addendum finding belongs to Phase 3. Its prerequisites from this plan:
 | 1.H | [ ] CLS-11 · [ ] CLS-13 · [ ] WO-10 |
 | 2.A | [ ] CLS-12 · [ ] INT-20 |
 | 2.B | [ ] CLS-05 · [ ] CLS-06 · [ ] CLS-07 |
-| 2.C | [ ] CLS-09 |
+| 2.C | [ ] CLS-09 · [ ] Machine on corrective requests (G11) |
 | 2.D | [ ] CLS-10 |

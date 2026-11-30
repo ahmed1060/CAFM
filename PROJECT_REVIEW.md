@@ -408,7 +408,7 @@ The full fix plan for these 74 findings is in **[`docs/review/12-fix-plan-addend
 - the **department for PPMs** feature design: schema, backfill, generator, visibility, assignment, notifications, web, mobile, tests and rollout order
 - a checklist of all 74 findings
 
-Estimates: Phase 1 addendum about 11–16 developer-weeks, Phase 2 addendum about 3–4 developer-weeks. Some of this overlaps with the Phase 1 security work above.
+Estimates: Phase 1 addendum about 11–16 developer-weeks, Phase 2 addendum about 3–5 developer-weeks. Some of this overlaps with the Phase 1 security work above.
 
 Owner decisions (see the decision log in the fix plan):
 
@@ -421,7 +421,7 @@ Owner decisions (see the decision log in the fix plan):
 - **Owner request:** align the seeded roles with production, in both the code (`PermissionEnum`, non-destructive `RolePermissionSeeder`, migration) and the report (fix plan 1.A step 0). This is waiting for the production role screenshots.
 - **Owner answers 2026-11-26:** the Vitality pilot waits until Phases 1 and 2 are done; acting on behalf requires a reason; clients close or reopen only their own requests. Final report: HTML in the industrial document's style in `docs/` plus a private shareable link, with a current-state summary that links to the detail files. Pilot decisions are deferred, and the implementation start is to be asked once the plan is final.
 - **Team (2026-11-29):** two full-stack developers. Estimates stay in developer-weeks.
-- **Industrial document review (owner, 2026-11-30):** corrections C1, C3, C4 and C5 approved; **C2 withdrawn**, because site-level location for assets is intentional. **C4: imports and exports are Excel only.** Gaps G1–G8 and G10–G13 approved; G9 (AI rule drafting) deferred; the option for G11 (machine on mobile requests) is pending.
+- **Industrial document review (owner, 2026-11-30):** corrections C1, C3, C4 and C5 approved; **C2 withdrawn**, because site-level location for assets is intentional. **C4: imports and exports are Excel only.** Gaps G1–G8 and G10–G13 approved; G9 (AI rule drafting) deferred; G11 (machine on corrective requests) uses **option (c)**: the requester may pick or scan the machine, and staff can correct it (Phase 2, 2.C step 2).
 - **Owner answers 2026-11-29:** the three-phase split is agreed; production role settings R1–R7, R9 and R10 are intended; R8 is changed so client users can't complete PPMs; the merged field (if D1 becomes "merge") is called **Department** on screen.
 
 Summary by phase:
