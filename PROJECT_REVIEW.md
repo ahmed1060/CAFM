@@ -28,7 +28,8 @@
 | 11 | [`docs/review/11-sweep-forms-notifications.md`](docs/review/11-sweep-forms-notifications.md) | Sweep: form rules across clients & notifications (`FRM-*`) |
 | 12 | [`docs/review/12-fix-plan-addendum.md`](docs/review/12-fix-plan-addendum.md) | **Fix plan for files 8–11**, in the three development phases, including the new **PPM department** feature design |
 | 13 | [`docs/review/13-roles-and-permissions.md`](docs/review/13-roles-and-permissions.md) | **Production roles and permissions** (from the owner's screenshots, 2026-11-26), changes from the old seed, re-rated findings, and role settings to confirm |
-| 14 | [`docs/review/14-production-checks.md`](docs/review/14-production-checks.md) | **How-to for the open production checks** (section 5): read-only commands and SQL for whoever manages the server |
+| 14 | [`docs/review/14-production-checks.md`](docs/review/14-production-checks.md) | **Production checks: how-to and results** (29–30 Nov 2026) |
+| 15 | [`docs/review/15-production-findings.md`](docs/review/15-production-findings.md) | **What the production results mean:** steps to take today, new findings PROD-01…09, and re-rated findings |
 
 **Severity scale**
 
@@ -54,6 +55,8 @@ Tameer has a **sound skeleton**:
 - The PPM generator is idempotent and well tested.
 - The web app is code-split and strict-mode TypeScript.
 - The Flutter app has a clean layering and full English/Arabic parity.
+
+**Production checks on 29–30 Nov confirmed live problems:** phpMyAdmin is open to the internet, uploaded PHP files would execute under `/storage`, the seeded super-admin account is active, and debug mode is on. All are configuration fixes for today (Phase 0 and [`docs/review/15-production-findings.md`](docs/review/15-production-findings.md)).
 
 **It is not yet safe to run as a multi-tenant product.** Authorization is enforced by hand, controller by controller, and about a third of controllers skip it:
 
@@ -175,17 +178,24 @@ Each row is one root cause seen from different angles. Fix it once, then close e
 
 Tick the boxes as items land. Each item lists the findings it closes; the detail files have the exact locations and code sketches.
 
-### Phase 0 — Today: production checks (no code changes)
+### Phase 0 — Today: production actions (no code changes)
 
-These need server or console access the review didn't have. Do them before anything else.
+**Production was checked on 29–30 Nov 2026.** Results: [`docs/review/14-production-checks.md`](docs/review/14-production-checks.md). What they mean, with exact steps: [`docs/review/15-production-findings.md`](docs/review/15-production-findings.md). Three Critical problems are open on the live server, and each is a configuration fix:
 
-- [ ] **Rotate seed-account passwords.** Check whether `seed:super-admin` or `UserSeeder` ever ran in production. Rotate every seeded account's password, and the super admin's first. *(SEC-09, DB-02)*
-- [ ] **Confirm PHP can't run from uploads.** Make sure nginx/PHP-FPM does **not** execute `.php` under `public/storage`. If it does, add a `location ^~ /storage/ { location ~ \.php$ { deny all; } }` rule now; SEC-04 then becomes remote code execution. *(SEC-04)*
-- [ ] **Check the production `.env`.** Confirm `APP_ENV=production`, `APP_DEBUG=false` and `LOAD_TEST_IPS` empty, because a whitelisted IP bypasses all rate limits. *(SEC-18, OPS-11)*
-- [ ] **Put the Horizon files under version control.** Copy `app/Providers/HorizonServiceProvider.php` and `config/horizon.php` from the server into git, remove them from `Website/Backend/.gitignore`, and confirm the `viewHorizon` gate only allows super admins. *(BE-01, OPS-03, TEST-01)*
-- [ ] **Back up the database.** Take a full backup and schedule automatic ones before the next deploy, because `migrate --force` runs on every push. *(OPS-02)*
-- [ ] **Optional: stop automatic deploys.** Turn off deploy-on-push for `main`, or protect `main`, until Phase 3 adds CI gates. *(OPS-01)*
-- [ ] **Firebase console.** Restrict the Android/iOS API keys to the app's package and signing certificate, review the Firestore/Storage security rules, and turn on App Check. The keys in `google-services.json` are public by design; these settings are what actually protect the project. *(SEC-20)*
+- [ ] **Take phpMyAdmin off the internet.** It's public on `api.hemaiah.app/phpMyAdmin/` and on the bare IP. *(PROD-01, Critical)*
+- [ ] **Stop PHP from running outside `index.php`**, because nginx's `location ~ \.php$` also runs files under `/storage`. Then check that no `.php` file was already uploaded. *(PROD-02 / SEC-04, Critical)*
+- [ ] **Reset the super-admin password** (`superadmin@tameer.com`, created by the seed command and active) and delete its tokens; suspend `client@tameer.com` if unused. *(PROD-03 / SEC-09, Critical)*
+- [ ] **Turn debug mode off:** `APP_DEBUG=false`, `config:cache`, restart workers. *(PROD-04 / SEC-18, High)*
+- [ ] **Pass real client IPs from Cloudflare** to nginx and Laravel. *(PROD-05 / SEC-14, High)*
+- [ ] **Close direct access to the server:** remove the bare IP from the API `server_name`, allow ports 80/443 from Cloudflare only, and use TLS between Cloudflare and the server (Full (strict)). *(PROD-06, High)*
+- [ ] **Take ownership of production:** the vendor's Bitbucket repo and pipeline (or move deploys to the company's GitHub), the Firebase/Google Cloud project, Cloudflare, the frontend host, the app store accounts, and server root and SSH keys (rotate the deploy key). Fixes in this repository won't reach production until this is done. *(PROD-08, High)*
+- [ ] **Confirm database backups** run daily, are stored off the server, and have been restore-tested. *(PROD-09 / OPS-02)*
+- [ ] **Put the Horizon files under version control.** Copies were taken from the server on 29 Nov; add them in the baseline commit and remove them from `Website/Backend/.gitignore`. *(BE-01, OPS-03, TEST-01)*
+- [ ] **Firebase console** (needs the `tameeraapp` project owner): restrict the Android/iOS keys to the app's package/bundle and signing certificate, review the security rules, and turn on App Check. *(SEC-20)*
+- [x] ~~Horizon dashboard exposure~~: **OK**, `/horizon` returns 403 to everyone.
+- [x] ~~Admins without a site membership~~: **OK**, 0 of 12. *(INT-01's fail-closed fix stays in Phase 1.)*
+- [x] ~~Scheduler on several servers~~: **OK**, one scheduler on one server. *(Two queue consumers with different timeouts, PROD-07, are handled in Phase 1.)*
+- [x] ~~Client users completing PPMs~~: **fixed** on 30 Nov (Work Orders → Edit unticked for client_user).
 
 ### Phase 1 — Week 1: close the security holes
 
@@ -287,6 +297,8 @@ Start this only after Phase 3, so the tests can catch regressions.
 ---
 
 ## 5. Confirm on production
+
+> **Update 30 Nov 2026:** most of these checks have now been run. See [`docs/review/14-production-checks.md`](docs/review/14-production-checks.md) for the results and [`docs/review/15-production-findings.md`](docs/review/15-production-findings.md) for what they mean. Still open: Firebase restrictions, the frontend host, the MySQL test run, a fresh role query on live, and database backups.
 
 The review had no access to servers, production `.env` files, the Firebase console or a MySQL database. These checks can change a finding's severity.
 

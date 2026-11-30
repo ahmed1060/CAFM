@@ -1,10 +1,10 @@
 # Roles and Permissions (Production, 2026-11-26)
 
-**Source:** the owner's screenshots of the production Roles screen (`Super Admin Panel → Roles → Permissions`), taken 2026-11-26, for all five editable roles. The checkboxes were read by pixel detection and then confirmed by eye on enlarged crops. Each role's total and every group's "X / N in this group" count match the screen exactly:
+**Source:** the owner's screenshots of the production Roles screen (`Super Admin Panel → Roles → Permissions`), taken 2026-11-26 **after the owner's role update that day** (the 25 Nov database dump in `14-production-checks.md` shows the earlier roles), for all five editable roles. The checkboxes were read by pixel detection and then confirmed by eye on enlarged crops. Each role's total and every group's "X / N in this group" count match the screen exactly:
 
 | Role | admin | site_manager | supervisor | technician | client_user |
 |---|---:|---:|---:|---:|---:|
-| Permissions (of 100) | 48 | 51 | 55 | 25 | 26 in production → **25 in the seed** (R8 removed, see section 4) |
+| Permissions (of 100) | 48 | 51 | 55 | 25 | 25 (R8 removed in production on 30 Nov and in the seed) |
 
 **super_admin** isn't on the screen because it bypasses every permission check (`Gate::before`).
 
@@ -47,11 +47,11 @@ No role other than the super admin has: company, site or department management (
 | Finding | Before | With production roles |
 |---|---|---|
 | **WO-03 / FRM-02**: client users can't load departments, so the mobile request form can't be submitted | Critical (seeded roles) | **Confirmed in production: Critical.** client_user has no `departments.*` permission, and the mobile form requires a department. Fix: 1.A step 2 (the client form stops asking; the backend sets the department, per D1). |
-| **CLS-01 / FRM-01**: technicians can't execute PPMs; supervisors and site managers can't assign them | Critical (seeded roles) | **Not a production problem.** Technicians have `work_orders.edit`; supervisors and site managers have `work_orders.assign`. The seed now matches, so new installs are fixed too. **D6 (1.A step 1) is still needed** so technicians act only on their own work. |
+| **CLS-01 / FRM-01**: technicians can't execute PPMs; supervisors and site managers can't assign them | Critical (seeded roles) | **Was a production problem until 26 Nov.** The 25 Nov database dump shows technicians without `work_orders.edit` (403s on live on 26 Nov) and supervisors and site managers without `work_orders.assign`. **The owner's role update on 26 Nov fixed it** (these screenshots), and the seed now matches. **D6 (1.A step 1) is still needed** so technicians act only on their own work. |
 | **SEC-01**: company admin can promote themselves or take over accounts | Critical | **Not exploitable by admins in production**, because admins have no user permissions. The code still has no role hierarchy, so it becomes exploitable as soon as a role is given `users.edit`. Still fix it (Phase 1); production risk is **Medium** until then. |
 | **WO-06**: company admins can rename or delete global departments | High | **Not exploitable in production**, because admins only have `departments.view_list`. Departments per company (D2) is still planned. |
 | **WO-07**: `assignDepartments` has no permission check | High | **Unchanged.** The endpoint checks no permission at all, so every role, client users included, can still call it. |
-| **New, R8 below**: client users can execute PPMs | — | **High in production until `Edit` is unticked; fixed in the seed** (owner decision 2026-11-29). See R8. |
+| **New, R8 below**: client users can execute PPMs | — | **Fixed:** unticked in production on 30 Nov and removed from the seed. See R8. |
 
 ## 4. Production role settings and the owner's answers
 
@@ -59,7 +59,7 @@ These follow from the screenshots. **Owner answer (2026-11-29): R1–R7, R9 and 
 
 | # | Observation | What it means for users | Suggested |
 |---|---|---|---|
-| **R8** | **Client users have `work_orders.edit`** (and `create`, `view`) | A requester can tick or untick tasks, complete, hold or resume **any open PPM at their site**, and add, edit or delete work-order spare parts. None of these endpoints check the assignee. | **Decided: remove.** Done in the seed (`forClientUserRole()`, 2026-11-29). **Production:** untick Work Orders → **Edit** for client_user on the Roles screen. D6 (1.A step 1) closes it permanently: execution will need `work_orders.execute` plus being the assignee or acting on behalf. `work_orders.create` stays, but no endpoint checks it. |
+| **R8** | **Client users have `work_orders.edit`** (and `create`, `view`) | A requester can tick or untick tasks, complete, hold or resume **any open PPM at their site**, and add, edit or delete work-order spare parts. None of these endpoints check the assignee. | **Decided: remove.** Done in the seed (`forClientUserRole()`, 2026-11-29). **Production: done on 30 Nov** (Work Orders → Edit unticked). D6 (1.A step 1) closes it permanently: execution will need `work_orders.execute` plus being the assignee or acting on behalf. `work_orders.create` stays, but no endpoint checks it. |
 | R1 | **Technicians can't create correctives or report incidents** (no `corrective_requests.create`, no `incidents.*`) | The technician app's "report incident" screen returns 403 | Intended (owner, 2026-11-29) |
 | R2 | **Technicians have `corrective_requests.edit`** | A technician can edit any corrective at their site (description, type, department). Because `change_priority` is never enforced (FRM-26), they can also change its priority | Intended (owner, 2026-11-29); FRM-26 and D6 tighten this |
 | R3 | **Site managers can't view sites or users** (no `sites.view_*`, `users.view_*`) | The Sites and Users pages, and their own site's details, are unavailable to site managers | Intended (owner, 2026-11-29) |
@@ -75,5 +75,5 @@ These follow from the screenshots. **Owner answer (2026-11-29): R1–R7, R9 and 
 - `Website/Backend/app/Enums/PermissionEnum.php`: all five role lists (`forAdminRole()`, `forSiteManagerRole()`, `forSupervisorRole()`, `forTechnicianRole()`, `forClientUserRole()`) replaced with the production lists, in the same order as `all()`.
 - `Website/Backend/tests/Feature/Dashboard/UserListingTest.php`: admin users created by the test are explicitly given `users.view_list`. These tests cover the user list's site scoping, and the default admin role no longer includes that permission. No other test depends on a removed permission, and no test acts as a client user (checked statically).
 - **Not run:** the backend suite can't run in the review sandbox (no MySQL; see TEST-01). Run it on MySQL 8 before merging.
-- **R8 (2026-11-29):** `WORK_ORDERS_EDIT` removed from `forClientUserRole()` on the owner's decision. Production still has it until it's unticked on the Roles screen.
+- **R8 (2026-11-29):** `WORK_ORDERS_EDIT` removed from `forClientUserRole()` on the owner's decision. Production was updated to match on 30 Nov.
 - **Not changed:** `RolePermissionSeeder` still uses `syncPermissions`. Running it on production now would reapply exactly these lists. Making it non-destructive (it should only add missing permissions) is still fix plan 1.A step 0(c).
