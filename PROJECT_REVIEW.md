@@ -408,7 +408,7 @@ The full fix plan for these 74 findings is in **[`docs/review/12-fix-plan-addend
 - the **department for PPMs** feature design: schema, backfill, generator, visibility, assignment, notifications, web, mobile, tests and rollout order
 - a checklist of all 74 findings
 
-Estimates: Phase 1 addendum about 11–16 developer-weeks, Phase 2 addendum about 3–5 developer-weeks. Some of this overlaps with the Phase 1 security work above.
+Estimates: Phase 1 addendum about 11–16 developer-weeks, Phase 2 addendum about 3–4 developer-weeks. Some of this overlaps with the Phase 1 security work above.
 
 Owner decisions (see the decision log in the fix plan):
 
@@ -421,14 +421,15 @@ Owner decisions (see the decision log in the fix plan):
 - **Owner request:** align the seeded roles with production, in both the code (`PermissionEnum`, non-destructive `RolePermissionSeeder`, migration) and the report (fix plan 1.A step 0). This is waiting for the production role screenshots.
 - **Owner answers 2026-11-26:** the Vitality pilot waits until Phases 1 and 2 are done; acting on behalf requires a reason; clients close or reopen only their own requests. Final report: HTML in the industrial document's style in `docs/` plus a private shareable link, with a current-state summary that links to the detail files. Pilot decisions are deferred, and the implementation start is to be asked once the plan is final.
 - **Team (2026-11-29):** two full-stack developers. Estimates stay in developer-weeks.
+- **Industrial document review (owner, 2026-11-30):** corrections C1, C3, C4 and C5 approved; **C2 withdrawn**, because site-level location for assets is intentional. **C4: imports and exports are Excel only.** Gaps G1–G8 and G10–G13 approved; G9 (AI rule drafting) deferred; the option for G11 (machine on mobile requests) is pending.
 - **Owner answers 2026-11-29:** the three-phase split is agreed; production role settings R1–R7, R9 and R10 are intended; R8 is changed so client users can't complete PPMs; the merged field (if D1 becomes "merge") is called **Department** on screen.
 
 Summary by phase:
 
 | Phase | Addendum findings |
 |---|---|
-| **Phase 1: fix, enhance and stabilize** | **New feature: department for PPMs** (1.D, with one visibility, assignment and notification rule for both work-order types) and the **merge of service type into Department** (1.C step 9). Plus all Critical and High bugs, contract mismatches and integrity fixes: WO-01…10, INT-01…19, INT-21…25, CLS-01…04, CLS-11, CLS-13, FRM-01…26 (workstreams 1.A–1.H) |
-| **Phase 2: prepare for the new modules** | Data-model consolidation the industrial and warehouse modules depend on: **CLS-05/07** (incident and permit vocabularies), **CLS-06** (one frequency/scope source), **CLS-08** (asset location model, needed for machines on lines), **CLS-09** (asset status derived from work orders, needed for downtime), **CLS-10** (one spare-parts model, needed for the warehouse), **CLS-12** (remaining enums from the API), **INT-20** (ownership of global tables) |
+| **Phase 1: fix, enhance and stabilize** | **New feature: department for PPMs** (1.D, with one visibility, assignment and notification rule for both work-order types) and the **merge of service type into Department** (1.C step 9). Plus all Critical and High bugs, contract mismatches and integrity fixes: WO-01…10, INT-01…19, INT-21…25, CLS-01…04, CLS-08 (site-level location kept, generated PPMs stop guessing a building and floor), CLS-11, CLS-13, FRM-01…26 (workstreams 1.A–1.H) |
+| **Phase 2: prepare for the new modules** | Data-model consolidation the industrial and warehouse modules depend on: **CLS-05/07** (incident and permit vocabularies), **CLS-06** (one frequency/scope source), **CLS-09** (asset status derived from work orders, needed for downtime), **CLS-10** (one spare-parts model, needed for the warehouse), **CLS-12** (remaining enums from the API), **INT-20** (ownership of global tables) |
 | **Phase 3: new modules** | Built on the Phase 2 consolidation above |
 
 ---

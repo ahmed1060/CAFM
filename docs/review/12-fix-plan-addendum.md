@@ -82,7 +82,7 @@ Order of work: **1.A first**, because it unblocks core workflows. Then 1.B and 1
 | 9 | Work-permit edit: carry task `id` and `work_type` through the form; validate `work_type` with `Rule::in`. | FRM-12 | S |
 | 10 | Mobile task tick: keep `notes` (`nullable|string|max:1000`) and update it only when sent. | FRM-13 | S |
 | 11 | Bulk user activation: rotate the password only for accounts created without one. | FRM-20 | S |
-| 12 | Imports: web `accept=".xlsx,.xls"` everywhere, or add CSV on the backend after testing it. | FRM-21 | S |
+| 12 | **Excel only (owner, 2026-11-30):** exports are already `.xlsx`; imports accept Excel only. Change the default `accept` in `BaseImportDialog.tsx` and the 6 import forms that pass `.csv` to `".xlsx,.xls"`, and keep the backend's `mimes:xlsx,xls`. | FRM-21 | S |
 | 13 | Field-by-field rules: the backend FormRequest is the source of truth and both clients mirror it, including max lengths and ranges. Derive `reported_by` on the server. | FRM-24, FRM-25 | M |
 
 **Done when:** each field in the comparison tables in `11-sweep-forms-notifications.md` has the same rule on web, mobile and backend, and there's a test per renamed field that checks the value is actually saved.
@@ -138,7 +138,7 @@ This is the detailed design in **section 3**. It closes the PPM side of the depa
 | 4 | User lifecycle: `removeSite` falls back to another membership. On suspend, delete, role change or site removal, unassign open work orders (with a system log entry and a notification). Validate role, site and department rules against the *effective* result. | INT-09 | M |
 | 5 | PPM plan update: recompute `next_due` when frequency or start date changes, forbid a NULL site, and re-validate assets and checklists when the site changes. | INT-11 | M |
 | 6 | Asset site change: detach the asset from other sites' plans and permits (or block the change) and re-home open work orders. Permit re-sync keeps manual attachments. | INT-12 | M |
-| 7 | Refuse plan assets that no checklist covers. The generator skips and logs them, and a PPM needs at least one task to complete. Leave building and floor NULL instead of guessing (full fix in 2.C). | INT-16 | S |
+| 7 | Refuse plan assets that no checklist covers. The generator skips and logs them, and a PPM needs at least one task to complete. **Location is the site (owner, 2026-11-30, intentional):** generated PPM work orders keep the site and leave building and floor empty, instead of filling in the site's first building and floor, which looks like a real location but isn't. No asset location fields are added. | INT-16, CLS-08 | S |
 | 8 | Site notification recipients: active, non-deleted users only. | INT-18 | S |
 | 9 | Site `company_id` is immutable except through a super-admin "transfer site" action that re-syncs quotas, memberships and settings. | INT-19 | S |
 | 10 | Deleting a PPM plan cancels its open work orders in the same transaction, or is blocked. | INT-22 | S |
@@ -255,12 +255,13 @@ The work classification itself moved into Phase 1 (1.C step 9, the merge into De
 | 2 | Plan vs checklist: drop `ppm_checklists.frequency` (or keep it read-only and equal to the plan's), and validate plan assets against the checklists' categories. | CLS-06 | M |
 | 3 | Work permits: the permit type becomes a permit-level field. Retire or split `SafetyCategoryEnum`. Covered assets are resolved from the category, or manual links are validated and kept. | CLS-07 | M |
 
-### 2.C Asset model ready for machines, about 4–6 days
+### 2.C Asset status driven by work orders, about 2–3 days
+
+Asset location stays at site level by design (owner, 2026-11-30), so CLS-08 is handled in 1.F step 7.
 
 | Step | Change | Closes | Effort |
 |---|---|---|---|
-| 1 | Assets get `building_id`/`floor_id`/`unit_id` (optionally `zone_id`, or a production-line concept for factories), with a backfill. They're copied onto PPM work orders and left NULL when unknown. | CLS-08 | M |
-| 2 | Asset maintenance dates and "Under Maintenance" status are derived from work orders and read-only in forms. This is needed for downtime and runtime tracking. | CLS-09 | S–M |
+| 1 | Asset maintenance dates and "Under Maintenance" status are derived from work orders and read-only in forms. This is needed for downtime and runtime tracking. | CLS-09 | S–M |
 
 ### 2.D One spare-parts model, about 3–5 days
 
@@ -268,7 +269,7 @@ The work classification itself moved into Phase 1 (1.C step 9, the merge into De
 |---|---|---|---|
 | 1 | One `work_order_parts` table with a status (requested → approved → issued → used) for both work-order types, gated by `work_orders.execute`. **This is the base the warehouse module builds on** (catalogue item, reservation and issue link to these rows). | CLS-10 | M |
 
-**Phase 2 addendum total: about 15–24 developer-days (3–5 developer-weeks).**
+**Phase 2 addendum total: about 13–21 developer-days (3–4 developer-weeks).**
 
 ---
 
@@ -278,7 +279,7 @@ No addendum finding belongs to Phase 3. Its prerequisites from this plan:
 
 | New module | Depends on |
 |---|---|
-| Operating-hours PPM | 1.A (execute/assign permissions), 1.D (PPM departments and visibility), 2.A (classification on plans), 2.C (asset location and status) |
+| Operating-hours PPM | 1.A (execute/assign permissions), 1.C step 9 and 1.D (departments, categories, PPM departments and visibility), 2.C (asset status) |
 | Warehouse & spare parts | 2.D (one parts model), 1.E (tenant-aware validation), 2.A step 2 (catalogue ownership) |
 | Incident ↔ machine links | 2.B step 1 |
 
@@ -293,10 +294,10 @@ No addendum finding belongs to Phase 3. Its prerequisites from this plan:
 | 1.C | [ ] WO-02 · [ ] WO-04 · [ ] FRM-26 · [ ] WO-05 · [ ] INT-10 · [ ] WO-07 · [ ] WO-09 · [ ] INT-08 · [ ] WO-06 · [ ] WO-01 · [ ] CLS-03 |
 | 1.D | [ ] PPM department (new) · [ ] CLS-02 · [ ] CLS-04 · [ ] INT-06 · [ ] FRM-14 · [ ] WO-08 · [ ] FRM-16 |
 | 1.E | [ ] INT-17 · [ ] INT-02 · [ ] INT-03 · [ ] INT-25 · [ ] INT-13 · [ ] INT-14 · [ ] INT-15 · [ ] INT-21 |
-| 1.F | [ ] INT-04 · [ ] INT-05 · [ ] INT-07 · [ ] INT-09 · [ ] INT-11 · [ ] INT-12 · [ ] INT-16 · [ ] INT-18 · [ ] INT-19 · [ ] INT-22 · [ ] INT-23 · [ ] INT-24 |
+| 1.F | [ ] INT-04 · [ ] INT-05 · [ ] INT-07 · [ ] INT-09 · [ ] INT-11 · [ ] INT-12 · [ ] INT-16 · [ ] CLS-08 · [ ] INT-18 · [ ] INT-19 · [ ] INT-22 · [ ] INT-23 · [ ] INT-24 |
 | 1.G | [ ] FRM-06 · [ ] FRM-15 · [ ] FRM-17 · [ ] FRM-18 · [ ] FRM-19 · [ ] FRM-22 · [ ] FRM-23 |
 | 1.H | [ ] CLS-11 · [ ] CLS-13 · [ ] WO-10 |
 | 2.A | [ ] CLS-12 · [ ] INT-20 |
 | 2.B | [ ] CLS-05 · [ ] CLS-06 · [ ] CLS-07 |
-| 2.C | [ ] CLS-08 · [ ] CLS-09 |
+| 2.C | [ ] CLS-09 |
 | 2.D | [ ] CLS-10 |
