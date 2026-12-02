@@ -46,14 +46,19 @@ class _TechnicianStatsPageState extends State<TechnicianStatsPage> {
         ),
         body: BlocConsumer<OrdersBloc, OrdersState>(
           listener: _listenToOrdersBloc,
-
+          buildWhen: (previous, current) => current is GetPerformanceLoaded,
           builder: (context, state) {
-            if (state is GetPerformanceLoaded) {
-              final thisMonth = state.technicianPerformance.thisMonth;
-              final tasksByType = state.technicianPerformance.tasksByType;
-              final recentCompletions =
-                  state.technicianPerformance.recentCompletions;
-              return ListView(
+            final performance = state is GetPerformanceLoaded
+                ? state.technicianPerformance
+                : null;
+            final thisMonth = performance?.thisMonth;
+            final tasksByType = performance?.tasksByType;
+            final recentCompletions = performance?.recentCompletions;
+
+            return RefreshIndicator(
+              onRefresh: ordersBloc.refreshPerformance,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(16),
                 children: [
                   if (thisMonth != null) MonthlyStatsCard(thisMonth: thisMonth),
@@ -61,15 +66,11 @@ class _TechnicianStatsPageState extends State<TechnicianStatsPage> {
                   if (tasksByType != null)
                     TaskTypeCard(tasksByType: tasksByType),
                   const SizedBox(height: 16),
-                  if (recentCompletions?.isNotEmpty == true)
-                    RecentCompletionCard(
-                      recentCompletions: recentCompletions ?? [],
-                    ),
+                  if (recentCompletions != null && recentCompletions.isNotEmpty)
+                    RecentCompletionCard(recentCompletions: recentCompletions),
                 ],
-              );
-            } else {
-              return const SizedBox.shrink();
-            }
+              ),
+            );
           },
         ),
       ),
@@ -315,10 +316,7 @@ class CompletionItem extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
+                Text(title, style: TextStyle(fontWeight: FontWeight.w600)),
                 Text(code, style: TextStyle(color: AppColors.textSecondary)),
               ],
             ),

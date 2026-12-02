@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tameer_client/core/routes/app_router.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
-import 'package:tameer_client/features/general_components/card_view.dart';
 import 'package:tameer_client/features/requests/components/request_card.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
@@ -16,7 +15,7 @@ class RequestsWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<RequestBloc, RequestState>(
-      // buildWhen: (previous, current) => current is RequestListLoaded,
+      buildWhen: (previous, current) => current is GetRequestStatsLoaded,
       builder: (context, state) {
         if (state is GetRequestStatsLoaded) {
           return Container(
@@ -48,10 +47,10 @@ class RequestsWidget extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16.sp,
-                ),
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.bold,
+              fontSize: 16.sp,
+            ),
           ),
         ),
         InkWell(

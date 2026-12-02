@@ -6,8 +6,9 @@ abstract class OrdersEvent extends Equatable {
 
 class GetOrdersEvent extends OrdersEvent {
   final int? id;
+  final Completer<void>? completion;
 
-  const GetOrdersEvent({this.id});
+  const GetOrdersEvent({this.id, this.completion});
 
   @override
   List<Object?> get props => [id];
@@ -56,7 +57,9 @@ class ProgressOrderEvent extends OrdersEvent {
 }
 
 class GetPerformanceEvent extends OrdersEvent {
-  const GetPerformanceEvent();
+  final Completer<void>? completion;
+
+  const GetPerformanceEvent({this.completion});
 
   @override
   List<Object?> get props => [];
@@ -92,7 +95,9 @@ class GetCorrectiveOrderEvent extends OrdersEvent {
 }
 
 class GetTechnicianStatsEvent extends OrdersEvent {
-  const GetTechnicianStatsEvent();
+  final Completer<void>? completion;
+
+  const GetTechnicianStatsEvent({this.completion});
 
   @override
   List<Object?> get props => [];

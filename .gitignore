@@ -20,3 +20,11 @@ build/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Internal Android release artifacts and local publishing configuration
+/.build-tools/
+/Mobile App/tools/publish-internal-android.local.psd1
+/Mobile App/tools/latest.json
+/Mobile App/tools/releases/
+*.apk
+*.aab

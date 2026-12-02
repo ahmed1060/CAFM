@@ -9,6 +9,7 @@ import 'package:injectable/injectable.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/services/network_debug_status.dart';
 import '../../../core/utils/app_constants.dart';
 import '../../entities/auth/login_response.dart';
 
@@ -81,6 +82,7 @@ class LocalGatewayImpl extends LocalGateway {
 
   @override
   FutureOr clearCache() async {
+    NetworkDebugStatus.clear();
     final language =
         _sharedPreferences.getString(AppConstants.LANGUAGE_CODE);
     final clientOnboardingDone =

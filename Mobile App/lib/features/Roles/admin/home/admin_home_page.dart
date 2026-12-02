@@ -1,7 +1,9 @@
 import 'package:auto_route/annotations.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tameer_client/core/routes/app_router.dart';
+import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
 import 'package:tameer_client/features/general_components/header_widget.dart';
 
 import 'package:tameer_client/core/theme/app_colors.dart';
@@ -20,27 +22,31 @@ class _AdminHomePageState extends State<AdminHomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _Header(),
-            const SizedBox(height: 20),
-            Transform.translate(
-              offset: const Offset(0, -40),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  children: [
-                    _SecondaryStatsCard(),
-                    const SizedBox(height: 20),
-                    _ActionGrid(),
-                    const SizedBox(height: 24),
-                  ],
+      body: RefreshIndicator(
+        onRefresh: context.read<AuthBloc>().refreshNotificationCount,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Header(),
+              const SizedBox(height: 20),
+              Transform.translate(
+                offset: const Offset(0, -40),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    children: [
+                      _SecondaryStatsCard(),
+                      const SizedBox(height: 20),
+                      _ActionGrid(),
+                      const SizedBox(height: 24),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

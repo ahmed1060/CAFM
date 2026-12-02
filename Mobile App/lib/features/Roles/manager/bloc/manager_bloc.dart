@@ -12,7 +12,6 @@ import 'package:tameer_client/domain/entities/manager/manager_report_response.da
 import 'package:tameer_client/domain/entities/manager/ppm_plans_response.dart';
 import 'package:tameer_client/domain/respositories/manager_repo.dart';
 
-import '../../../../domain/entities/tasks/supervisor_home_response.dart';
 
 part 'manager_event.dart';
 
@@ -21,6 +20,7 @@ part 'manager_state.dart';
 @injectable
 class ManagerBloc extends Bloc<ManagerEvent, ManagerState> {
   final ManagerRepository repo;
+  int _assetsRequestId = 0;
 
   ManagerBloc(this.repo) : super(ManagerInitial()) {
     on<GetHomeDataEvent>(_getHomeData);
@@ -32,21 +32,21 @@ class ManagerBloc extends Bloc<ManagerEvent, ManagerState> {
     on<GetReportEvent>(_getManagerReport);
   }
 
-  FutureOr<void> _getHomeData(
+  Future<void> refresh(ManagerEvent Function(Completer<void>) request) {
+    if (isClosed || state is ManagerLoadingState) return Future.value();
+    final completion = Completer<void>();
+    add(request(completion));
+    return completion.future;
+  }
+
+  Future<void> _getHomeData(
     GetHomeDataEvent event,
     Emitter<ManagerState> emit,
-  ) async {
-    try {
-      emit(ManagerLoadingState());
-      final results = await repo.getManagerStats();
-      emit(HomeDataLoaded(results));
-    } on Exception catch (e) {
-      emit(ManagerFailedWithException(e));
-      return;
-    } catch (e) {
-      emit(ManagerFailedWithException(Exception()));
-    }
-  }
+  ) => _load(
+    event,
+    emit,
+    () async => HomeDataLoaded(await repo.getManagerStats()),
+  );
 
   FutureOr<void> _getAssetsCategories(
     GetAssetsCategoriesEvent event,
@@ -64,41 +64,26 @@ class ManagerBloc extends Bloc<ManagerEvent, ManagerState> {
     }
   }
 
-  FutureOr<void> _getAnalytics(
+  Future<void> _getAnalytics(
     GetAnalyticsEvent event,
     Emitter<ManagerState> emit,
-  ) async {
-    try {
-      emit(ManagerLoadingState());
-      final results = await repo.getManagerAnalytics();
-      emit(AnalyticsLoadedState(results));
-    } on Exception catch (e) {
-      emit(ManagerFailedWithException(e));
-      return;
-    } catch (e) {
-      emit(ManagerFailedWithException(Exception()));
-    }
-  }
+  ) => _load(
+    event,
+    emit,
+    () async => AnalyticsLoadedState(await repo.getManagerAnalytics()),
+  );
 
-  FutureOr<void> _getAssets(
-    GetAssetsEvent event,
-    Emitter<ManagerState> emit,
-  ) async {
-    try {
-      emit(ManagerLoadingState());
+  Future<void> _getAssets(GetAssetsEvent event, Emitter<ManagerState> emit) {
+    final requestId = ++_assetsRequestId;
+    return _load(event, emit, () async {
       final results = await repo.getAssets(
         event.typeId,
         event.status,
         event.page,
         event.size,
       );
-      emit(AssetsLoadedState(results.data ?? []));
-    } on Exception catch (e) {
-      emit(ManagerFailedWithException(e));
-      return;
-    } catch (e) {
-      emit(ManagerFailedWithException(Exception()));
-    }
+      return AssetsLoadedState(results.data ?? [], typeId: event.typeId);
+    }, isCurrent: () => requestId == _assetsRequestId);
   }
 
   FutureOr<void> getPpmPlans(
@@ -133,19 +118,34 @@ class ManagerBloc extends Bloc<ManagerEvent, ManagerState> {
     }
   }
 
-  FutureOr<void> _getManagerReport(
+  Future<void> _getManagerReport(
     GetReportEvent event,
     Emitter<ManagerState> emit,
-  ) async {
+  ) => _load(
+    event,
+    emit,
+    () async => ManagerReportState(await repo.getManagerReport()),
+  );
+
+  Future<void> _load(
+    ManagerEvent event,
+    Emitter<ManagerState> emit,
+    Future<ManagerState> Function() request, {
+    bool Function()? isCurrent,
+  }) async {
+    final completion = event.refreshCompletion;
     try {
-      emit(ManagerLoadingState());
-      final results = await repo.getManagerReport();
-      emit(ManagerReportState(results));
-    } on Exception catch (e) {
-      emit(ManagerFailedWithException(e));
-      return;
-    } catch (e) {
-      emit(ManagerFailedWithException(Exception()));
+      if (completion == null) emit(ManagerLoadingState());
+      final loaded = await request();
+      if (isCurrent?.call() ?? true) emit(loaded);
+    } catch (error) {
+      if (isCurrent?.call() ?? true) {
+        emit(
+          ManagerFailedWithException(error is Exception ? error : Exception()),
+        );
+      }
+    } finally {
+      completion?.complete();
     }
   }
 }

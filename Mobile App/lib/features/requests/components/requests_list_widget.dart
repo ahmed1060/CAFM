@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tameer_client/core/theme/app_colors.dart';
 
-import '../../../domain/entities/requests/request_order.dart';
 import '../../../l10n/app_localizations.dart';
 import '../bloc/list/request_list_bloc.dart';
 import 'request_card.dart';
-import 'package:tameer_client/core/theme/app_colors.dart';
 
 class RequestsListWidget extends StatefulWidget {
   const RequestsListWidget({super.key});
@@ -15,74 +14,102 @@ class RequestsListWidget extends StatefulWidget {
 }
 
 class _RequestsListWidgetState extends State<RequestsListWidget> {
-  final scrollController = ScrollController();
+  final _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_loadMore);
+  }
+
+  void _loadMore() {
+    final position = _scrollController.position;
+    if (position.maxScrollExtent > 0 &&
+        position.pixels > 0 &&
+        position.pixels >= position.maxScrollExtent - 200) {
+      context.read<RequestListBloc>().add(LoadMoreItems());
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    context.read<RequestListBloc>().add(FetchItems());
+    final bloc = context.read<RequestListBloc>();
+    final l10n = AppLocalizations.of(context)!;
 
-    final scrollController = ScrollController();
-
-    scrollController.addListener(() {
-      if (scrollController.position.pixels >=
-          scrollController.position.maxScrollExtent - 200) {
-        context.read<RequestListBloc>().add(LoadMoreItems());
-      }
-    });
-    return BlocBuilder<RequestListBloc, RequestListState>(
-      builder: (context, state) {
-        // 🔄 Loading First Time
-        if (state.isLoading && state.items.isEmpty) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        // ❌ Error State
-        if (state.error != null && state.items.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(state.error!, style: TextStyle(color: AppColors.error)),
-                const SizedBox(height: 12),
-                ElevatedButton(
-                  onPressed: () {
-                    context.read<RequestListBloc>().add(FetchItems());
-                  },
-                  child: Text(AppLocalizations.of(context)!.retry),
+    return RefreshIndicator(
+      onRefresh: bloc.refresh,
+      child: BlocConsumer<RequestListBloc, RequestListState>(
+        listenWhen: (previous, current) =>
+            current.items.isNotEmpty &&
+            ((current.error != null && current.error != previous.error) ||
+                (current.exception != null &&
+                    current.exception != previous.exception)),
+        listener: (context, state) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.error_occurred)));
+        },
+        builder: (context, state) {
+          return CustomScrollView(
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              if (state.items.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(child: _emptyContent(context, state)),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.all(20),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        if (index < state.items.length) {
+                          return RequestCard(requestOrder: state.items[index]);
+                        }
+                        return const Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Center(child: CircularProgressIndicator()),
+                        );
+                      },
+                      childCount:
+                          state.items.length + (state.isLoadingMore ? 1 : 0),
+                    ),
+                  ),
                 ),
-              ],
-            ),
+            ],
           );
-        }
+        },
+      ),
+    );
+  }
 
-        // 📭 Empty State
-        if (state.items.isEmpty) {
-          return Center(child: Text(AppLocalizations.of(context)!.no_orders_found));
-        }
-
-        // ✅ Normal List
-        return RefreshIndicator(
-          onRefresh: () async {
-            context.read<RequestListBloc>().add(RefreshItems());
-          },
-          child: ListView.builder(
-            controller: scrollController,
-            padding: const EdgeInsets.all(20),
-            itemCount: state.items.length + (state.isLoadingMore ? 1 : 0),
-            itemBuilder: (context, index) {
-              if (index < state.items.length) {
-                final item = state.items[index];
-                return RequestCard(requestOrder: item);
-              } else {
-                return const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-            },
-          ),
-        );
-      },
+  Widget _emptyContent(BuildContext context, RequestListState state) {
+    if (state.isLoading) return const CircularProgressIndicator();
+    final l10n = AppLocalizations.of(context)!;
+    if (state.error == null && state.exception == null) {
+      return Text(l10n.no_orders_found);
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l10n.error_occurred,
+          style: const TextStyle(color: AppColors.error),
+        ),
+        const SizedBox(height: 12),
+        ElevatedButton(
+          onPressed: () => context.read<RequestListBloc>().add(FetchItems()),
+          child: Text(l10n.retry),
+        ),
+      ],
     );
   }
 }

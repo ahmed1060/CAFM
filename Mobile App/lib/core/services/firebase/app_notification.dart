@@ -6,6 +6,7 @@ import 'package:flutter/material.dart' hide ModalBottomSheetRoute;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../../domain/entities/notification/notification_content.dart';
+import '../../utils/app_constants.dart';
 
 class AppNotifications {
   final PRIMARY_CHANNEL_ID = "high_importance_channel";
@@ -14,7 +15,10 @@ class AppNotifications {
   final flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
 
   init(FirebaseMessaging messaging) async {
-    await messaging.subscribeToTopic(_GENERAL);
+    if (!(AppConstants.isInternalBuild &&
+        defaultTargetPlatform == TargetPlatform.android)) {
+      await messaging.subscribeToTopic(_GENERAL);
+    }
 
     const initializationSettingsAndroid =
         AndroidInitializationSettings('@mipmap/launcher_icon');

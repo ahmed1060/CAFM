@@ -1,10 +1,13 @@
 // lib/features/splash/presentation/pages/splash_page.dart
+import 'dart:async';
+
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../../core/routes/app_router.dart';
+import '../../../core/services/internal_app_updater.dart';
 import '../../../core/utils/post_login_navigation.dart';
 import '../../../domain/gateways/local/local_gateway.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
@@ -47,6 +50,7 @@ class _SplashPageState extends State<SplashPage> {
     await Future.delayed(const Duration(seconds: 3));
 
     if (!mounted) return;
+    final rootNavigatorKey = context.router.root.navigatorKey;
     if (authBloc.isLoggedIn()) {
       final user = authBloc.user;
       if (user != null) {
@@ -59,6 +63,7 @@ class _SplashPageState extends State<SplashPage> {
     } else {
       context.router.replace(const LoginRoute());
     }
+    unawaited(InternalAppUpdater.maybePrompt(rootNavigatorKey));
   }
 
   /// Lightweight permission check — no [Geolocator.openAppSettings] (that breaks flow on first launch).

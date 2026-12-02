@@ -39,10 +39,12 @@ class AnalyticsLoadedState extends ManagerState {
 class AssetsLoadedState extends ManagerState {
   final List<Asset> list;
 
-  const AssetsLoadedState(this.list);
+  final int? typeId;
+
+  const AssetsLoadedState(this.list, {this.typeId});
 
   @override
-  List<Object> get props => [list];
+  List<Object?> get props => [list, typeId];
 }
 
 class PpmPlansLoadedState extends ManagerState {

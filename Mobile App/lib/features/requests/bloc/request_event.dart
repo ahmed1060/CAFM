@@ -31,10 +31,12 @@ class GetRequestListEvent extends RequestEvent {
 }
 
 class GetRequestStatsEvent extends RequestEvent {
-  const GetRequestStatsEvent();
+  const GetRequestStatsEvent({this.completion});
+
+  final Completer<void>? completion;
 
   @override
-  List<Object?> get props => [];
+  List<Object?> get props => [completion];
 }
 
 class CreateRequestEvent extends RequestEvent {

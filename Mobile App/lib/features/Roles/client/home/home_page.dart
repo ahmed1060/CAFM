@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tameer_client/core/di/injection_container.dart';
 import 'package:tameer_client/features/Roles/client/home/components/add_request_card.dart';
+import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
 import 'package:tameer_client/features/requests/bloc/request_bloc.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
 import 'package:tameer_client/core/utils/responsive.dart';
@@ -25,9 +26,17 @@ class _HomePageState extends State<HomePage> {
   final loading = LoadingOverlay();
   @override
   void initState() {
-    requestBloc.add(const GetRequestStatsEvent());
     super.initState();
+    requestBloc.add(const GetRequestStatsEvent());
   }
+
+  Future<void> _refresh() async {
+    await Future.wait([
+      requestBloc.refreshStats(),
+      context.read<AuthBloc>().refreshNotificationCount(),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
@@ -38,20 +47,24 @@ class _HomePageState extends State<HomePage> {
           listener: _listToRequestBloc,
           child: ResponsiveLayout.constrainTabletWidth(
             context: context,
-            child: const SafeArea(
+            child: SafeArea(
               top: false,
               bottom: false,
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    HeaderWidget(),
-                    SizedBox(height: 24),
-                    AddRequestCard(),
-                    SizedBox(height: 24),
-                    StatsWidget(),
-                    SizedBox(height: 24),
-                    RequestsWidget(),
-                  ],
+              child: RefreshIndicator(
+                onRefresh: _refresh,
+                child: const SingleChildScrollView(
+                  physics: AlwaysScrollableScrollPhysics(),
+                  child: Column(
+                    children: [
+                      HeaderWidget(),
+                      SizedBox(height: 24),
+                      AddRequestCard(),
+                      SizedBox(height: 24),
+                      StatsWidget(),
+                      SizedBox(height: 24),
+                      RequestsWidget(),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -80,5 +93,4 @@ class _HomePageState extends State<HomePage> {
       loading.hide();
     }
   }
-
 }

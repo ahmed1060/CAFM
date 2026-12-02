@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:tameer_client/features/app/bloc/app_bloc.dart';
 
 import '../../../core/di/injection_container.dart';
@@ -34,18 +33,11 @@ class HeaderInterceptor extends Interceptor {
     if (token.isEmpty) {
       headerList.remove(AUTH_HEADER);
     }
-    if (kDebugMode) {
-      print(headerList);
-    }
+
     options.headers.addAll(headerList);
     return super.onRequest(options, handler);
   }
 
-  @override
-  void onResponse(Response response, ResponseInterceptorHandler handler) {
-    super.onResponse(response, handler);
-    print(response.toString());
-  }
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {

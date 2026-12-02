@@ -4,27 +4,33 @@ abstract class TasksEvent extends Equatable {
   const TasksEvent();
 }
 
-class GetHomeDataEvent extends TasksEvent {
+abstract class _TasksReadEvent extends TasksEvent {
+  const _TasksReadEvent({this.completion});
+
+  final Completer<void>? completion;
+
   @override
   List<Object?> get props => [];
 }
 
-class GetTeamMembersEvent extends TasksEvent {
-  @override
-  List<Object?> get props => [];
+class GetHomeDataEvent extends _TasksReadEvent {
+  const GetHomeDataEvent({super.completion});
 }
 
-class GetAnalyticsEvent extends TasksEvent {
-  @override
-  List<Object?> get props => [];
+class GetTeamMembersEvent extends _TasksReadEvent {
+  const GetTeamMembersEvent({super.completion});
 }
 
-class GetTasksEvent extends TasksEvent {
+class GetAnalyticsEvent extends _TasksReadEvent {
+  const GetAnalyticsEvent({super.completion});
+}
+
+class GetTasksEvent extends _TasksReadEvent {
   final String? status;
   final int? page;
   final int? size;
 
-  const GetTasksEvent(this.status, this.page, this.size);
+  const GetTasksEvent(this.status, this.page, this.size, {super.completion});
 
   @override
   List<Object?> get props => [status, page, size];

@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 import java.io.FileInputStream
 
@@ -18,6 +19,13 @@ val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
+
+// Flutter forwards --dart-define entries as a comma-separated Base64 property.
+// Use the same opt-in for the Dart endpoint, Android resources, and signer.
+val internalDefine = Base64.getEncoder()
+    .encodeToString("TAMEER_INTERNAL_ANDROID=true".toByteArray(Charsets.UTF_8))
+val internalRelease = providers.gradleProperty("dart-defines").orNull.orEmpty()
+    .split(',').contains(internalDefine)
 
 android {
     namespace = "com.tameer.client"
@@ -47,16 +55,31 @@ android {
 
     signingConfigs {
         create("release") {
-            keyAlias = keystoreProperties["keyAlias"] as String
-            keyPassword = keystoreProperties["keyPassword"] as String
-            storeFile = file(keystoreProperties["storeFile"] as String)
-            storePassword = keystoreProperties["storePassword"] as String
+            keyAlias = keystoreProperties.getProperty("keyAlias")
+            keyPassword = keystoreProperties.getProperty("keyPassword")
+            storeFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }
+            storePassword = keystoreProperties.getProperty("storePassword")
+        }
+    }
+
+    if (internalRelease) {
+        sourceSets.getByName("release") {
+            manifest.srcFile("src/debug/AndroidManifest.xml")
+            res.srcDir("src/debug/res")
         }
     }
 
     buildTypes {
+        // The internal build keeps the package com.tameer.client: the Firebase
+        // project registers this package only, so a suffix (.internal) gets no
+        // push token. It therefore replaces the store app on a phone: install it
+        // on test phones only.
         release {
-            signingConfig = signingConfigs.getByName("release")
+            if (internalRelease) {
+                signingConfig = signingConfigs.getByName("debug")
+            } else if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             isShrinkResources = false
         }

@@ -29,19 +29,27 @@ enum TaskStatus { unassigned, pending, done }
 class _TasksPageState extends State<TasksPage> {
   final loading = LoadingOverlay();
   final tasksBloc = getIt<TasksBloc>();
-
-  @override
-  void initState() {
-    super.initState();
-  }
+  static const _pageSize = 30;
 
   TaskStatus? _selectedFilter; // null = All
 
   @override
+  void initState() {
+    super.initState();
+    tasksBloc.add(const GetTasksEvent(null, 1, _pageSize));
+  }
+
+  void _selectFilter(TaskStatus? filter) {
+    if (filter == _selectedFilter) return;
+    setState(() => _selectedFilter = filter);
+    tasksBloc.add(GetTasksEvent(filter?.name, 1, _pageSize));
+  }
+
+  @override
   Widget build(BuildContext context) {
-    tasksBloc.add(GetTasksEvent(_selectedFilter?.name, 1, 30));
     return BlocProvider(
       create: (context) => tasksBloc,
+      lazy: false,
       child: Scaffold(
         backgroundColor: AppColors.scaffoldBackground,
         appBar: AppBar(
@@ -58,14 +66,15 @@ class _TasksPageState extends State<TasksPage> {
           ),
         ),
         body: BlocConsumer<TasksBloc, TasksState>(
+          buildWhen: (_, state) => state is TasksLoaded,
           listener: _listenToTasksBloc,
           bloc: tasksBloc,
           builder: (context, state) {
-            if (state is TasksLoaded) {
-              return _buildPageContent(context, state.tasksResponse.data ?? []);
-            } else {
-              return const SizedBox.shrink();
-            }
+            final data =
+                state is TasksLoaded && state.status == _selectedFilter?.name
+                ? state.tasksResponse.data ?? const <Task>[]
+                : const <Task>[];
+            return _buildPageContent(context, data);
           },
         ),
       ),
@@ -79,16 +88,20 @@ class _TasksPageState extends State<TasksPage> {
         // Filter tabs
         _FilterBar(
           selected: _selectedFilter,
-          onSelected: (filter) => setState(() => _selectedFilter = filter),
+          onSelected: _selectFilter,
         ),
         const SizedBox(height: 16),
         // Task list
         Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: data.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (context, index) => _TaskCard(task: data[index]),
+          child: RefreshIndicator(
+            onRefresh: () => tasksBloc.refreshTasks(_selectedFilter?.name, 1, _pageSize),
+            child: ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: data.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (context, index) => _TaskCard(task: data[index]),
+            ),
           ),
         ),
       ],

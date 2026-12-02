@@ -26,12 +26,13 @@ class _ManagerAnalyticsPageState extends State<ManagerAnalyticsPage> {
   @override
   void initState() {
     super.initState();
-    managerBloc.add(GetAnalyticsEvent());
+    managerBloc.add(const GetAnalyticsEvent());
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
+      lazy: false,
       create: (context) => managerBloc,
       child: Scaffold(
         backgroundColor: AppColors.lightGrey,
@@ -46,16 +47,22 @@ class _ManagerAnalyticsPageState extends State<ManagerAnalyticsPage> {
             ),
           ),
         ),
-        body: BlocConsumer<ManagerBloc, ManagerState>(
-          listener: _listenToManagerBloc,
-          bloc: managerBloc,
-          builder: (context, state) {
-            if (state is AnalyticsLoadedState) {
-              return _buildPageContent(context, state.analyticesResponse);
-            } else {
-              return const SizedBox.shrink();
-            }
-          },
+        body: RefreshIndicator(
+          onRefresh: () => managerBloc.refresh(
+            (completion) => GetAnalyticsEvent(refreshCompletion: completion),
+          ),
+          child: BlocConsumer<ManagerBloc, ManagerState>(
+            listener: _listenToManagerBloc,
+            bloc: managerBloc,
+            buildWhen: (_, current) => current is AnalyticsLoadedState,
+            builder: (context, state) {
+              if (state is AnalyticsLoadedState) {
+                return _buildPageContent(context, state.analyticesResponse);
+              } else {
+                return ListView(physics: const AlwaysScrollableScrollPhysics());
+              }
+            },
+          ),
         ),
       ),
     );
@@ -66,6 +73,7 @@ class _ManagerAnalyticsPageState extends State<ManagerAnalyticsPage> {
     ManagerAnalyticesResponse analyticesResponse,
   ) {
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [

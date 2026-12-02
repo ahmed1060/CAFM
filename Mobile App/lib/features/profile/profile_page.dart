@@ -1,4 +1,3 @@
-import 'package:auto_route/annotations.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -51,45 +50,58 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
       body: BlocListener<AuthBloc, AuthState>(
         listener: _listenToBloc,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.all(16.w),
-          child: Column(
-            children: [
-              const ProfileHeaderWidget(),
-              SizedBox(height: 24.h),
-              ItemWidget(
-                icon: Icons.description_outlined,
-                title: AppLocalizations.of(context)!.lbl_terms,
-                onTap: () {
-                  context.router.push(const TermsAndConditionsRoute());
-                },
-              ),
-              ItemWidget(
-                icon: Icons.security_outlined,
-                title: AppLocalizations.of(context)!.lbl_auth,
-                onTap: () {
-                  context.router.push(const SecuritySettingsRoute());
-                },
-              ),
-              ItemWidget(
-                icon: Icons.language_outlined,
-                title: AppLocalizations.of(context)!.lbl_change_language,
-                onTap: () {
-                  _showLanguageDialog(context);
-                },
-              ),
-              ItemWidget(
-                icon: Icons.delete_forever_outlined,
-                title: AppLocalizations.of(context)!.lbl_delete_account,
-                onTap: () async {
-                  final ok = await confirmDeleteAccountDialog(context);
-                  if (!context.mounted || !ok) return;
-                  context.read<AuthBloc>().add(const DeleteAccountEvent());
-                },
-              ),
-              SizedBox(height: 24.h),
-              const LogoutWidget(),
-            ],
+        child: RefreshIndicator(
+          onRefresh: context.read<AuthBloc>().refreshProfile,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.all(16.w),
+            child: Column(
+              children: [
+                BlocBuilder<AuthBloc, AuthState>(
+                  buildWhen: (previous, current) =>
+                      current is ProfileLoadedState &&
+                      current.profileResponse.data != null,
+                  builder: (context, state) => ProfileHeaderWidget(
+                    profile: state is ProfileLoadedState
+                        ? state.profileResponse.data
+                        : null,
+                  ),
+                ),
+                SizedBox(height: 24.h),
+                ItemWidget(
+                  icon: Icons.description_outlined,
+                  title: AppLocalizations.of(context)!.lbl_terms,
+                  onTap: () {
+                    context.router.push(const TermsAndConditionsRoute());
+                  },
+                ),
+                ItemWidget(
+                  icon: Icons.security_outlined,
+                  title: AppLocalizations.of(context)!.lbl_auth,
+                  onTap: () {
+                    context.router.push(const SecuritySettingsRoute());
+                  },
+                ),
+                ItemWidget(
+                  icon: Icons.language_outlined,
+                  title: AppLocalizations.of(context)!.lbl_change_language,
+                  onTap: () {
+                    _showLanguageDialog(context);
+                  },
+                ),
+                ItemWidget(
+                  icon: Icons.delete_forever_outlined,
+                  title: AppLocalizations.of(context)!.lbl_delete_account,
+                  onTap: () async {
+                    final ok = await confirmDeleteAccountDialog(context);
+                    if (!context.mounted || !ok) return;
+                    context.read<AuthBloc>().add(const DeleteAccountEvent());
+                  },
+                ),
+                SizedBox(height: 24.h),
+                const LogoutWidget(),
+              ],
+            ),
           ),
         ),
       ),
@@ -124,18 +136,18 @@ class _ProfilePageState extends State<ProfilePage> {
             ListTile(
               title: const Text('English'),
               onTap: () {
-                context
-                    .read<AppBloc>()
-                    .add(const ChangeLanguageEvent(Locale('en')));
+                context.read<AppBloc>().add(
+                  const ChangeLanguageEvent(Locale('en')),
+                );
                 Navigator.pop(context);
               },
             ),
             ListTile(
               title: const Text('العربية'),
               onTap: () {
-                context
-                    .read<AppBloc>()
-                    .add(const ChangeLanguageEvent(Locale('ar')));
+                context.read<AppBloc>().add(
+                  const ChangeLanguageEvent(Locale('ar')),
+                );
                 Navigator.pop(context);
               },
             ),
@@ -144,5 +156,4 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
   }
-
 }

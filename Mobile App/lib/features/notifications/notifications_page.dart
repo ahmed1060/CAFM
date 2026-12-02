@@ -1,10 +1,7 @@
 import 'package:auto_route/annotations.dart';
-import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart' hide Notification;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:tameer_client/core/routes/app_router.dart';
-import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/domain/entities/notification/notification.dart';
 import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
 
@@ -26,8 +23,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
   final loading = LoadingOverlay();
 
   @override
-  Widget build(BuildContext context) {
+  void initState() {
+    super.initState();
     context.read<AuthBloc>().add(const GetNotificationListEvent());
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -48,27 +50,27 @@ class _NotificationsPageState extends State<NotificationsPage> {
         ),
         centerTitle: false,
       ),
-      body: BlocConsumer<AuthBloc,AuthState>(
-        listener: _listenToBloc,
-        buildWhen: (previous,current) => current is NotificationListState,
-        builder: (context,state) {
-          if(state is NotificationListState){
-           return _buildNotificationList(context, state.list);
-         }else {
-            return const SizedBox.shrink();
-          }
-        }
+      body: RefreshIndicator(
+        onRefresh: context.read<AuthBloc>().refreshNotifications,
+        child: BlocConsumer<AuthBloc, AuthState>(
+          listener: _listenToBloc,
+          buildWhen: (previous, current) => current is NotificationListState,
+          builder: (context, state) => _buildNotificationList(
+            state is NotificationListState ? state.list : const [],
+          ),
+        ),
       ),
     );
   }
 
-  _buildNotificationList(BuildContext context,List<Notification> list){
+  Widget _buildNotificationList(List<Notification> list) {
     return ListView.builder(
-        padding: EdgeInsets.all(16.w),
-        itemCount: list.length,
-        itemBuilder: (context,index) {
-          return NotificationCard(notification: list[index]);
-        }
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.all(16.w),
+      itemCount: list.length,
+      itemBuilder: (context, index) {
+        return NotificationCard(notification: list[index]);
+      },
     );
   }
 
@@ -77,7 +79,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       loading.show(context);
     } else if (state is NotificationMarkLoadedState) {
       loading.hide();
-      NotificationCard.goToScreen(state.notification,context);
+      NotificationCard.goToScreen(state.notification, context);
     } else if (state is AuthErrorState) {
       AlertMessages(context).showErrorMessage(state.error);
       loading.hide();
@@ -94,6 +96,4 @@ class _NotificationsPageState extends State<NotificationsPage> {
     loading.hide();
     super.dispose();
   }
-
-
 }

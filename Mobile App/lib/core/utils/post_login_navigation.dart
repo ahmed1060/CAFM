@@ -7,14 +7,13 @@ import 'package:tameer_client/domain/gateways/local/local_gateway.dart';
 /// Routes after authentication: onboarding once per onboarding type on this device,
 /// then main.
 List<PageRouteInfo<dynamic>> postLoginRoutes(User user, LocalGateway local) {
-  if (user.role == UserRoleEnum.clientUser) {
+  final role = user.role;
+  if (role == UserRoleEnum.clientUser) {
     if (!local.isClientOnboardingCompleted()) {
       return [const OnboardingRoute()];
     }
-  } else {
-    if (!local.isStaffOnboardingCompleted()) {
-      return [const OnboardingStaffRoute()];
-    }
+  } else if (role != null && !local.isStaffOnboardingCompleted()) {
+    return [const OnboardingStaffRoute()];
   }
   return [const MainRoute()];
 }

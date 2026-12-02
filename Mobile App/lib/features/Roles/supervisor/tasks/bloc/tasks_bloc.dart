@@ -17,6 +17,7 @@ part 'tasks_state.dart';
 @injectable
 class TasksBloc extends Bloc<TasksEvent, TasksState> {
   final SupervisorRepository repository;
+  int _readRequestId = 0;
 
   TasksBloc(this.repository) : super(TasksInitial()) {
     on<GetHomeDataEvent>(_getHomeData);
@@ -27,71 +28,75 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
     on<AssignTaskEvent>(_assignTask);
   }
 
-  FutureOr<void> _getHomeData(
+  Future<void> refreshHome() =>
+      _refresh((completion) => GetHomeDataEvent(completion: completion));
+
+  Future<void> refreshTeamMembers() =>
+      _refresh((completion) => GetTeamMembersEvent(completion: completion));
+
+  Future<void> refreshTasks(String? status, int page, int size) => _refresh(
+    (completion) => GetTasksEvent(status, page, size, completion: completion),
+  );
+
+  Future<void> refreshAnalytics() =>
+      _refresh((completion) => GetAnalyticsEvent(completion: completion));
+
+  Future<void> _refresh(_TasksReadEvent Function(Completer<void>) createEvent) {
+    if (isClosed) return Future<void>.value();
+    final completion = Completer<void>();
+    add(createEvent(completion));
+    return completion.future;
+  }
+
+  Future<void> _getHomeData(
     GetHomeDataEvent event,
     Emitter<TasksState> emit,
-  ) async {
-    try {
-      emit(TasksLoadingState());
-      final results = await repository.getSupervisorStats();
-      emit(HomeDataLoaded(results));
-    } on Exception catch (e) {
-      emit(TasksFailedWithException(e));
-      return;
-    } catch (e) {
-      emit(TasksFailedWithException(Exception()));
-    }
-  }
+  ) => _fetch(event, emit, repository.getSupervisorStats, HomeDataLoaded.new);
 
-  FutureOr<void> _getTeamMembers(
+  Future<void> _getTeamMembers(
     GetTeamMembersEvent event,
     Emitter<TasksState> emit,
-  ) async {
-    try {
-      emit(TasksLoadingState());
-      final results = await repository.getTeamMembers();
-      emit(TeamMembersLoaded(results));
-    } on Exception catch (e) {
-      emit(TasksFailedWithException(e));
-      return;
-    } catch (e) {
-      emit(TasksFailedWithException(Exception()));
-    }
-  }
+  ) => _fetch(event, emit, repository.getTeamMembers, TeamMembersLoaded.new);
 
-  FutureOr<void> _getTasks(
+  Future<void> _getTasks(
     GetTasksEvent event,
     Emitter<TasksState> emit,
-  ) async {
-    try {
-      emit(TasksLoadingState());
-      final results = await repository.getAllTasks(
-        event.status,
-        event.page,
-        event.size,
-      );
-      emit(TasksLoaded(results));
-    } on Exception catch (e) {
-      emit(TasksFailedWithException(e));
-      return;
-    } catch (e) {
-      emit(TasksFailedWithException(Exception()));
-    }
-  }
+  ) => _fetch(
+    event,
+    emit,
+    () => repository.getAllTasks(event.status, event.page, event.size),
+    (results) => TasksLoaded(results, status: event.status),
+  );
 
-  FutureOr<void> _getAnalytics(
+  Future<void> _getAnalytics(
     GetAnalyticsEvent event,
     Emitter<TasksState> emit,
+  ) => _fetch(
+    event,
+    emit,
+    repository.getSupervisorAnalytics,
+    AnalyticsLoadedState.new,
+  );
+
+  Future<void> _fetch<T>(
+    _TasksReadEvent event,
+    Emitter<TasksState> emit,
+    Future<T> Function() fetch,
+    TasksState Function(T) loaded,
   ) async {
+    final requestId = ++_readRequestId;
+    bool isCurrent() => requestId == _readRequestId && !emit.isDone;
+
     try {
-      emit(TasksLoadingState());
-      final results = await repository.getSupervisorAnalytics();
-      emit(AnalyticsLoadedState(results));
-    } on Exception catch (e) {
-      emit(TasksFailedWithException(e));
-      return;
-    } catch (e) {
-      emit(TasksFailedWithException(Exception()));
+      if (event.completion == null) emit(TasksLoadingState());
+      final results = await fetch();
+      if (isCurrent()) emit(loaded(results));
+    } catch (error) {
+      if (isCurrent()) {
+        emit(TasksFailedWithException(error is Exception ? error : Exception()));
+      }
+    } finally {
+      event.completion?.complete();
     }
   }
 

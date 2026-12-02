@@ -24,6 +24,7 @@ part 'request_state.dart';
 class RequestBloc extends Bloc<RequestEvent, RequestState> {
   final RequestRepository requestRepo;
   final NetworkInfo networkInfo;
+  Future<void>? _statsRead;
 
   RequestBloc(this.requestRepo, this.networkInfo) : super(RequestInitial()) {
     on<GetRequestCategoryEvent>(_getRequestCategory);
@@ -79,18 +80,38 @@ class RequestBloc extends Bloc<RequestEvent, RequestState> {
     }
   }
 
-  FutureOr<void> _getRequestStats(
+  Future<void> refreshStats() {
+    if (isClosed) return Future.value();
+    final completion = Completer<void>();
+    add(GetRequestStatsEvent(completion: completion));
+    return completion.future;
+  }
+
+  Future<void> _getRequestStats(
     GetRequestStatsEvent event,
     Emitter<RequestState> emit,
   ) async {
     try {
-      emit(RequestLoadingState());
+      await (_statsRead ??= _loadRequestStats(
+        emit,
+        showLoading: event.completion == null,
+      ).whenComplete(() => _statsRead = null));
+    } finally {
+      event.completion?.complete();
+    }
+  }
+
+  Future<void> _loadRequestStats(
+    Emitter<RequestState> emit, {
+    required bool showLoading,
+  }) async {
+    try {
+      if (showLoading) emit(RequestLoadingState());
       final results = await requestRepo.getRequestStats();
       emit(GetRequestStatsLoaded(results, results.list ?? []));
     } on Exception catch (e) {
       emit(RequestFailedWithException(e));
-      return;
-    } catch (e) {
+    } catch (_) {
       emit(RequestFailedWithException(Exception()));
     }
   }
@@ -196,11 +217,14 @@ class RequestBloc extends Bloc<RequestEvent, RequestState> {
     }
   }
 
-  FutureOr<void> _getFloors(GetFloorsEvent event, Emitter<RequestState> emit) async{
+  FutureOr<void> _getFloors(
+    GetFloorsEvent event,
+    Emitter<RequestState> emit,
+  ) async {
     try {
       emit(RequestLoadingState());
       final results = await requestRepo.getFloors(event.buildingId);
-      emit(FloorsLoaded(results.data ??[]));
+      emit(FloorsLoaded(results.data ?? []));
     } on Exception catch (e) {
       emit(RequestFailedWithException(e));
       return;
@@ -209,11 +233,14 @@ class RequestBloc extends Bloc<RequestEvent, RequestState> {
     }
   }
 
-  FutureOr<void> _getBuildings(GetBuildingsEvent event, Emitter<RequestState> emit) async{
+  FutureOr<void> _getBuildings(
+    GetBuildingsEvent event,
+    Emitter<RequestState> emit,
+  ) async {
     try {
       emit(RequestLoadingState());
       final results = await requestRepo.getBuildings();
-      emit(BuildingsLoaded(results.data ??[]));
+      emit(BuildingsLoaded(results.data ?? []));
     } on Exception catch (e) {
       emit(RequestFailedWithException(e));
       return;

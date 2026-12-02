@@ -28,13 +28,14 @@ class _TeamsPageState extends State<TeamsPage> {
   @override
   void initState() {
     super.initState();
-    tasksBloc.add(GetTeamMembersEvent());
+    tasksBloc.add(const GetTeamMembersEvent());
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => tasksBloc,
+      lazy: false,
       child: Scaffold(
         backgroundColor: AppColors.scaffoldBackground,
         appBar: AppBar(
@@ -50,16 +51,20 @@ class _TeamsPageState extends State<TeamsPage> {
             ),
           ),
         ),
-        body: BlocConsumer<TasksBloc, TasksState>(
-          listener: _listenToTasksBloc,
-          bloc: tasksBloc,
-          builder: (context, state) {
-            if (state is TeamMembersLoaded) {
-              return _buildPageContent(context, state.teamMembers.data ?? []);
-            } else {
-              return const SizedBox.shrink();
-            }
-          },
+        body: RefreshIndicator(
+          onRefresh: tasksBloc.refreshTeamMembers,
+          child: BlocConsumer<TasksBloc, TasksState>(
+            buildWhen: (_, state) => state is TeamMembersLoaded,
+            listener: _listenToTasksBloc,
+            bloc: tasksBloc,
+            builder: (context, state) {
+              if (state is TeamMembersLoaded) {
+                return _buildPageContent(context, state.teamMembers.data ?? []);
+              } else {
+                return _buildPageContent(context, const []);
+              }
+            },
+          ),
         ),
       ),
     );
@@ -67,6 +72,7 @@ class _TeamsPageState extends State<TeamsPage> {
 
   _buildPageContent(BuildContext context, List<TeamMember> members) {
     return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       itemCount: members.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),

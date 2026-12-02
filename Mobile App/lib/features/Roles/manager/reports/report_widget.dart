@@ -39,6 +39,7 @@ class _ReportWidgetState extends State<ReportWidget>  with SingleTickerProviderS
       body: FadeTransition(
         opacity: _fadeIn,
         child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),

@@ -33,13 +33,15 @@ class RequestListState extends Equatable {
     int? totalPages,
     String? error,
     Exception? exception,
+    bool clearStatus = false,
+    bool clearErrors = false,
   }) {
     return RequestListState(
       items: items ?? this.items,
       isLoading: isLoading ?? this.isLoading,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       search: search ?? this.search,
-      status: status ?? this.status,
+      status: clearStatus ? null : status ?? this.status,
       currentPage: currentPage ?? this.currentPage,
       totalPages: totalPages ?? this.totalPages,
       error: error,

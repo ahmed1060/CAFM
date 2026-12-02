@@ -28,6 +28,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final LocationRepository _locationRepository;
   final AuthRepository _authRepository;
   User? user;
+  Future<void>? _profileRead;
+  Future<void>? _notificationListRead;
+  Future<void>? _notificationCountRead;
   AuthBloc(this._authRepository, this._locationRepository)
     : super(AuthInitial()) {
     on<LoginUserEvent>(_loginWithPassword);
@@ -162,27 +165,72 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  FutureOr<void> _getMyProfile(
+  Future<void> refreshProfile() =>
+      _refreshRead((completion) => GetMyProfileEvent(completion: completion));
+
+  Future<void> refreshNotifications() => _refreshRead(
+    (completion) => GetNotificationListEvent(completion: completion),
+  );
+
+  Future<void> refreshNotificationCount() => _refreshRead(
+    (completion) => GetNotificationCountEvent(completion: completion),
+  );
+
+  Future<void> _refreshRead(AuthEvent Function(Completer<void>) event) {
+    if (isClosed) return Future.value();
+    final completion = Completer<void>();
+    add(event(completion));
+    return completion.future;
+  }
+
+  Future<void> _getMyProfile(
     GetMyProfileEvent event,
     Emitter<AuthState> emit,
   ) async {
     try {
-      emit(AuthLoadingState());
-      final results = await _authRepository.getMyProfile();
-      emit(ProfileLoadedState(results));
-    } on Exception catch (e) {
-      emit(AuthFailedWithException(e));
-    } catch (e) {
-      emit(AuthFailedWithException(Exception()));
+      await (_profileRead ??= _loadRead(
+        emit,
+        showLoading: event.completion == null,
+        load: () async =>
+            ProfileLoadedState(await _authRepository.getMyProfile()),
+      ).whenComplete(() => _profileRead = null));
+    } finally {
+      event.completion?.complete();
+    }
+  }
+
+  Future<void> _loadRead(
+    Emitter<AuthState> emit, {
+    required bool showLoading,
+    required Future<AuthState> Function() load,
+  }) async {
+    final session = _authRepository.getToken();
+    try {
+      if (showLoading) emit(AuthLoadingState());
+      final result = await load();
+      if (!emit.isDone && session == _authRepository.getToken()) emit(result);
+    } on Exception catch (error) {
+      if (!emit.isDone && session == _authRepository.getToken()) {
+        emit(AuthFailedWithException(error));
+      }
+    } catch (_) {
+      if (!emit.isDone && session == _authRepository.getToken()) {
+        emit(AuthFailedWithException(Exception()));
+      }
     }
   }
 
   FutureOr<void> _changePassword(
-      ChangePasswordEvent event, Emitter<AuthState> emit) async {
+    ChangePasswordEvent event,
+    Emitter<AuthState> emit,
+  ) async {
     try {
       emit(AuthLoadingState());
       final results = await _authRepository.changePassword(
-          event.currentPassword, event.newPassword, event.confirmPassword);
+        event.currentPassword,
+        event.newPassword,
+        event.confirmPassword,
+      );
       if (results.success == true) {
         emit(PasswordChangedState());
       } else {
@@ -195,34 +243,51 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  FutureOr<void> _getNotificationList(GetNotificationListEvent event, Emitter<AuthState> emit) async{
+  Future<void> _getNotificationList(
+    GetNotificationListEvent event,
+    Emitter<AuthState> emit,
+  ) async {
     try {
-      emit(AuthLoadingState());
-      final results = await _authRepository.getNotificationList();
-      emit( NotificationListState(results.data??[]));
-    } on Exception catch (e) {
-      emit(AuthFailedWithException(e));
-    } catch (e) {
-      emit(AuthFailedWithException(Exception()));
+      await (_notificationListRead ??= _loadRead(
+        emit,
+        showLoading: event.completion == null,
+        load: () async {
+          final results = await _authRepository.getNotificationList();
+          return NotificationListState(results.data ?? []);
+        },
+      ).whenComplete(() => _notificationListRead = null));
+    } finally {
+      event.completion?.complete();
     }
   }
 
-  FutureOr<void> _getNotificationCount(GetNotificationCountEvent event, Emitter<AuthState> emit) async {
+  Future<void> _getNotificationCount(
+    GetNotificationCountEvent event,
+    Emitter<AuthState> emit,
+  ) async {
     try {
-      emit(AuthLoadingState());
-      final results = await _authRepository.getNotificationCount();
-      emit(NotificationCountLoadedState(results.count ?? 0));
-    } on Exception catch (e) {
-      emit(AuthFailedWithException(e));
-    } catch (e) {
-      emit(AuthFailedWithException(Exception()));
+      await (_notificationCountRead ??= _loadRead(
+        emit,
+        showLoading: event.completion == null,
+        load: () async {
+          final results = await _authRepository.getNotificationCount();
+          return NotificationCountLoadedState(results.count ?? 0);
+        },
+      ).whenComplete(() => _notificationCountRead = null));
+    } finally {
+      event.completion?.complete();
     }
   }
 
-  FutureOr<void> _markNotificationRead(MarkNotificationReadEvent event, Emitter<AuthState> emit) async{
+  FutureOr<void> _markNotificationRead(
+    MarkNotificationReadEvent event,
+    Emitter<AuthState> emit,
+  ) async {
     try {
       emit(AuthLoadingState());
-      final results = await _authRepository.markNotificationRead(event.notification.id??0);
+      final results = await _authRepository.markNotificationRead(
+        event.notification.id ?? 0,
+      );
       emit(NotificationMarkLoadedState(event.notification));
     } on Exception catch (e) {
       emit(AuthFailedWithException(e));
@@ -231,11 +296,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  FutureOr<void> _getSecurityOverview(GetSecurityOverviewEvent event, Emitter<AuthState> emit) async{
+  FutureOr<void> _getSecurityOverview(
+    GetSecurityOverviewEvent event,
+    Emitter<AuthState> emit,
+  ) async {
     try {
       emit(AuthLoadingState());
       final results = await _authRepository.getSecurityOverview();
-      emit( SecurityOverviewLoadedState(results));
+      emit(SecurityOverviewLoadedState(results));
     } on Exception catch (e) {
       emit(AuthFailedWithException(e));
     } catch (e) {
@@ -243,7 +311,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  FutureOr<void> _forgotPassword(ForgotPasswordEvent event, Emitter<AuthState> emit) async{
+  FutureOr<void> _forgotPassword(
+    ForgotPasswordEvent event,
+    Emitter<AuthState> emit,
+  ) async {
     try {
       emit(AuthLoadingState());
       final results = await _authRepository.forgotPassword(event.email);

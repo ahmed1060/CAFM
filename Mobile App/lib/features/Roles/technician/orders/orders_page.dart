@@ -2,6 +2,7 @@ import 'package:auto_route/annotations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tameer_client/core/di/injection_container.dart';
+import 'package:tameer_client/domain/entities/orders/order.dart';
 import 'package:tameer_client/features/Roles/technician/orders/bloc/orders_bloc.dart';
 import 'package:tameer_client/features/Roles/technician/orders/components/order_list_widget.dart';
 import 'package:tameer_client/features/general_components/overlay_loading.dart';
@@ -10,7 +11,6 @@ import 'package:tameer_client/core/theme/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../general_components/alert_messages.dart';
 import '../../../general_components/app_filter_chip.dart';
-import 'components/order_card.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 @RoutePage()
@@ -24,22 +24,21 @@ class OrdersPage extends StatefulWidget {
 class _OrdersPageState extends State<OrdersPage> {
   final loading = LoadingOverlay();
   final ordersBloc = getIt<OrdersBloc>();
+  final _ordersByType = <int?, List<Order>>{};
   int selectedTab = 0;
 
-  final tabs = [];
+  int? get _selectedWorkOrderType => selectedTab == 0 ? null : selectedTab;
+
+  @override
+  void initState() {
+    super.initState();
+    ordersBloc.add(const GetOrdersEvent());
+  }
 
   @override
   Widget build(BuildContext context) {
-    tabs.clear();
-    tabs.add(AppLocalizations.of(context)!.all);
-    tabs.add(AppLocalizations.of(context)!.ppm);
-    tabs.add(AppLocalizations.of(context)!.corrective);
-    if (selectedTab != 0) {
-      ordersBloc.add(GetOrdersEvent(id: selectedTab));
-    } else {
-      ordersBloc.add(const GetOrdersEvent());
-    }
     return BlocProvider(
+      lazy: false,
       create: (context) => ordersBloc,
       child: Scaffold(
         backgroundColor: AppColors.scaffoldBackground,
@@ -61,6 +60,9 @@ class _OrdersPageState extends State<OrdersPage> {
   }
 
   Widget _buildBody(BuildContext context) {
+    final labels = AppLocalizations.of(context)!;
+    final tabs = [labels.all, labels.ppm, labels.corrective];
+
     return BlocListener<OrdersBloc, OrdersState>(
       bloc: ordersBloc,
       listener: _listenToOrdersBloc,
@@ -83,9 +85,11 @@ class _OrdersPageState extends State<OrdersPage> {
                       label: tabs[index],
                       isSelected: selectedTab == index,
                       onTap: () {
-                        setState(() {
-                          selectedTab = index;
-                        });
+                        if (selectedTab == index) return;
+                        setState(() => selectedTab = index);
+                        ordersBloc.add(
+                          GetOrdersEvent(id: _selectedWorkOrderType),
+                        );
                       },
                     ),
                   );
@@ -95,14 +99,25 @@ class _OrdersPageState extends State<OrdersPage> {
           ),
 
           /// Orders List
-          const Expanded(child: OrderListWidget()),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => ordersBloc.refreshOrders(_selectedWorkOrderType),
+              child: OrderListWidget(
+                key: ValueKey(_selectedWorkOrderType),
+                orders: _ordersByType[_selectedWorkOrderType],
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
   void _listenToOrdersBloc(BuildContext context, OrdersState state) {
-    if (state is OrdersLoadingState) {
+    if (state is OrdersListLoaded) {
+      loading.hide();
+      setState(() => _ordersByType[state.workOrderType] = state.list);
+    } else if (state is OrdersLoadingState) {
       loading.show(context);
     } else if (state is OrdersFailedWithException) {
       loading.hide();

@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:chucker_flutter/chucker_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -9,12 +8,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hive_flutter/adapters.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tameer_client/core/services/firebase/fcm_service.dart';
 import 'package:tameer_client/core/services/technician_offline_sync_coordinator.dart';
 import 'package:tameer_client/domain/gateways/local/technician_offline_constants.dart';
 import 'core/di/injection_container.dart';
 import 'core/routes/app_router.dart';
 import 'core/services/firebase/app_notification.dart';
+import 'core/services/network_debug_status.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/app_constants.dart';
 import 'core/utils/responsive.dart';
@@ -48,6 +49,10 @@ class MyHttpOverrides extends HttpOverrides {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Keep live sessions and development sessions in separate preference keys.
+  if (AppConstants.isInternalBuild) {
+    SharedPreferences.setPrefix('cafm_dev.');
+  }
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
@@ -58,6 +63,10 @@ void main() async {
 
   // Setup dependency injection
   await configureDependencies();
+  if (AppConstants.isInternalBuild && Platform.isAndroid) {
+    // Remove request dumps saved by older internal builds.
+    await getIt<SharedPreferences>().remove('api_responses');
+  }
   getIt<TechnicianOfflineSyncCoordinator>().initialize();
   HttpOverrides.global = MyHttpOverrides();
 
@@ -68,12 +77,7 @@ void main() async {
       statusBarIconBrightness: Brightness.dark,
     ),
   );
-  ChuckerFlutter.configure(
-    showNotification: true,
-    notificationAlignment: Alignment.topCenter,
-    offsetBegin: const Offset(0, -0.1),
-    offsetEnd: Offset.zero,
-  );
+
   runApp(MyApp());
 }
 
@@ -86,7 +90,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     try{
       FcmService().init(context);
-      FcmService().getFcmToken().then((value) => debugPrint("HHHHHHHHH $value"));
+      if (Firebase.apps.isNotEmpty) FcmService().getFcmToken();
     }catch(e){
       if (kDebugMode) {
         print(e);
@@ -112,13 +116,47 @@ class MyApp extends StatelessWidget {
                 themeMode: ThemeMode.light,
                 // state.themeMode,
                 locale: state.locale,
-                routerConfig: _appRouter.config(
-                  navigatorObservers: () => [ChuckerFlutter.navigatorObserver],
-                ),
+                routerConfig: _appRouter.config(),
                 localizationsDelegates: AppLocalizations.localizationsDelegates
                     .toList(),
                 supportedLocales: AppLocalizations.supportedLocales,
-                builder: ResponsiveLayout.appBuilder,
+                builder: (context, child) {
+                  final app = ResponsiveLayout.appBuilder(context, child);
+                  if (!(AppConstants.isInternalBuild && Platform.isAndroid)) return app;
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      app,
+                      Positioned(
+                        top: 0,
+                        left: 16,
+                        right: 16,
+                        child: IgnorePointer(
+                          child: SafeArea(
+                            bottom: false,
+                            child: ValueListenableBuilder<String?>(
+                              valueListenable: NetworkDebugStatus.banner,
+                              builder: (context, status, _) {
+                                if (status == null) return const SizedBox.shrink();
+                                return Align(
+                                  alignment: Alignment.topCenter,
+                                  child: Material(
+                                    elevation: 3,
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(12),
+                                      child: Text(status, textAlign: TextAlign.center),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               );
             },
           ),

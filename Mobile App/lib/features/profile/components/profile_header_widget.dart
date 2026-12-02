@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:tameer_client/domain/entities/auth/login_response.dart';
 import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
 
 import 'package:tameer_client/core/theme/app_colors.dart';
 
 class ProfileHeaderWidget extends StatelessWidget {
-  const ProfileHeaderWidget({super.key});
+  const ProfileHeaderWidget({super.key, this.profile});
+
+  final User? profile;
 
   @override
   Widget build(BuildContext context) {
@@ -24,14 +27,14 @@ class ProfileHeaderWidget extends StatelessWidget {
         ),
         SizedBox(height: 12.h),
         Text(
-          user?.fullName ?? "",
+          profile?.fullName ?? user?.fullName ?? "",
           style: Theme.of(
             context,
           ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
         ),
         SizedBox(height: 4.h),
         Text(
-          user?.role?.getName(context) ?? "",
+          (profile?.role ?? user?.role)?.getName(context) ?? "",
           style: Theme.of(
             context,
           ).textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
@@ -50,14 +53,18 @@ class ProfileHeaderWidget extends StatelessWidget {
               SizedBox(width: 6.w),
               Flexible(
                 child: Text(
-                  user?.currentSite?.name ?? "",
+                  profile?.currentSite?.name ?? user?.currentSite?.name ?? "",
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: AppColors.primary, fontSize: 11.sp),
                 ),
               ),
               SizedBox(width: 6.w),
-              Icon(Icons.open_in_new_outlined, size: 14.sp, color: AppColors.primary),
+              Icon(
+                Icons.open_in_new_outlined,
+                size: 14.sp,
+                color: AppColors.primary,
+              ),
             ],
           ),
         ),

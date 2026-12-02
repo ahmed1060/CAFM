@@ -25,12 +25,13 @@ class _ReportsPageState extends State<ReportsPage> {
   @override
   void initState() {
     super.initState();
-    managerBloc.add(GetReportEvent());
+    managerBloc.add(const GetReportEvent());
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
+      lazy: false,
       create: (context) => managerBloc,
       child: Scaffold(
         backgroundColor: AppColors.lightGrey,
@@ -45,16 +46,22 @@ class _ReportsPageState extends State<ReportsPage> {
             ),
           ),
         ),
-        body: BlocConsumer<ManagerBloc, ManagerState>(
-          listener: _listenToManagerBloc,
-          bloc: managerBloc,
-          builder: (context, state) {
-            if (state is ManagerReportState) {
-              return ReportWidget(report: state.report,);
-            } else {
-              return const SizedBox.shrink();
-            }
-          },
+        body: RefreshIndicator(
+          onRefresh: () => managerBloc.refresh(
+            (completion) => GetReportEvent(refreshCompletion: completion),
+          ),
+          child: BlocConsumer<ManagerBloc, ManagerState>(
+            listener: _listenToManagerBloc,
+            bloc: managerBloc,
+            buildWhen: (_, current) => current is ManagerReportState,
+            builder: (context, state) {
+              if (state is ManagerReportState) {
+                return ReportWidget(report: state.report,);
+              } else {
+                return ListView(physics: const AlwaysScrollableScrollPhysics());
+              }
+            },
+          ),
         ),
       ),
     );

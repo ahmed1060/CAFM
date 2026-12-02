@@ -20,7 +20,10 @@ class ChangePasswordEvent extends AuthEvent {
   final String confirmPassword;
 
   const ChangePasswordEvent(
-      this.currentPassword, this.newPassword, this.confirmPassword);
+    this.currentPassword,
+    this.newPassword,
+    this.confirmPassword,
+  );
 
   @override
   List<Object?> get props => [currentPassword, newPassword, confirmPassword];
@@ -41,10 +44,12 @@ class DeleteAccountEvent extends AuthEvent {
 }
 
 class GetMyProfileEvent extends AuthEvent {
-  const GetMyProfileEvent();
+  const GetMyProfileEvent({this.completion});
+
+  final Completer<void>? completion;
 
   @override
-  List<Object?> get props => [];
+  List<Object?> get props => [completion];
 }
 
 class GetSitesEvent extends AuthEvent {
@@ -85,19 +90,25 @@ class LogoutExpiredSessionEvent extends AuthEvent {
   @override
   List<Object?> get props => [];
 }
+
 class GetNotificationListEvent extends AuthEvent {
-  const GetNotificationListEvent();
+  const GetNotificationListEvent({this.completion});
+
+  final Completer<void>? completion;
 
   @override
-  List<Object?> get props => [];
+  List<Object?> get props => [completion];
 }
 
 class GetNotificationCountEvent extends AuthEvent {
-  const GetNotificationCountEvent();
+  const GetNotificationCountEvent({this.completion});
+
+  final Completer<void>? completion;
 
   @override
-  List<Object?> get props => [];
+  List<Object?> get props => [completion];
 }
+
 class MarkNotificationReadEvent extends AuthEvent {
   final Notification notification;
   const MarkNotificationReadEvent(this.notification);
@@ -105,6 +116,7 @@ class MarkNotificationReadEvent extends AuthEvent {
   @override
   List<Object?> get props => [notification];
 }
+
 class ForgotPasswordEvent extends AuthEvent {
   final String email;
   const ForgotPasswordEvent(this.email);

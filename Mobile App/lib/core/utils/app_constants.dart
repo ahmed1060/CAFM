@@ -1,12 +1,18 @@
 // lib/core/utils/app_constants.dart
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
 class AppConstants {
   static const String appName = 'Tameer Client';
   static const String appVersion = '1.0.0';
 
+  static const bool isInternalBuild =
+      kDebugMode || bool.fromEnvironment('TAMEER_INTERNAL_ANDROID');
+
   // API Constants
-  static const String baseUrl = 'https://api.hemaiah.app';
+  static const String baseUrl = isInternalBuild
+      ? 'http://192.168.220.17'
+      : 'https://api.hemaiah.app';
   static const String prefix = "/api/v1";
   static const int connectionTimeout = 30000;
   static const int receiveTimeout = 30000;

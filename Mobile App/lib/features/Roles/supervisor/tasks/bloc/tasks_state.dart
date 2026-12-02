@@ -29,11 +29,11 @@ class TeamMembersLoaded extends TasksState {
 
 class TasksLoaded extends TasksState {
   final TasksResponse tasksResponse;
-
-  const TasksLoaded(this.tasksResponse);
+  final String? status;
+  const TasksLoaded(this.tasksResponse, {this.status});
 
   @override
-  List<Object> get props => [tasksResponse];
+  List<Object?> get props => [tasksResponse, status];
 }
 
 class AnalyticsLoadedState extends TasksState {

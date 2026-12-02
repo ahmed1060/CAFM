@@ -34,25 +34,32 @@ class _SupervisorHomePageState extends State<SupervisorHomePage> {
   @override
   void initState() {
     super.initState();
-    tasksBloc.add(GetHomeDataEvent());
+    tasksBloc.add(const GetHomeDataEvent());
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => tasksBloc,
+      lazy: false,
       child: Scaffold(
         backgroundColor: AppColors.scaffoldBackground,
-        body: BlocConsumer<TasksBloc, TasksState>(
-          listener: _listenToTasksBloc,
-          bloc: tasksBloc,
-          builder: (context, state) {
-            if (state is HomeDataLoaded) {
-              return _buildPageContent(context, state.data);
-            } else {
-              return const SizedBox.shrink();
-            }
-          },
+        body: RefreshIndicator(
+          onRefresh: tasksBloc.refreshHome,
+          child: BlocConsumer<TasksBloc, TasksState>(
+            buildWhen: (_, state) => state is HomeDataLoaded,
+            listener: _listenToTasksBloc,
+            bloc: tasksBloc,
+            builder: (context, state) {
+              if (state is HomeDataLoaded) {
+                return _buildPageContent(context, state.data);
+              } else {
+                return const SingleChildScrollView(
+                  physics: AlwaysScrollableScrollPhysics(),
+                );
+              }
+            },
+          ),
         ),
       ),
     );
@@ -60,6 +67,7 @@ class _SupervisorHomePageState extends State<SupervisorHomePage> {
 
   _buildPageContent(BuildContext context, SupervisorHomeResponse data) {
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

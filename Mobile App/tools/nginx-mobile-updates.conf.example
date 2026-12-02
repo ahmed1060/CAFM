@@ -1,0 +1,19 @@
+# Include inside the private port 80 server block for 192.168.220.17.
+
+location = /mobile-updates/latest.json {
+    alias /var/www/tameer/mobile-updates/latest.json;
+    disable_symlinks on from=/var/www/tameer/mobile-updates;
+    default_type application/json;
+    expires off;
+    add_header Cache-Control "no-store" always;
+    open_file_cache off;
+}
+
+location ~ ^/mobile-updates/(?<tameer_apk>tameer-internal-v[1-9][0-9]*\.apk)$ {
+    alias /var/www/tameer/mobile-updates/$tameer_apk;
+    disable_symlinks on from=/var/www/tameer/mobile-updates;
+    default_type application/vnd.android.package-archive;
+    expires off;
+    add_header Cache-Control "private, max-age=31536000, immutable";
+    autoindex off;
+}

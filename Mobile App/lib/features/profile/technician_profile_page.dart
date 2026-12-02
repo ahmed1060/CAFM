@@ -2,7 +2,6 @@ import 'package:auto_route/annotations.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/domain/entities/auth/profile_response.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
@@ -37,23 +36,35 @@ class _TechnicianProfilePageState extends State<TechnicianProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.read<AuthBloc>().user;
     return Scaffold(
       backgroundColor: AppColors.white,
       body: BlocListener<AuthBloc, AuthState>(
         listener: _listenToBloc,
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              const ProfileHeader(),
-              Transform.translate(
-                offset: const Offset(0, -40),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: _buildPageBody(context, user?.role),
-                ),
-              ),
-            ],
+        child: RefreshIndicator(
+          onRefresh: context.read<AuthBloc>().refreshProfile,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: BlocBuilder<AuthBloc, AuthState>(
+              buildWhen: (previous, current) => current is ProfileLoadedState,
+              builder: (context, state) {
+                final profile = state is ProfileLoadedState
+                    ? state.profileResponse
+                    : null;
+                return Column(
+                  children: [
+                    ProfileHeader(profileUser: profile?.data),
+                    if (profile != null)
+                      Transform.translate(
+                        offset: const Offset(0, -40),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: _buildPageBody(context, profile),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -77,61 +88,46 @@ class _TechnicianProfilePageState extends State<TechnicianProfilePage> {
     }
   }
 
-  Widget? _buildPageBody(BuildContext context, UserRoleEnum? role) {
-    return BlocBuilder<AuthBloc, AuthState>(
-      buildWhen: (previous, current) => current is ProfileLoadedState,
-      builder: (context, state) {
-        if (state is ProfileLoadedState) {
-          return Column(
-            children: [
-              if(state.profileResponse.data != null)
-               ContactInfoCard(user: state.profileResponse.data!),
-              const SizedBox(height: 16),
-              if (state.profileResponse.technicianDashboard != null)
-                MonthlyStatsCard(
-                  technicianDashboard:
-                      state.profileResponse.technicianDashboard!,
-                ),
-              const SizedBox(height: 16),
-              // if (role == UserRoleEnum.technician) const CertificationCard(),
-              // const SizedBox(height: 16),
-              ItemWidget(
-                icon: Icons.security_outlined,
-                title: AppLocalizations.of(context)!.lbl_auth,
-                onTap: () {
-                  context.router.push(const SecuritySettingsRoute());
-                },
-              ),
-              ItemWidget(
-                icon: Icons.description_outlined,
-                title: AppLocalizations.of(context)!.lbl_terms,
-                onTap: () {
-                  context.router.push(const TermsAndConditionsRoute());
-                },
-              ),
-              ItemWidget(
-                icon: Icons.language_outlined,
-                title: AppLocalizations.of(context)!.lbl_change_language,
-                onTap: () {
-                  _showLanguageDialog(context);
-                },
-              ),
-              ItemWidget(
-                icon: Icons.delete_forever_outlined,
-                title: AppLocalizations.of(context)!.lbl_delete_account,
-                onTap: () async {
-                  final ok = await confirmDeleteAccountDialog(context);
-                  if (!context.mounted || !ok) return;
-                  context.read<AuthBloc>().add(const DeleteAccountEvent());
-                },
-              ),
-              const LogoutWidget(),
-            ],
-          );
-        } else {
-          return const SizedBox.shrink();
-        }
-      },
+  Widget _buildPageBody(BuildContext context, ProfileResponse profile) {
+    return Column(
+      children: [
+        if (profile.data != null) ContactInfoCard(user: profile.data!),
+        const SizedBox(height: 16),
+        if (profile.technicianDashboard != null)
+          MonthlyStatsCard(technicianDashboard: profile.technicianDashboard!),
+        const SizedBox(height: 16),
+        ItemWidget(
+          icon: Icons.security_outlined,
+          title: AppLocalizations.of(context)!.lbl_auth,
+          onTap: () {
+            context.router.push(const SecuritySettingsRoute());
+          },
+        ),
+        ItemWidget(
+          icon: Icons.description_outlined,
+          title: AppLocalizations.of(context)!.lbl_terms,
+          onTap: () {
+            context.router.push(const TermsAndConditionsRoute());
+          },
+        ),
+        ItemWidget(
+          icon: Icons.language_outlined,
+          title: AppLocalizations.of(context)!.lbl_change_language,
+          onTap: () {
+            _showLanguageDialog(context);
+          },
+        ),
+        ItemWidget(
+          icon: Icons.delete_forever_outlined,
+          title: AppLocalizations.of(context)!.lbl_delete_account,
+          onTap: () async {
+            final ok = await confirmDeleteAccountDialog(context);
+            if (!context.mounted || !ok) return;
+            context.read<AuthBloc>().add(const DeleteAccountEvent());
+          },
+        ),
+        const LogoutWidget(),
+      ],
     );
   }
 
@@ -169,7 +165,9 @@ class _TechnicianProfilePageState extends State<TechnicianProfilePage> {
 }
 
 class ProfileHeader extends StatelessWidget {
-  const ProfileHeader({super.key});
+  const ProfileHeader({super.key, this.profileUser});
+
+  final User? profileUser;
 
   @override
   Widget build(BuildContext context) {
@@ -188,7 +186,7 @@ class ProfileHeader extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            user?.fullName ?? '',
+            profileUser?.fullName ?? user?.fullName ?? '',
             style: TextStyle(
               color: AppColors.white,
               fontSize: 18.sp,
@@ -197,7 +195,7 @@ class ProfileHeader extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            user?.role?.getName(context) ?? '',
+            (profileUser?.role ?? user?.role)?.getName(context) ?? '',
             style: TextStyle(color: AppColors.white.withOpacity(0.7)),
           ),
           // const SizedBox(height: 10),
@@ -240,7 +238,7 @@ class ContactInfoCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-             Text(
+            Text(
               AppLocalizations.of(context)!.contact_information,
               style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
             ),
@@ -272,7 +270,9 @@ class InfoRow extends StatelessWidget {
       children: [
         Icon(icon, color: AppColors.textSecondary),
         const SizedBox(width: 10),
-        Expanded(child: Text(text, style: TextStyle(fontSize: 15.sp))),
+        Expanded(
+          child: Text(text, style: TextStyle(fontSize: 15.sp)),
+        ),
       ],
     );
   }

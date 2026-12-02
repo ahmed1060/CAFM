@@ -60,13 +60,14 @@ class _SupervisroAnalyticsPageState extends State<SupervisroAnalyticsPage> {
   @override
   void initState() {
     super.initState();
-    tasksBloc.add(GetAnalyticsEvent());
+    tasksBloc.add(const GetAnalyticsEvent());
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => tasksBloc,
+      lazy: false,
       child: Scaffold(
         backgroundColor: AppColors.scaffoldBackground,
         appBar: AppBar(
@@ -82,16 +83,22 @@ class _SupervisroAnalyticsPageState extends State<SupervisroAnalyticsPage> {
             ),
           ),
         ),
-        body: BlocConsumer<TasksBloc, TasksState>(
-          listener: _listenToTasksBloc,
-          bloc: tasksBloc,
-          builder: (context, state) {
-            if (state is AnalyticsLoadedState) {
-              return _buildPageContent(context, state.analyticsResponse);
-            } else {
-              return const SizedBox.shrink();
-            }
-          },
+        body: RefreshIndicator(
+          onRefresh: tasksBloc.refreshAnalytics,
+          child: BlocConsumer<TasksBloc, TasksState>(
+            buildWhen: (_, state) => state is AnalyticsLoadedState,
+            listener: _listenToTasksBloc,
+            bloc: tasksBloc,
+            builder: (context, state) {
+              if (state is AnalyticsLoadedState) {
+                return _buildPageContent(context, state.analyticsResponse);
+              } else {
+                return const SingleChildScrollView(
+                  physics: AlwaysScrollableScrollPhysics(),
+                );
+              }
+            },
+          ),
         ),
       ),
     );
@@ -102,6 +109,7 @@ class _SupervisroAnalyticsPageState extends State<SupervisroAnalyticsPage> {
     SupervisorAnalyticsResponse analyticsResponse,
   ) {
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

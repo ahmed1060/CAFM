@@ -19,9 +19,9 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
   final TechnicianWorkOrdersRepository repository;
 
   OrdersBloc(this.repository) : super(OrdersInitial()) {
-    on<GetOrdersEvent>(_getOrders);
-    on<GetTechnicianStatsEvent>(_getOrdersStats);
-    on<GetPerformanceEvent>(_getPerformance);
+    on<GetOrdersEvent>(_getOrders, transformer: _serializeReads);
+    on<GetTechnicianStatsEvent>(_getOrdersStats, transformer: _serializeReads);
+    on<GetPerformanceEvent>(_getPerformance, transformer: _serializeReads);
     on<CreateIncidentEvent>(_createIncident);
     on<ScanQrCodeEvent>(_scanQrCode);
     on<GetPpmOrderEvent>(_getPpmOrder);
@@ -33,16 +33,37 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
     on<ProgressOrderEvent>(_progressOrder);
   }
 
+  Future<void> refreshOrders(int? workOrderType) => _refresh(
+    (completion) => GetOrdersEvent(id: workOrderType, completion: completion),
+  );
+
+  Future<void> refreshTechnicianStats() =>
+      _refresh((completion) => GetTechnicianStatsEvent(completion: completion));
+
+  Future<void> refreshPerformance() =>
+      _refresh((completion) => GetPerformanceEvent(completion: completion));
+
+  Future<void> _refresh(OrdersEvent Function(Completer<void>) event) {
+    final completion = Completer<void>();
+    add(event(completion));
+    return completion.future;
+  }
+
+  static Stream<E> _serializeReads<E extends OrdersEvent>(
+    Stream<E> events,
+    EventMapper<E> mapper,
+  ) => events.asyncExpand(mapper);
+
   FutureOr<void> _getOrders(
     GetOrdersEvent event,
     Emitter<OrdersState> emit,
   ) async {
     try {
-      emit(OrdersLoadingState());
+      if (event.completion == null) emit(OrdersLoadingState());
       final results = await repository.getTechnicianOrders(event.id);
       final list = results.requests;
       if (list != null) {
-        emit(OrdersListLoaded(list));
+        emit(OrdersListLoaded(list, workOrderType: event.id));
       } else {
         emit(OrdersErrorState(results.message ?? 'Something went wrong!'));
       }
@@ -51,6 +72,8 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
       return;
     } catch (e) {
       emit(OrdersFailedWithException(Exception()));
+    } finally {
+      event.completion?.complete();
     }
   }
 
@@ -59,7 +82,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
     Emitter<OrdersState> emit,
   ) async {
     try {
-      emit(OrdersLoadingState());
+      if (event.completion == null) emit(OrdersLoadingState());
       final results = await repository.getTechnicianStats();
       emit(TechnicianStatsLoaded(results));
     } on Exception catch (e) {
@@ -67,6 +90,8 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
       return;
     } catch (e) {
       emit(OrdersFailedWithException(Exception()));
+    } finally {
+      event.completion?.complete();
     }
   }
 
@@ -75,7 +100,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
     Emitter<OrdersState> emit,
   ) async {
     try {
-      emit(OrdersLoadingState());
+      if (event.completion == null) emit(OrdersLoadingState());
       final results = await repository.getTechnicianPerformance();
       emit(GetPerformanceLoaded(results));
     } on Exception catch (e) {
@@ -83,6 +108,8 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
       return;
     } catch (e) {
       emit(OrdersFailedWithException(Exception()));
+    } finally {
+      event.completion?.complete();
     }
   }
 
@@ -243,11 +270,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
     try {
       emit(OrdersLoadingState());
       if (event.workType == 1) {
-        await repository.holdPpmOrder(
-          event.id,
-          event.reason,
-          event.remarks,
-        );
+        await repository.holdPpmOrder(event.id, event.reason, event.remarks);
       } else {
         await repository.holdCorrectiveOrder(
           event.id,

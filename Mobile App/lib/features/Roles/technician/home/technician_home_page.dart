@@ -41,6 +41,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage> {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
+      lazy: false,
       create: (context) => ordersBloc,
       child: Scaffold(
         backgroundColor: AppColors.scaffoldBackground,
@@ -52,16 +53,20 @@ class _TechnicianHomePageState extends State<TechnicianHomePage> {
   Widget _buildPageBody(BuildContext context) {
     return BlocConsumer<OrdersBloc, OrdersState>(
       listener: _listenToOrdersBloc,
+      buildWhen: (previous, current) => current is TechnicianStatsLoaded,
       bloc: ordersBloc,
       builder: (context, state) {
-        if (state is TechnicianStatsLoaded) {
-          return ResponsiveLayout.constrainTabletWidth(
-            context: context,
-            child: Column(
-              children: [
-                HomeHeader(technicianStats: state.stats),
-                Expanded(
+        final stats = state is TechnicianStatsLoaded ? state.stats : null;
+        return ResponsiveLayout.constrainTabletWidth(
+          context: context,
+          child: Column(
+            children: [
+              if (stats != null) HomeHeader(technicianStats: stats),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: ordersBloc.refreshTechnicianStats,
                   child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.fromLTRB(
                       AppSpacing.pageHorizontal(context),
                       24.h,
@@ -69,27 +74,27 @@ class _TechnicianHomePageState extends State<TechnicianHomePage> {
                       24.h,
                     ),
                     children: [
-                      const HomeButtons(),
-                      SizedBox(height: AppSpacing.sectionGap(context)),
-                      const _IncidentCard(),
-                      SizedBox(height: AppSpacing.listItemGap(context)),
-                      Text(
-                        AppLocalizations.of(context)!.assigned_tasks,
-                        style: AppTypography.h3(),
-                      ),
-                      SizedBox(height: AppSpacing.listItemGap(context)),
-                      ...(state.stats.recentOrders ?? const <Order>[]).map(
-                        (order) => OrderCard(order: order),
-                      ),
+                      if (stats != null) ...[
+                        const HomeButtons(),
+                        SizedBox(height: AppSpacing.sectionGap(context)),
+                        const _IncidentCard(),
+                        SizedBox(height: AppSpacing.listItemGap(context)),
+                        Text(
+                          AppLocalizations.of(context)!.assigned_tasks,
+                          style: AppTypography.h3(),
+                        ),
+                        SizedBox(height: AppSpacing.listItemGap(context)),
+                        ...(stats.recentOrders ?? const <Order>[]).map(
+                          (order) => OrderCard(order: order),
+                        ),
+                      ],
                     ],
                   ),
                 ),
-              ],
-            ),
-          );
-        } else {
-          return const SizedBox.shrink();
-        }
+              ),
+            ],
+          ),
+        );
       },
     );
   }

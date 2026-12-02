@@ -31,7 +31,7 @@ class _ManagerHomePageState extends State<ManagerHomePage> {
   @override
   void initState() {
     super.initState();
-    managerBloc.add(GetHomeDataEvent());
+    managerBloc.add(const GetHomeDataEvent());
   }
   static const cardColor = AppColors.gray100;
   static const borderColor = AppColors.border;
@@ -39,33 +39,41 @@ class _ManagerHomePageState extends State<ManagerHomePage> {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
+      lazy: false,
       create: (context) => managerBloc,
       child: Scaffold(
         backgroundColor: AppColors.scaffoldBackground,
-        body: BlocConsumer<ManagerBloc, ManagerState>(
-          listener: _listenToManagerBloc,
-          bloc: managerBloc,
-          builder: (context, state) {
-            if (state is HomeDataLoaded) {
-              return ResponsiveLayout.constrainTabletWidth(
-                context: context,
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      /// HEADER
-                      HeaderWidget(height: 270),
-                      Transform.translate(
-                        offset: const Offset(0, -140),
-                        child: _buildBody(context, state.data),
-                      ),
-                    ],
+        body: RefreshIndicator(
+          onRefresh: () => managerBloc.refresh(
+            (completion) => GetHomeDataEvent(refreshCompletion: completion),
+          ),
+          child: BlocConsumer<ManagerBloc, ManagerState>(
+            listener: _listenToManagerBloc,
+            bloc: managerBloc,
+            buildWhen: (_, current) => current is HomeDataLoaded,
+            builder: (context, state) {
+              if (state is HomeDataLoaded) {
+                return ResponsiveLayout.constrainTabletWidth(
+                  context: context,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    child: Column(
+                      children: [
+                        /// HEADER
+                        HeaderWidget(height: 270),
+                        Transform.translate(
+                          offset: const Offset(0, -140),
+                          child: _buildBody(context, state.data),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            } else {
-              return const SizedBox.shrink();
-            }
-          },
+                );
+              } else {
+                return ListView(physics: const AlwaysScrollableScrollPhysics());
+              }
+            },
+          ),
         ),
       ),
     );

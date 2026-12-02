@@ -15,7 +15,7 @@ class StatsWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<RequestBloc, RequestState>(
-      // buildWhen: (previous, current) => current is GetRequestStatsLoaded,
+      buildWhen: (previous, current) => current is GetRequestStatsLoaded,
       builder: (context, state) {
         if (state is GetRequestStatsLoaded) {
           final stats = state.requestStats;
@@ -30,7 +30,6 @@ class StatsWidget extends StatelessWidget {
             mainAxisSpacing: 12,
             childAspectRatio: 1.2,
             children: [
-
               _buildStatCard(
                 "${stats.pendingReview}",
                 AppLocalizations.of(context)!.pending,
@@ -53,6 +52,7 @@ class StatsWidget extends StatelessWidget {
       },
     );
   }
+
   Widget _buildStatCard(
     String value,
     String label,
@@ -86,7 +86,7 @@ class StatsWidget extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16,),
+          const SizedBox(height: 16),
           Text(
             value,
             style: AppTypography.numericKpi(color: AppColors.textPrimary),

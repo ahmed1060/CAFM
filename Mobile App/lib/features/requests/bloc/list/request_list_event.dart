@@ -33,9 +33,14 @@ class LoadMoreItems extends RequestListEvent {
 }
 
 class RefreshItems extends RequestListEvent {
+  const RefreshItems({this.completion});
+
+  final Completer<void>? completion;
+
   @override
-  List<Object?> get props => [];
+  List<Object?> get props => [completion];
 }
+
 class ClearFilter extends RequestListEvent {
   @override
   List<Object?> get props => [];

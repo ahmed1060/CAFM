@@ -22,11 +22,12 @@ class MarkCheckListLoadedState extends OrdersState {
 
 class OrdersListLoaded extends OrdersState {
   final List<Order> list;
+  final int? workOrderType;
 
-  const OrdersListLoaded(this.list);
+  const OrdersListLoaded(this.list, {this.workOrderType});
 
   @override
-  List<Object> get props => [list];
+  List<Object?> get props => [list, workOrderType];
 }
 
 class OrderHoldLoaded extends OrdersState {
