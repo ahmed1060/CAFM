@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AssetDomainEnum;
 use App\Enums\WorkOrderTypeEnum;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -38,6 +39,13 @@ class Asset extends Model
         'name',
         'category_id',
         'service_class',
+        'asset_domain',
+        'parent_id',
+        'industrial_level',
+        'production_line_id',
+        'line_area',
+        'line_position',
+        'criticality',
         'manufacturer',
         'model',
         'site_id',
@@ -60,6 +68,9 @@ class Asset extends Model
         'site_id',
         'category_id',
         'last_maintenance_date',
+        'asset_domain',
+        'industrial_level',
+        'parent_id',
     ];
 
     /**
@@ -87,6 +98,9 @@ class Asset extends Model
         'next_maintenance_date' => 'date',
         'specifications' => 'array',
         'service_class' => 'integer',
+        'asset_domain' => 'integer',
+        'industrial_level' => 'integer',
+        'line_position' => 'integer',
         'status' => 'integer',
     ];
 
@@ -104,6 +118,35 @@ class Asset extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(AssetCategory::class, 'category_id');
+    }
+
+    /**
+     * Industrial: the machine (or unit) this asset belongs to.
+     */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(Asset::class, 'parent_id');
+    }
+
+    /**
+     * Industrial: the units and components under this asset.
+     */
+    public function children(): HasMany
+    {
+        return $this->hasMany(Asset::class, 'parent_id');
+    }
+
+    /**
+     * Industrial: the production line (set on machines; units and components take their machine's line).
+     */
+    public function productionLine(): BelongsTo
+    {
+        return $this->belongsTo(ProductionLine::class);
+    }
+
+    public function isIndustrial(): bool
+    {
+        return (int) $this->asset_domain === AssetDomainEnum::INDUSTRIAL;
     }
 
     /**
@@ -181,6 +224,13 @@ class Asset extends Model
             'last_maintenance_date' => $this->last_maintenance_date?->toDateString(),
             'next_maintenance_date' => $this->next_maintenance_date?->toDateString(),
             'status' => $this->status,
+            'asset_domain' => $this->asset_domain,
+            'parent_id' => $this->parent_id,
+            'industrial_level' => $this->industrial_level,
+            'production_line_id' => $this->production_line_id,
+            'line_area' => $this->line_area,
+            'line_position' => $this->line_position,
+            'criticality' => $this->criticality,
         ];
     }
 }

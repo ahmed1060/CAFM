@@ -10,7 +10,7 @@ The V7 work runs on each developer's own machine, not on the test VM (owner, 202
 | Composer | 2.x | |
 | MySQL Community (zip, no installer) | 8.0.46 | Same as the live database server. The migrations are MySQL-only (SQLite does not work) |
 
-`php.ini`: start from `php.ini-development` and enable `curl, fileinfo, gd, intl, mbstring, openssl, pdo_mysql, mysqli, zip, sodium, sockets`. Point `sys_temp_dir`, `upload_tmp_dir` and `session.save_path` at a folder of your choice.
+`php.ini`: start from `php.ini-development` and enable `curl, fileinfo, gd, intl, mbstring, openssl, pdo_mysql, mysqli, zip, sodium, sockets`. Add **imagick** (PECL build `php_imagick-3.8.1-8.2-nts-vs16-x64` from downloads.php.net: `php_imagick.dll` into `ext`, the other DLLs next to `php.exe`, then `extension=imagick`): creating an asset renders its QR code through it. Point `sys_temp_dir`, `upload_tmp_dir` and `session.save_path` at a folder of your choice.
 
 MySQL `my.ini` (example): `port=3307`, `bind-address=127.0.0.1`, `mysqlx=OFF`, `character-set-server=utf8mb4`, `collation-server=utf8mb4_unicode_ci`, `default-time-zone='+02:00'`. Initialise once with `mysqld --defaults-file=my.ini --initialize-insecure` (root without a password, local only), then start it with `mysqld --defaults-file=my.ini --console`. Create two databases: `tameer_v7` (development) and `tameer_v7_test` (tests).
 

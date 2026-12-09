@@ -17,7 +17,7 @@ Shared log for the V7 work on branch `v7-industrial`. Two people work on it: **M
 
 | Step | Who | Since |
 |---|---|---|
-| S1 Asset Type (design written, waiting for review) | Moez / Claude | 2026-12-09 |
+| S1 Asset Type: web screens | Moez / Claude | 2026-12-09 |
 
 ## Plan (V7 track)
 
@@ -28,7 +28,7 @@ Scope decision (owner, 2026-12-09): build what V7 needs, in this order. Phase 2 
 | ✓ | Step | What | Source in the review |
 |---|---|---|---|
 | [x] | **S0 Setup** | Branch `v7-industrial` from `claude/serene-clarke-kgbolo`, kept separate (no merge from `main` until the end); this log; local PHP 8.2 + MySQL 8.0 to run migrations and tests before every push (`LOCAL-SETUP.md`), test baseline (`test-baseline.md`) | — |
-| [~] | **S1 Asset Type** | `facility` / `industrial` on every asset (default `facility`, so nothing changes for existing assets). It decides which fields and screens show. Design first (`docs/v7/S1-asset-type.md`), reviewed by both, then code | Owner's concept, 2026-12-01 |
+| [~] | **S1 Asset Type** (backend done; web next) | `facility` / `industrial` on every asset (default `facility`, so nothing changes for existing assets). It decides which fields and screens show. Design first (`docs/v7/S1-asset-type.md`), reviewed by both, then code | Owner's concept, 2026-12-01 |
 | [ ] | **S2 Machines on work orders** | Asset status and maintenance dates derived from work orders; the machine on corrective requests (pick or scan, staff can correct) | 2.C (CLS-09, G11) |
 | [ ] | **S3 Spare parts** | One `work_order_parts` table with a status (requested → approved → issued → used) for both work-order types | 2.D (CLS-10) |
 | [ ] | **S4 Running-hours PPM** | Meter readings per machine; a PPM plan's trigger (calendar / running hours / whichever first); hours due per asset; the generator's hours branch; the reading recorded when a work order closes | Phase 3, operating-hours PPM |
@@ -42,6 +42,7 @@ At the end, when the branch is ready: bring `main` in (Arafa moved `Mobile App/t
 
 | Date | Who | What | Commit | Left |
 |---|---|---|---|---|
+| 2026-12-09 | Moez / Claude | **S1 backend done.** Design approved by Moez (Q1–Q5 as recommended). New: migrations `production_lines` and the asset industrial fields (`asset_domain` default facility, `parent_id`, `industrial_level`, `production_line_id`, `line_area`, `line_position`, `criticality`); enums `AssetDomainEnum`, `IndustrialLevelEnum`, `AssetCriticalityEnum`; `ProductionLine` model, controller, requests, resource, routes `/production-lines`; `App\Services\Industrial\IndustrialAssetGuard` (all structure rules); 16 tests in `tests/Feature/Industrial`. Existing files changed: `Asset` model (fields, relations, log snapshot), `StoreAssetRequest`, `UpdateAssetRequest`, `AssetController` (guard on store/update/destroy, line filter, relations), `AssetResource` (new fields), `routes/api/v1/api.php` (one resource route). Full suite: no new failure against the baseline; imagick installed locally, which fixed 2 baseline errors. Migrations roll back and re-run cleanly. | (this commit) | S1 web screens |
 | 2026-12-09 | Moez / Claude | **S1 design** written: `S1-asset-type.md` (asset domain facility/industrial, machine → unit → component, production lines per site, criticality). Five open questions (Q1–Q5) for Moez and Arafa. | (this commit) | Answers to Q1–Q5, then code |
 | 2026-12-09 | Moez / Claude | **S0 done.** Local PHP 8.2.36, Composer, MySQL 8.0.46 on Moez's machine; all migrations run from an empty database; full test run on MySQL for the first time: baseline in `test-baseline.md`. How-to in `LOCAL-SETUP.md`. Work is local, not on the VM. | (this commit) | — |
 | 2026-12-09 | Moez / Claude | Created `v7-industrial` from `claude/serene-clarke-kgbolo` (no merge from `main`: the owner wants the branch separate until the end). Added this log. | (this commit) | Local PHP/MySQL setup; S1 design |

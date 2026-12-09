@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources\Dashboard;
 
+use App\Enums\AssetDomainEnum;
+use App\Enums\IndustrialLevelEnum;
 use App\Enums\ServiceClassEnum;
 use App\Enums\WorkOrderTypeEnum;
 use Illuminate\Http\Request;
@@ -28,6 +30,8 @@ class AssetResource extends JsonResource
             'service_class_label' => $this->service_class !== null
                 ? (ServiceClassEnum::labels()[(int) $this->service_class] ?? null)
                 : null,
+            // V7 / CAFM Industrial (S1)
+            ...$this->industrialFields(),
             'manufacturer' => $this->manufacturer,
             'model' => $this->model,
             'site_id' => $this->site_id,
@@ -78,6 +82,56 @@ class AssetResource extends JsonResource
             }),
             'created_at' => $this->created_at?->toDateTimeString(),
             'updated_at' => $this->updated_at?->toDateTimeString(),
+        ];
+    }
+
+    /**
+     * V7 / CAFM Industrial (S1): asset domain and the industrial structure.
+     * Units and components show their machine's line and area (they don't carry their own).
+     *
+     * @return array<string, mixed>
+     */
+    private function industrialFields(): array
+    {
+        $domain = (int) ($this->asset_domain ?? AssetDomainEnum::FACILITY);
+        $level = $this->industrial_level !== null ? (int) $this->industrial_level : null;
+
+        $machine = null;
+        if ($this->resource->relationLoaded('parent') && $this->parent) {
+            $machine = (int) $this->parent->industrial_level === IndustrialLevelEnum::MACHINE
+                ? $this->parent
+                : ($this->parent->relationLoaded('parent') ? $this->parent->parent : null);
+        }
+        $lineSource = $level === IndustrialLevelEnum::MACHINE || $level === null ? $this->resource : $machine;
+
+        $brief = fn ($asset) => $asset ? [
+            'id' => $asset->id,
+            'serial_number' => $asset->serial_number,
+            'name' => $asset->getTranslations('name'),
+            'industrial_level' => $asset->industrial_level !== null ? (int) $asset->industrial_level : null,
+        ] : null;
+
+        return [
+            'asset_domain' => $domain,
+            'asset_domain_label' => AssetDomainEnum::labels()[$domain] ?? null,
+            'industrial_level' => $level,
+            'industrial_level_label' => $level !== null ? (IndustrialLevelEnum::labels()[$level] ?? null) : null,
+            'parent_id' => $this->parent_id,
+            'parent' => $this->whenLoaded('parent', fn () => $brief($this->parent)),
+            'machine' => $this->when($level !== null && $level !== IndustrialLevelEnum::MACHINE, fn () => $brief($machine)),
+            'production_line_id' => $lineSource?->production_line_id,
+            'production_line' => $this->when(
+                $lineSource !== null && $lineSource->relationLoaded('productionLine'),
+                fn () => $lineSource->productionLine ? [
+                    'id' => $lineSource->productionLine->id,
+                    'name' => $lineSource->productionLine->getTranslations('name'),
+                    'code' => $lineSource->productionLine->code,
+                ] : null
+            ),
+            'line_area' => $lineSource?->line_area,
+            'line_position' => $lineSource?->line_position,
+            'criticality' => $this->criticality,
+            'children' => $this->whenLoaded('children', fn () => $this->children->map(fn ($child) => $brief($child))->values()),
         ];
     }
 

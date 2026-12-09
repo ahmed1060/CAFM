@@ -2,13 +2,13 @@
 
 Run on 2026-12-09, branch `v7-industrial` at its first commit (no application code changed), PHP 8.2.36 on Windows, MySQL 8.0.46. First full run of the backend tests on MySQL.
 
-**Result: 122 tests, 460 assertions, 17 failures, 9 errors, 1 skipped.**
+**Result: 122 tests, 460 assertions, 17 failures, 9 errors, 1 skipped.** With imagick installed: 17 failures, 7 errors.
 
-These 27 are not caused by the V7 work. Rule: a V7 change must not add a test to this list. When a V7 change fixes one, remove it here and say so in the log.
+These 25 are not caused by the V7 work (27 at first; 2 went away once imagick was installed). Rule: a V7 change must not add a test to this list. When a V7 change fixes one, remove it here and say so in the log.
 
 Known causes found so far:
 
-- `AssetSerialNumberGenerationTest` (2 errors): asset creation renders a QR code through the **imagick** PHP extension, which the local PHP doesn't have. It needs imagick installed, not a code change. (Asset tests in S1 will need it too.)
+- ~~`AssetSerialNumberGenerationTest` (2 errors)~~: asset creation renders a QR code through the **imagick** PHP extension. Fixed by installing imagick locally (2026-12-09), no code change; removed from the list below.
 - Several failures compare English text and get Arabic (`UserShowRecentActivityTest`, `NotificationFlowTest`): the locale default, see BE-06.
 - `ExampleTest`: no built Vite manifest (TEST-01).
 
@@ -37,7 +37,5 @@ Known causes found so far:
 | error | `Feature\Mobile\MobileReportsTest` | `test_monthly_operations_default_range_works_and_is_scoped` |
 | error | `Feature\Mobile\MobileReportsTest` | `test_date_validation_requires_both_dates` |
 | failure | `Feature\Notifications\NotificationFlowTest` | `test_notification_event_creates_database_notification` |
-| error | `Feature\Services\AssetSerialNumberGenerationTest` | `test_auto_serial_skips_soft_deleted_sequence` |
-| error | `Feature\Services\AssetSerialNumberGenerationTest` | `test_auto_serial_increments_for_multiple_creates_without_serial` |
 | error | `Feature\SystemLogs\SystemLogTest` | `test_system_logs_index_forbidden_without_permission` |
 | failure | `Feature\Users\UserShowRecentActivityTest` | `test_show_user_includes_recent_activity_from_system_logs` |

@@ -1,6 +1,6 @@
 # S1: Asset Type (facility / industrial): design for review
 
-Status: **draft, waiting for review by Moez and Arafa.** No code is written until the open questions below are answered.
+Status: **approved by Moez on 2026-12-09** (all five recommendations taken). **Backend done** (2026-12-09, 16 tests); web screens next.
 
 ## Goal and how we check it
 
@@ -85,9 +85,9 @@ Asset template import and export get the new columns in **S6**, with V7's data, 
 
 The mobile app does not change in S1.
 
-## Open questions (please answer before code)
+## Decisions (Moez, 2026-12-09: the recommendation in every row)
 
-| # | Question | Recommendation |
+| # | Question | Decision |
 |---|---|---|
 | **Q1** | **Name on screen.** The form already has "Type" (the third category level). Call the new field "Asset Type" anyway, or something else? | Show it as **"Asset Domain: Facility / Industrial"** (AR: «نوع النشاط: مرافق / صناعي») so users don't mix it with the category's Type. In the code: `asset_domain` |
 | **Q2** | **Machine → Unit → Component** in S1, or machines only for now? | **In S1.** V7's 657 + 67 PPM tasks sit on machines and units, and the 281 components are already listed. Adding the parent later means migrating data twice |
@@ -100,4 +100,4 @@ The mobile app does not change in S1.
 | Part | Who |
 |---|---|
 | Migrations, enums, model, requests, resource, tests | Moez / Claude |
-| Web screens (form switch, list filter, details, site lines) | To agree: Arafa knows the front end best; Claude can do it if Arafa is busy |
+| Web screens (form switch, list filter, details, site lines) | Moez / Claude (Arafa reviews) |

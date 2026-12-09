@@ -5,6 +5,7 @@ use App\Events\TestReverbEvent;
 use App\Http\Controllers\Dashboard\Assets\AssetCategoryController;
 use App\Http\Controllers\Dashboard\Assets\AssetController;
 use App\Http\Controllers\Dashboard\Assets\AssetMediaController;
+use App\Http\Controllers\Dashboard\ProductionLines\ProductionLineController;
 use App\Http\Controllers\Dashboard\Buildings\BuildingController;
 use App\Http\Controllers\Dashboard\Checklists\ChecklistController;
 use App\Http\Controllers\Dashboard\ChecklistTaskGroups\ChecklistTaskGroupController;
@@ -338,4 +339,7 @@ Route::middleware(['auth:sanctum', 'license', 'current.site'])->group(function (
     Route::apiResource('asset-media', AssetMediaController::class);
     Route::post('asset-media/bulk', [AssetMediaController::class, 'storeBulk']);
     Route::post('assets/{asset}/media', [AssetMediaController::class, 'storeForAsset']);
+
+    // V7 / CAFM Industrial (S1): production lines of a site
+    Route::apiResource('production-lines', ProductionLineController::class);
 });

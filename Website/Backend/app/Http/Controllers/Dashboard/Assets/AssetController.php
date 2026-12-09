@@ -21,6 +21,7 @@ use App\Models\Site;
 use App\Models\WorkOrder;
 use App\Services\AssetMediaService;
 use App\Services\AssetService;
+use App\Services\Industrial\IndustrialAssetGuard;
 use App\Support\TranslatableSearch;
 use App\Services\QueuedImportService;
 use App\Traits\HandlesSiteScoping;
@@ -37,6 +38,11 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 class AssetController extends Controller
 {
     use HandlesSiteScoping;
+
+    /**
+     * V7 / CAFM Industrial (S1): relations the resource needs for the line, the parent and the machine.
+     */
+    private const INDUSTRIAL_RELATIONS = ['productionLine', 'parent.productionLine', 'parent.parent.productionLine'];
 
     /**
      * Asset controller constructor.
@@ -69,7 +75,7 @@ class AssetController extends Controller
     public function index(Request $request)
     {
         $assets = $this->assetService->list(
-            withRelations: ['site', 'category.parent.parent', 'media', 'media.uploader'],
+            withRelations: ['site', 'category.parent.parent', 'media', 'media.uploader', ...self::INDUSTRIAL_RELATIONS],
             orderBy: 'created_at',
             orderType: 'desc',
             enableDefaultSort: true,
@@ -131,6 +137,9 @@ class AssetController extends Controller
 
             $this->applyAssetStatusFilter($request, $query);
             $this->applyLastMaintenanceFilter($request, $query);
+
+            // V7 / CAFM Industrial (S1): ?production_line_id= (asset_domain, industrial_level, parent_id are model filters)
+            app(IndustrialAssetGuard::class)->applyListFilters($request, $query);
         };
 
         return $this->mergeWithSiteScopeCallback($extra);
@@ -219,6 +228,9 @@ class AssetController extends Controller
 
         $this->setSiteIdForCreate($data);
 
+        // V7 / CAFM Industrial (S1): facility by default; industrial structure checked against the site.
+        app(IndustrialAssetGuard::class)->prepare($data);
+
         $asset = $this->assetService->create($data);
 
         if (is_array($mediaItems) && ! empty($mediaItems)) {
@@ -265,6 +277,8 @@ class AssetController extends Controller
             'ppmPlans.checklists.maintenanceTasks',
             'workPermits',
             'workPermits.tasks',
+            ...self::INDUSTRIAL_RELATIONS,
+            'children' => fn ($q) => $q->orderBy('industrial_level')->orderBy('id'),
             'recentMaintenanceWorkOrders' => fn ($q) => $q->limit(10)->with(['assignment.assignedToUser', 'ppmPlan', 'assignedTo']),
             'maintenanceLogWorkOrders' => fn ($q) => $q
                 ->limit(100)
@@ -364,6 +378,9 @@ class AssetController extends Controller
 
         $this->resolveAssetCategoryIdFromRequest($data);
 
+        // V7 / CAFM Industrial (S1)
+        app(IndustrialAssetGuard::class)->prepare($data, $asset);
+
         $asset = $this->assetService->update($asset, $data);
 
         if (is_array($mediaItems) && ! empty($mediaItems)) {
@@ -397,6 +414,9 @@ class AssetController extends Controller
         }
 
         $this->authorizeSiteAccessFor($asset);
+
+        // V7 / CAFM Industrial (S1): a machine or unit with children stays.
+        app(IndustrialAssetGuard::class)->assertCanDelete($asset);
 
         $this->assetService->delete($asset);
 
