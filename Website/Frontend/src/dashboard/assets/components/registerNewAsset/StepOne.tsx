@@ -15,6 +15,7 @@ import { assetStatusOptions } from "../../utils/assets.constants";
 import BaseField from "@/core/components/ui/form/BaseField";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import IndustrialFields from "../../industrial/IndustrialFields";
 
 export default function StepOne() {
   const { t, i18n } = useTranslation("assets");
@@ -217,6 +218,8 @@ export default function StepOne() {
           )}
         />
       )}
+      {/* V7 / CAFM Industrial (S1): after the site, which the parent and line lists need */}
+      <IndustrialFields />
       <BaseField
         label={t("modals.form.asset_name_en")}
         error={errors.name?.en?.message}>

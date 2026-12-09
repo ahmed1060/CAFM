@@ -18,6 +18,8 @@ import { useTranslation } from "react-i18next";
 import { LuSearch } from "react-icons/lu";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { useGetProductionLines } from "../industrial/productionLines.hooks";
+import { ASSET_DOMAIN } from "../industrial/industrial.types";
 
 interface AssetsFiltersProps {
   count: number;
@@ -67,7 +69,21 @@ export default function AssetsFilters({
     type_id: searchParams.get("type_id") || "",
     site_id: id || searchParams.get("site_id") || "",
     company_id: searchParams.get("company_id") || "",
+    asset_domain: searchParams.get("asset_domain") || "",
+    production_line_id: searchParams.get("production_line_id") || "",
   });
+
+  // V7 / CAFM Industrial (S1): lines of the chosen site, or of every site the user sees
+  const industrialChosen = _filters.asset_domain === String(ASSET_DOMAIN.INDUSTRIAL);
+  const { data: lines, isFetching: isFetchingLines } = useGetProductionLines(
+    _filters.site_id || null,
+    industrialChosen,
+  );
+  const linesOptions =
+    lines?.data?.data.map((line) => ({
+      label: (line.name?.[currentLang] || line.name?.en) + (line.code ? ` (${line.code})` : ""),
+      value: line.id,
+    })) || [];
 
   const sitesOptions =
     sites?.data?.data.map((site) => ({
@@ -114,6 +130,8 @@ export default function AssetsFilters({
     _filters.sub_category_id ||
     _filters.type_id ||
     _filters.company_id ||
+    _filters.asset_domain ||
+    _filters.production_line_id ||
     (!id && _filters.site_id),
   );
 
@@ -130,6 +148,8 @@ export default function AssetsFilters({
       site_id: id || "",
       company_id: "",
       technician: "",
+      asset_domain: "",
+      production_line_id: "",
     };
     setFilters(emptyFilters);
     onFiltersChange({ ...emptyFilters, page: 1 });
@@ -241,6 +261,43 @@ export default function AssetsFilters({
             value={[_filters.type_id ?? ""]}
           />
         </BaseField>
+        {/* V7 / CAFM Industrial (S1) */}
+        <BaseField>
+          <BaseSelect
+            options={[
+              { label: t("industrial.all_domains"), value: "" },
+              { label: t("industrial.facility"), value: String(ASSET_DOMAIN.FACILITY) },
+              { label: t("industrial.industrial"), value: String(ASSET_DOMAIN.INDUSTRIAL) },
+            ]}
+            placeholder={t("industrial.asset_domain")}
+            w="full"
+            onValueChange={(e) => {
+              const value = e.value[0] ?? "";
+              setFilters((prev) => {
+                const newFilters: AssetsFiltersType = {
+                  ...prev,
+                  asset_domain: value,
+                  production_line_id: value === String(ASSET_DOMAIN.INDUSTRIAL) ? prev.production_line_id : "",
+                };
+                onFiltersChange(newFilters);
+                return newFilters;
+              });
+            }}
+            value={[_filters.asset_domain ?? ""]}
+          />
+        </BaseField>
+        {industrialChosen && (
+          <BaseField>
+            <BaseSelect
+              loading={isFetchingLines}
+              options={[{ label: t("industrial.all_lines"), value: "" }, ...linesOptions]}
+              placeholder={t("industrial.line")}
+              w="full"
+              onValueChange={(e) => handleSelectChange(e, "production_line_id")}
+              value={[_filters.production_line_id ?? ""]}
+            />
+          </BaseField>
+        )}
         {!id && (
           <>
             <PermissionGuard permission="sites.view_list">

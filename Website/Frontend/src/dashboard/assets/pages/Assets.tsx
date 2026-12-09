@@ -22,6 +22,9 @@ export default function Assets() {
     site_id: filtersParams.get("site_id") || "",
     status: filtersParams.get("status") || "",
     company_id: filtersParams.get("company_id") || "",
+    // V7 / CAFM Industrial (S1)
+    asset_domain: filtersParams.get("asset_domain") || "",
+    production_line_id: filtersParams.get("production_line_id") || "",
   });
   const { id } = useParams();
   const { data, isFetching } = useGetAssets(params);

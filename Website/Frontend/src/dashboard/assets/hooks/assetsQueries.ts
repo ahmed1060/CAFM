@@ -19,8 +19,12 @@ export function useGetAssetsTemplate(
     queryFn: () => assetsApi.getTemplate(params),
   });
 }
-export function useGetAssets(params: AxiosRequestConfig["params"]) {
+export function useGetAssets(
+  params: AxiosRequestConfig["params"],
+  enabled = true,
+) {
   return useQuery<GeneralResponseType<{ data: AssetsType[]; meta: MetaType }>>({
+    enabled,
     queryKey: ["assets", params],
     queryFn: () => assetsApi.get("", params),
   });

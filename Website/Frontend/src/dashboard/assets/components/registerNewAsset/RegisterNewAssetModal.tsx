@@ -9,6 +9,13 @@ import StepThree from "./StepThree";
 import { useForm, FormProvider, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import {
+  industrialDefaults,
+  industrialShape,
+  INDUSTRIAL_STEP_FIELDS,
+  refineIndustrial,
+  withIndustrialPayload,
+} from "../../industrial/industrialForm";
 import { useAddAsset, useUpdateAsset } from "../../hooks/assetsMutations";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
@@ -32,7 +39,9 @@ const assetSchema = z.object({
   notes: z.string().optional(),
   media: z.array(z.object({ file_url: z.string() })).optional(),
   media_uploading: z.boolean().optional(),
-});
+  // V7 / CAFM Industrial (S1)
+  ...industrialShape,
+}).superRefine(refineIndustrial);
 
 export type AssetFormValues = z.infer<typeof assetSchema>;
 
@@ -84,6 +93,7 @@ export default function RegisterNewAssetModal({
       notes: "",
       media: [],
       media_uploading: false,
+      ...industrialDefaults(),
     },
     mode: "all",
     reValidateMode: "onChange",
@@ -111,11 +121,13 @@ export default function RegisterNewAssetModal({
         notes: asset.notes || "",
         media: asset.media || [],
         media_uploading: false,
+        ...industrialDefaults(asset),
       });
     } else {
       reset({
         site_id: id || "",
         media_uploading: false,
+        ...industrialDefaults(),
       });
     }
   }, [asset, reset, id]);
@@ -132,6 +144,7 @@ export default function RegisterNewAssetModal({
         "name.ar",
         "manufacturer",
         "model",
+        ...INDUSTRIAL_STEP_FIELDS,
       ],
     },
     {
@@ -164,10 +177,10 @@ export default function RegisterNewAssetModal({
   const { mutate: updateAsset } = useUpdateAsset(asset?.id?.toString());
 
   const onSubmit = (data: AssetFormValues) => {
-    const payload = {
+    const payload = withIndustrialPayload({
       ...data,
       media_uploading: undefined,
-    };
+    }) as unknown as AssetFormValues;
     if (asset) {
       updateAsset(payload);
     } else {

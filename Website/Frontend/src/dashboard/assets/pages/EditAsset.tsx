@@ -12,6 +12,13 @@ import {
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import {
+  industrialDefaults,
+  industrialShape,
+  INDUSTRIAL_STEP_FIELDS,
+  refineIndustrial,
+  withIndustrialPayload,
+} from "../industrial/industrialForm";
 import { useUpdateAsset } from "../hooks/assetsMutations";
 import { useGetAssetById } from "../hooks/assetsQueries";
 import { useTranslation } from "react-i18next";
@@ -38,7 +45,9 @@ const assetSchema = z.object({
   notes: z.string().optional(),
   media: z.array(z.object({ file_url: z.string() })).optional(),
   media_uploading: z.boolean().optional(),
-});
+  // V7 / CAFM Industrial (S1)
+  ...industrialShape,
+}).superRefine(refineIndustrial);
 
 type AssetFormValues = z.infer<typeof assetSchema>;
 
@@ -88,6 +97,7 @@ function mapAssetToFormValues(asset: AssetsType): AssetFormValues {
     notes: asset.notes || "",
     media: asset.media?.map((m) => ({ file_url: m.file_url })) || [],
     media_uploading: false,
+    ...industrialDefaults(asset),
   };
 }
 
@@ -119,6 +129,7 @@ function EditAssetForm({ asset }: { asset: AssetsType }) {
         "name.ar",
         "manufacturer",
         "model",
+        ...INDUSTRIAL_STEP_FIELDS,
       ],
     },
     {
@@ -152,10 +163,10 @@ function EditAssetForm({ asset }: { asset: AssetsType }) {
 
   const { mutate: updateAsset, isPending: isUpdating } = useUpdateAsset(id!);
   const onSubmit = (data: AssetFormValues) => {
-    const payload = {
+    const payload = withIndustrialPayload({
       ...data,
       media_uploading: undefined,
-    };
+    }) as unknown as AssetFormValues;
     updateAsset(payload, {
       onSuccess: () => {
         navigate(`/assets/${id}`);

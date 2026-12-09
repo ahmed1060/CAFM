@@ -9,6 +9,7 @@ import SiteInformation from "../../components/overview/SiteInformation";
 import { useParams } from "react-router";
 import { useGetSiteDetails } from "../../hooks/sitesQueries";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
+import ProductionLinesCard from "@/dashboard/assets/industrial/ProductionLinesCard";
 
 export default function Overview() {
   const { id } = useParams();
@@ -27,6 +28,8 @@ export default function Overview() {
         <SiteLimits site={site} />
         <LocationDetails site={site} />
         <SiteStructure site={site} />
+        {/* V7 / CAFM Industrial (S1) */}
+        <ProductionLinesCard siteId={id!} />
 
         <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
           <MaintenanceStatus site={site} />

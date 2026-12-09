@@ -13,6 +13,7 @@ import { FaEdit } from "react-icons/fa";
 import AssetInformation from "../components/assetDetails/AssetInformation";
 import AssetHealth from "../components/assetDetails/AssetHealth";
 import LocationInformation from "../components/assetDetails/LocationInformation";
+import IndustrialInfoCard from "../industrial/IndustrialInfoCard";
 import AssetScheduleCard from "../components/assetDetails/AssetScheduleCard";
 import { AiOutlineTool } from "react-icons/ai";
 import RecentMaintenanceHistory from "../components/assetDetails/RecentMaintenanceHistory";
@@ -66,6 +67,8 @@ export default function AssetDetails() {
         <GridItem colSpan={{ base: 1, lg: 2 }}>
           <VStack alignItems="stretch" gap="4">
             <AssetInformation asset={asset!} />
+            {/* V7 / CAFM Industrial (S1): shown for industrial assets only */}
+            <IndustrialInfoCard asset={asset!} />
             <LocationInformation asset={asset!} />
             <AssetScheduleCard
               title={

@@ -1,6 +1,6 @@
 # S1: Asset Type (facility / industrial): design for review
 
-Status: **approved by Moez on 2026-12-09** (all five recommendations taken). **Backend done** (2026-12-09, 16 tests); web screens next.
+Status: **approved by Moez on 2026-12-09** (all five recommendations taken). **Done** (2026-12-09): backend (16 tests) and web screens (checked in the browser on the local system).
 
 ## Goal and how we check it
 

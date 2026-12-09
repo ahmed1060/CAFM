@@ -1,5 +1,6 @@
 import type { PPMPlanType } from "@/dashboard/ppms/types/ppms.types";
 import type { SiteType } from "@/dashboard/sites/types/sites.types";
+import type { IndustrialAssetFields } from "../industrial/industrial.types";
 
 export interface AssetsFiltersType {
   serial_number?: string;
@@ -10,6 +11,8 @@ export interface AssetsFiltersType {
   site_id?: string;
   company_id?: string;
   technician?: string;
+  asset_domain?: string;
+  production_line_id?: string;
   page?: number;
   per_page?: number;
   search_key?: string;
@@ -116,7 +119,8 @@ export interface AssetHealthStatsType {
   days_since_last_issue: number | null;
 }
 
-export interface AssetsType {
+// V7 / CAFM Industrial (S1): asset domain, level, parent, line (see industrial/industrial.types.ts)
+export interface AssetsType extends Partial<IndustrialAssetFields> {
   id: number;
   serial_number: string;
   name: {
