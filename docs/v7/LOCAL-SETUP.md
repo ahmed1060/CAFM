@@ -1,0 +1,52 @@
+# Running the backend locally (Windows, no VM)
+
+The V7 work runs on each developer's own machine, not on the test VM (owner, 2026-12-09). This is how Moez's machine is set up; Arafa can copy it or use his own PHP 8.2 + MySQL 8.0.
+
+## Tools (portable, nothing installed system-wide)
+
+| Tool | Version | Why this version |
+|---|---|---|
+| PHP (NTS x64) | 8.2.x | Same major version as the live server |
+| Composer | 2.x | |
+| MySQL Community (zip, no installer) | 8.0.46 | Same as the live database server. The migrations are MySQL-only (SQLite does not work) |
+
+`php.ini`: start from `php.ini-development` and enable `curl, fileinfo, gd, intl, mbstring, openssl, pdo_mysql, mysqli, zip, sodium, sockets`. Point `sys_temp_dir`, `upload_tmp_dir` and `session.save_path` at a folder of your choice.
+
+MySQL `my.ini` (example): `port=3307`, `bind-address=127.0.0.1`, `mysqlx=OFF`, `character-set-server=utf8mb4`, `collation-server=utf8mb4_unicode_ci`, `default-time-zone='+02:00'`. Initialise once with `mysqld --defaults-file=my.ini --initialize-insecure` (root without a password, local only), then start it with `mysqld --defaults-file=my.ini --console`. Create two databases: `tameer_v7` (development) and `tameer_v7_test` (tests).
+
+## Backend, first time
+
+```
+cd Website/Backend
+composer install --ignore-platform-req=ext-pcntl --ignore-platform-req=ext-posix
+```
+
+`pcntl` and `posix` don't exist on Windows; only Horizon needs them, and Horizon doesn't run locally.
+
+**Horizon files (BE-01).** `config/app.php` registers `App\Providers\HorizonServiceProvider`, but the file is gitignored, so a fresh checkout can't boot. Locally, copy the package's own stubs (both paths stay gitignored, nothing is committed):
+
+```
+copy vendor\laravel\horizon\stubs\HorizonServiceProvider.stub app\Providers\HorizonServiceProvider.php
+copy vendor\laravel\horizon\config\horizon.php config\horizon.php
+```
+
+`.env`: copy `.env.example`, then set `DB_PORT=3307`, `DB_DATABASE=tameer_v7`, `BROADCAST_CONNECTION=log`, `BROADCAST_DRIVER=log` (no Reverb needed), `QUEUE_CONNECTION=sync`. Then:
+
+```
+php artisan key:generate
+php artisan migrate:fresh
+```
+
+All migrations run from an empty database (checked 2026-12-09 on MySQL 8.0.46).
+
+## Tests
+
+`phpunit.xml` sets `DB_PORT=3306` and `DB_DATABASE=tameer_test`, but it doesn't force them, so environment variables win:
+
+```
+set DB_PORT=3307
+set DB_DATABASE=tameer_v7_test
+php vendor/bin/phpunit
+```
+
+**Baseline before any V7 change** (branch `v7-industrial` at its first commit): see `docs/v7/test-baseline.md`. A V7 change must not add a failure to that list.
