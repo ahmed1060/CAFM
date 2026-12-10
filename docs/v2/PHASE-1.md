@@ -34,7 +34,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
     - `docker/nginx/default.conf`
     - `docker/mysql/init.sql`
     - `Website/Backend/.env.docker.example`
-    - `docs/v2/LOCAL-DOCKER.md` (how to run everything; written for the owner)
+    - `docs/v2/LOCAL-DOCKER.md` (how to run everything; written for the owner). It covers Windows too: clone the repository **inside WSL 2**, not on `C:`, because Laravel in Docker is very slow on Windows-mounted folders.
   - **Services** (versions pinned to production, `docs/review/14-production-checks.md` B1/D2):
     - `app`: `php:8.2-fpm` with `pdo_mysql`, `mbstring`, `intl`, `gd` (freetype and jpeg), `zip`, `bcmath`, `exif`, `pcntl`, `sockets`, `redis` and **`imagick`** (asset QR codes need it), plus Composer. It mounts `Website/Backend`.
     - `web`: nginx serving `Website/Backend/public` on `http://localhost:8000`. **Only `index.php` runs PHP**, as in plan 1.I snippet A (P1-38 reuses this rule).
