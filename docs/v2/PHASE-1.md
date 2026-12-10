@@ -507,3 +507,4 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - [ ] CI green on MySQL 8 on every pull request; `test-baseline.md` empty or every row justified.
 - [ ] The V2 staging server is built from `deploy/` and passes the checks in `docs/review/14-production-checks.md` (A1, B1–B4, C2). **[Owner]**
 - [ ] `PROJECT_REVIEW.md` and `docs/review/12-fix-plan-addendum.md` section 6 show the closed findings ticked.
+- [ ] **Merge ① (`docs/v2/BRANCHING.md`):** `main` merged into `v2-phase1` once more, CI green, then a pull request `v2-phase1` → `main` **reviewed by Moez**. After it is merged, tell Moez so the Phase 2 branch can bring `main` in.

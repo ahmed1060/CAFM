@@ -4,21 +4,16 @@ This guide is for the owner (Arafa / Ahmed Hossam). It explains how to connect C
 
 What Codex will read: `AGENTS.md` at the repository root, which Codex loads automatically. It sends Codex to `docs/v2/DECISIONS.md`, `docs/v2/PHASE-1.md`, `docs/v2/PHASE-1-LOG.md`, `docs/v2/test-baseline.md` and the findings in `docs/review/`.
 
-## 1. Put the instructions on the branch Codex works on (once)
+## 1. Branches (once)
 
-The review, the plan and these instructions live on `claude/serene-clarke-kgbolo`. `main` doesn't have them yet. Pick one option.
-
-**Option A (recommended): merge the review branch into `main`, then branch from `main`.**
+The branch model and merge order are in `docs/v2/BRANCHING.md`: Phase 1 (`v2-phase1`, you with Codex) merges into `main` **first**, and Phase 2 (Moez's `v7-industrial`) merges **after**.
 
 1. Open a pull request from `claude/serene-clarke-kgbolo` into `main` and merge it. It merges cleanly with today's `main` (checked 10 Dec). It contains the review documents, `AGENTS.md`, `docs/v2/`, the final report, and three small code changes:
    - the seeded role lists aligned with production (`app/Enums/PermissionEnum.php`)
    - two tests adjusted to match (`UserListingTest`, `OpenPpmBulkActionTest`)
-2. Create the branch `v2-phase1` from `main`, and push it.
-3. In Codex, connect the repository and choose **`v2-phase1`** as the branch for Phase 1 tasks. Each task's pull request goes into `v2-phase1`.
-
-**Option B: don't touch `main` yet.** Create `v2-phase1` from `claude/serene-clarke-kgbolo`, merge `origin/main` into it (this brings your mobile-folder move and Android work; no conflicts), push it, and use it in Codex.
-
-Either way, `v7-industrial` (Moez) stays separate. At the end of Phase 1, `v2-phase1` merges into `main` through a reviewed pull request, and `v7-industrial` brings `main` in before its own final merge.
+2. Create `v2-phase1` from that `main` and push it. In Codex, connect the repository and choose **`v2-phase1`** as the branch. Each task's pull request goes into `v2-phase1`.
+3. Ask Moez to merge that `main` into `v7-industrial`, so both branches start from the same plan, roles and tests.
+4. During Phase 1, merge `main` into `v2-phase1` whenever `main` changes, and never merge `v7-industrial` into it. At the end, open a pull request `v2-phase1` → `main` for Moez to review.
 
 ## 2. The Codex environment
 
@@ -84,7 +79,8 @@ You are implementing Phase 1 of the CAFM V2 plan on branch v2-phase1.
 Read AGENTS.md completely, then docs/v2/DECISIONS.md, docs/v2/PHASE-1.md, docs/v2/PHASE-1-LOG.md and docs/v2/test-baseline.md.
 Follow the working loop in AGENTS.md. Start with task P1-00, then continue in order (P1-01, P1-02, ...), one task per pull request into v2-phase1.
 For each task, read every finding it closes in docs/review/ before changing code, add the tests first, and keep the backend suite free of new failures against docs/v2/test-baseline.md.
-Never touch servers, production, the vendor's repository or the v7-industrial branch. Never re-decide anything in docs/v2/DECISIONS.md.
+Never touch servers, production, the vendor's repository or the v7-industrial branch (Moez's Phase 2 branch). Never re-decide anything in docs/v2/DECISIONS.md.
+Follow docs/v2/BRANCHING.md: merge main into v2-phase1 when main changes, never merge v7-industrial into it, and don't merge into main before the Phase 1 exit gate.
 Stop and write your question in docs/v2/PHASE-1-LOG.md under "Questions for the owner" whenever AGENTS.md says to stop and ask.
 ```
 

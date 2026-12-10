@@ -38,4 +38,5 @@ Shared log for Phase 1 on branch `v2-phase1`. Arafa (Ahmed Hossam) works on it w
 
 | Date | Who | Task | What | Files | Tests | Suite vs baseline | V7 overlap | Left |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-10 | Claude (review) | Setup | Branch model recorded (owner): Phase 1 on `v2-phase1` merges into `main` first; Phase 2 (Moez, `v7-industrial`) merges after. Added `docs/v2/BRANCHING.md` and updated `AGENTS.md`, `DECISIONS.md` (P6), `PHASE-1.md` (exit gate) and `CODEX-SETUP.md`. | docs only | — | — | — | Owner: merge the review branch into `main`; create `v2-phase1`; Moez merges `main` into `v7-industrial` |
 | 2026-12-10 | Claude (review) | Setup | Created `AGENTS.md`, `docs/v2/DECISIONS.md`, `PHASE-1.md`, this log, `test-baseline.md` (expected list) and `CODEX-SETUP.md` on `claude/serene-clarke-kgbolo`. Seeded roles already mirror production (26 Nov, R8 applied), and two tests were adjusted to match. | docs only | — | not run here (no MySQL) | — | Owner: branch setup (`CODEX-SETUP.md` step 1); then P1-00 |

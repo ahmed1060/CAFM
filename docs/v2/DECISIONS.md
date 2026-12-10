@@ -10,9 +10,10 @@ Source: the review conversation and documents of 23 Nov – 10 Dec 2026 (`PROJEC
 |---|---|---|
 | P1 | The work builds **V2** on the current codebase. **V1** (live) stays with the vendor, unchanged, until V2 is released and replaces it. Live problems are reported to the vendor; V2 designs them out. | 30 Nov |
 | P2 | **Three phases:** (1) fix, enhance and stabilise; (2) prepare the system for the new modules; (3) build the new modules. Then the V2 release checklist (`12-fix-plan-addendum.md` section 7). | 26 Nov |
-| P3 | **Team:** two full-stack developers. Estimates are in developer-weeks. Phase 1 is done by Arafa (Ahmed Hossam) with Codex; the V7 demo track by Moez with Claude. | 29 Nov, 10 Dec |
+| P3 | **Team:** two full-stack developers. Estimates are in developer-weeks. Phase 1 is done by Arafa (Ahmed Hossam) with Codex; Phase 2 (with the V7 demo items) by Moez with Claude. | 29 Nov, 10 Dec |
 | P4 | **The live Vitality pilot waits until Phases 1 and 2 are done.** The **V7 demo** for the January 2027 site visit runs on branch `v7-industrial`, separate from everything else until the end, and is **not for live use by V7 until Phase 1 is done**. | 26 Nov, 9 Dec |
 | P5 | No client data in the repository (seeders, tests, docs). Client data goes in through the system's Excel templates on a server. | 9 Dec |
+| P6 | **Branches and merge order:** Phase 1 on `v2-phase1` (Arafa with Codex) merges into `main` **first**; Phase 2, with the V7 demo items, on Moez's branch (`v7-industrial`) merges **after**, once it has brought in `main` with Phase 1. Each final merge is a pull request reviewed by the other developer. Details: `docs/v2/BRANCHING.md`. | 10 Dec |
 
 ## Work type and departments
 

@@ -14,15 +14,23 @@ The live system (**V1**) is run by an outside vendor from their own repository a
 
 | Track | Who | Branch |
 |---|---|---|
-| Phase 1 (this work) | Arafa (Ahmed Hossam) with Codex | `v2-phase1` |
-| V7 demo track (Vitality client, January 2027 visit) | Moez with Claude | `v7-industrial` (separate until the end, don't touch it) |
-| Review and plan documents | — | `claude/serene-clarke-kgbolo` |
+| Phase 1 (this work) | Arafa (Ahmed Hossam) with Codex | `v2-phase1`, which merges into `main` **first** |
+| Phase 2, with the V7 demo items (Vitality client, January 2027 visit) | Moez with Claude | `v7-industrial` (Moez's Phase 2 branch), which merges into `main` **after** Phase 1. Don't touch it |
+| Review and plan documents | — | `claude/serene-clarke-kgbolo`, merged into `main` before work starts |
+
+**Branch rules:** `docs/v2/BRANCHING.md`. In short:
+
+- merge `main` into `v2-phase1` whenever `main` changes
+- never merge the Phase 2 branch into `v2-phase1`
+- never merge into `main` before the Phase 1 exit gate
+- the final pull request `v2-phase1` → `main` is reviewed by Moez
 
 ## Read first (in this order)
 
 1. `docs/v2/DECISIONS.md`: every product and technical decision already taken. **Do not re-decide any of them.**
 2. `docs/v2/PHASE-1.md`: the ordered Phase 1 task list (P1-00 … P1-42) with what each task closes, how to do it and when it is done.
 3. `docs/v2/PHASE-1-LOG.md`: who is on what, and what has been done. Pick the next task from here.
+3a. `docs/v2/BRANCHING.md`: the branch model, the merge order, and where Phase 2 depends on Phase 1.
 4. For the task you pick: the findings it closes, in `docs/review/` (each finding ID such as `SEC-02` or `INT-01` has a full write-up with `file:line`, evidence and a fix). Useful indexes:
    - `PROJECT_REVIEW.md`: summary, scorecard, index of all 202 + 74 findings
    - `docs/review/12-fix-plan-addendum.md`: detailed design for workstreams 1.A–1.I, the PPM department design, the release checklist
@@ -43,7 +51,7 @@ The live system (**V1**) is run by an outside vendor from their own repository a
 7. **One task at a time, small commits.** Claim the task in `PHASE-1-LOG.md` first. Don't mix tasks in a commit. Don't refactor or reformat code the task doesn't need.
 8. **Don't break the API for the apps in the field** unless the task says so. When a task changes a request or response shape, update the web and mobile callers in the same task, and note it in the log.
 9. **Database changes are additive and reversible:** new migrations only (never edit an existing migration), a working `down()`, indexes on new foreign keys. History-bearing foreign keys use `restrictOnDelete`.
-10. **Respect the V7 track.** Moez's branch changed asset files (see "Shared files" below). When a Phase 1 task edits one of them, keep the change minimal and add a "V7 overlap" note to the log entry, so the final merge stays easy.
+10. **Respect the Phase 2 branch.** Moez's branch (`v7-industrial`) changes some of the same files (see "Shared files" below). When a Phase 1 task edits one of them, keep the change minimal and add a "V7 overlap" note to the log entry. Phase 2 merges after Phase 1 and adapts to it, so Phase 1 never waits for Phase 2, but it should not rename or move shared code without a reason written in the log.
 
 ## Working loop for every task
 
@@ -115,7 +123,7 @@ flutter test
 
 Lint and type-check have known failures today (51 ESLint errors, the casing errors of FE-02). Don't add new ones. Fix them only in the tasks that own them.
 
-## Shared files with the V7 track
+## Shared files with the Phase 2 branch
 
 Moez's S1 work on `v7-industrial` changed these files. Phase 1 may need them, so keep edits minimal and mark them "V7 overlap" in the log:
 
