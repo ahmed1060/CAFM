@@ -2,17 +2,17 @@
 
 The backend suite runs on **MySQL 8** only. Rule: a Phase 1 change must not add a test to this list. When a change fixes one, remove its row and say so in `PHASE-1-LOG.md`.
 
-## Status: confirmed on 10 Dec 2026 (rehearsal of the Codex setup)
+## Status: confirmed on 10 Dec 2026 (P1-00 in Codex Cloud)
 
-The Codex cloud setup script (`docs/v2/CODEX-SETUP.md`) was rehearsed on a fresh checkout of `v2-phase1` (Ubuntu 24.04, **PHP 8.2.36** with `imagick`, **MySQL 8.0.46**, `nette/utils` 4.1.6 and `nette/schema` 1.4.0 from the script's fallback, Horizon stubs). Result: **122 tests, 468 assertions, 16 failures, 7 errors, 1 skipped**. The non-passing tests match the list below exactly. (Moez's first run on 9 Dec had one more failure, `test_bulk_delete_open_ppms`, fixed on 10 Dec.)
+P1-00 ran the full suite on the Cloud workspace's isolated `tameer_test` database using **PHP 8.2.36** with `imagick` 3.7.0, **MySQL 8.0.46**, PHPUnit 10.5.63, the installed lockfile dependencies and local Horizon stubs. The existing Vite manifest was temporarily set aside for both runs to match the original baseline conditions.
 
-**P1-00 re-runs the suite in Codex cloud and records its own result here** (date, PHP and MySQL versions, counts).
+Before the guard, the suite ran **122 tests, 468 assertions, 16 failures, 7 errors and 1 skipped**. With the guard and its two regression cases, it ran **124 tests, 474 assertions, 16 failures, 7 errors and 1 skipped**. Both JUnit reports matched every non-passing entry below.
 
 Known causes so far:
 
 - **`imagick`:** asset creation renders a QR code through it. Without the extension, 2 more tests error (`AssetSerialNumberGenerationTest`).
-- **Locale:** several failures compare English text and get Arabic, because of the locale default (BE-06, fixed in P1-25).
-- **`ExampleTest`:** no built Vite manifest (TEST-01, fixed in P1-02).
+- **Locale:** several failures compare English text and get Arabic, because of the locale default (BE-06, scheduled for P1-24).
+- **`ExampleTest`:** no built Vite manifest (TEST-01, scheduled for P1-01).
 
 | Result | Class | Test |
 |---|---|---|
