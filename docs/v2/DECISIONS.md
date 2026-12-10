@@ -14,6 +14,7 @@ Source: the review conversation and documents of 23 Nov – 10 Dec 2026 (`PROJEC
 | P4 | **The live Vitality pilot waits until Phases 1 and 2 are done.** The **V7 demo** for the January 2027 site visit runs on branch `v7-industrial`, separate from everything else until the end, and is **not for live use by V7 until Phase 1 is done**. | 26 Nov, 9 Dec |
 | P5 | No client data in the repository (seeders, tests, docs). Client data goes in through the system's Excel templates on a server. | 9 Dec |
 | P6 | **Branches and merge order:** Phase 1 on `v2-phase1` (Arafa with Codex) merges into `main` **first**; Phase 2, with the V7 demo items, on Moez's branch (`v7-industrial`) merges **after**, once it has brought in `main` with Phase 1. Each final merge is a pull request reviewed by the other developer. Details: `docs/v2/BRANCHING.md`. | 10 Dec |
+| P7 | **Phase 1 is developed and tested locally in Docker** on the owner's laptop (`docker-compose.yml`, task P1-00). The development/test server is **not updated until Phase 1 is finished**. | 10 Dec |
 
 ## Work type and departments
 

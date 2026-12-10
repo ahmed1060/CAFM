@@ -79,6 +79,8 @@ Write the question in the log under "Questions for the owner", leave the task cl
 
 ## Commands
 
+**Where they run.** Development and tests run **locally in Docker** (`docker-compose.yml`, built in task P1-00; guide in `docs/v2/LOCAL-DOCKER.md`), and the development server isn't updated during Phase 1 (decision P7). On the owner's laptop, run each command below inside the `app` container, for example `docker compose exec app php vendor/bin/phpunit`, and the frontend ones in the `frontend` container. In Codex **cloud**, where Docker isn't available, use the environment from `docs/v2/CODEX-SETUP.md` and run the commands directly. **Never set `DB_DATABASE` as a Compose or shell environment variable:** it would override the test database and the tests would wipe development data.
+
 The backend runs from `Website/Backend`. Setup is in `docs/v2/CODEX-SETUP.md`. The tests use the MySQL database `tameer_test` (`phpunit.xml`; `DB_USERNAME`/`DB_PASSWORD` come from the environment) and wipe it on every run (`RefreshDatabase`), so never point them at a database with real data. If MySQL isn't running, start it first: `service mysql start`.
 
 ```bash
