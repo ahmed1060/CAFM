@@ -28,7 +28,7 @@ The live system (**V1**) is run by an outside vendor from their own repository a
 ## Read first (in this order)
 
 1. `docs/v2/DECISIONS.md`: every product and technical decision already taken. **Do not re-decide any of them.**
-2. `docs/v2/PHASE-1.md`: the ordered Phase 1 task list (P1-00 … P1-42) with what each task closes, how to do it and when it is done.
+2. `docs/v2/PHASE-1.md`: the ordered Phase 1 task list (P1-00 … P1-43) with what each task closes, how to do it and when it is done.
 3. `docs/v2/PHASE-1-LOG.md`: who is on what, and what has been done. Pick the next task from here.
 3a. `docs/v2/BRANCHING.md`: the branch model, the merge order, and where Phase 2 depends on Phase 1.
 4. For the task you pick: the findings it closes, in `docs/review/` (each finding ID such as `SEC-02` or `INT-01` has a full write-up with `file:line`, evidence and a fix). Useful indexes:
@@ -62,6 +62,7 @@ The live system (**V1**) is run by an outside vendor from their own repository a
 5. Run the checks (commands below). The backend suite must show no new failure against the baseline.
 6. Update the docs:
    - in `PHASE-1-LOG.md`, add a log line (newest at the top) with the date, task, what changed, files, tests added, the "V7 overlap" note if any, and what's left; free the task in "Who is on what"
+   - in `docs/v2/DEV-SERVER-TEST.md`, under "Checks", add the manual checks a person should do on the development server for what this task changed: the role, the app (web or mobile), the steps and the expected result. The owner can only test by hand at the end of Phase 1 (decision P7), so this list is how nothing gets missed. Leave it out only for tasks with nothing visible to test, and say so in the log
    - in `PHASE-1.md`, tick the task
    - in `docs/review/12-fix-plan-addendum.md` (section 6) or `PROJECT_REVIEW.md`, tick the finding IDs closed
 7. Commit with the subject `P1-xx: <what changed>`, with the closed finding IDs in the body. Open or update the pull request into `v2-phase1`.
@@ -79,7 +80,7 @@ Write the question in the log under "Questions for the owner", leave the task cl
 
 ## Commands
 
-**Where they run.** Development and tests run **locally in Docker** (`docker-compose.yml`, built in task P1-00; guide in `docs/v2/LOCAL-DOCKER.md`), and the development server isn't updated during Phase 1 (decision P7). On the owner's laptop, run each command below inside the `app` container, for example `docker compose exec app php vendor/bin/phpunit`, and the frontend ones in the `frontend` container. In Codex **cloud**, where Docker isn't available, use the environment from `docs/v2/CODEX-SETUP.md` and run the commands directly. **Never set `DB_DATABASE` as a Compose or shell environment variable:** it would override the test database and the tests would wipe development data.
+**Where they run.** Phase 1 is developed and tested in **Codex cloud**, with the environment from `docs/v2/CODEX-SETUP.md` (decision P7). Run the commands below directly. The development server isn't updated during Phase 1: when all tasks are done, the owner deploys `v2-phase1` there and tests it with `docs/v2/DEV-SERVER-TEST.md` (task P1-43). You never deploy anything (rule 1). **Never set `DB_DATABASE` as an environment variable:** it would override the test database, and the tests wipe their database on every run (the P1-00 guard stops this).
 
 The backend runs from `Website/Backend`. Setup is in `docs/v2/CODEX-SETUP.md`. The tests use the MySQL database `tameer_test` (`phpunit.xml`; `DB_USERNAME`/`DB_PASSWORD` come from the environment) and wipe it on every run (`RefreshDatabase`), so never point them at a database with real data. If MySQL isn't running, start it first: `service mysql start`.
 
@@ -140,7 +141,7 @@ V7 also adds new tables (`production_lines`, asset industrial fields). Don't cre
 
 ## Definition of done for Phase 1
 
-All tasks P1-00…P1-42 are ticked, or moved to a later phase with the owner's written agreement in the log. In addition:
+All tasks P1-00…P1-43 are ticked, or moved to a later phase with the owner's written agreement in the log. In addition:
 
 - no open Critical or High security finding
 - the backend suite is green on MySQL 8 in CI (baseline empty or justified in writing)
