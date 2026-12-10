@@ -253,8 +253,6 @@ enum UserRoleEnum with LocalizedEnumMixin {
     required this.nameAr,
   });
 
-  static List<UserRoleEnum> signupRoles = [technician, clientUser];
-
   /// Convert id from API to enum
   static UserRoleEnum fromId(String id) {
     return UserRoleEnum.values.firstWhere(

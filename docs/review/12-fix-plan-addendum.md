@@ -410,7 +410,7 @@ No addendum finding belongs to Phase 3. Its prerequisites from this plan:
 | 1.C | [ ] WO-02 · [ ] WO-04 · [ ] FRM-26 · [ ] WO-05 · [ ] INT-10 · [ ] WO-07 · [ ] WO-09 · [ ] INT-08 · [ ] WO-06 · [ ] WO-01 · [ ] CLS-03 |
 | 1.D | [ ] PPM department (new) · [ ] CLS-02 · [ ] CLS-04 · [ ] INT-06 · [ ] FRM-14 · [ ] WO-08 · [ ] FRM-16 |
 | 1.E | [ ] INT-17 · [ ] INT-02 · [ ] INT-03 · [ ] INT-25 · [ ] INT-13 · [ ] INT-14 · [ ] INT-15 · [ ] INT-21 |
-| 1.F | [ ] INT-04 · [ ] INT-05 · [ ] INT-07 · [ ] INT-09 · [ ] INT-11 · [ ] INT-12 · [ ] INT-16 · [ ] CLS-08 · [ ] INT-18 · [ ] INT-19 · [ ] INT-22 · [ ] INT-23 · [ ] INT-24 |
+| 1.F | [ ] INT-04 · [ ] INT-05 · [ ] INT-07 · [ ] INT-09 · [ ] INT-11 · [ ] INT-12 · [ ] INT-16 · [ ] CLS-08 · [ ] INT-18 · [ ] INT-19 · [ ] INT-22 · [ ] INT-23 · [x] INT-24 |
 | 1.G | [ ] FRM-06 · [ ] FRM-15 · [ ] FRM-17 · [ ] FRM-18 · [ ] FRM-19 · [ ] FRM-22 · [ ] FRM-23 |
 | 1.H | [ ] CLS-11 · [ ] CLS-13 · [ ] WO-10 |
 | 1.I | [ ] PROD-08 own repo, pipeline and accounts · [ ] PROD-02 PHP only via index.php · [ ] PROD-01 no public phpMyAdmin · [ ] PROD-05 real client IPs · [ ] PROD-06 TLS and Cloudflare-only access · [ ] PROD-09 backups · [ ] PROD-07 one queue consumer |

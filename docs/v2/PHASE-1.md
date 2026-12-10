@@ -101,10 +101,10 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Test:** both URLs return 404.
 - **Effort:** S.
 
-### [ ] P1-05 Self-registration can't choose a role
+### [x] P1-05 Self-registration can't choose a role
 - **Closes:** SEC-06, BE-07, API-20, INT-24.
 - **Do:**
-  - Remove `role` from `RegisterRequest`. The server assigns the self-registration role, **client_user**, which is what both apps' sign-up screens target today. Confirm in the code; ask the owner if the sign-up screens target another role.
+  - Remove `role` from `RegisterRequest`. The server assigns **client_user**. The owner confirmed that mobile signup should be client-only after the role picker was found to offer Technician as well.
   - Notify the users who can activate accounts for every pending registration.
 - **Test:** a registration that sends `role=super_admin` creates a client_user. A role-less account can't be created.
 - **Effort:** S.

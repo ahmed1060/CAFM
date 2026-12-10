@@ -12,11 +12,9 @@ import 'package:tameer_client/features/general_components/overlay_loading.dart';
 import 'package:tameer_client/features/requests/bloc/request_bloc.dart';
 
 import 'package:tameer_client/core/theme/app_colors.dart';
-import '../../../core/utils/enums.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../general_components/alert_messages.dart';
 import '../../general_components/rounded_button.dart';
-import 'components/roles_widget.dart';
 import 'components/site_card.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -34,7 +32,6 @@ class _SitePageState extends State<SitePage> {
   final loading = LoadingOverlay();
   final _searchController = TextEditingController();
   RegisterSite? _selectedSite;
-  UserRoleEnum? role;
 
   @override
   void dispose() {
@@ -89,11 +86,6 @@ class _SitePageState extends State<SitePage> {
                 ),
                 const SizedBox(height: 24),
                 Expanded(child: _buildListSites(context)),
-                RolesWidget(
-                  onSelect: (UserRoleEnum userRole) {
-                    role = userRole;
-                  },
-                ),
                 // Submit Button - Fixed at bottom
                 // Continue Button
                 Padding(
@@ -102,12 +94,6 @@ class _SitePageState extends State<SitePage> {
                     text: AppLocalizations.of(context)!.submit_request,
                     press: () {
                       print('Selected site: $_selectedSite');
-                      if (role == null) {
-                        AlertMessages(context).showWarningDialog(
-                          AppLocalizations.of(context)!.should_select_role,
-                        );
-                        return;
-                      }
                       if (_selectedSite == null) {
                         AlertMessages(context).showWarningDialog(
                           AppLocalizations.of(context)!.select_site,
@@ -116,7 +102,6 @@ class _SitePageState extends State<SitePage> {
                       }
                       SignupDto dto = SignupDto(
                         siteId: _selectedSite?.id,
-                        role: role?.id,
                         firstName: widget.signupDto.firstName,
                         lastName: widget.signupDto.lastName,
                         email: widget.signupDto.email,
