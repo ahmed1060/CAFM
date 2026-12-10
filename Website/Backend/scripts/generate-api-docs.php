@@ -96,7 +96,6 @@ final class ApiDocGenerator
         'Spare parts' => 'Spare parts recorded against a work order.',
         'Assets' => 'Asset register, QR codes, media, related PPM plans, and import/export.',
         'Imports and exports' => 'Status of queued spreadsheet imports and exports.',
-        'Development' => 'Local helpers for mail and Reverb. Do not call these from production clients.',
     ];
 
     /**
@@ -267,10 +266,6 @@ final class ApiDocGenerator
         if ($permissions !== []) {
             $descriptionParts[] = 'Permission: `'.implode('`, `', $permissions).'`. Super admin bypasses permission checks.';
         }
-        if ($tag === 'Development') {
-            $descriptionParts[] = 'Development helper. It is not part of the supported client contract.';
-        }
-
         $operation = [
             'tags' => [$tag],
             'summary' => $summary,
@@ -1360,7 +1355,6 @@ final class ApiDocGenerator
             'spare-parts' => 'Spare parts',
             'assets', 'asset-media' => 'Assets',
             'import-batches', 'exports' => 'Imports and exports',
-            'test-notification-mail', 'test-reverb' => 'Development',
             default => Str::headline($segment),
         };
     }

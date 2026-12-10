@@ -508,13 +508,3 @@ Status of queued spreadsheet imports and exports.
 | GET | `/v1/exports/{uuid}` | Bearer | — | Show |
 | GET | `/v1/exports/{uuid}/download` | Bearer | — | Download |
 | GET | `/v1/import-batches/{uuid}` | Bearer | — | Poll import batch status and result (same payload shape as synchronous import when completed). |
-
-## Development
-
-Local helpers for mail and Reverb. Do not call these from production clients.
-
-| Method | Path | Auth | Permission | Summary |
-| --- | --- | --- | --- | --- |
-| GET | `/v1/test-notification-mail` | Public | — | GET /v1/test-notification-mail |
-| GET | `/v1/test-reverb` | Public | — | GET /v1/test-reverb |
-

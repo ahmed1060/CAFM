@@ -95,7 +95,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 
 ## Stage 1: Security
 
-### [ ] P1-04 Remove the unauthenticated debug routes
+### [x] P1-04 Remove the unauthenticated debug routes
 - **Closes:** BE-02, SEC-16, OPS-04, API-21.
 - **Do:** delete the test routes (`test-notification-mail`, the broadcast test) from `routes/api/v1/api.php`, and any controller code used only by them.
 - **Test:** both URLs return 404.

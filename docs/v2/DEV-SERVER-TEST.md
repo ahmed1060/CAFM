@@ -52,7 +52,11 @@ Use a development site with a supervisor, an assigned technician, a client user,
 
 ### Deploy notes
 
+- P1-04 removes the two API debug routes. Rebuild Laravel's route cache as part of the normal deploy.
+
 ### Checks
+
+- P1-04, signed-out tester on the V2 development API. After deploying, check that `GET https://<dev-api-host>/api/v1/test-notification-mail` and `GET https://<dev-api-host>/api/v1/test-reverb` both return HTTP 404.
 
 ## Stage 2
 
