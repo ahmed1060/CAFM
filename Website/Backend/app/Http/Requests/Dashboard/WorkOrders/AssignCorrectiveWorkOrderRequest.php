@@ -2,15 +2,20 @@
 
 namespace App\Http\Requests\Dashboard\WorkOrders;
 
-use App\Enums\UserRoleEnum;
-use App\Enums\UserStatusEnum;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Support\ActiveExists;
+use App\Support\CorrectiveWorkOrderDepartmentScope;
+use App\Traits\AuthorizesSiteAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
 class AssignCorrectiveWorkOrderRequest extends FormRequest
 {
+    use AuthorizesSiteAccess;
+
+    private ?WorkOrder $workOrder = null;
+
     public function authorize(): bool
     {
         return true;
@@ -21,49 +26,38 @@ class AssignCorrectiveWorkOrderRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'assigned_to' => ['required', 'integer', 'exists:users,id'],
-        ];
+        $this->workOrder = WorkOrder::query()->find($this->route('id'));
+        $rules = ['required', 'integer'];
+        if ($this->workOrder !== null) {
+            $this->authorizeSiteAccessFor($this->workOrder);
+            abort_unless(
+                CorrectiveWorkOrderDepartmentScope::canAccess($this->user(), $this->workOrder),
+                403,
+                'You do not have access to this corrective work order.',
+            );
+
+            $rules[] = ActiveExists::technician($this->workOrder->site_id);
+        }
+
+        return ['assigned_to' => $rules];
     }
 
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator) {
-            $assignedTo = $this->input('assigned_to');
-            if ($assignedTo === null || $assignedTo === '') {
+            if ($validator->errors()->isNotEmpty() || $this->workOrder?->department_id === null) {
                 return;
             }
 
             $technician = User::query()
-                ->with(['assignedDepartments', 'roles'])
-                ->find((int) $assignedTo);
+                ->with('assignedDepartments')
+                ->find($this->integer('assigned_to'));
 
             if (! $technician) {
                 return;
             }
 
-            if ((int) $technician->status !== UserStatusEnum::ACTIVE) {
-                $validator->errors()->add('assigned_to', 'Only active technicians can be assigned.');
-
-                return;
-            }
-
-            if (! $technician->hasRole(UserRoleEnum::TECHNICIAN)) {
-                $validator->errors()->add('assigned_to', 'The selected user must be a technician.');
-
-                return;
-            }
-
-            $workOrderId = $this->route('id') ?? $this->route('corrective_work_order') ?? $this->route('corrective-work-order');
-            $workOrder = $workOrderId
-                ? WorkOrder::query()->find((int) $workOrderId)
-                : null;
-
-            if (! $workOrder || $workOrder->department_id === null) {
-                return;
-            }
-
-            $workOrderDepartmentId = (int) $workOrder->department_id;
+            $workOrderDepartmentId = (int) $this->workOrder->department_id;
             $technicianDepartmentIds = $technician->getAssignedDepartmentIds();
 
             if (! in_array($workOrderDepartmentId, $technicianDepartmentIds, true)) {

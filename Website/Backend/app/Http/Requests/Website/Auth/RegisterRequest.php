@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Website\Auth;
 
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class RegisterRequest extends FormRequest
@@ -22,7 +23,7 @@ class RegisterRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'site_id' => ['required', 'integer', 'exists:sites,id'],
+            'site_id' => ['required', 'integer', ActiveExists::site()],
             'first_name' => ['required', 'string', 'max:255'],
             'middle_name' => ['nullable', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],

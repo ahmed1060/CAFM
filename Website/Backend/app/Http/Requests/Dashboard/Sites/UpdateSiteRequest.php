@@ -6,6 +6,9 @@ use App\Enums\ContractTypeEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\SiteTypeEnum;
 use App\Enums\WorkingHoursTypeEnum;
+use App\Models\Site;
+use App\Support\ActiveExists;
+use App\Traits\AuthorizesSiteAccess;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -13,6 +16,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class UpdateSiteRequest extends FormRequest
 {
+    use AuthorizesSiteAccess;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -28,6 +33,16 @@ class UpdateSiteRequest extends FormRequest
      */
     public function rules(): array
     {
+        $managerRules = ['nullable', 'integer'];
+        if ($this->filled('site_manager_id')) {
+            $site = Site::query()->find($this->route('site'));
+            if ($site !== null) {
+                $this->authorizeSiteAccessFor($site);
+                $companyId = $this->integer('company_id') ?: $site->company_id;
+                $managerRules[] = ActiveExists::siteManager($companyId);
+            }
+        }
+
         return [
             // Company
             'company_id' => ['sometimes', 'required', 'integer', 'exists:companies,id'],
@@ -53,7 +68,7 @@ class UpdateSiteRequest extends FormRequest
             'qr_scan_radius_meters' => ['nullable', 'integer', 'min:1', 'max:500000'],
 
             // Site Manager
-            'site_manager_id' => ['nullable', 'integer', 'exists:users,id'],
+            'site_manager_id' => $managerRules,
 
             // SLA Configuration
             'contract_type' => ['nullable', 'integer', 'in:' . implode(',', ContractTypeEnum::all())],

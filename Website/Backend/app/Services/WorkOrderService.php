@@ -16,9 +16,11 @@ use App\Models\WorkOrderAssignment;
 use App\Models\WorkOrderMedia;
 use App\Models\WorkOrderStatusHistory;
 use App\Repositories\WorkOrderRepository;
+use App\Support\ActiveExists;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class WorkOrderService extends BaseService
 {
@@ -724,6 +726,7 @@ class WorkOrderService extends BaseService
         $ids = array_values(array_unique(array_map('intval', $ids)));
         $succeeded = [];
         $failed = [];
+        $validTechnicianBySite = [];
 
         $workOrders = WorkOrder::query()
             ->whereIn('id', $ids)
@@ -757,6 +760,20 @@ class WorkOrderService extends BaseService
                 $failed[] = ['id' => $id, 'reason' => 'assignment_expired'];
 
                 continue;
+            }
+
+            if ($action === 'assign') {
+                $siteId = $workOrder->site_id;
+                $validTechnician = $validTechnicianBySite[$siteId ?? 0] ??= Validator::make(
+                    ['assigned_to' => $assignedTo],
+                    ['assigned_to' => ['required', ActiveExists::technician($siteId)]],
+                )->passes();
+
+                if (! $validTechnician) {
+                    $failed[] = ['id' => $id, 'reason' => 'invalid_technician'];
+
+                    continue;
+                }
             }
 
             try {

@@ -55,6 +55,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-04 removes the two API debug routes. Rebuild Laravel's route cache as part of the normal deploy.
 - P1-05 needs no migration or permission reseed. Deploy the API and use the updated internal mobile build for the signup screen check. Installed builds can still submit their signup form, and every new registration receives the Client User role.
 - P1-06 needs no migration. `seed:super-admin`, `demo:seed-correctives` and demo/debug seeders exit with an error in Laravel's production environment. Use `php artisan seed:super-admin --email=phase1-admin@example.test` only on a non-production instance. Save the generated password from that run for the first sign-in. If the address already exists, the command leaves the account untouched and reports that it skipped creation.
+- P1-07 needs no migration. Existing departments stay shared until P1-30.
 
 ### Checks
 
@@ -62,6 +63,9 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-05, signed-out tester on mobile. Start signup with a test account, choose a development site and submit. Expect the approval screen to open after choosing a site, with no role selection step.
 - P1-05, active super admin on web. Open notifications after the mobile signup and expect a pending-registration notice. In Users, open the test account and confirm it is inactive with the Client User role. Activate it, then sign in on mobile and expect the client home screen. A site member with `users.activate` should also receive the notice. A user without that permission and an approver assigned only to another site should receive none.
 - P1-06, development operator at the console and new super admin on web. If the development deployment runs in a non-production Laravel environment, create a throwaway super admin with an unused test email using the command above. Expect one temporary password. Repeat the command with the same email and expect no password output. Sign in to the web app with the temporary password and open **Settings → General → Change Password**. Enter the temporary password and set a new one. Sign out and verify that a fresh sign-in accepts the new password and rejects the temporary one. The automated MySQL tests exercise the production guards using a disposable test database.
+- P1-07, signed-out tester on mobile and super admin on web. Select a test site during signup, then deactivate it in the web dashboard before submitting. Expect HTTP 422 on the signup site. Select an active site and confirm signup reaches the approval screen.
+- P1-07, super admin on web. With test records, check that user writes reject an inactive department and the site manager field rejects a manager who is enrolled only in another company. Confirm that an active department and an active site manager enrolled in the site's company save successfully.
+- P1-07, supervisor on web. Create or edit a maintenance corrective with an operational asset at its site and assign an active technician in the same department and site. If the asset or technician becomes unavailable after selection, expect a validation error when saving. For bulk PPM assignment, expect a technician's eligible orders to succeed and orders at other sites to appear in the failed results.
 
 ## Stage 2
 

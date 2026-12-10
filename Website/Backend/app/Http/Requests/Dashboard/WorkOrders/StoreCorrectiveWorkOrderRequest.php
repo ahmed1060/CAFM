@@ -4,8 +4,7 @@ namespace App\Http\Requests\Dashboard\WorkOrders;
 
 use App\Enums\MaintenanceCategoryEnum;
 use App\Enums\ServiceTypeEnum;
-use App\Enums\UserRoleEnum;
-use App\Enums\WorkOrderPriorityEnum;
+use App\Support\ActiveExists;
 use App\Support\LocationHierarchy;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -23,18 +22,19 @@ class StoreCorrectiveWorkOrderRequest extends FormRequest
      */
     public function rules(): array
     {
-        // $priorityRule = $this->user()?->hasRole(UserRoleEnum::CLIENT_USER)
-        //     ? Rule::in([WorkOrderPriorityEnum::LOW, WorkOrderPriorityEnum::MEDIUM])
-        //     : Rule::in(WorkOrderPriorityEnum::all());
+        $user = $this->user();
+        $siteId = $user->isSuperAdminOrCompanyAdmin()
+            ? ($this->integer('site_id') ?: $user->current_site_id)
+            : $user->current_site_id;
 
         $rules = [
             'site_id' => [
-                \Illuminate\Validation\Rule::requiredIf(fn () => $this->user()?->isSuperAdmin()),
+                Rule::requiredIf(fn () => $user->isSuperAdmin()),
                 'nullable',
                 'integer',
-                'exists:sites,id',
+                ActiveExists::site(),
             ],
-            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
+            'department_id' => ['nullable', 'integer', ActiveExists::department()],
             'building_id' => ['nullable', 'integer', 'exists:buildings,id'],
             'floor_id' => ['nullable', 'integer', 'exists:floors,id'],
             'unit_id' => ['nullable', 'integer', 'exists:units,id'],
@@ -42,7 +42,7 @@ class StoreCorrectiveWorkOrderRequest extends FormRequest
             'service_type' => ['required', 'integer', Rule::in(ServiceTypeEnum::all())],
             'priority' => ['required', 'integer'],
             'description' => ['required', 'string'],
-            'asset_id' => ['nullable', 'integer', 'exists:assets,id'],
+            'asset_id' => ['nullable', 'integer', ActiveExists::asset($siteId)],
             'external_request_id' => ['nullable', 'string', 'max:255'],
             'external_source' => ['nullable', 'string', 'max:255'],
             'photos' => ['nullable', 'array'],

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard\Users;
 
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AssignDepartmentsRequest extends FormRequest
@@ -23,7 +24,7 @@ class AssignDepartmentsRequest extends FormRequest
     {
         return [
             'department_ids' => ['required', 'array'],
-            'department_ids.*' => ['required', 'integer', 'exists:departments,id'],
+            'department_ids.*' => ['required', 'integer', ActiveExists::department()],
         ];
     }
 }

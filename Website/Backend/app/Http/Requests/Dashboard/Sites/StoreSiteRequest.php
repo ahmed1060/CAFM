@@ -6,6 +6,7 @@ use App\Enums\ContractTypeEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\SiteTypeEnum;
 use App\Enums\WorkingHoursTypeEnum;
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -53,7 +54,7 @@ class StoreSiteRequest extends FormRequest
             'qr_scan_radius_meters' => ['nullable', 'integer', 'min:1', 'max:500000'],
 
             // Site manager (optional; omit or null to leave unassigned)
-            'site_manager_id' => ['nullable', 'integer', 'exists:users,id'],
+            'site_manager_id' => ['nullable', 'integer', ActiveExists::siteManager($this->integer('company_id'))],
 
             // SLA Configuration
             'contract_type' => ['nullable', 'integer', 'in:' . implode(',', ContractTypeEnum::all())],
