@@ -2,11 +2,11 @@
 
 The backend suite runs on **MySQL 8** only. Rule: a Phase 1 change must not add a test to this list. When a change fixes one, remove its row and say so in `PHASE-1-LOG.md`.
 
-## Status: expected, to confirm in P1-00
+## Status: confirmed on 10 Dec 2026 (rehearsal of the Codex setup)
 
-This list comes from the first full MySQL run, made by Moez on 9 Dec 2026 on branch `v7-industrial` before any V7 change (`docs/v7/test-baseline.md` there): 122 tests, 17 failures, 7 errors, 1 skipped, with the PHP `imagick` extension installed. Since then, `test_bulk_delete_open_ppms` was fixed on the review branch (10 Dec), so it isn't listed: **16 failures, 7 errors, 1 skipped expected.**
+The Codex cloud setup script (`docs/v2/CODEX-SETUP.md`) was rehearsed on a fresh checkout of `v2-phase1` (Ubuntu 24.04, **PHP 8.2.36** with `imagick`, **MySQL 8.0.46**, `nette/utils` 4.1.6 and `nette/schema` 1.4.0 from the script's fallback, Horizon stubs). Result: **122 tests, 468 assertions, 16 failures, 7 errors, 1 skipped**. The non-passing tests match the list below exactly. (Moez's first run on 9 Dec had one more failure, `test_bulk_delete_open_ppms`, fixed on 10 Dec.)
 
-**P1-00 re-runs the suite on the `v2-phase1` branch and replaces this section with the real result** (date, PHP and MySQL versions, counts).
+**P1-00 re-runs the suite in Codex cloud and records its own result here** (date, PHP and MySQL versions, counts).
 
 Known causes so far:
 
