@@ -3,15 +3,16 @@
 namespace Database\Seeders;
 
 use App\Models\WorkOrder;
-use Illuminate\Database\Seeder;
 
-class CleanWorkOrdersForPlan2Seeder extends Seeder
+class CleanWorkOrdersForPlan2Seeder extends DemoSeeder
 {
     /**
      * Delete all work orders for PPM plan ID = 2 for testing purposes.
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $workOrders = WorkOrder::where('ppm_plan_id', 2)->get();
         $this->command->info("Found " . $workOrders->count() . " work orders for PPM plan ID = 2:");
         foreach ($workOrders as $wo) {

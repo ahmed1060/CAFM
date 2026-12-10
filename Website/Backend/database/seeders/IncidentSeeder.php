@@ -7,15 +7,16 @@ use App\Enums\IncidentSeverityEnum;
 use App\Enums\IncidentStatusEnum;
 use App\Models\Incident;
 use App\Models\User;
-use Illuminate\Database\Seeder;
 
-class IncidentSeeder extends Seeder
+class IncidentSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $user = User::first();
 
         if (! $user) {

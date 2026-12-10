@@ -3,15 +3,16 @@
 namespace Database\Seeders;
 
 use App\Models\WorkOrder;
-use Illuminate\Database\Seeder;
 
-class DebugWorkOrdersSeeder extends Seeder
+class DebugWorkOrdersSeeder extends DemoSeeder
 {
     /**
      * Debug: Show all work orders for PPM plan ID = 2.
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $workOrders = WorkOrder::where('ppm_plan_id', 2)->get();
         $this->command->info("Total work orders for PPM plan ID = 2: " . $workOrders->count());
 

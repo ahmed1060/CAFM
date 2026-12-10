@@ -3,15 +3,16 @@
 namespace Database\Seeders;
 
 use App\Models\Department;
-use Illuminate\Database\Seeder;
 
-class DepartmentSeeder extends Seeder
+class DepartmentSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $maintenance = Department::create([
             'name' => [
                 'en' => 'Maintenance',

@@ -109,7 +109,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Test:** a registration that sends `role=super_admin` creates a client_user. A role-less account can't be created.
 - **Effort:** S.
 
-### [ ] P1-06 Guard dev-only commands and seeders
+### [x] P1-06 Guard dev-only commands and seeders
 - **Closes:** SEC-09, DB-02, BE-22, and the V2 side of PROD-03 (V1's password was already changed by the owner).
 - **Do:**
   - `seed:super-admin` and the demo/debug seeders refuse to run when `app()->isProduction()`.

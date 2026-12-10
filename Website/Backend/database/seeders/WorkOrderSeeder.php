@@ -17,11 +17,10 @@ use App\Models\WorkOrderSparePartsRequest;
 use App\Models\WorkOrderStatusHistory;
 use App\Services\CorrectiveWorkOrderService;
 use Carbon\Carbon;
-use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
-class WorkOrderSeeder extends Seeder
+class WorkOrderSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
@@ -31,6 +30,8 @@ class WorkOrderSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $site = Site::first();
         if (! $site) {
             $this->command->warn('No sites found. Please run SiteSeeder first.');
@@ -254,7 +255,7 @@ class WorkOrderSeeder extends Seeder
                     'middle_name' => null,
                     'last_name' => $lastName,
                     'phone' => '+971500000000',
-                    'password' => Hash::make('password'),
+                    'password' => Str::password(24),
                     'status' => UserStatusEnum::ACTIVE,
                 ]
             );

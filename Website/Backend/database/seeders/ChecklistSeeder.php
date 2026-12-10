@@ -6,9 +6,8 @@ use App\Enums\FrequencyEnum;
 use App\Models\AssetCategory;
 use App\Models\Checklist;
 use App\Models\PpmPlan;
-use Illuminate\Database\Seeder;
 
-class ChecklistSeeder extends Seeder
+class ChecklistSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
@@ -18,6 +17,8 @@ class ChecklistSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $plans = PpmPlan::query()->get();
 
         $hvacCategory = $this->firstCategoryMatching(['HVAC', 'Cooling', 'Mechanical']);

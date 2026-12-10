@@ -4,15 +4,16 @@ namespace Database\Seeders;
 
 use App\Models\Site;
 use App\Models\SiteSlaConfig;
-use Illuminate\Database\Seeder;
 
-class SiteSlaConfigSeeder extends Seeder
+class SiteSlaConfigSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $sites = Site::all();
 
         if ($sites->isEmpty()) {

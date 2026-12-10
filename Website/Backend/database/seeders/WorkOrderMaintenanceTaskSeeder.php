@@ -8,9 +8,8 @@ use App\Models\MaintenanceTask;
 use App\Models\PpmPlan;
 use App\Models\User;
 use App\Models\WorkOrder;
-use Illuminate\Database\Seeder;
 
-class WorkOrderMaintenanceTaskSeeder extends Seeder
+class WorkOrderMaintenanceTaskSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
@@ -18,6 +17,8 @@ class WorkOrderMaintenanceTaskSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         // Get PPM work orders (work_order_type = PPM)
         $ppmWorkOrders = WorkOrder::where('work_order_type', WorkOrderTypeEnum::PPM)
             ->whereNotNull('ppm_plan_id')

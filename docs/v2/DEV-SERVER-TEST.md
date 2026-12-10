@@ -54,12 +54,14 @@ Use a development site with a supervisor, an assigned technician, a client user,
 
 - P1-04 removes the two API debug routes. Rebuild Laravel's route cache as part of the normal deploy.
 - P1-05 needs no migration or permission reseed. Deploy the API and use the updated internal mobile build for the signup screen check. Installed builds can still submit their signup form, and every new registration receives the Client User role.
+- P1-06 needs no migration. `seed:super-admin`, `demo:seed-correctives` and demo/debug seeders exit with an error in Laravel's production environment. Use `php artisan seed:super-admin --email=phase1-admin@example.test` only on a non-production instance. Save the generated password from that run for the first sign-in. If the address already exists, the command leaves the account untouched and reports that it skipped creation.
 
 ### Checks
 
 - P1-04, signed-out tester on the V2 development API. After deploying, check that `GET https://<dev-api-host>/api/v1/test-notification-mail` and `GET https://<dev-api-host>/api/v1/test-reverb` both return HTTP 404.
 - P1-05, signed-out tester on mobile. Start signup with a test account, choose a development site and submit. Expect the approval screen to open after choosing a site, with no role selection step.
 - P1-05, active super admin on web. Open notifications after the mobile signup and expect a pending-registration notice. In Users, open the test account and confirm it is inactive with the Client User role. Activate it, then sign in on mobile and expect the client home screen. A site member with `users.activate` should also receive the notice. A user without that permission and an approver assigned only to another site should receive none.
+- P1-06, development operator at the console and new super admin on web. If the development deployment runs in a non-production Laravel environment, create a throwaway super admin with an unused test email using the command above. Expect one temporary password. Repeat the command with the same email and expect no password output. Sign in to the web app with the temporary password and open **Settings → General → Change Password**. Enter the temporary password and set a new one. Sign out and verify that a fresh sign-in accepts the new password and rejects the temporary one. The automated MySQL tests exercise the production guards using a disposable test database.
 
 ## Stage 2
 

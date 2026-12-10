@@ -6,15 +6,16 @@ use App\Enums\FrequencyEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Models\Asset;
 use App\Models\PpmPlan;
-use Illuminate\Database\Seeder;
 
-class PpmPlanSeeder extends Seeder
+class PpmPlanSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $assets = Asset::all();
 
         if ($assets->isEmpty()) {

@@ -12,9 +12,8 @@ use App\Models\PpmPlan;
 use App\Models\Site;
 use App\Models\User;
 use App\Models\WorkOrder;
-use Illuminate\Database\Seeder;
 
-class SeedWorkOrder7TasksSeeder extends Seeder
+class SeedWorkOrder7TasksSeeder extends DemoSeeder
 {
     /**
      * Seed maintenance tasks for work order ID 7.
@@ -22,6 +21,8 @@ class SeedWorkOrder7TasksSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $workOrder = WorkOrder::find(7);
 
         // Create work order 7 if it doesn't exist
