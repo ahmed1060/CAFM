@@ -48,7 +48,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Done when:** the steps in `CODEX-SETUP.md` work on a clean machine without copying files by hand.
 - **Effort:** S.
 
-### [ ] P1-02 CI on every pull request, and a frontend that builds on Linux
+### [x] P1-02 CI on every pull request, and a frontend that builds on Linux
 - **Closes:** OPS-01, OPS-12, OPS-13, FE-02, part of HYG-02.
 - **Do:**
   - Add `.github/workflows/ci.yml`. It runs on pull requests to `v2-phase1` and `main`.

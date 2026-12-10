@@ -233,7 +233,7 @@ For V2 (the team): the Horizon files copied from the server on 29 Nov go into th
 
 **Web app**
 
-- [ ] Fix import-path casing (`@/core/theme` → `@/core/Theme`, `layout/sidebar` → the real case) and delete the six `* (2).ts(x)` duplicates. Add a Linux build to CI so this can't come back. *(FE-02)* · S
+- [x] Fix import-path casing (`@/core/theme` → `@/core/Theme`, `layout/sidebar` → the real case) and delete the six `* (2).ts(x)` duplicates. Add a Linux build to CI so this can't come back. *(FE-02)* · S
 - [ ] Call `queryClient.clear()` and disconnect Echo on logout. *(FE-03)* · S
 - [ ] Create the Echo client lazily with the current token, reconnect on login, and `leave()` channels on logout. *(FE-04, API-08)* · M
 - [ ] Use the real permission names (`work_permits.view_list`, `incidents.view_list`, …). Generate a shared permission-name list from `PermissionEnum` so they can't drift again. *(FE-05)* · S–M
@@ -256,10 +256,12 @@ For V2 (the team): the Horizon files copied from the server on 29 Nov go into th
 - [ ] **Make the suite runnable.** Use a MySQL 8 service in CI (the migrations are MySQL-only). Commit the Horizon files (Phase 0). Build or stub the Vite manifest for `Feature\ExampleTest`. Make `migrate:fresh` and rollbacks reproducible from an empty database, adding a schema dump if needed. *(TEST-01, DB-11)* · S–M
   - [x] **TEST-01 (P1-00 portion).** Run the suite on MySQL 8 in Codex Cloud, record the baseline, and guard the test database before migrations.
   - [x] **BE-01, OPS-03, DEP-04 and TEST-01 (P1-01 portion).** Track Horizon's configuration and provider, restrict the dashboard to super admins, update the withdrawn dependency versions, and run `Feature\ExampleTest` without a Vite manifest.
+  - [x] **TEST-01 (P1-02 portion).** Run the suite on MySQL 8 in pull-request CI, upload the JUnit report and reject new failures against the Phase 1 baseline.
 - [ ] **Factories** for the models the new tests need. *(DB-14)* · M
 - [ ] **Regression tests for Phase 1.** Login, register, 2FA, reset, logout, token revocation, cross-tenant access per controller, role escalation, and channel authorization. *(TEST-02, TEST-03)* · M–L
 - [ ] **Tests for core workflows.** Corrective WO lifecycle and SLA, incidents, work permits, exports, media, notifications. *(TEST-04, TEST-07)* · M
 - [ ] **CI gates before deploy.** `composer validate`, `pint --test`, `phpunit`, `composer audit`, frontend `eslint` + `tsc -b` + `vite build` on Linux, `flutter analyze` + `flutter test`. Deploy only from a green `main` or a tag, with a manual approval step. Move the pipeline to the monorepo root. *(OPS-01, OPS-12, OPS-13, HYG-02)* · M
+  - [x] **OPS-01, OPS-12, OPS-13 and HYG-02 (P1-02 CI portion).** Add a root GitHub Actions workflow for backend, frontend and mobile checks on pull requests. Backend tests and the Linux web build block regressions. Audit, formatting, lint and mobile checks report their results.
 - [ ] **Safer deploys.** Use release directories with an atomic symlink switch (Deployer/Envoyer style). Back up before migrations, `php artisan down` around non-trivial migrations, run `horizon:terminate` / `queue:restart` and restart Reverb, and keep a rollback command. *(OPS-02, OPS-05, OPS-07)* · M
 - [ ] **Harden the pipeline's SSH and sudo setup.** Pin the server host key instead of `StrictHostKeyChecking=no`, stop printing key lines to the log, and narrow the sudo rules. *(SEC-11, OPS-06)* · S
 - [ ] **Scheduler and jobs.** Add `onOneServer()` + `withoutOverlapping()`, idempotent summary jobs, and a documented cron. *(BE-13, OPS-10, PERF-12)* · S–M
