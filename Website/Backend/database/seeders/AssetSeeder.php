@@ -6,15 +6,16 @@ use App\Enums\AssetStatusEnum;
 use App\Models\Asset;
 use App\Models\AssetCategory;
 use App\Models\Site;
-use Illuminate\Database\Seeder;
 
-class AssetSeeder extends Seeder
+class AssetSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $site = Site::first();
 
         if (! $site) {

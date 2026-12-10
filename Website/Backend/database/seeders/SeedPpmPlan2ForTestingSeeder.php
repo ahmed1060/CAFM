@@ -6,9 +6,8 @@ use App\Enums\FrequencyEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Models\Asset;
 use App\Models\PpmPlan;
-use Illuminate\Database\Seeder;
 
-class SeedPpmPlan2ForTestingSeeder extends Seeder
+class SeedPpmPlan2ForTestingSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
@@ -18,6 +17,8 @@ class SeedPpmPlan2ForTestingSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         // Ensure assets 1, 2, 3 exist
         $assets = Asset::whereIn('id', [1, 2, 3])->get();
 

@@ -4,15 +4,16 @@ namespace Database\Seeders;
 
 use App\Models\WorkPermit;
 use App\Models\WorkPermitTask;
-use Illuminate\Database\Seeder;
 
-class WorkPermitTaskSeeder extends Seeder
+class WorkPermitTaskSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $workPermits = WorkPermit::all();
 
         if ($workPermits->isEmpty()) {

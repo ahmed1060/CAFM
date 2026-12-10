@@ -434,7 +434,8 @@ V2 replaces V1 when Phases 1–3 are done (owner, 2026-11-30). This checklist is
 
 ### 7.2 Accounts and seed data
 
-- [ ] No demo seeders run in production (SEC-09). The first super admin is created by a one-time command with a random password, changed at first login.
+- [x] Demo and debug seeders, `demo:seed-correctives` and `seed:super-admin` refuse to run in production (P1-06, SEC-09, DB-02, BE-22 and the V2 seed tooling for PROD-03).
+- [ ] During V2 production provisioning, create the first super admin with a one-time provisioning command and a random password. Change the password at first sign-in.
 - [ ] The roles match `13-roles-and-permissions.md` plus the D6 permissions (`work_orders.execute`, `work_orders.act_on_behalf`), applied by migration.
 
 ### 7.3 Infrastructure re-check

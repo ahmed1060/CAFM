@@ -7,16 +7,17 @@ use App\Enums\UserStatusEnum;
 use App\Models\Department;
 use App\Models\Site;
 use App\Models\User;
-use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
-class UserSeeder extends Seeder
+class UserSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $site = Site::first();
 
         if (! $site) {
@@ -33,19 +34,18 @@ class UserSeeder extends Seeder
         $facilitiesDept = Department::where('name->en', 'Facilities Management')->first();
 
         // Create Super Admin (Global Admin - no site_id)
-        $superAdmin = User::create([
+        $superAdmin = $this->createDemoUser([
             'first_name' => 'Super',
             'middle_name' => null,
             'last_name' => 'Admin',
             'email' => 'superadmin@tameer.com',
             'phone' => '+201000000000',
-            'password' => Hash::make('password'),
             'status' => UserStatusEnum::ACTIVE,
         ]);
         $superAdmin->assignRole(UserRoleEnum::SUPER_ADMIN);
 
         // Company Admin (UserRoleEnum::ADMIN — matrix "Admin", not super_admin or site_manager)
-        $companyAdmin = User::create([
+        $companyAdmin = $this->createDemoUser([
             'department_id' => null,
             'current_site_id' => $site->id,
             'first_name' => 'Admin',
@@ -53,14 +53,13 @@ class UserSeeder extends Seeder
             'last_name' => 'User',
             'email' => 'admin@tameer.com',
             'phone' => '+201111111111',
-            'password' => Hash::make('password'),
             'status' => UserStatusEnum::ACTIVE,
         ]);
         $companyAdmin->assignRole(UserRoleEnum::ADMIN);
         $this->attachSiteAsPrimary($companyAdmin, $site->id);
 
         // Create Site Manager for first site
-        $siteManager = User::create([
+        $siteManager = $this->createDemoUser([
             'department_id' => $facilitiesDept?->id ?? null,
             'current_site_id' => $site->id,
             'first_name' => 'Site',
@@ -68,7 +67,6 @@ class UserSeeder extends Seeder
             'last_name' => 'Manager',
             'email' => 'manager@tameer.com',
             'phone' => '+201234567890',
-            'password' => Hash::make('password'),
             'status' => UserStatusEnum::ACTIVE,
         ]);
         $siteManager->assignRole(UserRoleEnum::SITE_MANAGER);
@@ -78,7 +76,7 @@ class UserSeeder extends Seeder
         // Create Site Manager for second site (if exists)
         $secondSite = Site::skip(1)->first();
         if ($secondSite) {
-            $secondSiteManager = User::create([
+            $secondSiteManager = $this->createDemoUser([
                 'department_id' => $facilitiesDept?->id ?? null,
                 'current_site_id' => $secondSite->id,
                 'first_name' => 'Sara',
@@ -86,7 +84,6 @@ class UserSeeder extends Seeder
                 'last_name' => 'Ali',
                 'email' => 'sara.ali@hospitalclient.com',
                 'phone' => '+201987654321',
-                'password' => Hash::make('password'),
                 'status' => UserStatusEnum::ACTIVE,
             ]);
             $secondSiteManager->assignRole(UserRoleEnum::SITE_MANAGER);
@@ -95,35 +92,33 @@ class UserSeeder extends Seeder
         }
 
         // Create Supervisor
-        $supervisor = User::create([
+        $supervisor = $this->createDemoUser([
             'department_id' => $maintenanceDept?->id ?? null,
             'current_site_id' => $site->id,
             'first_name' => 'Supervisor',
             'middle_name' => null,
             'last_name' => 'User',
             'email' => 'supervisor@tameer.com',
-            'password' => Hash::make('password'),
             'status' => UserStatusEnum::ACTIVE,
         ]);
         $supervisor->assignRole(UserRoleEnum::SUPERVISOR);
         $this->attachSiteAsPrimary($supervisor, $site->id);
 
         // Create Technician
-        $technician = User::create([
+        $technician = $this->createDemoUser([
             'department_id' => $maintenanceDept?->id ?? null,
             'current_site_id' => $site->id,
             'first_name' => 'Technician',
             'middle_name' => null,
             'last_name' => 'User',
             'email' => 'technician@tameer.com',
-            'password' => Hash::make('password'),
             'status' => UserStatusEnum::ACTIVE,
         ]);
         $technician->assignRole(UserRoleEnum::TECHNICIAN);
         $this->attachSiteAsPrimary($technician, $site->id);
 
         // Create Client User
-        $clientUser = User::create([
+        $clientUser = $this->createDemoUser([
             'department_id' => null, // Client users typically don't belong to a department
             'current_site_id' => $site->id,
             'first_name' => 'Client',
@@ -131,7 +126,6 @@ class UserSeeder extends Seeder
             'last_name' => 'User',
             'email' => 'client@tameer.com',
             'phone' => '+201555555555',
-            'password' => Hash::make('password'),
             'status' => UserStatusEnum::ACTIVE,
         ]);
         $clientUser->assignRole(UserRoleEnum::CLIENT_USER);
@@ -139,14 +133,13 @@ class UserSeeder extends Seeder
 
         // Create additional users with different departments
         if ($cleaningDept) {
-            $cleaningSupervisor = User::create([
+            $cleaningSupervisor = $this->createDemoUser([
                 'department_id' => $cleaningDept->id,
                 'current_site_id' => $site->id,
                 'first_name' => 'Cleaning',
                 'middle_name' => null,
                 'last_name' => 'Supervisor',
                 'email' => 'cleaning.supervisor@tameer.com',
-                'password' => Hash::make('password'),
                 'status' => UserStatusEnum::ACTIVE,
             ]);
             $cleaningSupervisor->assignRole(UserRoleEnum::SUPERVISOR);
@@ -154,14 +147,13 @@ class UserSeeder extends Seeder
         }
 
         if ($securityDept) {
-            $securityOfficer = User::create([
+            $securityOfficer = $this->createDemoUser([
                 'department_id' => $securityDept->id,
                 'current_site_id' => $site->id,
                 'first_name' => 'Security',
                 'middle_name' => null,
                 'last_name' => 'Officer',
                 'email' => 'security.officer@tameer.com',
-                'password' => Hash::make('password'),
                 'status' => UserStatusEnum::ACTIVE,
             ]);
             $securityOfficer->assignRole(UserRoleEnum::TECHNICIAN);
@@ -169,31 +161,29 @@ class UserSeeder extends Seeder
         }
 
         if ($itDept) {
-            $itTechnician = User::create([
+            $itTechnician = $this->createDemoUser([
                 'department_id' => $itDept->id,
                 'current_site_id' => $site->id,
                 'first_name' => 'IT',
                 'middle_name' => null,
                 'last_name' => 'Technician',
                 'email' => 'it.technician@tameer.com',
-                'password' => Hash::make('password'),
                 'status' => UserStatusEnum::ACTIVE,
             ]);
             $itTechnician->assignRole(UserRoleEnum::TECHNICIAN);
             $this->attachSiteAsPrimary($itTechnician, $site->id);
         }
 
-        $this->command->info('Sample users created successfully!');
-        $this->command->info('');
-        $this->command->info('=== Test Credentials ===');
-        $this->command->info('Super Admin: superadmin@tameer.com / password');
-        $this->command->info('Company Admin (admin role): admin@tameer.com / password');
-        $this->command->info('Site Manager: manager@tameer.com / password');
-        $this->command->info('Supervisor: supervisor@tameer.com / password');
-        $this->command->info('Technician: technician@tameer.com / password');
-        $this->command->info('Client User: client@tameer.com / password');
-        $this->command->info('');
-        $this->command->info('Default password for all users: password');
+        $this->command?->info('Sample users created successfully.');
+    }
+
+    private function createDemoUser(array $attributes): User
+    {
+        $password = Str::password(24, symbols: false);
+        $user = User::create([...$attributes, 'password' => $password]);
+        $this->command?->line('Temporary password for '.$user->email.': '.$password);
+
+        return $user;
     }
 
     /**
