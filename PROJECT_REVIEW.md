@@ -254,6 +254,7 @@ For V2 (the team): the Horizon files copied from the server on 29 Nov go into th
 ### Phase 3 — Weeks 2–4, in parallel: tests, CI and safe deploys
 
 - [ ] **Make the suite runnable.** Use a MySQL 8 service in CI (the migrations are MySQL-only). Commit the Horizon files (Phase 0). Build or stub the Vite manifest for `Feature\ExampleTest`. Make `migrate:fresh` and rollbacks reproducible from an empty database, adding a schema dump if needed. *(TEST-01, DB-11)* · S–M
+  - [x] **TEST-01 (P1-00 portion).** Run the suite on MySQL 8 in Codex Cloud, record the baseline, and guard the test database before migrations.
 - [ ] **Factories** for the models the new tests need. *(DB-14)* · M
 - [ ] **Regression tests for Phase 1.** Login, register, 2FA, reset, logout, token revocation, cross-tenant access per controller, role escalation, and channel authorization. *(TEST-02, TEST-03)* · M–L
 - [ ] **Tests for core workflows.** Corrective WO lifecycle and SLA, incidents, work permits, exports, media, notifications. *(TEST-04, TEST-07)* · M

@@ -25,8 +25,8 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 
 ## Stage 0: Foundations (do first)
 
-### [ ] P1-00 Cloud environment, test guard and real test baseline
-- **Closes:** part of TEST-01. Phase 1 is developed and tested in **Codex cloud**; the development server is only updated when Phase 1 is finished (decision P7).
+### [x] P1-00 Cloud environment, test guard and real test baseline
+- **Closes:** part of TEST-01. Phase 1 is developed and tested in **Codex cloud**. The owner updates the development server at each stage gate (decision P7).
 - **Do:**
   - Check the environment from `docs/v2/CODEX-SETUP.md`: PHP 8.2 with `imagick`, MySQL 8.0 running, Composer and Node installed, `composer install` done. Record the versions in the log.
   - If the Horizon files are missing, use Horizon's own stubs **locally only** (P1-01 commits the real ones).
