@@ -37,7 +37,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Done when:** the "Status" section of `docs/v2/test-baseline.md` holds the real result (date, PHP and MySQL versions, counts, list), the guard is committed, `DEV-SERVER-TEST.md` exists, and the log has an entry.
 - **Effort:** S.
 
-### [ ] P1-01 A fresh checkout boots and tests
+### [x] P1-01 A fresh checkout boots and tests
 - **Closes:** BE-01, OPS-03, DEP-04, TEST-01 (the `ExampleTest` part).
 - **Do:**
   - Commit `app/Providers/HorizonServiceProvider.php` and `config/horizon.php`, and remove both from `Website/Backend/.gitignore`. **[Owner]** may provide the copies taken from the live server on 29 Nov (hashes in `docs/review/14-production-checks.md`, B4). Otherwise publish Horizon's stubs.

@@ -17,7 +17,7 @@ The branch model and merge order are in `docs/v2/BRANCHING.md`: Phase 1 (`v2-pha
 
 ### Codex cloud
 
-**Setup script.** Paste this into the environment's **Setup script** box. It runs as root with internet access before each new container, so everything is installed here. It was rehearsed on a fresh checkout of `v2-phase1` on 10 Dec (Ubuntu 24.04): it finished in about 2 minutes, left the working tree unchanged, and the backend suite then gave the expected baseline (122 tests, 16 failures, 7 errors, 1 skipped).
+**Setup script.** Paste this into the environment's **Setup script** box. It runs as root with internet access before each new container. See `test-baseline.md` for the expected backend suite result.
 
 ```bash
 set -e
@@ -43,13 +43,8 @@ mysql -e "CREATE DATABASE IF NOT EXISTS tameer_test CHARACTER SET utf8mb4 COLLAT
 
 # Backend
 cd Website/Backend
-# composer.lock pins two nette releases withdrawn upstream (DEP-04, fixed in P1-01).
-# If they can't be downloaded, install the next patch releases and leave composer.lock unchanged.
-composer install --no-interaction --no-scripts || { composer update nette/utils nette/schema --no-interaction --no-scripts; git checkout -- composer.lock; }
-# Horizon's files are gitignored but registered in config (BE-01, fixed in P1-01): use Horizon's own stubs locally.
-[ -f app/Providers/HorizonServiceProvider.php ] || cp vendor/laravel/horizon/stubs/HorizonServiceProvider.stub app/Providers/HorizonServiceProvider.php
-[ -f config/horizon.php ] || cp vendor/laravel/horizon/config/horizon.php config/horizon.php
-php artisan package:discover
+composer install --no-interaction
+php artisan about
 [ -f .env ] || cp .env.example .env
 php artisan key:generate --force
 
@@ -75,7 +70,6 @@ DB_PASSWORD=cafm
 
 **Notes:**
 - **PHP version:** if the environment settings let you choose a PHP version, choose **8.2**. The script stops with "ERROR: php is not 8.2" if it can't make `php` point to 8.2.
-- **Two known problems the script works around until P1-01 fixes them:** Horizon's files are missing from git (BE-01), so the script copies Horizon's own stubs (both paths are gitignored); and `composer.lock` pins two withdrawn `nette` releases (DEP-04), so if they can't be downloaded, the script installs the next patch releases without changing `composer.lock`.
 - **MySQL in a new task:** if MySQL isn't running when a task starts, the agent runs `service mysql start` (also written in `AGENTS.md`).
 - **Flutter:** Codex cloud has no Flutter SDK. For mobile tasks, Codex changes the code, notes "Flutter tests not run" in the log, and the change is checked at the stage's dev-server test (or you run `flutter analyze` and `flutter test` yourself).
 
@@ -118,7 +112,6 @@ Codex cloud is at **chatgpt.com/codex** and needs a ChatGPT plan that includes C
 
 Before the first task:
 
-- [ ] Optional: give Codex the live copies of `HorizonServiceProvider.php` and `config/horizon.php` taken on 29 Nov (P1-01). Otherwise it uses Horizon's stubs, with access for super admins only.
 - [ ] Keep `docs/v2/DECISIONS.md` as the place where new decisions are written.
 
 ## 4. What to type in Codex
