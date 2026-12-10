@@ -4,7 +4,31 @@ The owner runs these checks at each stage gate and records the results in `PHASE
 
 ## Every deploy
 
-The Stage 0 gate will fill in this checklist.
+The owner runs these steps on the V2 development server. Use test accounts and records prepared for that server.
+
+1. Record the deployed backend commit, web bundle and development configuration. Pause writes and workers while taking a matching database and uploads backup. From the backend release directory, use the commands below with the development database settings and a protected backup directory outside the web root. MySQL prompts for the password. Check that both commands succeed and that `tar -tzf` can list the archive. Keep the first Stage 0 backup for the separate-database upgrade rehearsal in P1-43.
+
+   ```sh
+   mysqldump --single-transaction --routines --triggers -h '<dev-db-host>' -u '<dev-db-user>' -p '<dev-db-name>' > '<backup-dir>/database.sql'
+   tar -czf '<backup-dir>/uploads.tar.gz' -C storage app
+   ```
+
+2. Deploy the reviewed `v2-phase1` commit. From `Website/Backend`, run `composer install --no-dev --no-interaction`, then `php artisan migrate --force`. Rebuild Laravel's caches with `php artisan config:cache`, `php artisan route:cache`, `php artisan view:cache` and `php artisan event:cache`. Run `php artisan horizon:terminate` if Horizon consumes the queue, or `php artisan queue:restart` for standalone workers. Restart Reverb with `php artisan reverb:restart` if it is configured. Verify the process manager started the configured workers and Reverb on the new release.
+3. From `Website/Frontend`, install the locked dependencies with `npm ci` and build with `VITE_BASE_URL=https://<dev-api-host> npm run build`. Publish the new web bundle. For mobile, install the debug build or build an internal Android APK from `Mobile App` with `flutter build apk --dart-define=TAMEER_INTERNAL_ANDROID=true`. Confirm the internal build is targeting the development API before signing in.
+4. If a deploy check fails, pause writes and workers. Switch back to the previous backend release and web bundle if one exists, then rebuild the previous release's caches and restart its workers and Reverb. If database or uploads changes must be reverted, restore the pre-deploy SQL dump into a clean development database using `mysql -h '<dev-db-host>' -u '<dev-db-user>' -p '<clean-dev-db-name>' < '<backup-dir>/database.sql'`. Extract `uploads.tar.gz` into a clean staging directory and replace the development `storage/app` directory with the extracted `app` directory, retaining the post-deploy data for diagnosis. Point the development configuration to the restored database, verify storage permissions and rerun the smoke test. For the first deploy, restore the pre-deploy state and keep V2 offline if there is no previous release.
+
+### Smoke test by role
+
+Use a development site with a supervisor, an assigned technician, a client user, an open PPM and configured notifications. Sign in as each role below and check the expected landing page and allowed actions. Carry one corrective through creation, assignment, execution and closure across the roles. Complete the assigned PPM, then check that the configured recipients receive the notifications for the two workflows. Record unexpected results under "Dev-server test results" in the Phase 1 log.
+
+| Role | App | Check and expected result |
+|---|---|---|
+| Super admin | Web | Open the dashboard, Roles and the corrective and PPM lists. The new records are visible and Roles opens. |
+| Company admin | Web | Open the dashboard and assign a corrective at the test site. Verify the assignee and status in the detail view. |
+| Site manager | Web | Open the dashboard and review the completed corrective at the test site. Close it and verify the closed status. |
+| Supervisor | Web | Open the dashboard and assign the open PPM to the technician. Verify the assignee in the PPM details. |
+| Technician | Mobile | Open the assigned work list, progress the corrective, then tick the required PPM tasks and complete the PPM. Verify both statuses and the assignment notification. The web home dashboard is unavailable for this role. |
+| Client user | Mobile and web | Open the web dashboard and try creating the corrective from mobile. Verify its status from the client request list and check the client notification if configured. The known mobile department picker issue (WO-03 / FRM-02) may block creation. If it does, record it and use the web client form or have the company admin create the smoke-test record so the lifecycle can continue. |
 
 ## Stage 0
 
@@ -13,6 +37,7 @@ The Stage 0 gate will fill in this checklist.
 - P1-00 changes the PHPUnit bootstrap only. This task requires no deploy step or production configuration change.
 - P1-01 tracks the Horizon provider and default configuration. Use the release's `composer.lock` when installing dependencies. The dashboard requires a super-admin Laravel web session in every environment.
 - P1-02 makes the Linux web build a pull-request check. Build the Stage 0 web bundle with Node.js 22 from `Website/Frontend` using `npm ci`, `npx tsc -b` and `npm run build`.
+- P1-03 adds an additive role seeder and a helper for future permission migrations. The Stage 0 upgrade requires no role reseed or permission migration. On an empty development database, `php artisan seed:roles` initialises the built-in roles. Use `--reset` only when intentionally replacing the built-in grants on a disposable database.
 
 ### Checks
 
@@ -21,6 +46,7 @@ The Stage 0 gate will fill in this checklist.
 - P1-01, developer on the development server. From the deployed `Website/Backend`, run `php artisan about`. It should display application information without a provider or dependency error.
 - P1-01, signed-out user in a private browser window. Open `https://<dev-api-host>/horizon` (or the configured Horizon path). Expect HTTP 403. If Laravel web sessions are available, repeat with a company admin and a super admin. Expect HTTP 403 for the company admin and the dashboard for the super admin. `HorizonAuthorizationTest` exercises all three cases in Cloud.
 - P1-02, company admin on the web app. Sign in to the Linux-built release and open a section from the sidebar. Expect the dashboard theme and sidebar to render and the selected section to load.
+- P1-03, super admin on the web app. Before deploying, use Roles → Permissions to add a grant outside the technician role's defaults, such as asset export, and save it. After deploying, reopen the role and confirm the grant is still selected. On the development server only, run `php artisan seed:roles` twice without `--reset`, reopen the role and verify the grant and its default permissions are still selected. Remove the temporary grant in Roles after the check. P1-18 will exercise the helper in a deployment migration.
 
 ## Stage 1
 
