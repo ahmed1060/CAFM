@@ -8,6 +8,8 @@
 | **Areas** | Backend · Frontend · Security · Mobile · Database · Performance · Testing · CI/CD & config · API contract · Dependencies & licensing · Accessibility & UX · Repo hygiene & docs |
 | **Type** | Read-only review: findings and fix plan. No application code was changed. |
 
+> **Final report (10 Dec 2026):** [`docs/CAFM_System_Review_and_Development_Plan.html`](docs/CAFM_System_Review_and_Development_Plan.html) combines the current state, the decisions, the industrial review, the three-phase V2 plan, the release checklist and the work in progress. This file stays the detailed reference.
+
 **How to read this document**
 
 - This file is the entry point. It has the executive summary, the scorecard, the issues that several reviewers found from different angles, a phased **fix plan** that covers every finding, the things only production can confirm, and an index of all findings.
