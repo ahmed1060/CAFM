@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CAFM V2 Development Plan</title>
+<meta name="claude:search" content="A written review and development plan for a facility and industrial maintenance management system: current state, findings by severity, decisions taken, a three-phase roadmap with effort in developer-weeks, the industrial module design and a release checklist. Styled like a printed engineering report with teal accents, tables and a roadmap bar. Also known as a project review, technical assessment or delivery plan.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work: a document to read, for the owner and the developers
+   IDEA the owner's own Industrial Maintenance Review, extended into the V2 plan
+   PICTURE a roadmap bar (three phases + release, sized by effort) with the V7 demo track and the findings tally beside it
+   COLOUR white paper on cool grey, ink navy, teal lead, severity reds/ambers for findings only
+   TYPE Segoe UI system stack, as in the owner's document
+   LAYOUT paper column up to 1040px; first screen = title, conclusion, roadmap; phone stacks everything */
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f8,#0e161b);--paper:light-dark(#fff,#141f26);--ink:light-dark(#182735,#e4edf1);--muted:light-dark(#4d6170,#9db2be);--accent:light-dark(#006662,#4cc2ba);--accent2:light-dark(#0b4f8a,#7fb5ea);--line:light-dark(#cbd9df,#2a3a44);--wash:light-dark(#edf7f5,#10302d);--thead:light-dark(#e8f2f3,#1a2b32);--zebra:light-dark(#f7fafb,#17232a);--crit:light-dark(#b42318,#ff8a7d);--high:light-dark(#c2560a,#ffb070);--med:light-dark(#8a6500,#e2c35a);--low:light-dark(#6b7c88,#8ea3b0);--done:light-dark(#1d7a3e,#6fd39a);--p1:light-dark(#006662,#2f9f97);--p2:light-dark(#23807a,#4cc2ba);--p3:light-dark(#0b4f8a,#5c9bd6);--rel:light-dark(#182735,#c9d6dc);--onfill:light-dark(#fff,#0b1418)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.58 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;overflow-x:clip}
+main{max-width:1040px;margin:28px auto;padding:44px 56px;background:var(--paper)}
+h1,h2,h3{line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:clamp(2rem,4.6vw,2.9rem);margin:10px 0 8px}
+h2{font-size:1.55rem;margin:44px 0 12px;padding-top:14px;border-top:1px solid var(--line)}
+h3{font-size:1.14rem;margin:26px 0 8px}
+p{margin:8px 0 14px}
+ul,ol{padding-left:1.35rem}
+li{margin:4px 0}
+a{color:var(--accent)}
+code{font:.88em Consolas,"Cascadia Mono",monospace;overflow-wrap:anywhere}
+.meta{color:var(--muted)}
+.kicker{color:var(--accent);font-size:.84rem;font-weight:700}
+.lead{background:var(--wash);border-left:4px solid var(--accent);padding:16px 20px;margin:22px 0}
+.lead p{margin:6px 0}
+.nav{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:11px 0;margin:22px 0}
+.nav ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.93rem}
+.tablewrap{overflow-x:auto;margin:12px 0 18px}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:9px 11px;border:1px solid var(--line);vertical-align:top;text-align:left}
+thead{background:var(--thead)}
+tbody tr:nth-child(even){background:var(--zebra)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+caption{text-align:left;color:var(--muted);padding-bottom:6px}
+.road{margin:6px 0 4px}
+.road h3{margin:0 0 10px;font-size:1rem}
+.bar{display:flex;height:58px;border-radius:4px;overflow:hidden}
+.seg{display:flex;flex-direction:column;justify-content:center;padding:0 12px;color:var(--onfill);white-space:nowrap;overflow:hidden}
+.seg b{font-size:1rem}
+.seg span{font-size:.82rem;opacity:.92}
+.p1{background:var(--p1)}.p2{background:var(--p2)}.p3{background:var(--p3)}.rel{background:var(--rel)}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:.84rem;margin-top:6px}
+.track{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:16px}
+.step{border:1px solid var(--line);border-radius:4px;padding:8px 8px 9px;font-size:.84rem;line-height:1.3}
+.step b{display:block;font-size:.9rem}
+.step.done{border-color:var(--done);background:color-mix(in srgb,var(--done) 10%,var(--paper))}
+.step.next{border-color:var(--accent);border-width:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:.84rem;margin-top:8px}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.tally{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.5em;gap:8px 12px;align-items:center;margin-top:8px}
+.stack{display:flex;height:22px;border-radius:3px;overflow:hidden}
+.stack i{display:block;height:100%}
+.c{background:var(--crit)}.h{background:var(--high)}.m{background:var(--med)}.l{background:var(--low)}.ok{background:var(--done)}
+.tag{display:inline-block;padding:1px 7px;border-radius:3px;font-size:.78rem;font-weight:700;color:var(--onfill);white-space:nowrap}
+.tag.c{background:var(--crit)}.tag.h{background:var(--high)}.tag.m{background:var(--med)}.tag.ok{background:var(--done)}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
+.note{color:var(--muted);font-size:.9rem}
+details{border:1px solid var(--line);border-radius:4px;padding:8px 14px;margin:10px 0}
+summary{cursor:pointer;font-weight:600}
+.check li{list-style:none;margin-left:-1.35rem}
+.check li::before{content:"☐ ";color:var(--accent)}
+#state h2{border-top:0;padding-top:0}
+footer{margin-top:34px;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:.9rem}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}.track{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:480px){.track{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){main{margin:0;padding:26px max(18px,env(safe-area-inset-right,0px)) 26px max(18px,env(safe-area-inset-left,0px))}.seg{padding:0 6px}.seg span{display:none}.tally{grid-template-columns:7em minmax(0,1fr) 3em}.tablewrap table{min-width:560px}th,td{padding:7px 8px}}
+@media print{body,main{background:#fff}main{margin:0;padding:0;max-width:none}h2,h3{break-after:avoid}tr,.lead{break-inside:avoid}.tablewrap{overflow:visible}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="kicker">Development review and plan · 10 December 2026</div>
+<h1>CAFM V2 Development Plan</h1>
+<p class="meta">Current state of the system, the decisions taken, and the plan to fix, prepare and extend it into V2</p>
+<div class="lead">
+<p><strong>Conclusion.</strong> Build V2 on the current code in three phases: <strong>fix, enhance and stabilise</strong> (16–22 developer-weeks), <strong>prepare for the new modules</strong> (10–15), and <strong>build the new modules</strong> (10–14). Then release it to replace V1, about 1–1.5 more developer-weeks. For two developers that is roughly <strong>19–26 calendar weeks</strong> before buffer.</p>
+<p>V1 stays live with the vendor until then. Its two open Critical server problems (a public database admin page, and PHP that would run from the uploads folder) should be sent to the vendor now. The V7 demo track for the January 2027 site visit started on 9 December on its own branch, and it is not for live use until Phase 1 is done.</p>
+</div>
+</header>
+
+<section class="road" aria-label="Roadmap">
+<h3>V2 roadmap, sized by effort (midpoint developer-weeks)</h3>
+<div class="bar" role="img" aria-label="Phase 1: 16 to 22 developer-weeks; Phase 2: 10 to 15; Phase 3: 10 to 14; release: 1 to 1.5">
+<div class="seg p1" style="width:42.5%"><b>Phase 1</b><span>Fix, enhance, stabilise · 16–22</span></div>
+<div class="seg p2" style="width:27.9%"><b>Phase 2</b><span>Prepare for modules · 10–15</span></div>
+<div class="seg p3" style="width:26.8%"><b>Phase 3</b><span>New modules · 10–14</span></div>
+<div class="seg rel" style="width:2.8%" title="Release 1–1.5"></div>
+</div>
+<div class="axis"><span>Start</span><span>Release (1–1.5) → V2 replaces V1</span></div>
+
+<div class="track" aria-label="V7 demo track">
+<div class="step done"><b>S0 ✓</b>Local setup, first MySQL test run</div>
+<div class="step done"><b>S1 ✓</b>Facility / industrial assets, production lines</div>
+<div class="step next"><b>S2 next</b>Machines on work orders</div>
+<div class="step"><b>S3</b>Spare parts model</div>
+<div class="step"><b>S4</b>Running-hours PPM</div>
+<div class="step"><b>S5</b>Web screens</div>
+<div class="step"><b>S6</b>V7 data</div>
+<div class="step"><b>S7</b>QA and demo · Jan 2027</div>
+</div>
+<div class="legend"><span><i class="sw p1"></i>Phase 1</span><span><i class="sw p2"></i>Phase 2</span><span><i class="sw p3"></i>Phase 3</span><span><i class="sw rel"></i>Release</span><span>Steps S0–S7: the V7 demo track (branch <code>v7-industrial</code>), which pulls Phase 2 and 3 items forward for the visit</span></div>
+</section>
+
+<nav class="nav" aria-label="Report sections"><ul>
+<li><a href="#state">Current state</a></li><li><a href="#live">Live system (V1)</a></li><li><a href="#decisions">Decisions</a></li><li><a href="#industrial">Industrial review</a></li><li><a href="#design">Design</a></li><li><a href="#plan">Plan</a></li><li><a href="#release">Release</a></li><li><a href="#progress">Work in progress</a></li><li><a href="#checks">Acceptance checks</a></li><li><a href="#open">Open items</a></li><li><a href="#sources">Sources</a></li>
+</ul></nav>
+
+<section id="state">
+<h2>1 The system today needs Phase 1 before any client relies on it</h2>
+<p>The CAFM serves facilities managed for several client companies: companies have sites, sites have assets, departments and users, assets are maintained by recurring PPM plans and by corrective requests, and a Safety section holds work permits and incidents. The code has a sound skeleton (parameterised queries, FormRequests, enums, an idempotent PPM generator, code-split web app, clean mobile layering), but authorization is enforced by hand and often skipped, several user flows are broken, and there is no safety net.</p>
+
+<div class="two">
+<div>
+<h3>Findings by source</h3>
+<div class="tally" role="img" aria-label="Findings by severity for each source">
+<span>Full review</span><div class="stack"><i class="c" style="width:2.5%"></i><i class="h" style="width:26.7%"></i><i class="m" style="width:49%"></i><i class="l" style="width:21.8%"></i></div><span class="n">202</span>
+<span>System sweep</span><div class="stack"><i class="c" style="width:6.8%"></i><i class="h" style="width:24.3%"></i><i class="m" style="width:47.3%"></i><i class="l" style="width:21.6%"></i></div><span class="n">74</span>
+<span>Production checks</span><div class="stack"><i class="c" style="width:22.2%"></i><i class="h" style="width:44.4%"></i><i class="m" style="width:22.2%"></i><i class="ok" style="width:11.2%"></i></div><span class="n">9</span>
+</div>
+<div class="legend"><span><i class="sw c"></i>Critical</span><span><i class="sw h"></i>High</span><span><i class="sw m"></i>Medium</span><span><i class="sw l"></i>Low</span><span><i class="sw ok"></i>Resolved</span></div>
+<p class="note">Full review: 5 Critical, 54 High, 99 Medium, 44 Low. Sweep: 5 Critical (3 unique), 18 High, 35 Medium, 16 Low. Production: 2 Critical and 4 High open, 2 Medium, 1 resolved.</p>
+</div>
+<div>
+<h3>Measured</h3>
+<div class="tablewrap"><table>
+<tbody>
+<tr><td>Backend tests (first MySQL run, 9 Dec)</td><td>122 tests; 17 failures, 7 errors, 1 skipped, all before any V7 change</td></tr>
+<tr><td><code>composer audit</code></td><td>71 advisories (2 critical, 24 high)</td></tr>
+<tr><td>Frontend <code>npm audit</code></td><td>31 (2 critical, 19 high)</td></tr>
+<tr><td>Frontend build on Linux</td><td>Fails: import-path casing (FE-02)</td></tr>
+<tr><td>Live versions</td><td>Laravel 10.50 (out of security support), PHP 8.2 (ends 31 Dec 2026)</td></tr>
+<tr><td>API</td><td>271 routes; 75 handlers used by no client</td></tr>
+</tbody></table></div>
+</div>
+</div>
+
+<h3>Scorecard</h3>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">Area</th><th scope="col">Rating</th><th scope="col">Area</th><th scope="col">Rating</th></tr></thead>
+<tbody>
+<tr><td>Security</td><td><strong>Poor</strong></td><td>Mobile app</td><td>Needs work</td></tr>
+<tr><td>Backend code</td><td>Needs work</td><td>API contract</td><td>Needs work</td></tr>
+<tr><td>Database</td><td>Fair</td><td>Testing</td><td><strong>Poor</strong></td></tr>
+<tr><td>Backend performance</td><td>Needs work</td><td>CI/CD and configuration</td><td><strong>Poor</strong></td></tr>
+<tr><td>Frontend code</td><td>Needs work</td><td>Dependencies and licensing</td><td>Needs work</td></tr>
+<tr><td>Frontend performance</td><td>Fair</td><td>Repo hygiene and docs</td><td>Fair</td></tr>
+<tr><td>Accessibility and UX</td><td>Needs work</td><td></td><td></td></tr>
+</tbody></table></div>
+
+<h3>What matters most</h3>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">Problem</th><th scope="col">Status</th><th scope="col">Where it is fixed</th></tr></thead>
+<tbody>
+<tr><td>Records of other companies can be read or changed by ID on about 35 endpoints; IDs sent on create are trusted (SEC-02, SEC-08)</td><td><span class="tag c">Critical</span></td><td>Phase 1 security</td></tr>
+<tr><td>Uploads accept any file type into the public folder, and live nginx would run PHP there (SEC-04, PROD-02)</td><td><span class="tag c">Critical</span></td><td>V1: vendor · V2: 1.I step 2</td></tr>
+<tr><td>Client users cannot load departments, so the mobile request form can never be submitted (WO-03)</td><td><span class="tag c">Critical</span></td><td>Phase 1, 1.A step 2</td></tr>
+<tr><td>Technicians could not complete PPMs and supervisors could not assign them (CLS-01)</td><td><span class="tag ok">Fixed 26 Nov</span></td><td>Owner's role update; seed aligned; D6 still needed</td></tr>
+<tr><td>2FA is enforced only by the clients; the mobile app turns TLS checking off; tokens never expire (SEC-05, MOB-01, SEC-07)</td><td><span class="tag h">High</span></td><td>Phase 1 security</td></tr>
+<tr><td>Work-order type and department are two unlinked classifications; null department hides requests; anyone can change anyone's departments (WO-01, WO-02, WO-07)</td><td><span class="tag h">High</span></td><td>Phase 1, 1.C (merge into Department)</td></tr>
+<tr><td>The PPM generator can lose work orders; numbering races; few transactions (BE-05, PERF-04, BE-04)</td><td><span class="tag h">High</span></td><td>Phase 1 data integrity</td></tr>
+<tr><td>No runnable tests in CI; every push deploys with <code>migrate --force</code> and no backup (TEST-01, OPS-01, OPS-02)</td><td><span class="tag h">High</span></td><td>Phase 1 safety net, 1.I</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="live">
+<h2>2 Live system (V1): two Critical server problems to send to the vendor</h2>
+<p>Production was checked read-only on 29–30 November. Production runs the same code as this repository (the vendor's backend repository, same commit), so every finding applies to it. V1 stays with the vendor; the team builds V2 (owner, 30 Nov).</p>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">ID</th><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">V1</th><th scope="col">V2</th></tr></thead>
+<tbody>
+<tr><td>PROD-01</td><td>phpMyAdmin is reachable from the internet</td><td><span class="tag c">Critical</span></td><td>Vendor: remove it, use an SSH tunnel</td><td>1.I step 3</td></tr>
+<tr><td>PROD-02</td><td>nginx runs any <code>.php</code> under the public folder, uploads included</td><td><span class="tag c">Critical</span></td><td>Vendor: <code>index.php</code> only, then scan uploads</td><td>1.I step 2 + SEC-04</td></tr>
+<tr><td>PROD-03</td><td>Seeded super-admin account active</td><td><span class="tag ok">Resolved</span></td><td>Password changed (owner, 30 Nov); delete its old tokens</td><td>Release 7.2</td></tr>
+<tr><td>PROD-04</td><td>Debug mode on (full stack traces in responses)</td><td><span class="tag h">High</span></td><td>Kept on while testing</td><td>Release 7.1</td></tr>
+<tr><td>PROD-05</td><td>Real client IPs not passed from Cloudflare (rate limits shared)</td><td><span class="tag h">High</span></td><td>Vendor</td><td>1.I step 4</td></tr>
+<tr><td>PROD-06</td><td>No TLS between Cloudflare and the server; server answers on its bare IP</td><td><span class="tag h">High</span></td><td>Vendor</td><td>1.I step 5</td></tr>
+<tr><td>PROD-07</td><td>Two queue consumers with different timeouts; 844 failed jobs</td><td><span class="tag m">Medium</span></td><td>Vendor</td><td>1.I step 7</td></tr>
+<tr><td>PROD-08</td><td>Deploys run from the vendor's repository; Firebase owner and web host unknown</td><td><span class="tag h">High</span></td><td>Owner reports to vendor</td><td>1.I step 1</td></tr>
+<tr><td>PROD-09</td><td>Database backups not confirmed; one server holds everything</td><td><span class="tag m">Medium</span></td><td>Vendor</td><td>1.I step 6</td></tr>
+</tbody></table></div>
+<p class="note">Fine as checked: <code>/horizon</code> returns 403, all 12 admins have a site, one scheduler on one server, client users' Work Orders → Edit unticked (30 Nov). Exact commands and server details: <code>docs/review/14-production-checks.md</code> and <code>15-production-findings.md</code>.</p>
+</section>
+
+<section id="decisions">
+<h2>3 Decisions taken with the owner</h2>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">Topic</th><th scope="col">Decision</th></tr></thead>
+<tbody>
+<tr><td>Scope</td><td>The plan builds <strong>V2</strong>; V1 stays live with the vendor until V2 is released. Three phases, estimates in developer-weeks for two full-stack developers.</td></tr>
+<tr><td>Work type and department (D1, D2)</td><td><strong>Merged into one per-company, editable "Department" list</strong>, each with its own editable categories. The department decides SLA, visibility, assignment, notifications and reports. Each site ticks the departments it offers. No hidden departments: clients see every department their site offers.</td></tr>
+<tr><td>PPM department (D3)</td><td>On the plan (with an optional category); every generated work order inherits it. A machine needing two trades gets one plan per trade.</td></tr>
+<tr><td>Admin visibility (D4)</td><td>Company admins stay limited to their departments, like supervisors.</td></tr>
+<tr><td>Existing data (D5)</td><td>Everything existing belongs to the Maintenance department.</td></tr>
+<tr><td>Who executes work (D6)</td><td>One <code>work_orders.execute</code> permission for correctives and PPMs. Technicians act only on work assigned to them. Supervisors, site managers and admins may act on behalf, with a mandatory reason in the history. Clients close or reopen only requests they reported.</td></tr>
+<tr><td>Roles</td><td>Seeded roles aligned with production (26 Nov), except client users lose Work Orders → Edit (also unticked live, 30 Nov). Production role settings R1–R7, R9, R10 are intended.</td></tr>
+<tr><td>Asset location</td><td>Site-level by design; generated PPMs stop guessing a building and floor.</td></tr>
+<tr><td>Imports and exports</td><td>Excel only.</td></tr>
+<tr><td>Machine on requests (G11)</td><td>The requester may pick or scan the machine; staff can correct it. Per site, <strong>"Require machine scan"</strong> makes a QR scan mandatory for Hard-service departments; staff can still pick from the list when a sticker is damaged.</td></tr>
+<tr><td>Pilot and demo</td><td>The live Vitality pilot waits for Phases 1 and 2. The V7 demo for January 2027 runs on its own branch, not for live use (owner, 9 Dec).</td></tr>
+<tr><td>Later</td><td>AI drafting of maintenance rules; the pilot decisions listed in section 10.</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="industrial">
+<h2>4 The industrial review holds, with four corrections and thirteen gaps</h2>
+<p>The owner's CAFM Industrial Maintenance Review (23 Nov) was checked against the code: all sixteen cited code references are accurate. The corrections and gaps below were reviewed and approved by the owner (30 Nov).</p>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">#</th><th scope="col">Correction</th><th scope="col">Outcome</th></tr></thead>
+<tbody>
+<tr><td>C1</td><td><code>form.frequency</code> is translated in the code; the raw key on the dev VM is an old build or a failed translation load</td><td>Check the VM build</td></tr>
+<tr><td>C2</td><td>"Use the machine's actual location": assets store no building or floor</td><td>Withdrawn: site-level location is intentional</td></tr>
+<tr><td>C3</td><td>Six roles, including the requester (client_user); no warehouse keeper</td><td>Design with the production roles; warehouse keeper is a new role (Phase 3)</td></tr>
+<tr><td>C4</td><td>Every web import offers CSV, every backend import rejects it</td><td>Excel only (Phase 1)</td></tr>
+<tr><td>C5</td><td>The cited permit evidence points at asset linking</td><td>Cite the <code>WorkPermit</code> model</td></tr>
+</tbody></table></div>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">#</th><th scope="col">Gap</th><th scope="col">Handled in</th></tr></thead>
+<tbody>
+<tr><td>G1</td><td>Security first: cross-company access, 2FA bypass, mobile TLS off, open department changes</td><td>Phase 1</td></tr>
+<tr><td>G2</td><td>The PPM generator that the hours mode extends can silently lose work orders</td><td>Phase 1</td></tr>
+<tr><td>G3</td><td>No locking for concurrent writes (duplicate occurrences, over-reserved stock)</td><td>Phases 1, 2 and 3</td></tr>
+<tr><td>G4</td><td>Import pipeline cannot take the 41k-row catalogue; Excel library advisories; leading zeros</td><td>Phases 1 and 2</td></tr>
+<tr><td>G5</td><td>Mobile app not reliable for technicians (offline loss, 422 logout, PPM hold fails, full-size photos)</td><td>Phase 1</td></tr>
+<tr><td>G6</td><td>Timestamps carry no timezone (live default Africa/Cairo)</td><td>Phase 2</td></tr>
+<tr><td>G7</td><td>No tests, CI or safe deploys</td><td>Phase 1</td></tr>
+<tr><td>G8</td><td>Lists unpaginated by default; deletes cascade into history</td><td>Phase 1</td></tr>
+<tr><td>G9</td><td>AI drafting of rules has no component, cost or data decision</td><td>Later</td></tr>
+<tr><td>G10</td><td>No effort, dependencies or risks</td><td>This plan</td></tr>
+<tr><td>G11</td><td>Mobile requests cannot point to a machine</td><td>Phase 2, 2.C (V7 track S2)</td></tr>
+<tr><td>G12</td><td>Routing and execution rules agreed since</td><td>Section 5</td></tr>
+<tr><td>G13</td><td>A factory type needed a code change</td><td>Solved by the Department merge (Phase 1)</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="design">
+<h2>5 Design: running-hours PPM, machines and spare parts on top of departments</h2>
+<h3>From the industrial review (kept)</h3>
+<ul>
+<li><strong>Meters and readings.</strong> Each machine has its approved counters; cumulative readings store measured time, received time, source and actor. A lower reading needs a correction or reset workflow. Manual entry and future telemetry share one validation path.</li>
+<li><strong>Schedule and occurrence.</strong> A plan uses calendar, operating hours, or whichever comes first, plus one-time milestones. Baselines are per asset; one occurrence identity is enforced in the database and saved with its work order in one transaction, so retries and duplicate readings cannot duplicate or lose work.</li>
+<li><strong>Rule register.</strong> Each rule keeps the manual revision and page, counter, interval, conditions and qualifications; an engineer approves it before it can generate work; conflicting rules stay pending.</li>
+<li><strong>Deadline.</strong> The threshold opens the job; the site's policy sets the deadline; screens show the triggering reading next to the deadline.</li>
+<li><strong>Warehouse.</strong> One Vitality warehouse; catalogue from the V7 workbook (23 assets, 41,236 part rows, 17,135 part numbers) with leading zeros kept; counted opening stock by bin; request → approve → reserve → issue → use → return; reservations that never over-reserve under concurrent requests.</li>
+</ul>
+<h3>Added by this review</h3>
+<ul>
+<li><strong>Departments everywhere.</strong> Hours-based plans carry a department and category (D1, D3); visibility, technician lists and notifications follow one rule for correctives and PPMs.</li>
+<li><strong>Execution.</strong> Technicians execute only their own work; supervisors, site managers and admins act on behalf with a reason (D6).</li>
+<li><strong>Machines on requests.</strong> Optional pick or scan, staff correction, and the per-site "Require machine scan" for Hard-service departments; the QR lookup only returns machines of the user's site.</li>
+<li><strong>Asset domain and lines.</strong> Facility or Industrial on every asset, machine → unit → component, production lines per site with order and criticality (built in V7 track S1).</li>
+<li><strong>One parts model.</strong> A single <code>work_order_parts</code> table with a status for both work-order types is the base the warehouse builds on (2.D).</li>
+</ul>
+<details><summary>Vitality equipment named in the industrial review (figures from the manuals, not re-checked here)</summary>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">Equipment</th><th scope="col">Note</th></tr></thead>
+<tbody>
+<tr><td>KRONES Modulseam seamer</td><td>First pilot candidate: 120 h or one week; 3,000 h or six months; the 500 h pneumatic check conflicts between pages and stays pending until confirmed</td></tr>
+<tr><td>KRONES Modulfill filler</td><td>One-time milestone at the first 1,000 h, combined recurring intervals, qualifications kept in the checklist</td></tr>
+<tr><td>Atlas Copco ZT 55 VSD</td><td>Running, loaded hours and time to service: confirm which counter drives each rule</td></tr>
+<tr><td>OCME HELIX 3C, PERSEUS</td><td>Component maintenance and troubleshooting tables</td></tr>
+<tr><td>KRONES VisiWin</td><td>Operator interface: data access to confirm before any monitoring</td></tr>
+</tbody></table></div>
+</details>
+</section>
+
+<section id="plan">
+<h2>6 Plan: Phase 1 is the largest because it fixes what the modules stand on</h2>
+<p>Effort in days or developer-weeks for two full-stack developers. Each phase has an exit gate. Step-by-step detail, snippets and a tick-box list of every finding: <code>PROJECT_REVIEW.md</code> and <code>docs/review/12-fix-plan-addendum.md</code>.</p>
+<h3>Phase 1: fix, enhance and stabilise (16–22 developer-weeks)</h3>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">Workstream</th><th scope="col">Content</th><th scope="col" class="n">Effort</th></tr></thead>
+<tbody>
+<tr><td>Security</td><td>Role hierarchy, tenant scoping on every endpoint, permission checks, server-side 2FA, uploads, token lifecycle, dependency patches, seed guards, mobile TLS</td><td class="n">†</td></tr>
+<tr><td>Broken features and data integrity</td><td>Mobile assignment, 422 handling, delete account, login outcomes, offline queue; web build and permission names; Arabic validation; work-order states, numbering, PPM generator</td><td class="n">†</td></tr>
+<tr><td>Safety net</td><td>Runnable tests in CI on MySQL, quality gates, safe deploys, scheduler and worker hygiene, observability</td><td class="n">†</td></tr>
+<tr><td>1.A Unblock core workflows</td><td>Roles aligned (done in seed), execute and act-on-behalf, client departments, fail-closed site scoping</td><td class="n">5–8 d</td></tr>
+<tr><td>1.B Clients and backend agree</td><td>Field names, photo sync, password policy, Excel-only imports</td><td class="n">5–8 d</td></tr>
+<tr><td>1.C Department integrity and merge</td><td>Departments per company, categories, site availability, SLA and reports by department, data migration</td><td class="n">16–22 d</td></tr>
+<tr><td>1.D PPM departments</td><td>Plan department and category, one visibility rule, assignee rule, notifications</td><td class="n">10–15 d</td></tr>
+<tr><td>1.E – 1.H</td><td>Tenant and reference integrity; lifecycle consistency; notifications that follow access; cleanups</td><td class="n">18–26 d</td></tr>
+<tr><td>1.I V2 environment</td><td>Own repository, pipeline and accounts; PHP only via <code>index.php</code>; no public phpMyAdmin; real IPs; TLS and Cloudflare-only access; off-server backups; one queue consumer</td><td class="n">7–10 d</td></tr>
+<tr><td>Enhancements</td><td>Indexes, pagination caps, N+1, analytics, bundle size, High accessibility items, PHP 8.3</td><td class="n">†</td></tr>
+</tbody></table></div>
+<p class="note">† Security, broken features, safety net and enhancements together: about 6–8 developer-weeks. Workstreams 1.A–1.I: about 12–18. They share helpers (tenant scoping, validation rules), which brings Phase 1 to 16–22 rather than the sum.</p>
+<p><strong>Exit gate:</strong> no open Critical or High security issue, CI green on MySQL, deploys backed up, the V2 staging server hardened.</p>
+
+<h3>Phase 2: prepare for the new modules (10–15 developer-weeks)</h3>
+<ul>
+<li>Laravel 10 → 12 and dependency clean-up; API standards (one envelope, ISO timestamps with timezone, shared enums, mobile versioning).</li>
+<li>One transactional way to create work orders; import pipeline rework (parse once, idempotent rows, text cells).</li>
+<li>2.A remaining reference data from the API and ownership of shared tables (3–5 d); 2.B one vocabulary for incidents, checklists and permits (5–8 d); 2.C asset status from work orders and machines on requests with the scan setting (4–6 d); 2.D one spare-parts model (3–5 d).</li>
+<li>Mobile foundations, refactors on touched code, remaining accessibility and translation; pilot preparation.</li>
+</ul>
+<p><strong>Exit gate:</strong> platform upgraded, standards in place, the V7 workbook imported on staging, pilot decisions signed off.</p>
+
+<h3>Phase 3: new modules (10–14 developer-weeks)</h3>
+<p>Running-hours PPM (backend, web, mobile) → Vitality pilot with the acceptance checks in section 9 → warehouse and spare parts with a warehouse keeper role → later: read-only condition monitoring, job permits with approval, incident ↔ machine links, breakdown metrics.</p>
+
+<h3>Risks</h3>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">Risk</th><th scope="col">Response</th></tr></thead>
+<tbody>
+<tr><td>Production and accounts are held by the vendor</td><td>Take ownership in 1.I step 1 before the first V2 release</td></tr>
+<tr><td>The V7 demo pulls Phase 2–3 work ahead of the security phase</td><td>Demo branch only; no live use by V7 until Phase 1 is done</td></tr>
+<tr><td>Two developers: little slack, knowledge in two heads</td><td>Shared work log, reviewed pull requests, written designs per step</td></tr>
+<tr><td>Single server for API, queues, database and Redis</td><td>Off-server backups with restore tests; revisit sizing before release</td></tr>
+<tr><td>24 failing tests at the start</td><td>No change may add one; fix them inside Phase 1</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="release">
+<h2>7 Release: V2 replaces V1 after a checked switch-over (1–1.5 developer-weeks)</h2>
+<ul class="check">
+<li><strong>Environment:</strong> <code>APP_ENV=production</code>, <code>APP_DEBUG=false</code>, caches built, workers restarted; an error response shows no trace.</li>
+<li><strong>Accounts:</strong> no demo seeders; first super admin from a one-time random password; roles by migration with the D6 permissions.</li>
+<li><strong>Infrastructure re-check:</strong> production checks re-run on V2 (no phpMyAdmin, only <code>index.php</code>, real IPs, TLS Full (strict), bare IP closed, Horizon 403, one scheduler); last backup under 24 h, restore tested.</li>
+<li><strong>Data migration:</strong> freeze, final V1 backup, restore into V2, migrations and backfills (departments, Maintenance default, type → department report, PPM departments), record counts compared, uploads scanned before copying.</li>
+<li><strong>Tests and apps:</strong> CI green; smoke test per role; new app versions on the V2 API with TLS checking on and an update prompt for old versions.</li>
+<li><strong>Switch-over:</strong> DNS to V2, 48 hours of close watching, V1 kept read-only as the rollback.</li>
+</ul>
+</section>
+
+<section id="progress">
+<h2>8 Work in progress: the V7 demo track finished S0 and S1 on 9 December</h2>
+<p>Branch <code>v7-industrial</code>, built on the review branch, with a shared work log (<code>docs/v7/WORKLOG.md</code>). Goal: Vitality's machines and facility assets, PPM by running hours, calendar PPM on facility assets and spare parts, for the site visit in January 2027.</p>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">Step</th><th scope="col">What</th><th scope="col">Status</th></tr></thead>
+<tbody>
+<tr><td>S0</td><td>Local PHP 8.2 and MySQL 8.0.46; all migrations from an empty database; the first full test run on MySQL (baseline of 24 failing tests and 1 skipped, none from V7 work)</td><td><span class="tag ok">Done</span></td></tr>
+<tr><td>S1</td><td>Facility / Industrial on every asset (default Facility), machine → unit → component, production lines per site, criticality; backend guard with 16 tests; web form, filters, details and site lines card</td><td><span class="tag ok">Done</span></td></tr>
+<tr><td>S2</td><td>Asset status from work orders; machine on corrective requests (2.C)</td><td>Next</td></tr>
+<tr><td>S3 – S7</td><td>Spare parts model (2.D); running-hours PPM (Phase 3); web screens; V7 data through the Excel templates; QA and demo rehearsal</td><td>Planned</td></tr>
+</tbody></table></div>
+<p>S1 follows the review's rules: new production-line endpoints have permission middleware and site checks on every action, and a line or parent on another site is refused. About <strong>6–9 developer-weeks</strong> remain in S2–S7 (an estimate), roughly 3–5 calendar weeks for two people, which is tight for January.</p>
+<p class="note">Found while reviewing the branch: one baseline failure (<code>test_bulk_delete_open_ppms</code>) came from the role alignment of 26 Nov (admin no longer has <code>work_orders.delete</code>). The test was fixed on the review branch on 10 Dec, so the baseline should drop to 23 failing after the next merge. On <code>main</code>, the mobile app moved from <code>Mobile App/tameer_client</code> to <code>Mobile App/</code>; paths in the review documents use the old folder.</p>
+</section>
+
+<section id="checks">
+<h2>9 Acceptance checks for the pilot</h2>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">Scenario</th><th scope="col">Expected</th></tr></thead>
+<tbody>
+<tr><td>120 hours or one week</td><td>One job opens at whichever limit comes first; duplicates, retries or the other limit never open a second job</td></tr>
+<tr><td>First-service milestone</td><td>One job at the milestone; no recurring job from that rule</td></tr>
+<tr><td>Conflicting manual references</td><td>The disputed rule stays pending and generates nothing</td></tr>
+<tr><td>Idle machine or stale reading</td><td>No hours trigger; a combined schedule can still fall due by calendar; last measurement time shown</td></tr>
+<tr><td>Two machines on one plan</td><td>Each machine keeps its own baseline and threshold</td></tr>
+<tr><td>Assignment and completion</td><td>Only a technician of the plan's department can be assigned and complete it; acting on behalf needs a reason</td></tr>
+<tr><td>Machine scan required</td><td>A Hard-service request at that site cannot be sent without a scan of a machine on that site</td></tr>
+<tr><td>Isolation</td><td>A user of another company gets 404 on every pilot record by ID; a client sees only the departments their site offers</td></tr>
+<tr><td>Uploads</td><td>A <code>.php</code> upload is refused; a <code>.php</code> placed under storage returns 404</td></tr>
+<tr><td>Warehouse</td><td>Counted stock reconciles by bin; partial fill, cancelled reservation, two requests for the last unit and an excessive return all end in correct balances</td></tr>
+<tr><td>Existing facilities</td><td>Calendar plans generate as before; permitted users see pilot data for their sites only</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="open">
+<h2>10 Open items</h2>
+<div class="two">
+<div>
+<h3>Pilot decisions (deferred by the owner)</h3>
+<ul>
+<li>Pilot machine's asset ID; the counter behind each rule; OEM anchor and reset behaviour</li>
+<li>Deadline after a threshold; who enters and corrects readings; multiple missed thresholds</li>
+<li>Job-specific permit and its approver; how live machine data is read</li>
+<li>AI drafting of rules: provider, cost, whether manuals may leave the company</li>
+<li>Who the warehouse keeper is</li>
+</ul>
+</div>
+<div>
+<h3>Still to confirm</h3>
+<ul>
+<li>Firebase key restrictions, App Check and rules (needs the project owner)</li>
+<li>Where the web frontend is built and hosted</li>
+<li>Database backups on V1</li>
+<li>A fresh role query on live after the 26 Nov edits</li>
+<li>When implementation of Phase 1 starts (to be asked once the plan is final)</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section id="sources">
+<h2>11 Sources</h2>
+<p>All in the repository <code>ahmed1060/CAFM</code>, branch <code>claude/serene-clarke-kgbolo</code> (and <code>v7-industrial</code> for section 8).</p>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">File</th><th scope="col">Contents</th></tr></thead>
+<tbody>
+<tr><td><code>PROJECT_REVIEW.md</code></td><td>Summary, scorecard, phased fix plan, index of all findings</td></tr>
+<tr><td><code>docs/review/01</code> – <code>07</code></td><td>Security, backend, database and performance, frontend, mobile, API contract, testing and operations</td></tr>
+<tr><td><code>docs/review/08</code> – <code>11</code></td><td>Work-order type and department; sweeps of integrity, classifications, forms and notifications</td></tr>
+<tr><td><code>docs/review/12-fix-plan-addendum.md</code></td><td>V2 fix plan with decisions, workstreams 1.A–1.I and 2.A–2.D, PPM department design, release checklist</td></tr>
+<tr><td><code>docs/review/13-roles-and-permissions.md</code></td><td>Production roles, changes from the seed, settings confirmed</td></tr>
+<tr><td><code>docs/review/14</code>, <code>15</code></td><td>Production checks with results; production findings and the vendor list</td></tr>
+<tr><td><code>docs/v7/</code></td><td>V7 work log, local setup, test baseline, S1 design</td></tr>
+</tbody></table></div>
+</section>
+
+<footer>CAFM V2 development plan · review of the code, production checks of 29–30 Nov 2026 and the owner's industrial review · 10 December 2026</footer>
+</main>
+</body>
+</html>

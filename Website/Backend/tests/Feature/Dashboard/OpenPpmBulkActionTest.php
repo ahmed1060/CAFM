@@ -4,6 +4,7 @@ namespace Tests\Feature\Dashboard;
 
 use App\Enums\CompanyTypeEnum;
 use App\Enums\FrequencyEnum;
+use App\Enums\PermissionEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Enums\ServiceTypeEnum;
 use App\Enums\SiteStatusEnum;
@@ -135,6 +136,9 @@ class OpenPpmBulkActionTest extends TestCase
     public function test_bulk_delete_open_ppms(): void
     {
         $fixture = $this->createFixture();
+        // The default admin role no longer includes work_orders.delete (aligned with production roles,
+        // 2026-11-26). This test covers bulk delete itself, so grant it explicitly.
+        $fixture['admin']->givePermissionTo(PermissionEnum::WORK_ORDERS_DELETE);
         Sanctum::actingAs($fixture['admin']);
 
         $wo1 = $this->createOpenPpm($fixture['site'], $fixture['admin'], $fixture['plan']);

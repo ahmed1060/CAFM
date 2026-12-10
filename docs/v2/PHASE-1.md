@@ -1,0 +1,621 @@
+# Phase 1: Fix, Enhance and Stabilise (task list)
+
+**Goal:** make the current system safe, correct and testable, and prepare V2's own environment, so Phase 2 and 3 can build on it.
+**Effort:** about 16–22 developer-weeks, plus the owner's dev-server testing at the eight stage gates (about half a day to a day each, more for Stage 4) and the fixes it turns up.
+**Branch:** `v2-phase1`.
+**Rules:** `AGENTS.md`. **Decisions:** `DECISIONS.md` (don't re-decide).
+
+**How to use this list.** Work top to bottom; a stage's tasks can run in any order once their dependencies are done. **Each stage ends with a gate:** the owner deploys `v2-phase1` to the development server and tests it, and the next stage starts only after the owner signs the stage off (decision P7). Each task lists:
+
+| Field | Meaning |
+|---|---|
+| **Closes** | The findings it closes. Their full write-ups are in `docs/review/`: `SEC` 01, `BE` 02, `DB`/`PERF` 03, `FE`/`PERF-FE`/`A11Y` 04, `MOB` 05, `API` 06, `TEST`/`OPS`/`DEP`/`HYG` 07, `WO` 08, `INT` 09, `CLS` 10, `FRM` 11, `PROD` 15 |
+| **Do** | The steps. Detailed designs are in `docs/review/12-fix-plan-addendum.md`, cited as "plan 1.x" |
+| **Test** | The tests to add first |
+| **Done when** | The acceptance check |
+| **Effort** | S = under half a day · M = half a day to 2 days · L = more than 2 days |
+
+Tick a task here when it's done, and log it in `PHASE-1-LOG.md`.
+
+Tasks marked **[Owner]** need something only the owner can do (an account, a server, a file from production). Do the code part and leave the owner part in the log.
+
+**Not in Phase 1** (don't do them here): the Laravel 12 upgrade, API standards (one envelope, ISO timestamps, shared enums, versioning), the import pipeline rework, mobile dev/prod build flavors and the `AuthBloc` split, plan 2.A–2.D, anything on the V7 track (asset domain, production lines, running-hours PPM, spare parts, warehouse). Those are Phase 2–3 or `v7-industrial`. Switching debug mode off (PROD-04) and creating V2's first accounts belong to the **release checklist** (`docs/review/12-fix-plan-addendum.md` section 7).
+
+---
+
+## Stage 0: Foundations (do first)
+
+### [ ] P1-00 Cloud environment, test guard and real test baseline
+- **Closes:** part of TEST-01. Phase 1 is developed and tested in **Codex cloud**; the development server is only updated when Phase 1 is finished (decision P7).
+- **Do:**
+  - Check the environment from `docs/v2/CODEX-SETUP.md`: PHP 8.2 with `imagick`, MySQL 8.0 running, Composer and Node installed, `composer install` done. Record the versions in the log.
+  - If the Horizon files are missing, use Horizon's own stubs **locally only** (P1-01 commits the real ones).
+  - **Test-database guard:** in `tests/TestCase.php`, abort the run unless the connected database name ends with `_test`. The tests wipe their database (`RefreshDatabase`), so this stops a wrong `DB_DATABASE` from ever emptying a real database.
+  - Create `docs/v2/DEV-SERVER-TEST.md` with an "Every deploy" section (filled in at the Stage 0 gate) and one section per stage, "Stage 0" to "Stage 7", each with "Deploy notes" and "Checks". From now on, every task adds the manual checks for what it changed to its stage's section (see `AGENTS.md`, working loop step 6).
+  - Run the full backend suite on MySQL.
+- **Test:** a run with `DB_DATABASE=tameer` stops with the guard's message before any migration runs.
+- **Done when:** the "Status" section of `docs/v2/test-baseline.md` holds the real result (date, PHP and MySQL versions, counts, list), the guard is committed, `DEV-SERVER-TEST.md` exists, and the log has an entry.
+- **Effort:** S.
+
+### [ ] P1-01 A fresh checkout boots and tests
+- **Closes:** BE-01, OPS-03, DEP-04, TEST-01 (the `ExampleTest` part).
+- **Do:**
+  - Commit `app/Providers/HorizonServiceProvider.php` and `config/horizon.php`, and remove both from `Website/Backend/.gitignore`. **[Owner]** may provide the copies taken from the live server on 29 Nov (hashes in `docs/review/14-production-checks.md`, B4). Otherwise publish Horizon's stubs.
+  - Either way, the `viewHorizon` gate allows **only super admins** (`$user->isSuperAdmin()`).
+  - Run `composer update nette/utils nette/schema`; the locked tags were removed upstream.
+  - Make `Feature\ExampleTest` independent of a built Vite manifest (`$this->withoutVite()`).
+- **Test:** a fresh clone, `composer install`, then `php artisan about` boots; `ExampleTest` passes.
+- **Done when:** the steps in `CODEX-SETUP.md` work on a clean machine without copying files by hand.
+- **Effort:** S.
+
+### [ ] P1-02 CI on every pull request, and a frontend that builds on Linux
+- **Closes:** OPS-01, OPS-12, OPS-13, FE-02, part of HYG-02.
+- **Do:**
+  - Add `.github/workflows/ci.yml`. It runs on pull requests to `v2-phase1` and `main`.
+  - **Backend job:** PHP 8.2 with the same extensions as the Codex cloud setup script (`docs/v2/CODEX-SETUP.md`), including `imagick`, and a MySQL 8.0 service; `composer validate`; `composer install`; `phpunit` with a JUnit report; a small script (`scripts/ci/compare-baseline.php` or shell) that **fails only on tests not in `docs/v2/test-baseline.md`**; `composer audit --locked` and `pint --test` report only, until P1-15 and P1-42.
+  - **Frontend job:** Node 22: `npm ci`, `npx tsc -b`, `npm run build` (both must pass), `npm run lint` report only.
+  - **Mobile job:** `flutter analyze` and `flutter test`, report only until P1-36.
+  - **FE-02:** fix the import-path casing (`@/core/theme` → `@/core/Theme`, `layout/sidebar` → the real folder) and delete the six `* (2).ts(x)` duplicate files, so `tsc -b` and `build` pass on Linux.
+  - **Leave `Website/Backend/bitbucket-pipelines.yml` untouched.** It belongs to the vendor's V1 deploy. V2's deploy pipeline is P1-37.
+- **Done when:** a pull request shows the three jobs. A deliberately added failing test turns the backend job red, and a baseline failure doesn't.
+- **Effort:** M.
+
+### [ ] P1-03 Roles: a non-destructive seeder and permission migrations
+- **Closes:** DB-10; plan 1.A step 0 (c), (d), (e).
+- **Do:**
+  - Change `RolePermissionSeeder`: on an existing database it only **adds** missing permissions to each role (`givePermissionTo` of the difference). A full `syncPermissions` happens only on an empty database or with an explicit `--reset` option.
+  - Add a small helper for migrations, e.g. `App\Support\RolePermissions::grant($role, [...])` / `revoke(...)`, that is idempotent and touches only the named permissions. Every later permission change uses it in a migration.
+  - Keep the role lists in `PermissionEnum::for*Role()` as they are: they mirror production (R0).
+- **Test:**
+  - Running the seeder twice on a database where a role was customised keeps the customisation.
+  - A matrix test asserts the seeded role ↔ permission sets equal `PermissionEnum::for*Role()`.
+- **Done when:** both tests pass and the helper is used by at least one migration (P1-18).
+- **Effort:** S–M.
+
+### [ ] Stage 0 gate: dev-server test
+- **Agent, after the stage's last task:**
+  - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 0" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
+  - write "Stage 0 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 1 until the owner signs this stage off
+- **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Fixes:** each problem gets a test and its own commit `Stage 0 fix: <what>`, and the owner re-checks it on the development server.
+- **Passed when:** the owner writes "Stage 0 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **This stage's focus:**
+  - **This is the first V2 deploy on the development server.** Write the "Every deploy" section of `DEV-SERVER-TEST.md` here, so every later stage reuses it:
+    - a backup of the development database and uploads, and how to restore it; **keep this first backup** for the final rehearsal in P1-43
+    - the release order: code, `composer install --no-dev`, `php artisan migrate --force`, the cache commands, then restarting the workers and Reverb
+    - the web build with `VITE_BASE_URL` set to the development API
+    - the mobile internal build (debug, or `--dart-define=TAMEER_INTERNAL_ANDROID=true`), which already points to the development server
+    - a rollback plan
+    - a smoke test per role (super admin, admin, site manager, supervisor, technician, client user): log in, open the dashboard, create and finish a corrective, complete a PPM, receive the notification
+  - The app boots with the committed Horizon files (P1-01).
+  - The role migrations (P1-03) add permissions without undoing a role changed on the Roles screen: change one role on the dev server before the deploy and check it's unchanged after.
+
+---
+
+## Stage 1: Security
+
+### [ ] P1-04 Remove the unauthenticated debug routes
+- **Closes:** BE-02, SEC-16, OPS-04, API-21.
+- **Do:** delete the test routes (`test-notification-mail`, the broadcast test) from `routes/api/v1/api.php`, and any controller code used only by them.
+- **Test:** both URLs return 404.
+- **Effort:** S.
+
+### [ ] P1-05 Self-registration can't choose a role
+- **Closes:** SEC-06, BE-07, API-20, INT-24.
+- **Do:**
+  - Remove `role` from `RegisterRequest`. The server assigns the self-registration role, **client_user**, which is what both apps' sign-up screens target today. Confirm in the code; ask the owner if the sign-up screens target another role.
+  - Notify the users who can activate accounts for every pending registration.
+- **Test:** a registration that sends `role=super_admin` creates a client_user. A role-less account can't be created.
+- **Effort:** S.
+
+### [ ] P1-06 Guard dev-only commands and seeders
+- **Closes:** SEC-09, DB-02, BE-22, and the V2 side of PROD-03 (V1's password was already changed by the owner).
+- **Do:**
+  - `seed:super-admin` and the demo/debug seeders refuse to run when `app()->isProduction()`.
+  - The super-admin command generates a random password, prints it once, and forces a change at first login (or document how to change it).
+  - No fixed passwords anywhere in `database/` or `app/Console`.
+- **Test:** the command exits with an error in the production environment. The created password isn't a constant.
+- **Effort:** S.
+
+### [ ] P1-07 One validation rule for "exists, active, and mine"
+- **Closes:** INT-17 (the foundation for P1-10 and P1-33).
+- **Do:** add a small rule factory (plan 1.E step 1), e.g. `ActiveExists::site()`, `::asset($siteId)`, `::technician($siteId)`, `::department($companyId)`. It applies `whereNull('deleted_at')`, the active/status column, and the tenant column. Use it on the write paths touched in Stage 1; the rest follow in P1-33.
+- **Test:** a soft-deleted, inactive, or other-company id is rejected with 422 for each factory method.
+- **Effort:** M.
+
+### [ ] P1-08 Site scoping fails closed
+- **Closes:** INT-01.
+- **Do:**
+  - In `App\Traits\HandlesSiteScoping`, an empty allowed-site list and no current site return **nothing** (`whereRaw('0 = 1')`), never everything.
+  - In `SiteService::create`, attach the company's admins to the new site so they keep access.
+  - Scope `ppm-plans/stats` like the index.
+- **Test:** an admin with no site membership gets empty lists on the 12 list endpoints named in INT-01. A new site is visible to its company's admins.
+- **Effort:** S–M.
+
+### [ ] P1-09 User management respects roles and companies
+- **Closes:** SEC-01, WO-07.
+- **Do:**
+  - Add a `UserPolicy` (or `authorize()` in the user FormRequests). An actor can only manage users of their own company and sites, and can't assign a role above their own. Only `super_admin` creates or edits `admin`/`super_admin` or changes another user's email or password.
+  - `assignDepartments` gets permission middleware (`users.edit`) and the same policy, and accepts only departments of the target's company.
+  - Production roles give user permissions to the super admin only (R6). Keep the checks anyway: they protect any role that's given `users.*` later.
+- **Test:**
+  - An admin who has `users.edit` can't promote themselves to super admin or edit another company's user.
+  - A supervisor can't call `assign-departments` on themselves.
+- **Effort:** M.
+
+### [ ] P1-10 Tenant scoping on every object endpoint
+- **Closes:** SEC-02, SEC-08, WO-09, part of TEST-03.
+- **Depends on:** P1-07, P1-08.
+- **Do:**
+  - Apply `AuthorizesSiteAccess` / `HandlesSiteScoping` (already correct in about 13 controllers) to every controller SEC-02 lists: incidents, checklists, maintenance tasks, work-permit tasks, asset media, users, the companies export, and the rest of that list.
+  - On create and import, derive `site_id`/`company_id` from the user, or authorize the requested site (`Gate::authorize('access-site', …)`). Resolve `site_id` **before** validation (`prepareForValidation`), so location and asset checks compare against the right site (WO-09).
+- **Test:** for each listed controller, a user of company B gets 404 (or 403) on show, update and delete of a company A record, and can't create one in company A's site.
+- **Effort:** L.
+
+### [ ] P1-11 Permission checks on unprotected controllers
+- **Closes:** SEC-03.
+- **Do:**
+  - Add permission middleware to every controller SEC-03 lists (asset categories, checklists, task groups, maintenance tasks, the department assignment, and others).
+  - **Before choosing a permission, list every screen and app flow that calls the endpoint, and the roles that use it in production** (`13-roles-and-permissions.md`). Pick a permission all of those roles already have, or add a narrow read-only "options" endpoint.
+  - **Never block a flow production roles use today.** Check especially the mobile client request form (it loads buildings and floors, and client users have no `sites.*`) and the technician flows. Global reference data (asset categories) becomes writable by the super admin only.
+- **Test:** for each endpoint, one allowed role succeeds and one disallowed role gets 403. The client's request-form calls still succeed for client_user.
+- **Effort:** M.
+
+### [ ] P1-12 Two-factor authentication enforced by the server
+- **Closes:** SEC-05, FE-01, MOB-05, API-06; the OTP part of SEC-14.
+- **Do:**
+  - At login, when 2FA is required, issue a token with only a `2fa:pending` ability. `/2fa/verify` swaps it for a full token. Middleware on the protected route group rejects pending tokens.
+  - Throttle OTP attempts per user (for example 5 per 15 minutes) and expire codes.
+  - The web and mobile apps handle `two_factor_required` (mobile: add the OTP step).
+- **Test:**
+  - The pending token gets 403 on a protected endpoint.
+  - It works after verification.
+  - The 6th wrong code is throttled.
+- **Effort:** M.
+
+### [ ] P1-13 Uploads can't carry code
+- **Closes:** SEC-04 (the V2 code side of PROD-02).
+- **Do:**
+  - **Must:** an allow-list of extensions and MIME types per upload kind (images: jpg, jpeg, png, webp, heic; documents: pdf; imports: xlsx, xls), checked by content, not by name. Store under a server-generated name with an extension chosen from the detected type. Set size limits per kind.
+  - **Should:** new files go to a private disk, served through an authorized route or temporary signed URLs. Existing stored URLs keep working; moving old files happens at release (plan 7.4).
+  - The nginx side is P1-38.
+- **Test:**
+  - Uploading `x.php`, or a PHP file renamed `x.jpg`, is refused (422).
+  - An allowed image is stored with a generated name.
+- **Effort:** M.
+
+### [ ] P1-14 Tokens expire and are revoked
+- **Closes:** SEC-07, MOB-02, FE-13.
+- **Do:**
+  - Set `sanctum.expiration`. Revoke all of a user's tokens on suspend, deactivate, password change and password reset.
+  - Mobile: store the token in `flutter_secure_storage` and set `android:allowBackup="false"`.
+  - Web: stop exposing the query cache on `window`.
+- **Test:** after a password change, the old token gets 401. After suspension, every token gets 401.
+- **Effort:** M.
+
+### [ ] P1-15 Patch vulnerable dependencies
+- **Closes:** SEC-10, DEP-02, DEP-03 (the in-place patch half of G4).
+- **Do:**
+  - Run `composer update phpoffice/phpspreadsheet laravel/framework league/commonmark symfony/* phpseclib/phpseclib guzzlehttp/* --with-all-dependencies` within the current constraints.
+  - Frontend: `npm audit fix` for the runtime packages; move or remove unused devtools packages from `dependencies`.
+  - Make `composer audit` a failing CI step once it's clean of High and Critical.
+- **Test:** the full suite shows no new failure. Audits show no Critical or High advisories, or each remaining one is listed with a reason.
+- **Effort:** S.
+
+### [ ] P1-16 Mobile: TLS checking on, no secrets in logs
+- **Closes:** MOB-01, MOB-10.
+- **Do:** delete `MyHttpOverrides` and `HttpOverrides.global` in `lib/main.dart`. Stop logging response bodies, tokens and FCM payloads in release builds.
+- **Test:** the app connects to the API with a valid certificate. Release logs show no bodies.
+- **[Owner]:** ship a mobile release.
+- **Effort:** S.
+
+### [ ] P1-17 Remaining security items
+- **Closes:** SEC-12, SEC-13, SEC-14, SEC-15, SEC-17, SEC-18, SEC-19 (SEC-11 is in P1-37).
+- **Do:**
+  - Per-account login and reset throttling.
+  - No unauthenticated tenant or user enumeration.
+  - Companies can't edit their own quota or licence.
+  - Formula injection: prefix `= + - @` export cells with `'`.
+  - No plaintext passwords or OTPs in emails or queue payloads.
+  - No raw exception messages to clients.
+  - CORS and websocket origins limited to V2's own origins.
+  - A page-size cap (with P1-39).
+- **[Owner]:** SEC-20, the Firebase console (key restrictions, App Check, rules).
+- **Effort:** S each.
+
+### [ ] P1-18 Who executes work orders (D6)
+- **Closes:** CLS-01, FRM-01; plan 1.A step 1.
+- **Depends on:** P1-03.
+- **Do:**
+  - Add `work_orders.execute` and `work_orders.act_on_behalf`. Use them, with `work_orders.assign`, in **both** the corrective and PPM controllers (`CorrectiveWorkOrderController`, `OpenPpmController`, `WorkOrderController`), replacing `corrective_requests.change_status`/`set_on_progress` and `work_orders.edit` for these actions.
+  - Add `WorkOrderPolicy::execute`: the assignee, or a user with `act_on_behalf` who can see the work order (site + department, D4).
+  - Acting on behalf requires a `reason`, written to the status history and system log.
+  - Clients close or reopen only requests they reported (D6c).
+  - Ship it as a migration using the P1-03 helper:
+    - `execute` → technician, supervisor, site manager, admin
+    - `act_on_behalf` → supervisor, site manager, admin
+    - `assign` → supervisor and site manager (they already have it in production)
+  - Update the Roles screen groups and `PermissionEnum`.
+- **Test:**
+  - A technician completes their own PPM and corrective.
+  - A technician gets 403 on someone else's.
+  - A supervisor's on-behalf action without a reason gets 422; with a reason it succeeds and is logged.
+  - A client can't close another person's request.
+- **Effort:** M–L.
+
+### [ ] P1-19 Client users can submit requests on mobile
+- **Closes:** WO-03, FRM-02; plan 1.A step 2.
+- **Do:**
+  - Add `GET /departments/options`: id, name and categories of active departments of the user's company, offered at the user's site (D1a, once P1-31/P1-32 exist; until then, all active departments). Allow it for every role that can create a request.
+  - The web and mobile request forms use it.
+  - Until P1-32 ships, the backend fills the company's Maintenance department (D5) when a client form sends none.
+- **Test:** a client_user loads options and submits a request without a department; it lands in Maintenance.
+- **Effort:** S.
+
+### [ ] Stage 1 gate: dev-server test
+- **Agent, after the stage's last task:**
+  - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 1" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
+  - write "Stage 1 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 2 until the owner signs this stage off
+- **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Fixes:** each problem gets a test and its own commit `Stage 1 fix: <what>`, and the owner re-checks it on the development server.
+- **Passed when:** the owner writes "Stage 1 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **This stage's focus:**
+  - Each role sees only its own company's, site's and department's records. Try opening another company's record by changing the ID in the URL; it must fail.
+  - Uploading a `.php` file (or one renamed to `.jpg`) is rejected.
+  - Two-factor authentication can't be skipped, and tokens expire and are revoked on logout.
+  - Technicians can act only on work assigned to them. A supervisor acting on their behalf must give a reason, and the history shows it (D6).
+  - A client user can submit a request from the mobile app (P1-19).
+
+---
+
+## Stage 2: Broken features and client–server contracts
+
+### [ ] P1-20 Mobile request and sign-in fixes
+- **Closes:** API-01, MOB-03, API-02, MOB-04, API-03, API-04, API-05, MOB-19, MOB-11.
+- **Do:**
+  - Corrective assignment uses the corrective endpoint.
+  - A 422 shows the server's `errors`; only 401 logs out.
+  - Delete-account sends DELETE.
+  - The incident classification is sent as the backend expects.
+  - The backend and app agree on inactive and no-site login outcomes.
+  - The chosen language is saved and sent as `Accept-Language`.
+- **Test:** one Flutter test per fix where the SDK is available, plus backend tests for any API change.
+- **Effort:** S each.
+
+### [ ] P1-21 Mobile offline queue, logout and push
+- **Closes:** MOB-06, MOB-07, MOB-08, MOB-09, API-18.
+- **Do:**
+  - A 401 doesn't wipe the offline queue. Syncs merge instead of overwrite. Permanently failing items are shown to the user.
+  - Logout works offline, clears state and unregisters the FCM token.
+  - Token refresh is handled. Notifications have titles, no duplicates, and taps that open the right screen.
+- **Effort:** M.
+
+### [ ] P1-22 Web app fixes
+- **Closes:** FE-03, FE-04, API-08, FE-05, FE-06, FE-07, FE-09, API-12, FE-11.
+- **Do:**
+  - Logout calls `queryClient.clear()` and disconnects Echo.
+  - Echo is created lazily with the current token, reconnects on login, and leaves channels on logout.
+  - Use the real permission names, generated from `PermissionEnum`.
+  - Add route error boundaries and table error states.
+  - The axios interceptor handles a missing `response`, sets timeouts, and maps 422 `errors` to form fields.
+  - Fix the optimistic "mark as read".
+- **Effort:** M.
+
+### [ ] P1-23 Web, mobile and backend agree on every field
+- **Closes:** FRM-03, FRM-04, FRM-05, FRM-07, FRM-08, FRM-09, FRM-10, FRM-11, FRM-12, FRM-13, FRM-20, FRM-21, FRM-24, FRM-25 (plan 1.B).
+- **Do:** follow plan 1.B steps 1–13. In particular:
+  - `notes` (not `note`) on Complete; `remarks` (not `on_hold_comments`) on PPM hold.
+  - Photo sync on edit (no duplicates).
+  - One password policy.
+  - **Excel only on imports (X1):** `BaseImportDialog` default and 6 forms → `".xlsx,.xls"`.
+- **Test:** for each renamed field, a test asserts the value is **saved**, not only that the response is 200.
+- **Effort:** M.
+
+### [ ] P1-24 Arabic validation messages and language choice
+- **Closes:** BE-06, API-07.
+- **Do:**
+  - Add `lang/ar/validation.php`.
+  - Parse `Accept-Language` with `$request->getPreferredLanguage(['en', 'ar'])`.
+  - Set `fallback_locale` to `en` (ask the owner if Arabic must stay the default).
+- **Test:** an Arabic request gets Arabic messages, `en-US` gets English, and the English-text baseline failures pass.
+- **Effort:** S.
+
+### [ ] Stage 2 gate: dev-server test
+- **Agent, after the stage's last task:**
+  - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 2" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
+  - write "Stage 2 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 3 until the owner signs this stage off
+- **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Fixes:** each problem gets a test and its own commit `Stage 2 fix: <what>`, and the owner re-checks it on the development server.
+- **Passed when:** the owner writes "Stage 2 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **This stage's focus:**
+  - The mobile and web fixes from this stage, on both apps: sign-in, requests, the offline queue, logout, push notifications.
+  - Validation errors appear in Arabic and English, and a validation error no longer logs the user out.
+  - Saved values match what was entered: notes, dates and other fields round-trip between web, mobile and the server.
+
+---
+
+## Stage 3: Data integrity
+
+### [ ] P1-25 Work-order states and transactions
+- **Closes:** BE-03, PERF-10, BE-04, DB-06, BE-21.
+- **Do:**
+  - Add an allowed-transitions table for work-order statuses. Every transition runs in `DB::transaction` with `lockForUpdate()`. Hold and resume are idempotent for the SLA timer.
+  - Wrap multi-step writes (user create, register, asset + media + QR, company create, PPM task linking) in transactions. File moves happen after commit.
+- **Test:** illegal transitions are refused. A double hold doesn't reset the SLA. A failure halfway leaves no partial rows.
+- **Effort:** M.
+
+### [ ] P1-26 Safe numbering, and a PPM generator that never loses work
+- **Closes:** BE-05, PERF-04.
+- **Do:**
+  - Allocate numbers from a per-year counter row under `lockForUpdate()`, or retry on a unique violation.
+  - In `GeneratePpmWorkOrders`: tell a real duplicate (same plan, asset and cycle) from a number collision; log every skip; never advance `next_due` when creation failed; create through the service layer (status history, system log, a real `created_by`).
+- **Test:** a forced number collision still creates the work order. A failed creation leaves `next_due` unchanged.
+- **Effort:** M.
+
+### [ ] P1-27 Deletes keep history
+- **Closes:** DB-04, BE-20, DB-01.
+- **Do:**
+  - Soft-deleting a site stops PPM generation for it and propagates where the plan says.
+  - History-bearing foreign keys change from `cascade` to `restrict` in new migrations.
+- **Test:** a deleted site's plans generate nothing. A hard delete of a site with work orders is refused.
+- **Effort:** M.
+
+### [ ] P1-28 Remaining data-integrity items
+- **Closes:** DB-05, DB-07, DB-08, DB-09, DB-11.
+- **Do:** each finding's fix. `DB-11`: `migrate:fresh` and rollbacks work from an empty database; add a schema dump if useful.
+- **Effort:** S–M each.
+
+### [ ] Stage 3 gate: dev-server test
+- **Agent, after the stage's last task:**
+  - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 3" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
+  - write "Stage 3 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 4 until the owner signs this stage off
+- **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Fixes:** each problem gets a test and its own commit `Stage 3 fix: <what>`, and the owner re-checks it on the development server.
+- **Passed when:** the owner writes "Stage 3 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **This stage's focus:**
+  - Work orders move only through valid states (no completing a cancelled order, no double-completing).
+  - Double-clicking or double-submitting doesn't create duplicates or skip numbers.
+  - Running `php artisan ppm:generate-work-orders` twice in a row creates no duplicates and loses no PPM; plans with no due date are reported.
+  - Deleting a record keeps its history (work orders, readings, movements).
+
+---
+
+## Stage 4: Departments (D1–D5)
+
+### [ ] P1-29 Corrective department integrity
+- **Closes:** WO-02, WO-04, FRM-26, WO-05, INT-10, INT-08 (plan 1.C steps 1–4 and 7).
+- **Do:**
+  - A corrective always has a department. Backfill NULL with Maintenance (D5).
+  - On update:
+    - recompute SLA targets when the department or priority changes
+    - clear a category that doesn't belong to the new department
+    - re-check the assignee when the department changes
+    - accept only departments the actor belongs to and the site offers
+  - `priority` gets `Rule::in` on create. Fix `===` vs `==` in `requiredIf`.
+  - Only users with `corrective_requests.change_priority` may change priority.
+  - A missing SLA falls back or is reported as "No SLA", never as "on time".
+  - Admin, supervisor and technician users need at least one active department.
+- **Effort:** M.
+
+### [ ] P1-30 Departments belong to a company
+- **Closes:** WO-06; decision D2 (plan 1.C step 8).
+- **Depends on:** P1-29.
+- **Do:**
+  - Add `departments.company_id`. The migration copies today's rows to each company that uses them (in practice "Maintenance") and rewires `work_orders.department_id`, `users.department_id` and `department_user`.
+  - Scope every department lookup by company. Only that company's admins and the super admin manage them. Show only active departments.
+  - The migration must be idempotent and must also run on a **copy** of V1's database at release (plan 7.4).
+- **Test:** company A can't see, use or edit company B's departments. After migration, every existing record keeps a department of its own company.
+- **Effort:** M.
+
+### [ ] P1-31 Merge "Work Order Type" into Department
+- **Closes:** WO-01, CLS-03, the departments and categories part of CLS-12 (decisions D1, D1a, D1b; plan 1.C step 9).
+- **Depends on:** P1-30.
+- **Do:**
+  - Follow plan 1.C step 9 (a)–(h):
+    - departments get a code, a Soft/Hard class and an active flag
+    - add `department_categories`, which replaces `MaintenanceCategoryEnum`
+    - add `department_site` availability (all offered by default)
+    - work orders get a required `department_id` plus `department_category_id`; `service_type` and `maintenance_category` stay read-only for history
+    - the SLA is keyed by site + department + priority
+    - reports, analytics and exports group by department
+    - both apps drop the hard-coded type and category lists and load from `GET /departments/options`; screen labels become **"Department"** and **"Category"**
+    - data migration, plus a mismatch report of old type vs department
+  - **API compatibility:** keep accepting `service_type` from mobile versions already installed, mapping it to the company's department of that name or Maintenance, until the new app version is out. Log it in the log entry.
+- **Test:**
+  - A request picks a department and category.
+  - The SLA comes from the department.
+  - A department not offered at the site is refused.
+  - The old `service_type` payload still creates a request.
+  - The migration produces the mismatch report.
+- **Effort:** L.
+
+### [ ] P1-32 PPM departments and one visibility rule
+- **Closes:** CLS-02, CLS-04, INT-06, FRM-14, WO-08, FRM-16 (decision D3; plan 1.D and section 3).
+- **Depends on:** P1-07, P1-18, P1-30.
+- **Do:**
+  - Follow plan section 3 (B1–B9, W1–W3, M1) **in its rollout order**:
+    1. add the column
+    2. backfill with Maintenance
+    3. make the generator copy department and category
+    4. make the field required once nothing is missing
+    5. switch on department visibility for PPMs
+  - Use one `WorkOrderVisibility` service (site + department, D4) for every list, count, show and action of both work-order types.
+  - Add one `AssignableTechnicianRule`: active, technician, site member, in the department.
+  - Notifications follow the same rule.
+- **Test:** the tests listed in plan section 3 ("Tests").
+- **Effort:** L.
+
+### [ ] Stage 4 gate: dev-server test
+- **Agent, after the stage's last task:**
+  - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 4" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
+  - write "Stage 4 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 5 until the owner signs this stage off
+- **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Fixes:** each problem gets a test and its own commit `Stage 4 fix: <what>`, and the owner re-checks it on the development server.
+- **Passed when:** the owner writes "Stage 4 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **This stage's focus:**
+  - **This stage changes existing data. Back up first.** The deploy notes include the one-time data steps with their commands: departments per company (P1-30), the type-to-department migration and its mismatch report (P1-31), and the PPM department backfill (P1-32).
+  - After the data steps, every existing work order and PPM plan is in Maintenance, and the mismatch report has been read and handled.
+  - The department list is per company and editable, each site ticks the departments it offers, and clients see every department their site offers.
+  - Admins and supervisors see only their departments' work orders and PPMs, and notifications follow the same rule.
+  - Changing a request's department recalculates the SLA, clears the assignee and notifies the new department.
+
+---
+
+## Stage 5: Integrity sweep and notifications
+
+### [ ] P1-33 Tenant and reference integrity (the rest)
+- **Closes:** INT-02, INT-03, INT-25, INT-13, INT-14, INT-15, INT-21 (plan 1.E steps 2–7).
+- **Do:**
+  - PPM plan assets and checklists belong to the plan's site.
+  - No category cycles; levels are checked.
+  - Zones and units derive their site from the building.
+  - Task endpoints touch only attached tasks and closed work orders can't be edited.
+  - Checklist scope fields are consistent.
+  - The work-permit update reads the right route parameter.
+  - Replace the remaining bare `exists:` rules on write paths with P1-07's factory.
+- **Effort:** M.
+
+### [ ] P1-34 Lifecycle consistency
+- **Closes:** INT-04, INT-05, INT-07, INT-09, INT-11, INT-12, INT-16, CLS-08, INT-18, INT-19, INT-22, INT-23 (plan 1.F).
+- **Do:** follow plan 1.F steps 1–11. **L1:** generated PPM work orders leave building and floor empty, with the site as their location.
+- **Effort:** M–L.
+
+### [ ] P1-35 Notifications follow who can act
+- **Closes:** FRM-06, FRM-15, FRM-17, FRM-18, FRM-19, FRM-22, FRM-23 (plan 1.G).
+- **Do:** follow plan 1.G steps 1–7, reusing the P1-32 recipient rule. SLA-breach alerts run as a scheduled job; hide the setting until the job exists.
+- **Effort:** M.
+
+### [ ] Stage 5 gate: dev-server test
+- **Agent, after the stage's last task:**
+  - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 5" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
+  - write "Stage 5 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 6 until the owner signs this stage off
+- **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Fixes:** each problem gets a test and its own commit `Stage 5 fix: <what>`, and the owner re-checks it on the development server.
+- **Passed when:** the owner writes "Stage 5 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **This stage's focus:**
+  - References to another company's or site's records are rejected (buildings, assets, users, departments).
+  - Editing a record updates what depends on it.
+  - Notifications reach only the people who can open the record and act on it.
+
+---
+
+## Stage 6: Safety net and V2 operations
+
+### [ ] P1-36 Tests, factories and test tooling
+- **Closes:** TEST-02, TEST-03, TEST-04, TEST-07, DB-14, TEST-05, TEST-06, MOB-21.
+- **Do:**
+  - Fill the gaps not already covered by earlier tasks' tests:
+    - login, register, 2FA, reset, logout, token revocation
+    - cross-tenant access per controller
+    - channel authorization
+    - corrective lifecycle and SLA, incidents, permits, exports, media
+  - Add factories for the models these tests need.
+  - Web: Vitest + Testing Library with a first test per fixed web bug.
+  - Mobile: replace the counter test with real bloc and widget tests.
+  - Make the mobile CI job blocking.
+- **Done when:** the baseline file is empty, or each remaining row has a written reason.
+- **Effort:** M–L.
+
+### [ ] P1-37 V2 deploy pipeline and runtime operations
+- **Closes:** OPS-02, OPS-05, OPS-07, SEC-11, OPS-06, BE-13, OPS-10, PERF-12, BE-17, OPS-08, OPS-11, OPS-14, OPS-09, BE-23, PROD-07, PROD-08, PROD-09 (plan 1.I steps 1, 6 and 7).
+- **Do:**
+  - **Deploy pipeline** in GitHub Actions, after CI: release directories with an atomic symlink switch; a backup before migrations; `php artisan down` around non-trivial migrations; `horizon:terminate` and Reverb restart; a rollback command; pinned SSH host key; no key material in logs.
+  - **Scheduler and queues:** `onOneServer()` + `withoutOverlapping()`; Horizon only, with `default` and `exports` supervisors (plan 1.I snippet E); long jobs `->onQueue('exports')`.
+  - **Configuration:** move `env()` calls into `config/`; complete `.env.example`.
+  - **Observability:** error tracking, `/health`, rotating logs.
+  - **Backups:** `deploy/backup/` scripts (nightly encrypted `mysqldump` plus uploads, copied off-server, retention, failure alert, restore test).
+- **[Owner]:** the V2 server, accounts and secrets (PROD-08); fill the pipeline's secrets.
+- **Effort:** M–L.
+
+### [ ] P1-38 V2 server configuration as code
+- **Closes:** PROD-01, PROD-02, PROD-05, PROD-06 (plan 1.I steps 2–5).
+- **Do:**
+  - Add `deploy/nginx/` with:
+    - the API server block, where PHP runs only through `index.php` (snippet A)
+    - a default server returning 444
+    - TLS with the Cloudflare origin certificate (snippet D)
+    - the real-IP config with the full current Cloudflare list (snippet C)
+  - Add `deploy/firewall/` (Cloudflare-only ports).
+  - Add `deploy/mysql/` (`bind-address=127.0.0.1`, least-privilege app user, no phpMyAdmin).
+  - Configure `TrustProxies` for Cloudflare.
+  - Add `deploy/README.md` with every verification command from plan 1.I.
+- **[Owner]:** apply to the V2 server and run the verifications.
+- **Effort:** S–M.
+
+### [ ] Stage 6 gate: dev-server test
+- **Agent, after the stage's last task:**
+  - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 6" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
+  - write "Stage 6 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 7 until the owner signs this stage off
+- **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Fixes:** each problem gets a test and its own commit `Stage 6 fix: <what>`, and the owner re-checks it on the development server.
+- **Passed when:** the owner writes "Stage 6 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **This stage's focus:**
+  - The V2 deploy steps from P1-37 are used for this deploy for the first time; update "Every deploy" to match.
+  - The V2 server configuration from P1-38 is applied to the development server (nginx runs only `index.php`, no phpMyAdmin on the public site, real client IPs, Horizon-only queues with the `exports` queue).
+  - Re-run the server checks from `docs/review/14-production-checks.md` (A1, B1–B4, C2) on the development server.
+  - A long export finishes without failing.
+
+---
+
+## Stage 7: Enhancements and clean-up
+
+### [ ] P1-39 Backend performance
+- **Closes:** DB-03, PERF-01, BE-10, SEC-19 (page cap), PERF-02, PERF-03, PERF-06, PERF-07, PERF-08, PERF-09, BE-16, PERF-11, BE-12, PERF-13, PERF-14, BE-15.
+- **Do:**
+  - Indexes on hot filter columns.
+  - Always paginate, with a default and a hard cap of 100.
+  - Eager loading, and `Model::preventLazyLoading()` outside production.
+  - Batch the PPM generator.
+  - Aggregate and cache analytics.
+  - Fix the hot queries and search.
+  - Queue exports.
+  - Push-token caching and timeouts.
+  - Remove the dead `Redis::keys()` cache layer.
+- **Effort:** M–L.
+
+### [ ] P1-40 Web and mobile performance
+- **Closes:** PERF-FE-01…06, MOB-20, MOB-14, MOB-13.
+- **Do:**
+  - Remove the catch-all `vendor-main` chunk; lazy-load the four static pages; fix the building/floor N+1.
+  - Images and polling.
+  - Mobile: resize photos before upload, fix list pagination, no fetching in `build()`.
+- **Effort:** S–M.
+
+### [ ] P1-41 High accessibility items and PHP 8.3
+- **Closes:** A11Y-01, A11Y-02, the PHP part of DEP-01.
+- **Do:**
+  - Custom widgets work from the keyboard. Icon buttons get `aria-label`s. No links wrapped around buttons.
+  - Run CI on PHP 8.3 as well and fix what breaks. **[Owner]:** the V2 server runs PHP 8.3 (8.2 security support ends 31 Dec 2026).
+- **Effort:** M.
+
+### [ ] P1-42 Clean-up
+- **Closes:** CLS-11, CLS-13, WO-10 (plan 1.H), and the rest of HYG-02.
+- **Do:**
+  - Enum labels translated by id.
+  - Dead maps and enums removed.
+  - A technician's "specialty" shows all their departments.
+  - Make `pint --test` and `npm run lint` blocking in CI once clean.
+- **Effort:** S–M.
+
+### [ ] P1-43 Stage 7 gate and final dev-server test of Phase 1
+- **Closes:** decision P7. This is Stage 7's gate and the last test before merging into `main`.
+- **Do (agent):**
+  - Complete the "Stage 7" section of `docs/v2/DEV-SERVER-TEST.md` (performance: large lists load in pages, exports and dashboards stay fast).
+  - Add a **"Full Phase 1 regression"** section: every check from Stages 0–7 grouped **by role** (super admin, admin, site manager, supervisor, technician, client user) and by app (web, mobile), plus the smoke test.
+  - Add a **"Full upgrade rehearsal"** section: restore the backup taken before the Stage 0 deploy into a **separate** database on the development server, run all of Phase 1's migrations and data steps in one go, and compare record counts per table before and after. This is what V1's data will go through at the V2 release (`docs/review/12-fix-plan-addendum.md` section 7).
+  - Never put real hostnames, IP addresses, passwords or keys in the file: use placeholders such as `<dev-api-host>`.
+- **Do (owner):** deploy the final `v2-phase1`, run the full regression and the upgrade rehearsal, and record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Then (agent):** fix each recorded problem as its own small commit `P1-43: <fix>` with a test, and the owner re-checks it.
+- **Done when:** every check passes on the development server, or the owner has accepted it in writing in the log, and the owner writes "Stage 7 passed" and "Phase 1 passed" under "Stage sign-off".
+- **Effort:** S for the agent's documents; the owner's test time and the fixes depend on what's found.
+
+---
+
+## Phase 1 exit gate
+
+- [ ] All tasks ticked, or moved to a later phase with the owner's written agreement in the log.
+- [ ] No open Critical or High security finding (`01-security.md`, `09`, `11`, `15`).
+- [ ] CI green on MySQL 8 on every pull request; `test-baseline.md` empty or every row justified.
+- [ ] **Every stage signed off** (Stages 0–7 "passed" in `PHASE-1-LOG.md`), and **P1-43 passed**: the full regression and the full upgrade rehearsal on the development server, including the server checks from `docs/review/14-production-checks.md` (A1, B1–B4, C2). **[Owner]**
+- [ ] `PROJECT_REVIEW.md` and `docs/review/12-fix-plan-addendum.md` section 6 show the closed findings ticked.
+- [ ] **Merge ① (`docs/v2/BRANCHING.md`):** `main` merged into `v2-phase1` once more, CI green, then a pull request `v2-phase1` → `main` **reviewed by Moez**. After it is merged, tell Moez so the Phase 2 branch can bring `main` in.
