@@ -58,5 +58,5 @@ Phase 2 can start now, but these parts change underneath it during Phase 1. Buil
 
 1. Merge `main` (now with Phase 1) into the Phase 2 branch. Resolve the conflicts on the Phase 2 side, keeping Phase 1's behaviour (security, departments, execute rules) and adapting Phase 2 code to it.
 2. Re-check the "Depends on Phase 1" table: every item uses the Phase 1 version (Department instead of service type, `work_orders.execute`, the state machine, the PPM generator's service path).
-3. Run all migrations from an empty database, and on a copy of the staging database. The full test suite must show no failure beyond the baseline. CI green.
+3. Run all migrations from an empty database, and on a copy of the development server's database. The full test suite must show no failure beyond the baseline. CI green.
 4. Open a pull request from the Phase 2 branch → `main`. **Arafa reviews it.**

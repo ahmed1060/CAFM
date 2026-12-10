@@ -25,38 +25,17 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 
 ## Stage 0: Foundations (do first)
 
-### [ ] P1-00 Local Docker environment and real test baseline
-- **Closes:** part of TEST-01. The owner develops and tests **locally in Docker until Phase 1 is finished**; the development server isn't updated before then (decision P7).
-- **Do:** add a Docker Compose setup for local development and tests. It's development-only: nothing in it is used by any server.
-  - **Files:**
-    - `docker-compose.yml` at the repository root
-    - `docker/php/Dockerfile`
-    - `docker/nginx/default.conf`
-    - `docker/mysql/init.sql`
-    - `Website/Backend/.env.docker.example`
-    - `docs/v2/LOCAL-DOCKER.md` (how to run everything; written for the owner). It covers Windows too: clone the repository **inside WSL 2**, not on `C:`, because Laravel in Docker is very slow on Windows-mounted folders.
-  - **Services** (versions pinned to production, `docs/review/14-production-checks.md` B1/D2):
-    - `app`: `php:8.2-fpm` with `pdo_mysql`, `mbstring`, `intl`, `gd` (freetype and jpeg), `zip`, `bcmath`, `exif`, `pcntl`, `sockets`, `redis` and **`imagick`** (asset QR codes need it), plus Composer. It mounts `Website/Backend`.
-    - `web`: nginx serving `Website/Backend/public` on `http://localhost:8000`. **Only `index.php` runs PHP**, as in plan 1.I snippet A (P1-38 reuses this rule).
-    - `mysql`: `mysql:8.0.46` with a named volume. The port is published **on `127.0.0.1` only** (for example `127.0.0.1:3307:3306`). `init.sql` creates two databases, `tameer` (development) and **`tameer_test`** (tests), utf8mb4.
-    - `redis`: `redis:6.2`.
-    - `frontend`: `node:22` running the Vite dev server on `http://localhost:5173`, pointed at `http://localhost:8000`.
-    - `mailpit`: every email the app sends lands here (`http://localhost:8025`), never with a real person.
-    - Optional services under a Compose **profile**, off by default: `horizon` (`php artisan horizon`), `scheduler` (`php artisan schedule:work`), `reverb` (`php artisan reverb:start --host=0.0.0.0`). By default `QUEUE_CONNECTION=sync` and `BROADCAST_DRIVER=log`.
-  - **Test-database safety (mandatory):**
-    - **Never set `DB_DATABASE` in `docker-compose.yml` environment variables.** A real environment variable overrides `phpunit.xml`'s `tameer_test`, and the tests (`RefreshDatabase`) would wipe the development database.
-    - Set only `DB_HOST=mysql`, `DB_PORT=3306`, `DB_USERNAME` and `DB_PASSWORD` in Compose. The app reads `DB_DATABASE=tameer` from `.env`.
-    - Add a guard in `tests/TestCase.php`: abort the run unless the connected database name ends with `_test`.
-  - **Mobile app:** it runs on the laptop's emulator or phone against `http://10.0.2.2:8000` (Android emulator) or the laptop's LAN address. The API address is hard-coded today (MOB-17, Phase 2), so explain in `LOCAL-DOCKER.md` how to point a debug build at the local API without committing the change.
-  - **Data:** only seeders and factories; no client data (P5). Demo logins come from the existing seeders, for local use only.
-  - **Horizon files:** if `app/Providers/HorizonServiceProvider.php` is missing, copy Horizon's stubs **locally only**; P1-01 commits the real ones.
-- **Then:** run the full backend suite inside the container (`docker compose exec app php vendor/bin/phpunit`) and replace the "Status" section of `docs/v2/test-baseline.md` with the real result (date, PHP and MySQL versions, counts, list).
-- **Test:**
-  - On a clean clone: `docker compose up -d`, `docker compose exec app composer install`, `php artisan key:generate`, `php artisan migrate --seed`.
-  - The API answers on port 8000, the web app logs in with a seeded user on port 5173, and a password-reset email shows up in Mailpit.
-  - The `TestCase` guard stops a run pointed at `tameer`.
-- **Done when:** the owner can follow `docs/v2/LOCAL-DOCKER.md` from a clean clone to a running app and a test run, and the baseline is recorded.
-- **Effort:** M.
+### [ ] P1-00 Cloud environment, test guard and real test baseline
+- **Closes:** part of TEST-01. Phase 1 is developed and tested in **Codex cloud**; the development server is only updated when Phase 1 is finished (decision P7).
+- **Do:**
+  - Check the environment from `docs/v2/CODEX-SETUP.md`: PHP 8.2 with `imagick`, MySQL 8.0 running, Composer and Node installed, `composer install` done. Record the versions in the log.
+  - If the Horizon files are missing, use Horizon's own stubs **locally only** (P1-01 commits the real ones).
+  - **Test-database guard:** in `tests/TestCase.php`, abort the run unless the connected database name ends with `_test`. The tests wipe their database (`RefreshDatabase`), so this stops a wrong `DB_DATABASE` from ever emptying a real database.
+  - Create `docs/v2/DEV-SERVER-TEST.md` with two empty sections: "Deploy steps (owner)" and "Checks". From now on, every task adds the manual checks for what it changed (see `AGENTS.md`, working loop step 6). P1-43 completes it.
+  - Run the full backend suite on MySQL.
+- **Test:** a run with `DB_DATABASE=tameer` stops with the guard's message before any migration runs.
+- **Done when:** the "Status" section of `docs/v2/test-baseline.md` holds the real result (date, PHP and MySQL versions, counts, list), the guard is committed, `DEV-SERVER-TEST.md` exists, and the log has an entry.
+- **Effort:** S.
 
 ### [ ] P1-01 A fresh checkout boots and tests
 - **Closes:** BE-01, OPS-03, DEP-04, TEST-01 (the `ExampleTest` part).
@@ -73,7 +52,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Closes:** OPS-01, OPS-12, OPS-13, FE-02, part of HYG-02.
 - **Do:**
   - Add `.github/workflows/ci.yml`. It runs on pull requests to `v2-phase1` and `main`.
-  - **Backend job:** PHP 8.2 with the same extensions as `docker/php/Dockerfile` (P1-00), including `imagick`, and a MySQL 8.0 service; `composer validate`; `composer install`; `phpunit` with a JUnit report; a small script (`scripts/ci/compare-baseline.php` or shell) that **fails only on tests not in `docs/v2/test-baseline.md`**; `composer audit --locked` and `pint --test` report only, until P1-15 and P1-42.
+  - **Backend job:** PHP 8.2 with the same extensions as the Codex cloud setup script (`docs/v2/CODEX-SETUP.md`), including `imagick`, and a MySQL 8.0 service; `composer validate`; `composer install`; `phpunit` with a JUnit report; a small script (`scripts/ci/compare-baseline.php` or shell) that **fails only on tests not in `docs/v2/test-baseline.md`**; `composer audit --locked` and `pint --test` report only, until P1-15 and P1-42.
   - **Frontend job:** Node 22: `npm ci`, `npx tsc -b`, `npm run build` (both must pass), `npm run lint` report only.
   - **Mobile job:** `flutter analyze` and `flutter test`, report only until P1-36.
   - **FE-02:** fix the import-path casing (`@/core/theme` → `@/core/Theme`, `layout/sidebar` → the real folder) and delete the six `* (2).ts(x)` duplicate files, so `tsc -b` and `build` pass on Linux.
@@ -524,11 +503,29 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 
 ---
 
+### [ ] P1-43 Dev-server test of Phase 1
+- **Closes:** decision P7 (the first manual test of Phase 1 happens on the development server, after all other tasks).
+- **Do (agent):**
+  - Complete `docs/v2/DEV-SERVER-TEST.md`. Group the checks collected by each task **by role** (super admin, admin, site manager, supervisor, technician, client user) and by app (web, mobile), and add a short smoke test per role: log in, see the dashboard, create and finish a corrective, complete a PPM, receive the notification.
+  - Write its "Deploy steps (owner)" section. It must cover:
+    - a **backup of the development database and uploads** first, and how to restore it
+    - the release order: code, `composer install --no-dev`, `php artisan migrate --force`, the cache commands, then restarting the workers
+    - the one-time data steps Phase 1 needs, with the commands: departments per company (P1-30), the type-to-department migration and its mismatch report (P1-31), and the PPM department backfill (P1-32)
+    - the frontend build with `VITE_BASE_URL` set to the development API
+    - the mobile app: the internal build (debug, or `--dart-define=TAMEER_INTERNAL_ANDROID=true`) already points to the development server; no code change needed
+    - re-running the server checks from `docs/review/14-production-checks.md` (A1, B1–B4, C2) on the development server
+    - a rollback plan
+  - Never put real hostnames, IP addresses, passwords or keys in the file: use placeholders such as `<dev-api-host>`.
+- **Do (owner):** deploy `v2-phase1` to the development server by following the deploy steps, then run every check. Record each problem in `PHASE-1-LOG.md` under "Dev-server test results" (check, what happened, role, screenshot name).
+- **Then (agent):** fix each recorded problem as its own small commit `P1-43: <fix>` with a test, and the owner re-checks it on the development server.
+- **Done when:** every check in `DEV-SERVER-TEST.md` passes on the development server, or the owner has accepted it in writing in the log.
+- **Effort:** S for the agent's documents; the owner's test time and the fixes depend on what's found.
+
 ## Phase 1 exit gate
 
 - [ ] All tasks ticked, or moved to a later phase with the owner's written agreement in the log.
 - [ ] No open Critical or High security finding (`01-security.md`, `09`, `11`, `15`).
 - [ ] CI green on MySQL 8 on every pull request; `test-baseline.md` empty or every row justified.
-- [ ] The V2 staging server is built from `deploy/` and passes the checks in `docs/review/14-production-checks.md` (A1, B1–B4, C2). **[Owner]**
+- [ ] **P1-43 passed:** `v2-phase1` is deployed to the development server and passes `docs/v2/DEV-SERVER-TEST.md`, including the server checks from `docs/review/14-production-checks.md` (A1, B1–B4, C2). **[Owner]**
 - [ ] `PROJECT_REVIEW.md` and `docs/review/12-fix-plan-addendum.md` section 6 show the closed findings ticked.
 - [ ] **Merge ① (`docs/v2/BRANCHING.md`):** `main` merged into `v2-phase1` once more, CI green, then a pull request `v2-phase1` → `main` **reviewed by Moez**. After it is merged, tell Moez so the Phase 2 branch can bring `main` in.
