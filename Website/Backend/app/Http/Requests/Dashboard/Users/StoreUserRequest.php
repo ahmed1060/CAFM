@@ -4,6 +4,7 @@ namespace App\Http\Requests\Dashboard\Users;
 
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 
@@ -27,11 +28,11 @@ class StoreUserRequest extends FormRequest
         return [
             'company_id' => ['sometimes', 'nullable', 'integer', 'exists:companies,id'],
             'site_ids' => ['sometimes', 'nullable', 'array'],
-            'site_ids.*' => ['integer', 'exists:sites,id'],
+            'site_ids.*' => ['integer', ActiveExists::site($this->integer('company_id') ?: null)],
             'employee_id' => ['nullable', 'string', 'max:50'],
-            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
+            'department_id' => ['nullable', 'integer', ActiveExists::department()],
             'department_ids' => ['sometimes', 'nullable', 'array'],
-            'department_ids.*' => ['integer', 'exists:departments,id'],
+            'department_ids.*' => ['integer', ActiveExists::department()],
             'first_name' => ['required', 'string', 'max:255'],
             'middle_name' => ['nullable', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],

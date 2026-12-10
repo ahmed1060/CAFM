@@ -118,10 +118,11 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Test:** the command exits with an error in the production environment. The created password isn't a constant.
 - **Effort:** S.
 
-### [ ] P1-07 One validation rule for "exists, active, and mine"
+### [x] P1-07 One validation rule for "exists, active, and mine"
 - **Closes:** INT-17 (the foundation for P1-10 and P1-33).
 - **Do:** add a small rule factory (plan 1.E step 1), e.g. `ActiveExists::site()`, `::asset($siteId)`, `::technician($siteId)`, `::department($companyId)`. It applies `whereNull('deleted_at')`, the active/status column, and the tenant column. Use it on the write paths touched in Stage 1; the rest follow in P1-33.
 - **Test:** a soft-deleted, inactive, or other-company id is rejected with 422 for each factory method.
+- **Owner-approved staging:** departments are shared today. P1-07 checks department activity and soft deletion. P1-30 adds `departments.company_id`, company-scoped validation and its regression test.
 - **Effort:** M.
 
 ### [ ] P1-08 Site scoping fails closed
