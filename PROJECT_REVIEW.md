@@ -215,7 +215,8 @@ For V2 (the team): the Horizon files copied from the server on 29 Nov go into th
 | [ ] | **Lock down uploads.** Use an allowlist of mimes/extensions, save under a server-generated name with a server-chosen extension, keep files on a private disk and serve them through an authorized controller or temporary signed URLs. | SEC-04 | M |
 | [ ] | **Token lifecycle.** Set `sanctum.expiration`. Revoke all tokens on suspend, deactivate, password change and reset. On mobile, move the token to `flutter_secure_storage` and set `android:allowBackup="false"`. On the web, stop exposing the query cache on `window`. Longer term, move to Sanctum's cookie-based SPA auth instead of a bearer token in `localStorage`. | SEC-07, MOB-02, FE-13 | M |
 | [ ] | **Patch dependencies within the current constraints.** Run `composer update phpoffice/phpspreadsheet laravel/framework league/commonmark symfony/* phpseclib/phpseclib guzzlehttp/* nette/utils nette/schema --with-all-dependencies` and re-run `composer audit`. Run `npm audit fix` for runtime `axios`/`react-router`/`zod`. Remove unused devtools packages from `dependencies`. | SEC-10, DEP-02, DEP-03, DEP-04 | S |
-| [ ] | **Guard dev-only commands and seeders** (`seed:super-admin`, demo/debug seeders) with `app()->isProduction()` checks. Generate random passwords instead of fixed ones. | SEC-09, DB-02, BE-22, DB-10 | S |
+| [ ] | **Guard dev-only commands and seeders** (`seed:super-admin`, demo/debug seeders) with `app()->isProduction()` checks. Generate random passwords instead of fixed ones. | SEC-09, DB-02, BE-22 | S |
+| [x] | **Preserve custom role grants when reseeding.** Add missing defaults and reserve a full reset for an explicit option on existing installations. | DB-10 | S |
 | [ ] | **Remaining Medium security items:** per-account login/reset throttling, unauthenticated tenant/user enumeration, quota/licence self-edit, formula injection in exports (prefix `= + - @` cells with `'`), plaintext passwords in emails, raw error messages, CORS/websocket origins. | SEC-12, SEC-13, SEC-14, SEC-15, SEC-17, SEC-18, SEC-19 | S each |
 
 ### Phase 2 — Weeks 2–3: fix broken features and data integrity
@@ -528,7 +529,7 @@ Severity and effort are as rated in each detail file. Open the linked file for l
 | DB-07 | Executed work orders reference mutable checklist templates | Medium | M |
 | DB-08 | PPM `next_due` drifts for month-end anchors | Medium | S |
 | DB-09 | Relation sync silently ignores empty arrays | Medium | S |
-| DB-10 | Re-running the role seeder overwrites customised role permissions | Medium | S |
+| DB-10 ✓ | Re-running the role seeder overwrites customised role permissions (closed in P1-03) | Medium | S |
 | DB-11 | Migration history is not reproducible, and rollbacks are broken | Medium | M |
 | DB-12 | Duplicate sources of truth and dead schema | Low | M |
 | DB-13 | Column type and enum consistency | Low | M |

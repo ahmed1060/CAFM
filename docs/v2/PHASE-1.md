@@ -60,7 +60,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Done when:** a pull request shows the three jobs. A deliberately added failing test turns the backend job red, and a baseline failure doesn't.
 - **Effort:** M.
 
-### [ ] P1-03 Roles: a non-destructive seeder and permission migrations
+### [x] P1-03 Roles: a non-destructive seeder and permission migrations
 - **Closes:** DB-10; plan 1.A step 0 (c), (d), (e).
 - **Do:**
   - Change `RolePermissionSeeder`: on an existing database it only **adds** missing permissions to each role (`givePermissionTo` of the difference). A full `syncPermissions` happens only on an empty database or with an explicit `--reset` option.
@@ -70,6 +70,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Running the seeder twice on a database where a role was customised keeps the customisation.
   - A matrix test asserts the seeded role ↔ permission sets equal `PermissionEnum::for*Role()`.
 - **Done when:** both tests pass and the helper is used by at least one migration (P1-18).
+- **Stage 0 status:** the seeder and helper are covered on MySQL. The first migration that uses the helper remains part of P1-18.
 - **Effort:** S–M.
 
 ### [ ] Stage 0 gate: dev-server test
