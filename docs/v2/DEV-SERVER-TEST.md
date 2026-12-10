@@ -53,10 +53,13 @@ Use a development site with a supervisor, an assigned technician, a client user,
 ### Deploy notes
 
 - P1-04 removes the two API debug routes. Rebuild Laravel's route cache as part of the normal deploy.
+- P1-05 needs no migration or permission reseed. Deploy the API and use the updated internal mobile build for the signup screen check. Installed builds can still submit their signup form, and every new registration receives the Client User role.
 
 ### Checks
 
 - P1-04, signed-out tester on the V2 development API. After deploying, check that `GET https://<dev-api-host>/api/v1/test-notification-mail` and `GET https://<dev-api-host>/api/v1/test-reverb` both return HTTP 404.
+- P1-05, signed-out tester on mobile. Start signup with a test account, choose a development site and submit. Expect the approval screen to open after choosing a site, with no role selection step.
+- P1-05, active super admin on web. Open notifications after the mobile signup and expect a pending-registration notice. In Users, open the test account and confirm it is inactive with the Client User role. Activate it, then sign in on mobile and expect the client home screen. A site member with `users.activate` should also receive the notice. A user without that permission and an approver assigned only to another site should receive none.
 
 ## Stage 2
 

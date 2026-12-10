@@ -206,7 +206,7 @@ For V2 (the team): the Horizon files copied from the server on 29 Nov go into th
 | ✓ | Fix | Closes | Effort |
 |---|---|---|---|
 | [x] | **Delete the unauthenticated test routes** (`test-notification-mail`, the broadcast test) from `routes/api/v1/api.php`. | BE-02, SEC-16, OPS-04, API-21 | S |
-| [ ] | **Remove `role` from `RegisterRequest`** and assign the default self-registration role on the server. | SEC-06, BE-07, API-20 | S |
+| [x] | **Remove `role` from `RegisterRequest`** and assign `client_user` on the server. Notify active approvers of pending registrations. | SEC-06, BE-07 (registration), API-20, INT-24 | S |
 | [ ] | **Mobile hotfix release:** delete `MyHttpOverrides` / `HttpOverrides.global` in `lib/main.dart`. | MOB-01 | S |
 | [ ] | **Role hierarchy and tenant check for user management.** Use a `UserPolicy` (or `authorize()` in the FormRequests): an actor can only touch users in their own company/sites and can't assign a role above their own. Only `super_admin` can create or edit `admin`/`super_admin` or change another user's email/password. | SEC-01 | M |
 | [ ] | **Tenant scoping on every object endpoint.** Apply the existing `AuthorizesSiteAccess` / `HandlesSiteScoping` traits (already used correctly by about 13 controllers) to the remaining controllers: Incidents, Checklists, MaintenanceTasks, WorkPermit tasks, AssetMedia, Users, the Companies export, and the rest listed in SEC-02. On create and import, derive `site_id`/`company_id` from the authenticated user, or validate them against the user's allowed sites. Add a cross-tenant feature test per controller. | SEC-02, SEC-08, TEST-03 | L |

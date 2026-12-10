@@ -15,7 +15,6 @@ class SignupDto {
   final String? password;
   @JsonKey(name: 'password_confirmation')
   final String? passwordConfirmation;
-  final String? role;
 
   const SignupDto({
     this.siteId,
@@ -25,7 +24,6 @@ class SignupDto {
     this.phone,
     this.password,
     this.passwordConfirmation,
-    this.role,
   });
 
   factory SignupDto.fromJson(Map<String, dynamic> json) =>

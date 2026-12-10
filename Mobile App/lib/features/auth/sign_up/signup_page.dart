@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:tameer_client/core/routes/app_router.dart';
 import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/domain/entities/auth/signup_dto.dart';
-import 'package:tameer_client/features/auth/sign_up/components/roles_widget.dart';
 import 'package:tameer_client/features/general_components/alert_messages.dart';
 import 'package:tameer_client/features/general_components/rounded_button.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';

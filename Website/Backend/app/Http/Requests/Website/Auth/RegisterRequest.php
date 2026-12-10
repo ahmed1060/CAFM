@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Website\Auth;
 
-use App\Enums\UserRoleEnum;
 use Illuminate\Foundation\Http\FormRequest;
 
 class RegisterRequest extends FormRequest
@@ -30,7 +29,6 @@ class RegisterRequest extends FormRequest
             'email' => ['required', 'email', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:20'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'role' => ['sometimes', 'string', 'in:' . implode(',', UserRoleEnum::all())],
         ];
     }
 }

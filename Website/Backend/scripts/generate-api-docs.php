@@ -1478,7 +1478,7 @@ If the company requires two-factor authentication, `two_factor_required` is true
 
 Password reset has three steps: `POST /v1/auth/forgot-password` (always responds the same way, so it does not reveal whether the email exists), `POST /v1/auth/verify-reset-otp`, then `POST /v1/auth/reset-password` with the `reset_token`.
 
-Registration (`POST /v1/auth/register`) creates an account that stays under review until an administrator activates it. Load the site list for that form from `GET /v1/auth/sites`.
+Registration (`POST /v1/auth/register`) creates a `client_user` account that stays under review until an approver activates it. The server ignores `role` if an older client sends it. Load the site list for that form from `GET /v1/auth/sites`.
 
 ## Language
 

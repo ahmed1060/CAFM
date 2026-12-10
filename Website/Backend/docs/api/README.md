@@ -72,7 +72,7 @@ When `two_factor_required` is true, call `POST /api/v1/auth/2fa/send`, then `POS
 
 ### Registration
 
-`GET /api/v1/auth/sites` returns the sites a person can pick. `POST /api/v1/auth/register` creates an account that stays under review until an administrator activates it. It does not return a token.
+`GET /api/v1/auth/sites` returns the sites a person can pick. `POST /api/v1/auth/register` creates a `client_user` account that stays under review until an approver activates it. The server ignores `role` if an older client sends it. Registration does not return a token.
 
 ### Current site
 

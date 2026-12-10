@@ -14,7 +14,6 @@ SignupDto _$SignupDtoFromJson(Map<String, dynamic> json) => SignupDto(
   phone: json['phone'] as String?,
   password: json['password'] as String?,
   passwordConfirmation: json['password_confirmation'] as String?,
-  role: json['role'] as String?,
 );
 
 Map<String, dynamic> _$SignupDtoToJson(SignupDto instance) => <String, dynamic>{
@@ -25,5 +24,4 @@ Map<String, dynamic> _$SignupDtoToJson(SignupDto instance) => <String, dynamic>{
   'phone': instance.phone,
   'password': instance.password,
   'password_confirmation': instance.passwordConfirmation,
-  'role': instance.role,
 };

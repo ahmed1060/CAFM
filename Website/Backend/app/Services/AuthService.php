@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\PermissionEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
@@ -15,6 +16,7 @@ use App\Models\Site;
 use App\Models\User;
 use App\Repositories\UserRepository;
 use App\Traits\HandlesUserSiteAssignment;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -329,7 +331,7 @@ class AuthService extends BaseService
     public function register(array $data, ?string $fcmToken = null): array
     {
         $data['password'] = Hash::make($data['password']);
-        $data['status'] = $data['status'] ?? UserStatusEnum::INACTIVE;
+        $data['status'] = UserStatusEnum::INACTIVE;
 
         // Map site_id (from registration "Select Site") to current_site_id
         $data = $this->mapSiteIdToCurrentSiteId($data);
@@ -341,19 +343,14 @@ class AuthService extends BaseService
             }
         }
 
-        /** @var User $user */
-        $user = $this->userRepository->create($data);
+        $user = DB::transaction(function () use ($data): User {
+            $user = $this->userRepository->create($data);
+            $user->assignRole(UserRoleEnum::CLIENT_USER);
 
-        // site_memberships primary row: ensured by User::booted() when current_site_id is set
+            return $user;
+        });
 
-        // Assign default role if provided
-        if (isset($data['role'])) {
-            $user->assignRole($data['role']);
-        }
-
-        if ($user->hasRole(UserRoleEnum::TECHNICIAN)) {
-            $this->notifySiteLeadersOfNewTechnician($user);
-        }
+        $this->notifyRegistrationApprovers($user);
 
         // Store FCM token if provided
         if ($fcmToken) {
@@ -380,17 +377,11 @@ class AuthService extends BaseService
     }
 
     /**
-     * Notify active admins, site managers, and supervisors assigned to the same site
-     * when a new technician self-registers (pending approval).
+     * Notify active super admins and site approvers of a pending registration.
      */
-    private function notifySiteLeadersOfNewTechnician(User $newUser): void
+    private function notifyRegistrationApprovers(User $newUser): void
     {
-        $siteId = $newUser->current_site_id;
-        if (! $siteId) {
-            return;
-        }
-
-        $site = Site::query()->find((int) $siteId);
+        $site = $newUser->currentSiteById;
         if (! $site) {
             return;
         }
@@ -399,32 +390,29 @@ class AuthService extends BaseService
             ?: $site->getTranslation('name', 'en')
             ?: 'Site #'.$site->id;
 
-        $leaderRoles = [
-            UserRoleEnum::ADMIN,
-            UserRoleEnum::SITE_MANAGER,
-            UserRoleEnum::SUPERVISOR,
-        ];
-
         $recipients = User::query()
-            ->where('users.id', '!=', $newUser->id)
             ->where('users.status', UserStatusEnum::ACTIVE)
-            ->whereHas('assignedSites', function ($q) use ($siteId) {
-                $q->where('sites.id', $siteId);
-            })
-            ->whereHas('roles', function ($q) use ($leaderRoles) {
-                $q->whereIn('name', $leaderRoles);
+            ->where(function ($query) use ($site) {
+                $query->role(UserRoleEnum::SUPER_ADMIN)
+                    ->orWhere(function ($approvers) use ($site) {
+                        $approvers->permission(PermissionEnum::USERS_ACTIVATE)
+                            ->where(function ($siteUsers) use ($site) {
+                                $siteUsers->where('users.current_site_id', $site->id)
+                                    ->orWhereHas('assignedSites', fn ($sites) => $sites->whereKey($site->id));
+                            });
+                    });
             })
             ->get();
 
-        $techName = $newUser->full_name;
+        $registrantName = $newUser->full_name;
         $appName = config('app.name');
 
         foreach ($recipients as $receiver) {
             event(new NotificationEvent(
                 receiver: $receiver,
                 sender: $newUser,
-                title: 'New technician pending approval',
-                content: '<p><strong>'.e($techName).'</strong> has registered as a technician at <strong>'.e($siteLabel).'</strong> and is awaiting account activation on '.e($appName).'.</p>',
+                title: 'New client user pending approval',
+                content: '<p><strong>'.e($registrantName).'</strong> has registered at <strong>'.e($siteLabel).'</strong> and is awaiting account activation on '.e($appName).'.</p>',
                 reference: $newUser,
                 sendEmail: true
             ));
