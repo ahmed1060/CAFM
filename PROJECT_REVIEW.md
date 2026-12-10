@@ -10,6 +10,8 @@
 
 > **Final report (10 Dec 2026):** [`docs/CAFM_System_Review_and_Development_Plan.html`](docs/CAFM_System_Review_and_Development_Plan.html) combines the current state, the decisions, the industrial review, the three-phase V2 plan, the release checklist and the work in progress. This file stays the detailed reference.
 
+> **Implementing Phase 1 with a coding agent (Codex):** start at [`AGENTS.md`](AGENTS.md). It points to [`docs/v2/DECISIONS.md`](docs/v2/DECISIONS.md), the task list [`docs/v2/PHASE-1.md`](docs/v2/PHASE-1.md), the log [`docs/v2/PHASE-1-LOG.md`](docs/v2/PHASE-1-LOG.md) and the setup guide [`docs/v2/CODEX-SETUP.md`](docs/v2/CODEX-SETUP.md).
+
 **How to read this document**
 
 - This file is the entry point. It has the executive summary, the scorecard, the issues that several reviewers found from different angles, a phased **fix plan** that covers every finding, the things only production can confirm, and an index of all findings.

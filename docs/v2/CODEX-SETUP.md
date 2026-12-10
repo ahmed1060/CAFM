@@ -1,0 +1,101 @@
+# Running Phase 1 with Codex
+
+This guide is for the owner (Arafa / Ahmed Hossam). It explains how to connect Codex so that, when you ask it to start Phase 1, it has everything agreed in the review.
+
+What Codex will read: `AGENTS.md` at the repository root, which Codex loads automatically. It sends Codex to `docs/v2/DECISIONS.md`, `docs/v2/PHASE-1.md`, `docs/v2/PHASE-1-LOG.md`, `docs/v2/test-baseline.md` and the findings in `docs/review/`.
+
+## 1. Put the instructions on the branch Codex works on (once)
+
+The review, the plan and these instructions live on `claude/serene-clarke-kgbolo`. `main` doesn't have them yet. Pick one option.
+
+**Option A (recommended): merge the review branch into `main`, then branch from `main`.**
+
+1. Open a pull request from `claude/serene-clarke-kgbolo` into `main` and merge it. It merges cleanly with today's `main` (checked 10 Dec). It contains the review documents, `AGENTS.md`, `docs/v2/`, the final report, and three small code changes:
+   - the seeded role lists aligned with production (`app/Enums/PermissionEnum.php`)
+   - two tests adjusted to match (`UserListingTest`, `OpenPpmBulkActionTest`)
+2. Create the branch `v2-phase1` from `main`, and push it.
+3. In Codex, connect the repository and choose **`v2-phase1`** as the branch for Phase 1 tasks. Each task's pull request goes into `v2-phase1`.
+
+**Option B: don't touch `main` yet.** Create `v2-phase1` from `claude/serene-clarke-kgbolo`, merge `origin/main` into it (this brings your mobile-folder move and Android work; no conflicts), push it, and use it in Codex.
+
+Either way, `v7-industrial` (Moez) stays separate. At the end of Phase 1, `v2-phase1` merges into `main` through a reviewed pull request, and `v7-industrial` brings `main` in before its own final merge.
+
+## 2. The Codex environment
+
+### Codex cloud
+
+Set this as the environment's **setup script**. It runs with internet access, while the agent phase may run without it, so everything is installed here. Run as root, and adjust package names if your Codex image differs. Check the result with `php -v`, `composer -V`, `mysql --version` and `node -v`.
+
+```bash
+set -e
+apt-get update
+if ! php -v 2>/dev/null | grep -q "PHP 8.2"; then
+  apt-get install -y software-properties-common
+  add-apt-repository -y ppa:ondrej/php
+  apt-get update
+  apt-get install -y php8.2-cli php8.2-mysql php8.2-mbstring php8.2-xml php8.2-curl php8.2-zip php8.2-gd php8.2-intl php8.2-bcmath php8.2-imagick php8.2-redis
+fi
+command -v composer >/dev/null || (curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer)
+apt-get install -y mysql-server
+service mysql start
+mysql -e "CREATE DATABASE IF NOT EXISTS tameer_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER IF NOT EXISTS 'cafm'@'127.0.0.1' IDENTIFIED BY 'cafm'; GRANT ALL ON tameer_test.* TO 'cafm'@'127.0.0.1'; FLUSH PRIVILEGES;"
+cd Website/Backend
+composer install --no-interaction
+cp -n .env.example .env
+php artisan key:generate
+cd ../Frontend
+npm ci
+```
+
+Set these **environment variables** in the Codex environment. `phpunit.xml` uses root with an empty password, and environment variables override it:
+
+```text
+DB_USERNAME=cafm
+DB_PASSWORD=cafm
+```
+
+**Notes:**
+- **MySQL in a new task:** if MySQL isn't running when a task starts, the agent runs `service mysql start` (this is also written in `AGENTS.md`).
+- **Horizon files:** if `app/Providers/HorizonServiceProvider.php` is missing, the app can't boot until task P1-01 commits it. For P1-00, Codex may copy Horizon's stubs locally without committing them: `vendor/laravel/horizon/stubs/HorizonServiceProvider.stub` and `vendor/laravel/horizon/config/horizon.php`.
+- **Flutter:** mobile tasks need the Flutter SDK. If the environment has none, Codex makes the code change, notes "Flutter tests not run" in the log, and you run `flutter analyze` and `flutter test` locally.
+
+### Codex CLI on your own computer
+
+Use PHP 8.2 with `imagick`, Composer, Node 22 and MySQL 8.0. The Windows setup Moez uses is in `docs/v7/LOCAL-SETUP.md` on branch `v7-industrial`. With Docker, MySQL is one command:
+
+```bash
+docker run -d --name cafm-mysql -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=tameer_test -p 3307:3306 mysql:8.0
+```
+
+Then run the tests with `DB_PORT=3307 DB_PASSWORD=root php vendor/bin/phpunit` from `Website/Backend`.
+
+## 3. Before the first task (owner)
+
+- [ ] Branch set up (step 1).
+- [ ] Optional: give Codex the live copies of `HorizonServiceProvider.php` and `config/horizon.php` taken on 29 Nov (P1-01). Otherwise it uses Horizon's stubs, with access for super admins only.
+- [ ] Keep `docs/v2/DECISIONS.md` as the place where new decisions are written. When you answer one of Codex's questions, add the answer there.
+
+## 4. What to type in Codex
+
+**To start Phase 1** (first message):
+
+```text
+You are implementing Phase 1 of the CAFM V2 plan on branch v2-phase1.
+Read AGENTS.md completely, then docs/v2/DECISIONS.md, docs/v2/PHASE-1.md, docs/v2/PHASE-1-LOG.md and docs/v2/test-baseline.md.
+Follow the working loop in AGENTS.md. Start with task P1-00, then continue in order (P1-01, P1-02, ...), one task per pull request into v2-phase1.
+For each task, read every finding it closes in docs/review/ before changing code, add the tests first, and keep the backend suite free of new failures against docs/v2/test-baseline.md.
+Never touch servers, production, the vendor's repository or the v7-industrial branch. Never re-decide anything in docs/v2/DECISIONS.md.
+Stop and write your question in docs/v2/PHASE-1-LOG.md under "Questions for the owner" whenever AGENTS.md says to stop and ask.
+```
+
+**For a single task later:**
+
+```text
+Do task P1-xx from docs/v2/PHASE-1.md, following AGENTS.md. Update docs/v2/PHASE-1-LOG.md and tick the closed findings when done.
+```
+
+**To check progress:**
+
+```text
+Summarise docs/v2/PHASE-1-LOG.md: tasks done, task in progress, open questions for me, and the current test baseline.
+```

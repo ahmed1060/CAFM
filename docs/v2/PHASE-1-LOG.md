@@ -1,0 +1,41 @@
+# Phase 1: work log
+
+Shared log for Phase 1 on branch `v2-phase1`. Arafa (Ahmed Hossam) works on it with Codex. **Read this file before starting anything**, so no task is done twice. The rules are in `AGENTS.md`.
+
+## Rules
+
+- **Before you start a task,** put your name and the date next to it in "Who is on what", and commit that change first (`P1-xx: start`).
+- **When you finish a task:**
+  - add a line to the log (newest at the top)
+  - tick the task in `PHASE-1.md`
+  - tick the closed finding IDs in `docs/review/12-fix-plan-addendum.md` section 6 or `PROJECT_REVIEW.md`
+  - free the task in "Who is on what"
+- Every log line says:
+  - the date
+  - who (Codex, or Arafa)
+  - the task
+  - what changed, and the files touched
+  - the tests added
+  - the backend suite result against `test-baseline.md`
+  - a **V7 overlap** note if a file shared with `v7-industrial` was edited
+  - what's left
+- Commits made by Codex appear under the owner's git identity. Their subjects start with `P1-xx:`.
+- Questions go in "Questions for the owner". The task stays claimed until the owner answers in `DECISIONS.md` or here.
+
+## Who is on what
+
+| Task | Who | Since |
+|---|---|---|
+| — | — | — |
+
+## Questions for the owner
+
+| Date | Task | Question | Answer |
+|---|---|---|---|
+| — | — | — | — |
+
+## Log
+
+| Date | Who | Task | What | Files | Tests | Suite vs baseline | V7 overlap | Left |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-10 | Claude (review) | Setup | Created `AGENTS.md`, `docs/v2/DECISIONS.md`, `PHASE-1.md`, this log, `test-baseline.md` (expected list) and `CODEX-SETUP.md` on `claude/serene-clarke-kgbolo`. Seeded roles already mirror production (26 Nov, R8 applied), and two tests were adjusted to match. | docs only | — | not run here (no MySQL) | — | Owner: branch setup (`CODEX-SETUP.md` step 1); then P1-00 |
