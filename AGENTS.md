@@ -62,10 +62,11 @@ The live system (**V1**) is run by an outside vendor from their own repository a
 5. Run the checks (commands below). The backend suite must show no new failure against the baseline.
 6. Update the docs:
    - in `PHASE-1-LOG.md`, add a log line (newest at the top) with the date, task, what changed, files, tests added, the "V7 overlap" note if any, and what's left; free the task in "Who is on what"
-   - in `docs/v2/DEV-SERVER-TEST.md`, under "Checks", add the manual checks a person should do on the development server for what this task changed: the role, the app (web or mobile), the steps and the expected result. The owner can only test by hand at the end of Phase 1 (decision P7), so this list is how nothing gets missed. Leave it out only for tasks with nothing visible to test, and say so in the log
+   - in `docs/v2/DEV-SERVER-TEST.md`, in the current stage's section: add the manual checks for what this task changed (the role, the app (web or mobile), the steps and the expected result) and, under "Deploy notes", anything the deploy needs (a migration that changes existing data, a one-time command, a new environment variable, a worker or scheduler change). The owner tests by hand only on the development server at the stage gate (decision P7), so this is how nothing gets missed. Skip the checks only for tasks with nothing visible to test, and say so in the log. Use placeholders such as `<dev-api-host>`, never real hosts, IPs or passwords
    - in `PHASE-1.md`, tick the task
    - in `docs/review/12-fix-plan-addendum.md` (section 6) or `PROJECT_REVIEW.md`, tick the finding IDs closed
 7. Commit with the subject `P1-xx: <what changed>`, with the closed finding IDs in the body. Open or update the pull request into `v2-phase1`.
+8. **If that was the stage's last task, do its stage gate** (in `PHASE-1.md`): complete the stage's section of `DEV-SERVER-TEST.md`, write "Stage N ready for the dev-server test" in the log, and stop. Don't start the next stage until the owner writes "Stage N passed" under "Stage sign-off". While you wait, fix only the problems the owner records for that stage (`Stage N fix: <what>`, each with a test).
 
 ## Stop and ask the owner (don't guess) when
 
@@ -75,12 +76,13 @@ The live system (**V1**) is run by an outside vendor from their own repository a
 - a migration would delete or rewrite existing data
 - a task needs a server, an account or a credential
 - the backend suite shows a new failure you can't explain
+- a stage is finished and waiting for the owner's dev-server test (stage gate)
 
 Write the question in the log under "Questions for the owner", leave the task claimed, and stop.
 
 ## Commands
 
-**Where they run.** Phase 1 is developed and tested in **Codex cloud**, with the environment from `docs/v2/CODEX-SETUP.md` (decision P7). Run the commands below directly. The development server isn't updated during Phase 1: when all tasks are done, the owner deploys `v2-phase1` there and tests it with `docs/v2/DEV-SERVER-TEST.md` (task P1-43). You never deploy anything (rule 1). **Never set `DB_DATABASE` as an environment variable:** it would override the test database, and the tests wipe their database on every run (the P1-00 guard stops this).
+**Where they run.** Phase 1 is developed and tested in **Codex cloud**, with the environment from `docs/v2/CODEX-SETUP.md` (decision P7). Run the commands below directly. **Each stage of `PHASE-1.md` ends with a gate:** the owner deploys `v2-phase1` to the development server and tests it with that stage's section of `docs/v2/DEV-SERVER-TEST.md`. You prepare that section and then stop; you never deploy anything (rule 1). **Never set `DB_DATABASE` as an environment variable:** it would override the test database, and the tests wipe their database on every run (the P1-00 guard stops this).
 
 The backend runs from `Website/Backend`. Setup is in `docs/v2/CODEX-SETUP.md`. The tests use the MySQL database `tameer_test` (`phpunit.xml`; `DB_USERNAME`/`DB_PASSWORD` come from the environment) and wipe it on every run (`RefreshDatabase`), so never point them at a database with real data. If MySQL isn't running, start it first: `service mysql start`.
 
@@ -141,7 +143,7 @@ V7 also adds new tables (`production_lines`, asset industrial fields). Don't cre
 
 ## Definition of done for Phase 1
 
-All tasks P1-00…P1-43 are ticked, or moved to a later phase with the owner's written agreement in the log. In addition:
+All tasks P1-00…P1-43 are ticked, or moved to a later phase with the owner's written agreement in the log. Every stage has "passed" under "Stage sign-off" in `PHASE-1-LOG.md`. In addition:
 
 - no open Critical or High security finding
 - the backend suite is green on MySQL 8 in CI (baseline empty or justified in writing)

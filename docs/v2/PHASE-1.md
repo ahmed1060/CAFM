@@ -1,11 +1,11 @@
 # Phase 1: Fix, Enhance and Stabilise (task list)
 
 **Goal:** make the current system safe, correct and testable, and prepare V2's own environment, so Phase 2 and 3 can build on it.
-**Effort:** about 16–22 developer-weeks.
+**Effort:** about 16–22 developer-weeks, plus the owner's dev-server testing at the eight stage gates (about half a day to a day each, more for Stage 4) and the fixes it turns up.
 **Branch:** `v2-phase1`.
 **Rules:** `AGENTS.md`. **Decisions:** `DECISIONS.md` (don't re-decide).
 
-**How to use this list.** Work top to bottom; a stage's tasks can run in any order once their dependencies are done. Each task lists:
+**How to use this list.** Work top to bottom; a stage's tasks can run in any order once their dependencies are done. **Each stage ends with a gate:** the owner deploys `v2-phase1` to the development server and tests it, and the next stage starts only after the owner signs the stage off (decision P7). Each task lists:
 
 | Field | Meaning |
 |---|---|
@@ -31,7 +31,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Check the environment from `docs/v2/CODEX-SETUP.md`: PHP 8.2 with `imagick`, MySQL 8.0 running, Composer and Node installed, `composer install` done. Record the versions in the log.
   - If the Horizon files are missing, use Horizon's own stubs **locally only** (P1-01 commits the real ones).
   - **Test-database guard:** in `tests/TestCase.php`, abort the run unless the connected database name ends with `_test`. The tests wipe their database (`RefreshDatabase`), so this stops a wrong `DB_DATABASE` from ever emptying a real database.
-  - Create `docs/v2/DEV-SERVER-TEST.md` with two empty sections: "Deploy steps (owner)" and "Checks". From now on, every task adds the manual checks for what it changed (see `AGENTS.md`, working loop step 6). P1-43 completes it.
+  - Create `docs/v2/DEV-SERVER-TEST.md` with an "Every deploy" section (filled in at the Stage 0 gate) and one section per stage, "Stage 0" to "Stage 7", each with "Deploy notes" and "Checks". From now on, every task adds the manual checks for what it changed to its stage's section (see `AGENTS.md`, working loop step 6).
   - Run the full backend suite on MySQL.
 - **Test:** a run with `DB_DATABASE=tameer` stops with the guard's message before any migration runs.
 - **Done when:** the "Status" section of `docs/v2/test-baseline.md` holds the real result (date, PHP and MySQL versions, counts, list), the guard is committed, `DEV-SERVER-TEST.md` exists, and the log has an entry.
@@ -71,6 +71,24 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - A matrix test asserts the seeded role ↔ permission sets equal `PermissionEnum::for*Role()`.
 - **Done when:** both tests pass and the helper is used by at least one migration (P1-18).
 - **Effort:** S–M.
+
+### [ ] Stage 0 gate: dev-server test
+- **Agent, after the stage's last task:**
+  - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 0" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
+  - write "Stage 0 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 1 until the owner signs this stage off
+- **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Fixes:** each problem gets a test and its own commit `Stage 0 fix: <what>`, and the owner re-checks it on the development server.
+- **Passed when:** the owner writes "Stage 0 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **This stage's focus:**
+  - **This is the first V2 deploy on the development server.** Write the "Every deploy" section of `DEV-SERVER-TEST.md` here, so every later stage reuses it:
+    - a backup of the development database and uploads, and how to restore it; **keep this first backup** for the final rehearsal in P1-43
+    - the release order: code, `composer install --no-dev`, `php artisan migrate --force`, the cache commands, then restarting the workers and Reverb
+    - the web build with `VITE_BASE_URL` set to the development API
+    - the mobile internal build (debug, or `--dart-define=TAMEER_INTERNAL_ANDROID=true`), which already points to the development server
+    - a rollback plan
+    - a smoke test per role (super admin, admin, site manager, supervisor, technician, client user): log in, open the dashboard, create and finish a corrective, complete a PPM, receive the notification
+  - The app boots with the committed Horizon files (P1-01).
+  - The role migrations (P1-03) add permissions without undoing a role changed on the Roles screen: change one role on the dev server before the deploy and check it's unchanged after.
 
 ---
 
@@ -234,6 +252,20 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Test:** a client_user loads options and submits a request without a department; it lands in Maintenance.
 - **Effort:** S.
 
+### [ ] Stage 1 gate: dev-server test
+- **Agent, after the stage's last task:**
+  - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 1" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
+  - write "Stage 1 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 2 until the owner signs this stage off
+- **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Fixes:** each problem gets a test and its own commit `Stage 1 fix: <what>`, and the owner re-checks it on the development server.
+- **Passed when:** the owner writes "Stage 1 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **This stage's focus:**
+  - Each role sees only its own company's, site's and department's records. Try opening another company's record by changing the ID in the URL; it must fail.
+  - Uploading a `.php` file (or one renamed to `.jpg`) is rejected.
+  - Two-factor authentication can't be skipped, and tokens expire and are revoked on logout.
+  - Technicians can act only on work assigned to them. A supervisor acting on their behalf must give a reason, and the history shows it (D6).
+  - A client user can submit a request from the mobile app (P1-19).
+
 ---
 
 ## Stage 2: Broken features and client–server contracts
@@ -288,6 +320,18 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Test:** an Arabic request gets Arabic messages, `en-US` gets English, and the English-text baseline failures pass.
 - **Effort:** S.
 
+### [ ] Stage 2 gate: dev-server test
+- **Agent, after the stage's last task:**
+  - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 2" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
+  - write "Stage 2 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 3 until the owner signs this stage off
+- **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Fixes:** each problem gets a test and its own commit `Stage 2 fix: <what>`, and the owner re-checks it on the development server.
+- **Passed when:** the owner writes "Stage 2 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **This stage's focus:**
+  - The mobile and web fixes from this stage, on both apps: sign-in, requests, the offline queue, logout, push notifications.
+  - Validation errors appear in Arabic and English, and a validation error no longer logs the user out.
+  - Saved values match what was entered: notes, dates and other fields round-trip between web, mobile and the server.
+
 ---
 
 ## Stage 3: Data integrity
@@ -320,6 +364,19 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Closes:** DB-05, DB-07, DB-08, DB-09, DB-11.
 - **Do:** each finding's fix. `DB-11`: `migrate:fresh` and rollbacks work from an empty database; add a schema dump if useful.
 - **Effort:** S–M each.
+
+### [ ] Stage 3 gate: dev-server test
+- **Agent, after the stage's last task:**
+  - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 3" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
+  - write "Stage 3 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 4 until the owner signs this stage off
+- **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Fixes:** each problem gets a test and its own commit `Stage 3 fix: <what>`, and the owner re-checks it on the development server.
+- **Passed when:** the owner writes "Stage 3 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **This stage's focus:**
+  - Work orders move only through valid states (no completing a cancelled order, no double-completing).
+  - Double-clicking or double-submitting doesn't create duplicates or skip numbers.
+  - Running `php artisan ppm:generate-work-orders` twice in a row creates no duplicates and loses no PPM; plans with no due date are reported.
+  - Deleting a record keeps its history (work orders, readings, movements).
 
 ---
 
@@ -388,6 +445,20 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Test:** the tests listed in plan section 3 ("Tests").
 - **Effort:** L.
 
+### [ ] Stage 4 gate: dev-server test
+- **Agent, after the stage's last task:**
+  - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 4" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
+  - write "Stage 4 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 5 until the owner signs this stage off
+- **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Fixes:** each problem gets a test and its own commit `Stage 4 fix: <what>`, and the owner re-checks it on the development server.
+- **Passed when:** the owner writes "Stage 4 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **This stage's focus:**
+  - **This stage changes existing data. Back up first.** The deploy notes include the one-time data steps with their commands: departments per company (P1-30), the type-to-department migration and its mismatch report (P1-31), and the PPM department backfill (P1-32).
+  - After the data steps, every existing work order and PPM plan is in Maintenance, and the mismatch report has been read and handled.
+  - The department list is per company and editable, each site ticks the departments it offers, and clients see every department their site offers.
+  - Admins and supervisors see only their departments' work orders and PPMs, and notifications follow the same rule.
+  - Changing a request's department recalculates the SLA, clears the assignee and notifies the new department.
+
 ---
 
 ## Stage 5: Integrity sweep and notifications
@@ -413,6 +484,18 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Closes:** FRM-06, FRM-15, FRM-17, FRM-18, FRM-19, FRM-22, FRM-23 (plan 1.G).
 - **Do:** follow plan 1.G steps 1–7, reusing the P1-32 recipient rule. SLA-breach alerts run as a scheduled job; hide the setting until the job exists.
 - **Effort:** M.
+
+### [ ] Stage 5 gate: dev-server test
+- **Agent, after the stage's last task:**
+  - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 5" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
+  - write "Stage 5 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 6 until the owner signs this stage off
+- **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Fixes:** each problem gets a test and its own commit `Stage 5 fix: <what>`, and the owner re-checks it on the development server.
+- **Passed when:** the owner writes "Stage 5 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **This stage's focus:**
+  - References to another company's or site's records are rejected (buildings, assets, users, departments).
+  - Editing a record updates what depends on it.
+  - Notifications reach only the people who can open the record and act on it.
 
 ---
 
@@ -459,6 +542,19 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **[Owner]:** apply to the V2 server and run the verifications.
 - **Effort:** S–M.
 
+### [ ] Stage 6 gate: dev-server test
+- **Agent, after the stage's last task:**
+  - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 6" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
+  - write "Stage 6 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 7 until the owner signs this stage off
+- **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Fixes:** each problem gets a test and its own commit `Stage 6 fix: <what>`, and the owner re-checks it on the development server.
+- **Passed when:** the owner writes "Stage 6 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **This stage's focus:**
+  - The V2 deploy steps from P1-37 are used for this deploy for the first time; update "Every deploy" to match.
+  - The V2 server configuration from P1-38 is applied to the development server (nginx runs only `index.php`, no phpMyAdmin on the public site, real client IPs, Horizon-only queues with the `exports` queue).
+  - Re-run the server checks from `docs/review/14-production-checks.md` (A1, B1–B4, C2) on the development server.
+  - A long export finishes without failing.
+
 ---
 
 ## Stage 7: Enhancements and clean-up
@@ -501,31 +597,25 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Make `pint --test` and `npm run lint` blocking in CI once clean.
 - **Effort:** S–M.
 
----
-
-### [ ] P1-43 Dev-server test of Phase 1
-- **Closes:** decision P7 (the first manual test of Phase 1 happens on the development server, after all other tasks).
+### [ ] P1-43 Stage 7 gate and final dev-server test of Phase 1
+- **Closes:** decision P7. This is Stage 7's gate and the last test before merging into `main`.
 - **Do (agent):**
-  - Complete `docs/v2/DEV-SERVER-TEST.md`. Group the checks collected by each task **by role** (super admin, admin, site manager, supervisor, technician, client user) and by app (web, mobile), and add a short smoke test per role: log in, see the dashboard, create and finish a corrective, complete a PPM, receive the notification.
-  - Write its "Deploy steps (owner)" section. It must cover:
-    - a **backup of the development database and uploads** first, and how to restore it
-    - the release order: code, `composer install --no-dev`, `php artisan migrate --force`, the cache commands, then restarting the workers
-    - the one-time data steps Phase 1 needs, with the commands: departments per company (P1-30), the type-to-department migration and its mismatch report (P1-31), and the PPM department backfill (P1-32)
-    - the frontend build with `VITE_BASE_URL` set to the development API
-    - the mobile app: the internal build (debug, or `--dart-define=TAMEER_INTERNAL_ANDROID=true`) already points to the development server; no code change needed
-    - re-running the server checks from `docs/review/14-production-checks.md` (A1, B1–B4, C2) on the development server
-    - a rollback plan
+  - Complete the "Stage 7" section of `docs/v2/DEV-SERVER-TEST.md` (performance: large lists load in pages, exports and dashboards stay fast).
+  - Add a **"Full Phase 1 regression"** section: every check from Stages 0–7 grouped **by role** (super admin, admin, site manager, supervisor, technician, client user) and by app (web, mobile), plus the smoke test.
+  - Add a **"Full upgrade rehearsal"** section: restore the backup taken before the Stage 0 deploy into a **separate** database on the development server, run all of Phase 1's migrations and data steps in one go, and compare record counts per table before and after. This is what V1's data will go through at the V2 release (`docs/review/12-fix-plan-addendum.md` section 7).
   - Never put real hostnames, IP addresses, passwords or keys in the file: use placeholders such as `<dev-api-host>`.
-- **Do (owner):** deploy `v2-phase1` to the development server by following the deploy steps, then run every check. Record each problem in `PHASE-1-LOG.md` under "Dev-server test results" (check, what happened, role, screenshot name).
-- **Then (agent):** fix each recorded problem as its own small commit `P1-43: <fix>` with a test, and the owner re-checks it on the development server.
-- **Done when:** every check in `DEV-SERVER-TEST.md` passes on the development server, or the owner has accepted it in writing in the log.
+- **Do (owner):** deploy the final `v2-phase1`, run the full regression and the upgrade rehearsal, and record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Then (agent):** fix each recorded problem as its own small commit `P1-43: <fix>` with a test, and the owner re-checks it.
+- **Done when:** every check passes on the development server, or the owner has accepted it in writing in the log, and the owner writes "Stage 7 passed" and "Phase 1 passed" under "Stage sign-off".
 - **Effort:** S for the agent's documents; the owner's test time and the fixes depend on what's found.
+
+---
 
 ## Phase 1 exit gate
 
 - [ ] All tasks ticked, or moved to a later phase with the owner's written agreement in the log.
 - [ ] No open Critical or High security finding (`01-security.md`, `09`, `11`, `15`).
 - [ ] CI green on MySQL 8 on every pull request; `test-baseline.md` empty or every row justified.
-- [ ] **P1-43 passed:** `v2-phase1` is deployed to the development server and passes `docs/v2/DEV-SERVER-TEST.md`, including the server checks from `docs/review/14-production-checks.md` (A1, B1–B4, C2). **[Owner]**
+- [ ] **Every stage signed off** (Stages 0–7 "passed" in `PHASE-1-LOG.md`), and **P1-43 passed**: the full regression and the full upgrade rehearsal on the development server, including the server checks from `docs/review/14-production-checks.md` (A1, B1–B4, C2). **[Owner]**
 - [ ] `PROJECT_REVIEW.md` and `docs/review/12-fix-plan-addendum.md` section 6 show the closed findings ticked.
 - [ ] **Merge ① (`docs/v2/BRANCHING.md`):** `main` merged into `v2-phase1` once more, CI green, then a pull request `v2-phase1` → `main` **reviewed by Moez**. After it is merged, tell Moez so the Phase 2 branch can bring `main` in.
