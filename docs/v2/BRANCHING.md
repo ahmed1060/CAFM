@@ -26,7 +26,7 @@ Two developers build V2 in parallel, each on their own branch. **Phase 1 merges 
 |---|---|
 | **Neither branch merges into `main` early.** Small, urgent app fixes for the owner may still go to `main`. | Keeps the merge order |
 | **Both branches merge `main` in whenever `main` changes.** | Small conflicts often, instead of one big one at the end |
-| **Optional, recommended:** Moez merges `v2-phase1` into the Phase 2 branch **at Phase 1 stage boundaries** (when a whole stage in `PHASE-1.md` is ticked and its tests pass), never in the middle of a task. | Phase 2 then builds on the fixed code, and its final merge only has to resolve the last stage |
+| **Optional, recommended:** Moez merges `v2-phase1` into the Phase 2 branch **at Phase 1 stage boundaries** (when a whole stage in `PHASE-1.md` is ticked and the owner has signed it off after the dev-server test), never in the middle of a task. | Phase 2 then builds on the fixed code, and its final merge only has to resolve the last stage |
 | **`v2-phase1` never merges the Phase 2 branch.** | Phase 1 must be able to merge without Phase 2 |
 | **Migrations are only added, never edited.** A Phase 2 migration that needs a Phase 1 table or column (for example `departments.company_id`, `department_categories`) is created **after** that Phase 1 stage is merged in, so its timestamp sorts after it. | Fresh databases run migrations in timestamp order |
 | **Permissions change only through migrations,** using the helper from P1-03 (`RolePermissions::grant/revoke`). Both branches keep `PermissionEnum::for*Role()` in step with their migrations. | Both branches touch roles |
