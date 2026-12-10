@@ -26,7 +26,7 @@ Shared log for Phase 1 on branch `v2-phase1`. Arafa (Ahmed Hossam) works on it w
 
 | Task | Who | Since |
 |---|---|---|
-| — | — | — |
+| P1-04 | Codex | 2026-12-10 |
 
 ## Questions for the owner
 
@@ -52,6 +52,8 @@ Shared log for Phase 1 on branch `v2-phase1`. Arafa (Ahmed Hossam) works on it w
 ## Stage sign-off
 
 Filled in by the owner after each stage's dev-server test (decision P7). Codex starts the next stage only after "passed".
+
+On 2026-12-10, the owner deferred the Stage 0 development-server checks to a later batch and allowed Stage 1 work to proceed. Stage 0 remains pending until the owner runs the checks and records the result.
 
 | Stage | Ready for test (agent) | Deployed to dev server (owner) | Result (owner) |
 |---|---|---|---|
