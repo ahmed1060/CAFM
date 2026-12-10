@@ -1,7 +1,5 @@
 <?php
 
-use App\Events\NotificationEvent;
-use App\Events\TestReverbEvent;
 use App\Http\Controllers\Dashboard\Assets\AssetCategoryController;
 use App\Http\Controllers\Dashboard\Assets\AssetController;
 use App\Http\Controllers\Dashboard\Assets\AssetMediaController;
@@ -43,7 +41,6 @@ use App\Http\Controllers\Mobile\Dashboard\MobileDashboardController;
 use App\Http\Controllers\Mobile\Reports\MobileReportsController;
 use App\Http\Controllers\Website\Auth\AuthController;
 use App\Http\Controllers\Website\General\Media\MediaController;
-use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -54,43 +51,6 @@ Route::prefix('auth')->group(function () {
     Route::post('/verify-reset-otp', [AuthController::class, 'verifyForgotPasswordOtp']);
     Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 });
-
-
-Route::get('/test-notification-mail', function () {
-    /** @var \App\Models\User|null $user */
-    $user = User::first();
-
-    if (! $user) {
-        return 'No users found in database.';
-    }
-
-    if (! $user->email) {
-        return 'User has no email.';
-    }
-
-    event(new NotificationEvent(
-        receiver: $user,
-        sender: $user,
-        title: 'Test notification mail',
-        content: 'This is a test notification sent via NotificationEvent and NotificationEmail.',
-        reference: $user,
-        sendEmail: true
-    ));
-
-    return 'NotificationEvent dispatched. Check queue worker and your inbox/logs.';
-});
-
-
-Route::get('test-reverb', function () {
-    $user = User::firstOrFail();
-
-    event(new TestReverbEvent($user->id, 'Hello from Reverb (API test)!'));
-
-    return response()->json(['status' => 'sent']);
-});
-
-
-
 
 
 // Routes that require auth but NOT a selected/authorized current site (e.g., set current site, upload temp media).

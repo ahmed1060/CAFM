@@ -147,10 +147,6 @@
         {
             "name": "Imports and exports",
             "description": "Status of queued spreadsheet imports and exports."
-        },
-        {
-            "name": "Development",
-            "description": "Local helpers for mail and Reverb. Do not call these from production clients."
         }
     ],
     "components": {
@@ -23150,92 +23146,6 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/Forbidden"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFound"
-                    },
-                    "429": {
-                        "$ref": "#/components/responses/TooManyRequests"
-                    }
-                }
-            }
-        },
-        "/v1/test-notification-mail": {
-            "get": {
-                "tags": [
-                    "Development"
-                ],
-                "summary": "GET /v1/test-notification-mail",
-                "operationId": "get_v1_test_notification_mail",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/AcceptLanguage"
-                    }
-                ],
-                "description": "Development helper. It is not part of the supported client contract.",
-                "responses": {
-                    "200": {
-                        "description": "Success. A single record or a message object. Collections are wrapped in `data`. Add `page` to also receive `links` and `meta`.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "additionalProperties": true,
-                                    "properties": {
-                                        "data": {
-                                            "type": "object",
-                                            "additionalProperties": true
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFound"
-                    },
-                    "429": {
-                        "$ref": "#/components/responses/TooManyRequests"
-                    }
-                }
-            }
-        },
-        "/v1/test-reverb": {
-            "get": {
-                "tags": [
-                    "Development"
-                ],
-                "summary": "GET /v1/test-reverb",
-                "operationId": "get_v1_test_reverb",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/AcceptLanguage"
-                    }
-                ],
-                "description": "Development helper. It is not part of the supported client contract.",
-                "responses": {
-                    "200": {
-                        "description": "Success. A single record or a message object. Collections are wrapped in `data`. Add `page` to also receive `links` and `meta`.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "additionalProperties": true,
-                                    "properties": {
-                                        "data": {
-                                            "type": "object",
-                                            "additionalProperties": true
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        }
-                                    }
-                                }
-                            }
-                        }
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"

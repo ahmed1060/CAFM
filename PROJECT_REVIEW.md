@@ -205,7 +205,7 @@ For V2 (the team): the Horizon files copied from the server on 29 Nov go into th
 
 | ✓ | Fix | Closes | Effort |
 |---|---|---|---|
-| [ ] | **Delete the unauthenticated test routes** (`test-notification-mail`, the broadcast test) from `routes/api/v1/api.php`. | BE-02, SEC-16, OPS-04, API-21 | S |
+| [x] | **Delete the unauthenticated test routes** (`test-notification-mail`, the broadcast test) from `routes/api/v1/api.php`. | BE-02, SEC-16, OPS-04, API-21 | S |
 | [ ] | **Remove `role` from `RegisterRequest`** and assign the default self-registration role on the server. | SEC-06, BE-07, API-20 | S |
 | [ ] | **Mobile hotfix release:** delete `MyHttpOverrides` / `HttpOverrides.global` in `lib/main.dart`. | MOB-01 | S |
 | [ ] | **Role hierarchy and tenant check for user management.** Use a `UserPolicy` (or `authorize()` in the FormRequests): an actor can only touch users in their own company/sites and can't assign a role above their own. Only `super_admin` can create or edit `admin`/`super_admin` or change another user's email/password. | SEC-01 | M |
