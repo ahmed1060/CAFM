@@ -39,12 +39,13 @@ class _RequestsPageState extends State<RequestsPage> {
             ),
           ),
           backgroundColor: AppColors.white,
-          bottom: const PreferredSize(
-            preferredSize: Size.fromHeight(70),
-            child: SearchBarWidget(),
-          ),
         ),
-        body: const RequestsListWidget(),
+        body: const Column(
+          children: [
+            SearchBarWidget(),
+            Expanded(child: RequestsListWidget()),
+          ],
+        ),
       ),
     );
   }
