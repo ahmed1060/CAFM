@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [v2-phase1, main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Website/Backend
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: tameer_test
+          MYSQL_USER: cafm
+          MYSQL_PASSWORD: ci-test-password
+          MYSQL_ROOT_PASSWORD: ci-root-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring, xml, curl, zip, gd, intl, bcmath, imagick, redis
+          tools: composer:v2
+          coverage: none
+      - run: composer validate
+      - run: composer install --no-interaction --prefer-dist
+      - name: Run PHPUnit and compare with the Phase 1 baseline
+        env:
+          DB_USERNAME: cafm
+          DB_PASSWORD: ci-test-password
+        run: |
+          export APP_KEY="base64:$(php -r 'echo base64_encode(random_bytes(32));')"
+          phpunit_status=0
+          php vendor/bin/phpunit --log-junit phpunit.junit.xml || phpunit_status=$?
+          php ../../scripts/ci/compare-baseline.php phpunit.junit.xml "$phpunit_status"
+      - name: Upload PHPUnit report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-phpunit
+          path: Website/Backend/phpunit.junit.xml
+      - name: Composer audit (report only)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: composer audit --locked
+      - name: Pint (report only)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: php vendor/bin/pint --test
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Website/Frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Website/Frontend/package-lock.json
+      - run: npm ci
+      - run: npx tsc -b
+      - run: npm run build
+      - name: ESLint (report only)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: npm run lint
+
+  mobile:
+    name: Mobile (report only)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: Mobile App
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.35.7'
+      - run: flutter pub get
+      - run: flutter analyze
+        continue-on-error: true
+      - run: flutter test

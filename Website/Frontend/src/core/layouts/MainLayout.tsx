@@ -1,6 +1,6 @@
 import { HStack } from "@chakra-ui/react";
 import MainContent from "../components/layout/MainContent";
-import Sidebar from "../components/layout/sidebar/Sidebar";
+import Sidebar from "../components/layout/Sidebar/Sidebar";
 import { useEffect } from "react";
 import { useLocation } from "react-router";
 
