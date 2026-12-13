@@ -1,6 +1,6 @@
 # S6: Plant data through the system's templates: design for review
 
-Status: **draft, waiting for Moez's answers to Q1–Q6.** Two parts: (1) the system's Excel templates learn the S1 and S4 fields (code, on this branch); (2) the plant's data is filled into those templates from the System Data Pack and loaded in the usual order (data, **never in the repository**: the filled files stay on the owner's machine, and loading happens on the local copy first).
+Status: **done 2026-12-13.** Moez approved Q1–Q6 as recommended (2026-12-13); built as designed (see `WORKLOG.md`). Two parts: (1) the system's Excel templates learn the S1 and S4 fields (code, on this branch); (2) the plant's data is filled into those templates from the System Data Pack and loaded in the usual order (data, **never in the repository**: the filled files stay on the owner's machine, and loading happens on the local copy first).
 
 ## Goal and how we check it
 
@@ -43,7 +43,7 @@ The import runs in **two passes**, so the order of rows doesn't matter: first ev
 
 Checklists and maintenance tasks: no new columns.
 
-## Questions for Moez
+## Questions for Moez (answered: all as recommended)
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -59,3 +59,10 @@ Checklists and maintenance tasks: no new columns.
 - An industrial category tree for the machines (the category stays optional; machines are found by domain, level and line).
 - Spare parts and critical spares from the Data Pack (no stock yet: Phase 3 warehouse).
 - Loading on the live system.
+
+## As built (2026-12-13)
+
+- **Asset import:** the import runs in chunks that may run in parallel, so a whole-file second pass isn't possible. Instead, a row whose parent is in the same file but not in the system yet makes the parent from the parent's own row first; when that row is reached it is recognised (same serial, site and English name) and skipped without an error, and the result lists the parent with its own row number. Industrial rows need a serial number. A starting counter on a unit or component is recorded on its machine.
+- **PPM plan import:** the plan form and the template both send a start date; on a machine-schedule plan it stays the plan's start date and `next_due` stays empty. The last done date and hours apply to the row's asset (column G).
+- **The plant's data** was filled into the system's own downloaded templates by a local script (not in the repository) and uploaded in order through the import endpoints, on the local copy only: every row of the four files loaded with **zero errors**; the daily run created no work order on the load day (nothing due yet; no counter readings). A calendar limit written as a range ("3-5 years") takes its lower bound. Asset names keep their English names in the Arabic column (machine names); checklists, plans and tasks have Arabic names, with the manual's English text, inspection criteria, lubricant, machine state and source page in each task's description. The filled files are on the owner's machine, outside the repository.
+- Local setup: `max_execution_time = 600` (see `LOCAL-SETUP.md`).
