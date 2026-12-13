@@ -40,7 +40,7 @@ class UserController extends Controller
         $this->middleware('permission:'.PermissionEnum::USERS_VIEW_LIST)->only(['index', 'stats', 'technicians']);
         $this->middleware('permission:'.PermissionEnum::USERS_VIEW_DETAILS)->only(['show']);
         $this->middleware('permission:'.PermissionEnum::USERS_CREATE)->only(['store']);
-        $this->middleware('permission:'.PermissionEnum::USERS_EDIT)->only(['update']);
+        $this->middleware('permission:'.PermissionEnum::USERS_EDIT)->only(['update', 'assignDepartments']);
         $this->middleware('permission:'.PermissionEnum::USERS_DELETE)->only(['destroy']);
         $this->middleware('permission:'.PermissionEnum::USERS_ASSIGN_TO_SITE)->only(['assignSites', 'removeSite']);
         $this->middleware('permission:'.PermissionEnum::USERS_ACTIVATE)->only(['bulkActivate']);
@@ -140,6 +140,7 @@ class UserController extends Controller
     public function store(StoreUserRequest $request)
     {
         $data = $request->validated();
+        $this->authorize('create', [User::class, $data]);
         $role = $data['role'] ?? null;
         unset($data['role']);
 
@@ -169,6 +170,7 @@ class UserController extends Controller
             return $this->showMessage('User not found', 404);
         }
 
+        $this->authorize('view', $user);
         $this->userService->loadRelations($user, ['site', 'assignedSites', 'assignedDepartments', 'department', 'roles', 'permissions', 'currentSiteById.company']);
 
         $this->attachWorkOrderPerformanceStats(Collection::make([$user]));
@@ -201,6 +203,7 @@ class UserController extends Controller
         }
 
         $data = $request->validated();
+        $this->authorize('manage', [$user, $data]);
         $role = $data['role'] ?? null;
         unset($data['role']);
 
@@ -229,6 +232,7 @@ class UserController extends Controller
             return $this->showMessage('User not found', 404);
         }
 
+        $this->authorize('manage', [$user, $request->validated()]);
         $user = $this->userService->assignSites($user, $request->validated()['site_ids']);
 
         $this->userService->loadRelations($user, ['site', 'assignedSites', 'assignedDepartments', 'roles', 'permissions', 'currentSiteById.company']);
@@ -250,6 +254,7 @@ class UserController extends Controller
             return $this->showMessage('User not found', 404);
         }
 
+        $this->authorize('manage', $user);
         $user = $this->userService->assignDepartments($user, $request->validated()['department_ids']);
 
         $this->userService->loadRelations($user, ['site', 'assignedSites', 'assignedDepartments', 'department', 'roles', 'permissions', 'currentSiteById.company']);
@@ -271,6 +276,7 @@ class UserController extends Controller
             return $this->showMessage('User not found', 404);
         }
 
+        $this->authorize('manage', [$user, ['site_ids' => [(int) $siteId]]]);
         $user = $this->userService->removeSite($user, (int) $siteId);
 
         $this->userService->loadRelations($user, ['site', 'assignedSites', 'assignedDepartments', 'roles', 'permissions', 'currentSiteById.company']);
@@ -292,6 +298,7 @@ class UserController extends Controller
             return $this->showMessage('User not found', 404);
         }
 
+        $this->authorize('manage', $user);
         $this->userService->delete($user);
 
         return $this->showMessage('User deleted successfully');
@@ -607,6 +614,7 @@ class UserController extends Controller
      */
     public function updateStatus(UpdateUserStatusRequest $request, User $user)
     {
+        $this->authorize('manage', $user);
         $data = $request->validated();
         $user = $this->userService->update($user, ['status' => $data['status']]);
 
@@ -622,6 +630,7 @@ class UserController extends Controller
      */
     public function bulkActivate(BulkActivateUsersRequest $request)
     {
+        $this->authorize('bulkActivate', User::class);
         $result = $this->userService->bulkActivate($request->validated('user_ids'));
 
         return $this->responseData([
