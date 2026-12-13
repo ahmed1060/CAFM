@@ -125,7 +125,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Owner-approved staging:** departments are shared today. P1-07 checks department activity and soft deletion. P1-30 adds `departments.company_id`, company-scoped validation and its regression test.
 - **Effort:** M.
 
-### [ ] P1-08 Site scoping fails closed
+### [x] P1-08 Site scoping fails closed
 - **Closes:** INT-01.
 - **Do:**
   - In `App\Traits\HandlesSiteScoping`, an empty allowed-site list and no current site return **nothing** (`whereRaw('0 = 1')`), never everything.

@@ -63,6 +63,7 @@ class User extends Authenticatable
     protected $fillable = [
         'employee_id',
         'department_id',
+        'company_id',
         'current_site_id',
         'first_name',
         'middle_name',

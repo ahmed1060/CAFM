@@ -6,6 +6,7 @@ use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Events\NotificationEvent;
 use App\Mail\AccountActivatedMail;
+use App\Models\Company;
 use App\Models\Site;
 use App\Models\User;
 use App\Repositories\UserRepository;
@@ -63,18 +64,42 @@ class UserService extends BaseService
             $data['department_id'] = $departmentIds[0] ?? null;
         }
 
-        // For admin role: resolve all sites that belong to the given company
-        if ($roleName === UserRoleEnum::ADMIN && $companyId) {
-            $siteIds = Site::where('company_id', $companyId)
-                ->pluck('id')
-                ->map(fn ($id) => (int) $id)
-                ->toArray();
-        }
-
         if (isset($data['status'])) {
             $data['status'] = $data['status'] ?? UserStatusEnum::INACTIVE;
         }
 
+        if ($roleName === UserRoleEnum::ADMIN && $companyId) {
+            $user = DB::transaction(function () use ($companyId, $data, $roleName) {
+                Company::withTrashed()->lockForUpdate()->findOrFail($companyId);
+                $data['company_id'] = $companyId;
+
+                return $this->persistNewUser($data, $roleName, $this->companySiteIds($companyId));
+            });
+        } else {
+            $user = $this->persistNewUser($data, $roleName, $siteIds);
+        }
+
+        if ($departmentIds !== null) {
+            $this->assignDepartments($user, $departmentIds);
+        }
+
+        if ($user->email && auth()->check()) {
+            $loginUrl = $this->frontendLoginUrl();
+            event(new NotificationEvent(
+                receiver: $user,
+                sender: auth()->user(),
+                title: 'Welcome to '.config('app.name'),
+                content: 'Your account has been created. Sign in to get started: '.$loginUrl,
+                reference: $user,
+                sendEmail: true
+            ));
+        }
+
+        return $user;
+    }
+
+    private function persistNewUser(array $data, ?string $roleName, array $siteIds): User
+    {
         // Quota check: use the first resolved site's company
         if (! empty($siteIds)) {
             $site = Site::query()->find($siteIds[0]);
@@ -112,23 +137,12 @@ class UserService extends BaseService
             $this->assignSites($user, $siteIds);
         }
 
-        if ($departmentIds !== null) {
-            $this->assignDepartments($user, $departmentIds);
-        }
-
-        if ($user->email && auth()->check()) {
-            $loginUrl = $this->frontendLoginUrl();
-            event(new NotificationEvent(
-                receiver: $user,
-                sender: auth()->user(),
-                title: 'Welcome to '.config('app.name'),
-                content: 'Your account has been created. Sign in to get started: '.$loginUrl,
-                reference: $user,
-                sendEmail: true
-            ));
-        }
-
         return $user;
+    }
+
+    private function companySiteIds(int $companyId): array
+    {
+        return Site::where('company_id', $companyId)->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
     /**
@@ -229,7 +243,7 @@ class UserService extends BaseService
 
         // Extract site-assignment fields; null means "not provided, leave unchanged"
         $siteIds = array_key_exists('site_ids', $data) ? array_map('intval', (array) $data['site_ids']) : null;
-        $companyId = array_key_exists('company_id', $data) ? (isset($data['company_id']) ? (int) $data['company_id'] : null) : false;
+        $companyId = isset($data['company_id']) ? (int) $data['company_id'] : null;
         $departmentIds = $this->extractDepartmentIdsFromPayload($data);
         unset($data['site_ids'], $data['company_id'], $data['department_ids']);
 
@@ -241,34 +255,35 @@ class UserService extends BaseService
             $data['password'] = Hash::make($data['password']);
         }
 
+        $effectiveRole = $roleName ?? $user->getRoleNames()->first();
+        if ($effectiveRole !== UserRoleEnum::ADMIN && $roleName !== null) {
+            $data['company_id'] = null;
+        }
+
         // Auto-generate employee_id for non-client roles when missing
         if ($roleName !== UserRoleEnum::CLIENT_USER && empty($data['employee_id']) && empty($user->employee_id)) {
             $data['employee_id'] = User::generateNextEmployeeId();
         }
 
-        $user = $this->update($user, $data);
+        if ($effectiveRole === UserRoleEnum::ADMIN && $companyId !== null) {
+            $user = DB::transaction(function () use ($user, $companyId, $data, $roleName) {
+                Company::withTrashed()->lockForUpdate()->findOrFail($companyId);
+                $data['company_id'] = $companyId;
+                $user = $this->updateUserAttributesAndRole($user, $data, $roleName);
+                $companySiteIds = $this->companySiteIds($companyId);
+                $this->clearStaleSiteManagerReferences($user, $companySiteIds);
+                if ($companySiteIds === []) {
+                    $this->detachRelation($user, 'assignedSites');
+                }
 
-        if ($roleName) {
-            $user->syncRoles([$roleName]);
+                return $this->assignSites($user, $companySiteIds);
+            });
+            $siteIds = null;
+        } else {
+            $user = $this->updateUserAttributesAndRole($user, $data, $roleName);
         }
 
-        // Determine effective role (after potential role sync)
-        $effectiveRole = $roleName ?? $user->getRoleNames()->first();
-
-        // --- Site assignment sync ---
-        if ($effectiveRole === UserRoleEnum::ADMIN && $companyId !== false && $companyId !== null) {
-            // Re-derive all sites for the company and sync
-            $companySiteIds = Site::where('company_id', $companyId)
-                ->pluck('id')
-                ->map(fn ($id) => (int) $id)
-                ->toArray();
-
-            if (! empty($companySiteIds)) {
-                // Clear stale site_manager_id references before sync
-                $this->clearStaleSiteManagerReferences($user, $companySiteIds);
-                $this->assignSites($user, $companySiteIds);
-            }
-        } elseif ($siteIds !== null) {
+        if ($siteIds !== null) {
             // For technician/client validation ensures ≤1; take only the first
             if (in_array($effectiveRole, [UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER], true)) {
                 $siteIds = ! empty($siteIds) ? [$siteIds[0]] : [];
@@ -302,6 +317,17 @@ class UserService extends BaseService
                     sendEmail: true
                 ));
             }
+        }
+
+        return $user;
+    }
+
+    private function updateUserAttributesAndRole(User $user, array $data, ?string $roleName): User
+    {
+        $user = $this->update($user, $data);
+
+        if ($roleName) {
+            $user->syncRoles([$roleName]);
         }
 
         return $user;

@@ -3,9 +3,12 @@
 namespace App\Services;
 
 use App\Enums\SiteStatusEnum;
+use App\Enums\UserRoleEnum;
 use App\Models\Company;
 use App\Models\Site;
+use App\Models\User;
 use App\Repositories\SiteRepository;
+use Illuminate\Support\Facades\DB;
 
 class SiteService extends BaseService
 {
@@ -33,19 +36,50 @@ class SiteService extends BaseService
             $data['status'] = SiteStatusEnum::PENDING_ONBOARDING;
         }
 
-        if (! empty($data['company_id'])) {
-            $company = Company::query()->find((int) $data['company_id']);
+        return DB::transaction(function () use ($data) {
+            $company = empty($data['company_id']) ? null : Company::query()->lockForUpdate()->find((int) $data['company_id']);
             if ($company) {
                 $this->companyQuotaService->assertCanCreateSite($company);
 
                 // Force-sync: new site always inherits company notification settings.
                 $data['notification_settings'] = $this->notificationSettingsService->normalize($company->notification_settings);
             }
-        }
 
-        return parent::create($data);
+            $site = parent::create($data);
+
+            if ($company) {
+                $this->enrollCompanyAdmins($site);
+            }
+
+            return $site;
+        });
     }
 
+    private function enrollCompanyAdmins(Site $site): void
+    {
+        $companyId = $site->company_id;
+        $sameCompany = fn ($query) => $query->where('sites.company_id', $companyId);
+        $otherCompany = fn ($query) => $query->where('sites.company_id', '!=', $companyId);
+
+        $admins = User::query()->whereHas('roles', fn ($query) => $query->where('name', UserRoleEnum::ADMIN))
+            ->where(function ($query) use ($companyId, $sameCompany, $otherCompany) {
+                $query->where('company_id', $companyId)
+                    ->orWhere(function ($legacy) use ($sameCompany, $otherCompany) {
+                        $legacy->whereNull('company_id')
+                            ->where(function ($affiliation) use ($sameCompany) {
+                                $affiliation->whereHas('currentSiteById', $sameCompany)
+                                    ->orWhereHas('assignedSites', $sameCompany);
+                            })
+                            ->whereDoesntHave('currentSiteById', $otherCompany)
+                            ->whereDoesntHave('assignedSites', $otherCompany);
+                    });
+            })
+            ->lockForUpdate();
+
+        foreach ($admins->lazyById() as $admin) {
+            $admin->assignedSites()->attach($site->id, ['joined_at' => now()]);
+        }
+    }
 
     public function listForRegistration()
     {

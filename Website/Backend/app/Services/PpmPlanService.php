@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\WorkOrderTypeEnum;
 use App\Enums\FrequencyEnum;
+use App\Enums\PpmPlanStatusEnum;
 use App\Models\PpmPlan;
 use App\Models\WorkOrder;
 use App\Repositories\PpmPlanRepository;
@@ -23,6 +24,25 @@ class PpmPlanService extends BaseService
         private PpmPlanRepository $ppmPlanRepository
     ) {
         parent::__construct($ppmPlanRepository);
+    }
+
+    public function stats(callable $siteScope): array
+    {
+        $plans = PpmPlan::query();
+        $siteScope($plans);
+
+        $active = (clone $plans)->where('status', PpmPlanStatusEnum::ACTIVE);
+        $today = now();
+
+        return [
+            'total' => $plans->count(),
+            'active' => $active->count(),
+            'overdue' => (clone $active)->whereDate('next_due', '<', $today->toDateString())->count(),
+            'due_this_week' => (clone $active)->whereBetween('next_due', [
+                $today->copy()->startOfWeek()->toDateString(),
+                $today->copy()->endOfWeek()->toDateString(),
+            ])->count(),
+        ];
     }
 
     /**
