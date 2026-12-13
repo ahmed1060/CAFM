@@ -17,6 +17,8 @@ import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import IndustrialFields from "../../industrial/IndustrialFields";
 
+const UNDER_MAINTENANCE = 2; // AssetStatusEnum::UNDER_MAINTENANCE
+
 export default function StepOne() {
   const { t, i18n } = useTranslation("assets");
   const currentLang = i18n.language as "en" | "ar";
@@ -133,7 +135,11 @@ export default function StepOne() {
             error={errors.status?.message}>
             <BaseSelect
               loading={isFetchingCategories}
-              options={assetStatusOptions.map((opt) => ({
+              // V7 / CAFM Industrial (S2): "Under Maintenance" comes from the asset's work
+              // orders, so it is offered only to show an asset that already has it.
+              options={assetStatusOptions
+                .filter((opt) => opt.value !== UNDER_MAINTENANCE || Number(field.value) === UNDER_MAINTENANCE)
+                .map((opt) => ({
                 ...opt,
                 label: t(
                   `status.${opt.label.toLowerCase().replace(/ /g, "_")}`,

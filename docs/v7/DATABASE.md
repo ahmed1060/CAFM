@@ -65,6 +65,12 @@ These are checked in `App\Services\Industrial\IndustrialAssetGuard` on every cre
 
 Data written straight into the database (SQL, a seeder) skips these rules: load data through the API or the system's templates.
 
+## Data behaviour (no schema change)
+
+| Step | What | One-time command after deploy |
+|---|---|---|
+| S2 | `assets.status` (Under Maintenance only), `assets.last_maintenance_date` and `assets.next_maintenance_date` are now written by the system from the asset's work orders (`AssetMaintenanceState`) | `php artisan assets:refresh-maintenance-state` (safe to run again; `--site=<id>` for one site) |
+
 ## Applying to another database
 
 1. Back up the database.

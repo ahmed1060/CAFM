@@ -21,6 +21,7 @@ use App\Models\Site;
 use App\Models\WorkOrder;
 use App\Services\AssetMediaService;
 use App\Services\AssetService;
+use App\Services\Industrial\AssetMaintenanceState;
 use App\Services\Industrial\IndustrialAssetGuard;
 use App\Support\TranslatableSearch;
 use App\Services\QueuedImportService;
@@ -230,6 +231,8 @@ class AssetController extends Controller
 
         // V7 / CAFM Industrial (S1): facility by default; industrial structure checked against the site.
         app(IndustrialAssetGuard::class)->prepare($data);
+        // V7 / CAFM Industrial (S2): Under Maintenance comes from work orders only.
+        app(AssetMaintenanceState::class)->guardManualFields($data);
 
         $asset = $this->assetService->create($data);
 
@@ -380,6 +383,8 @@ class AssetController extends Controller
 
         // V7 / CAFM Industrial (S1)
         app(IndustrialAssetGuard::class)->prepare($data, $asset);
+        // V7 / CAFM Industrial (S2): status and dates that work orders decide.
+        app(AssetMaintenanceState::class)->guardManualFields($data, $asset);
 
         $asset = $this->assetService->update($asset, $data);
 
@@ -636,22 +641,11 @@ class AssetController extends Controller
             ];
 
             // --- Maintenance schedule section ---
-            $lastPpmWo = WorkOrder::query()
-                ->where('asset_id', $asset->id)
-                ->where('work_order_type', WorkOrderTypeEnum::PPM)
-                ->whereNotNull('completed_at')
-                ->with('ppmPlan:id,name')
-                ->latest('completed_at')
-                ->first();
-
-            // Only return upcoming (future) PPM; if none scheduled ahead, next_maintenance stays null.
-            $nextPpmWo = WorkOrder::query()
-                ->where('asset_id', $asset->id)
-                ->openPpmWorkOrders()
-                ->with('ppmPlan:id,name')
-                ->where('ppm_due_date', '>=', now()->toDateString())
-                ->oldest('ppm_due_date')
-                ->first();
+            // V7 / CAFM Industrial (S2, owner's Q2): the same rule as the asset's stored dates.
+            // Next maintenance includes an overdue open PPM, so it shows instead of hiding.
+            $maintenanceState = app(AssetMaintenanceState::class);
+            $lastPpmWo = $maintenanceState->lastCompletedPpm($asset);
+            $nextPpmWo = $maintenanceState->nextOpenPpm($asset);
 
             // Prefer work-order derived dates; fall back to the asset's static columns.
             $lastDate = $lastPpmWo?->completed_at ?? $asset->last_maintenance_date;
