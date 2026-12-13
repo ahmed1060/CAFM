@@ -26,7 +26,7 @@ Shared log for Phase 1 on branch `v2-phase1`. Arafa (Ahmed Hossam) works on it w
 
 | Task | Who | Since |
 |---|---|---|
-| — | — | — |
+| P1-09 | Codex | 2026-12-13 |
 
 ## Questions for the owner
 
