@@ -19,7 +19,7 @@ Shared log for the V7 work on branch `v7-industrial`. Two people work on it: **M
 
 | Step | Who | Since |
 |---|---|---|
-| S2 Machines on work orders (next, not started) | — | — |
+| S2 Machines on work orders (design written, waiting for Moez on Q1–Q4) | Moez / Claude | 2026-12-13 |
 
 ## Plan (V7 track)
 
