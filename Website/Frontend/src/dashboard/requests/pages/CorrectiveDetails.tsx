@@ -15,7 +15,7 @@ import { MainInfoSection } from "../components/CorrectiveDetails/MainInfoSection
 import { SLAPerformanceSection } from "../components/CorrectiveDetails/SLAPerformanceSection";
 import { TimeTrackingSection } from "../components/CorrectiveDetails/TimeTrackingSection";
 import { AfterImagesSection } from "../components/CorrectiveDetails/AfterImagesSection";
-import { SparePartsSection } from "../components/CorrectiveDetails/SparePartsSection";
+import WorkOrderPartsPanel from "@/dashboard/workOrderParts/WorkOrderPartsPanel";
 import { StatusHistorySection } from "../components/CorrectiveDetails/StatusHistorySection";
 import {
   useApproveAndClose,
@@ -158,7 +158,8 @@ export default function CorrectiveDetails() {
           <AfterImagesSection request={request} isLoading={isLoading} />
         )}
 
-        {hasStartedOrLater && <SparePartsSection request={request} />}
+        {/* V7 S3: one spare-parts panel (was SparePartsSection, requests only) */}
+        {hasStartedOrLater && request && <WorkOrderPartsPanel workOrderId={request.id} workOrderStatus={request.status} />}
 
         {isAssignedOrLater &&
           request &&

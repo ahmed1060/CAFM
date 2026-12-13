@@ -330,6 +330,12 @@ Route::middleware(['auth:sanctum', 'license', 'current.site'])->group(function (
     Route::post('work-orders/{work_order}/spare-parts', [WorkOrderSparePartController::class, 'store']);
     Route::patch('spare-parts/{work_order_spare_part}', [WorkOrderSparePartController::class, 'update']);
     Route::delete('spare-parts/{work_order_spare_part}', [WorkOrderSparePartController::class, 'destroy']);
+    // V7 / CAFM Industrial (S3): one spare-parts model for correctives and PPMs
+    Route::get('work-orders/{id}/parts', [\App\Http\Controllers\Dashboard\WorkOrders\WorkOrderPartController::class, 'index']);
+    Route::post('work-orders/{id}/parts', [\App\Http\Controllers\Dashboard\WorkOrders\WorkOrderPartController::class, 'store']);
+    foreach (['approve', 'reject', 'issue', 'use', 'cancel'] as $partAction) {
+        Route::post("work-order-parts/{id}/{$partAction}", [\App\Http\Controllers\Dashboard\WorkOrders\WorkOrderPartController::class, $partAction]);
+    }
 
     // Assets routes (static paths before {asset} so "stats"/"export"/… are never bound as IDs)
     // V7 / CAFM Industrial (S2): the machine on a request, for every role that can create or edit one

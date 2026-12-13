@@ -2,7 +2,7 @@
 
 Run on 2026-12-09, branch `v7-industrial` at its first commit (no application code changed), PHP 8.2.36 on Windows, MySQL 8.0.46. First full run of the backend tests on MySQL.
 
-**Result: 122 tests, 460 assertions, 17 failures, 9 errors, 1 skipped.** With imagick installed: 17 failures, 7 errors. **After merging `main` (2026-12-13), with S1's 16 tests: 138 tests, 16 failures, 7 errors, 1 skipped.**
+**Result: 122 tests, 460 assertions, 17 failures, 9 errors, 1 skipped.** With imagick installed: 17 failures, 7 errors. **After merging `main` (2026-12-13), with S1's 16 tests: 138 tests, 16 failures, 7 errors, 1 skipped.** **After S3 (2026-12-13), with 43 industrial tests: 165 tests, 16 failures, 7 errors, 1 skipped** (the same list; `OpenPpmSparePartFilterTest` now seeds its parts in `work_order_parts`, and its export test still fails as before).
 
 These 24 are not caused by the V7 work (27 at first; 2 went away once imagick was installed, and 1 when `main` was merged in on 2026-12-13: `OpenPpmBulkActionTest::test_bulk_delete_open_ppms`, fixed on `main` by granting the delete permission in the test). Rule: a V7 change must not add a test to this list. When a V7 change fixes one, remove it here and say so in the log.
 

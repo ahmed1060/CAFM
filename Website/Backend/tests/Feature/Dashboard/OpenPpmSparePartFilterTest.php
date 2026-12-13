@@ -18,7 +18,7 @@ use App\Models\PpmPlan;
 use App\Models\Site;
 use App\Models\User;
 use App\Models\WorkOrder;
-use App\Models\WorkOrderSparePart;
+use App\Models\WorkOrderPart;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -92,10 +92,13 @@ class OpenPpmSparePartFilterTest extends TestCase
         $withParts = $this->createOpenPpm($fixture['site'], $fixture['admin'], $fixture['plan']);
         $withoutParts = $this->createOpenPpm($fixture['site'], $fixture['admin'], $fixture['plan']);
 
-        WorkOrderSparePart::query()->create([
+        // V7 S3: spare parts live in work_order_parts.
+        WorkOrderPart::query()->create([
             'work_order_id' => $withParts->id,
-            'part_name' => 'Filter cartridge',
+            'description' => 'Filter cartridge',
             'quantity' => 2,
+            'quantity_used' => 2,
+            'status' => \App\Enums\WorkOrderPartStatusEnum::USED,
             'po_number' => 'PO-1',
         ]);
 
@@ -118,10 +121,13 @@ class OpenPpmSparePartFilterTest extends TestCase
         Sanctum::actingAs($fixture['admin']);
 
         $withParts = $this->createOpenPpm($fixture['site'], $fixture['admin'], $fixture['plan']);
-        WorkOrderSparePart::query()->create([
+        // V7 S3: spare parts live in work_order_parts.
+        WorkOrderPart::query()->create([
             'work_order_id' => $withParts->id,
-            'part_name' => 'Bearing kit',
+            'description' => 'Bearing kit',
             'quantity' => 3,
+            'quantity_used' => 3,
+            'status' => \App\Enums\WorkOrderPartStatusEnum::USED,
             'po_number' => 'PO-99',
         ]);
 

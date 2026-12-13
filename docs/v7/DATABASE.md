@@ -12,8 +12,11 @@ The schema itself lives in the migration files (`Website/Backend/database/migrat
 | 2 | `2026_12_09_100100_add_industrial_fields_to_assets_table.php` | S1 | 7 new columns on `assets` | Drops the 7 columns and their keys |
 | 3 | `2026_12_13_100000_add_require_machine_scan_to_sites_table.php` | S2 | `sites.require_machine_scan` | Drops the column |
 | 4 | `2026_12_13_100100_add_machine_source_to_work_orders_table.php` | S2 | `work_orders.machine_source`, `work_orders.machine_note` | Drops the 2 columns |
+| 5 | `2026_12_13_110000_create_work_order_parts_table.php` | S3 | New table `work_order_parts` | Drops the table |
+| 6 | `2026_12_13_110100_copy_legacy_spare_parts_to_work_order_parts.php` | S3 | Copies every row of `work_order_spare_parts_requests` and `work_order_spare_parts` into `work_order_parts` once (data, no schema) | Deletes the copied rows (`legacy_source` set) |
+| 7 | `2026_12_13_110200_add_work_order_parts_approve_permission.php` | S3 | New permission `work_order_parts.approve`, given to super admin, admin, site manager, supervisor (adds only, never re-syncs a role) | Deletes the permission |
 
-Both are additive: no existing column is changed or removed, no existing row is rewritten. Every existing asset becomes **facility** through the column default.
+All are additive: no existing column is changed or removed, no existing row is rewritten or deleted (the two old spare-parts tables stay, unread, until the V2 release). Every existing asset becomes **facility** through the column default.
 
 ## New table: `production_lines`
 
@@ -56,6 +59,35 @@ Indexes: unique (`site_id`, `code`); index (`site_id`, `sort_order`).
 | `machine_source` | tinyint unsigned | yes | NULL | How the machine got onto the request: 1 scanned, 2 picked from the list; NULL when there is no machine |
 | `machine_note` | varchar(255) | yes | NULL | Why a machine was picked instead of scanned (for example a damaged sticker) |
 
+## New table: `work_order_parts`
+
+One spare part on a work order, corrective or PPM, from the request to the fitting (S3, fix plan 2.D). Replaces the two old tables, which are no longer read or written.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | bigint unsigned, PK | no | auto | |
+| `work_order_id` | bigint unsigned, FK → `work_orders.id` | no | | On delete: cascade |
+| `asset_id` | bigint unsigned, FK → `assets.id` | yes | NULL | The work order's machine, or one of its units or components. On delete: set null |
+| `part_number` | varchar(100) | yes | NULL | The maker's number when known |
+| `description` | varchar(255) | no | | What the part is (the old `part_name`) |
+| `quantity` | decimal(10,2) | no | | Requested, or fitted for a direct use |
+| `unit` | varchar(20) | no | `pcs` | pcs, set, m, l, kg |
+| `quantity_used` | decimal(10,2) | yes | NULL | Filled at "used"; not more than `quantity` |
+| `status` | tinyint unsigned, indexed | no | | 1 requested, 2 approved, 3 issued, 4 used, 5 rejected, 6 cancelled (`WorkOrderPartStatusEnum`) |
+| `reason` | text | yes | NULL | Why it is needed |
+| `po_number` | varchar(255) | yes | NULL | |
+| `estimated_delivery` | varchar(255) | yes | NULL | |
+| `decision_note` | varchar(255) | yes | NULL | The rejection reason (or an approval note) |
+| `requested_by`, `approved_by`, `issued_by`, `used_by` | bigint unsigned, FK → `users.id` | yes | NULL | Who did each step. On delete: set null. A rejection is recorded in `approved_by` / `approved_at` |
+| `requested_at`, `approved_at`, `issued_at`, `used_at` | timestamp | yes | NULL | When |
+| `legacy_source`, `legacy_id` | varchar(40), bigint unsigned | yes | NULL | The old table and row a copied part came from |
+| `created_at`, `updated_at` | timestamp | yes | | |
+| `deleted_at` | timestamp | yes | NULL | Soft delete (copied old rows keep theirs) |
+
+Indexes: (`work_order_id`, `status`); unique (`legacy_source`, `legacy_id`), so the copy never runs twice for a row.
+
+Old tables, kept and no longer used: `work_order_spare_parts_requests` (copied as *requested*), `work_order_spare_parts` (copied as *used*, `quantity_used` = `quantity`).
+
 ## How they relate
 
 ```
@@ -63,6 +95,7 @@ sites 1 ──< production_lines 1 ──< assets (machines)
 sites 1 ──< assets
 assets (machine) 1 ──< assets (units, components)      via assets.parent_id
 assets (unit)    1 ──< assets (components)             via assets.parent_id
+work_orders 1 ──< work_order_parts >── 1 assets (the machine, a unit or a component)
 ```
 
 A unit or a component does not carry a line: it takes its machine's line and area (the API returns them).
@@ -77,6 +110,8 @@ These are checked in `App\Services\Industrial\IndustrialAssetGuard` on every cre
 - Line, area and position are on machines only.
 - An asset with units or components can't be deleted, made facility, moved to another site, or given a level its children don't accept.
 - A production line with machines can't be deleted; a line's code is unique on its site.
+
+Spare parts (`App\Services\Industrial\WorkOrderPartService`): a part moves only requested → approved → issued → used, or requested → rejected / cancelled; nothing moves back; a closed work order's parts don't change; the part's asset is the work order's machine or below it.
 
 Data written straight into the database (SQL, a seeder) skips these rules: load data through the API or the system's templates.
 
@@ -97,3 +132,4 @@ Checked so far:
 | Database | Date | Result |
 |---|---|---|
 | Empty database (all 113 migrations from zero), local MySQL 8.0.46 | 2026-12-09 | OK, rollback and re-run OK |
+| Local dev database `tameer_v7` (V7's 314 assets), migrations 5-7 | 2026-12-13 | OK |

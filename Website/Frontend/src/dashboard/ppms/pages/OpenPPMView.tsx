@@ -17,7 +17,7 @@ import { LuExternalLink, LuPackage, LuShoppingCart } from "react-icons/lu";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import ProgressChecking from "../components/openPPMsView/ProgressChecking";
 import PPMChecklist from "../components/openPPMsView/PPMChecklist";
-import SpareParts from "../components/openPPMsView/SpareParts";
+import WorkOrderPartsPanel from "@/dashboard/workOrderParts/WorkOrderPartsPanel";
 import AssetInformation from "../components/openPPMsView/AssetInformation";
 import ScheduleInformation from "../components/openPPMsView/ScheduleInformation";
 import PPMTopbar from "../components/openPPMsView/PPMTopbar";
@@ -84,7 +84,8 @@ export default function OpenPPMView() {
           <VStack alignItems={"start"} gap={4}>
             <ProgressChecking />
             <PPMChecklist />
-            <SpareParts key={id} />
+            {/* V7 S3: one spare-parts panel (was SpareParts, used parts only) */}
+            <WorkOrderPartsPanel key={id} workOrderId={id ?? ""} workOrderStatus={ppm?.status} />
           </VStack>
         </Box>
         <Box spaceY={4}>

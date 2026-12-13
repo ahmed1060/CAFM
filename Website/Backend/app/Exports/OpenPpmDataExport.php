@@ -7,7 +7,7 @@ use App\Enums\ServiceClassEnum;
 use App\Enums\SparePartClassEnum;
 use App\Enums\WorkOrderStatusEnum;
 use App\Models\WorkOrder;
-use App\Models\WorkOrderSparePart;
+use App\Models\WorkOrderPart;
 use Illuminate\Database\Eloquent\Builder;
 
 class OpenPpmDataExport
@@ -147,16 +147,18 @@ class OpenPpmDataExport
                 'Spare Asset Name EN',
                 'Spare Asset Name AR',
                 'Created At',
+                'Status',
             ]);
 
             foreach (array_chunk($workOrderIdsWithSpareParts, 500) as $idChunk) {
-                WorkOrderSparePart::query()
+                WorkOrderPart::query()
+                    ->live()
                     ->whereIn('work_order_id', $idChunk)
                     ->with('asset:id,name,serial_number')
                     ->orderBy('work_order_id')
                     ->orderBy('id')
                     ->get()
-                    ->each(function (WorkOrderSparePart $part) use ($writer, $woNumbersById) {
+                    ->each(function (WorkOrderPart $part) use ($writer, $woNumbersById) {
                         $writer->addRow($this->sparePartRow(
                             (int) $part->work_order_id,
                             $woNumbersById[(int) $part->work_order_id] ?? '',
@@ -264,7 +266,7 @@ class OpenPpmDataExport
     /**
      * @return array<int, mixed>
      */
-    private function sparePartRow(int $workOrderId, string $woNumber, WorkOrderSparePart $part): array
+    private function sparePartRow(int $workOrderId, string $woNumber, WorkOrderPart $part): array
     {
         $partAsset = $part->relationLoaded('asset') ? $part->asset : null;
         $partAssetName = $partAsset
@@ -276,13 +278,14 @@ class OpenPpmDataExport
             $woNumber,
             $part->id,
             (string) $part->part_name,
-            (int) $part->quantity,
+            $part->legacyQuantity(),
             (string) ($part->po_number ?? ''),
             $part->asset_id,
             (string) ($partAsset?->serial_number ?? ''),
             $partAssetName['en'],
             $partAssetName['ar'],
             $part->created_at?->format('Y-m-d H:i:s'),
+            \App\Enums\WorkOrderPartStatusEnum::label((int) $part->status),
         ];
     }
 

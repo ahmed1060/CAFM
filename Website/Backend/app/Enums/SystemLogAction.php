@@ -63,6 +63,11 @@ class SystemLogAction
 
     public const WORK_ORDER_SPARE_PARTS_DELIVERED = 'work_order_spare_parts_delivered';
 
+    /** V7 S3: a spare part added to a work order, and each change of its status. */
+    public const WORK_ORDER_PART_ADDED = 'work_order_part_added';
+
+    public const WORK_ORDER_PART_STATUS_CHANGED = 'work_order_part_status_changed';
+
     public const WORK_ORDER_PHOTOS_ATTACHED = 'work_order_photos_attached';
 
     public const WORK_ORDER_TASKS_UPDATED = 'work_order_tasks_updated';
@@ -105,6 +110,8 @@ class SystemLogAction
             self::WORK_ORDER_SLA_RESUMED,
             self::WORK_ORDER_PROCUREMENT_NOTIFICATION_SENT,
             self::WORK_ORDER_SPARE_PARTS_DELIVERED,
+            self::WORK_ORDER_PART_ADDED,
+            self::WORK_ORDER_PART_STATUS_CHANGED,
             self::WORK_ORDER_PHOTOS_ATTACHED,
             self::WORK_ORDER_TASKS_UPDATED,
             self::WORK_ORDER_TASK_COMPLETED,

@@ -1,6 +1,6 @@
 # S3: One spare-parts model: design for review
 
-Status: **draft, waiting for Moez's answers to Q1–Q4.** Fix plan 2.D (CLS-10). Phase 1 does not touch spare parts (`docs/v2/PHASE-1.md`, "Not in Phase 1"), so there is no overlap with `v2-phase1`.
+Status: **done 2026-12-13.** Moez approved Q1–Q4 as recommended (2026-12-13); built as designed (see `WORKLOG.md`). Fix plan 2.D (CLS-10). Phase 1 does not touch spare parts (`docs/v2/PHASE-1.md`, "Not in Phase 1"), so there is no overlap with `v2-phase1`.
 
 ## Goal and how we check it
 
@@ -53,7 +53,7 @@ Every status change is written to the system log.
 
 **Web:** one "Spare parts" panel on the corrective details and the PPM details: the list with each part's status, and the buttons each role may press.
 
-## Questions for Moez
+## Questions for Moez (answered: all as recommended)
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -61,3 +61,11 @@ Every status change is written to the system log.
 | **Q2** | **Existing data and old endpoints** | Copy every row of both old tables once (requests as *requested*, used parts as *used*); **keep the old tables, don't delete them** (dropped only at the V2 release); the old endpoints keep their paths and answers but work on the new table, so nothing visible changes on day one |
 | **Q3** | **Part identity** | Part number (optional) + description + quantity + unit. **No catalogue and no stock yet**: they belong to the warehouse module (Phase 3), which will link catalogue items to these rows |
 | **Q4** | **A part fitted without a request** (from the technician's own stock, as PPMs do today) | Allowed: recorded straight as *used*, by the technician or staff |
+
+## As built (2026-12-13)
+
+- A rejection is stored in `approved_by` / `approved_at` with its `decision_note`; an approval may carry a note too.
+- "Use" takes `quantity_used` (default: the whole quantity), more than 0 and not more than the quantity issued.
+- The parts on an order that "count" (PPM filter "with spare parts", the export's Spare Parts sheet, the asset's maintenance log) are every part except rejected and cancelled ones; the export sheet ends with a Status column.
+- A closed work order's parts can't change (422).
+- Not built yet: choosing a unit or component in the web form (the API takes `asset_id`; the web uses the machine); a parts screen in the mobile app.

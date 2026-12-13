@@ -44,8 +44,9 @@ class AssetMaintenanceLogWorkOrderResource extends JsonResource
                 fn () => $this->workOrderSpareParts->map(fn ($row) => [
                     'id' => $row->id,
                     'part_name' => $row->part_name,
-                    'quantity' => $row->quantity,
+                    'quantity' => $row->legacyQuantity(),
                     'po_number' => $row->po_number,
+                    'status' => $row->status,
                     'date_added' => $row->created_at?->toDateTimeString(),
                 ])
             ),

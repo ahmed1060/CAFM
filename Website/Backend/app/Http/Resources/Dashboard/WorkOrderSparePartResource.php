@@ -17,7 +17,7 @@ class WorkOrderSparePartResource extends JsonResource
             'work_order_id' => $this->work_order_id,
             'asset_id' => $this->asset_id,
             'part_name' => $this->part_name,
-            'quantity' => $this->quantity,
+            'quantity' => $this->legacyQuantity(),
             'po_number' => $this->po_number,
             'asset' => AssetResource::make($this->whenLoaded('asset')),
             'created_at' => $this->created_at?->toDateTimeString(),

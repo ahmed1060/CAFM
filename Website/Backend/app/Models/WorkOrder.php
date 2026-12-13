@@ -280,17 +280,29 @@ class WorkOrder extends Model
             ->withTimestamps();
     }
 
-    public function sparePartsRequests(): HasMany
+    /**
+     * V7 S3: every spare part on this work order (work_order_parts), any status.
+     */
+    public function parts(): HasMany
     {
-        return $this->hasMany(WorkOrderSparePartsRequest::class);
+        return $this->hasMany(WorkOrderPart::class);
     }
 
     /**
-     * Spare parts actually used on this work order (consumption / PO lines).
+     * Parts that were requested (any status since). V7 S3: read from work_order_parts.
+     */
+    public function sparePartsRequests(): HasMany
+    {
+        return $this->hasMany(WorkOrderPart::class)->whereNotNull('requested_at');
+    }
+
+    /**
+     * Parts on this work order that count: requested, approved, issued or used (not rejected or
+     * cancelled). V7 S3: read from work_order_parts.
      */
     public function workOrderSpareParts(): HasMany
     {
-        return $this->hasMany(WorkOrderSparePart::class);
+        return $this->hasMany(WorkOrderPart::class)->whereIn('status', \App\Enums\WorkOrderPartStatusEnum::live());
     }
 
     /**

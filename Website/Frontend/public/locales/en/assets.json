@@ -236,6 +236,52 @@
     "machine_note_placeholder": "e.g. sticker damaged",
     "machine_note_required": "A note is required when the machine is picked from the list on this site",
     "machine_scanned": "Scanned",
-    "machine_picked": "Picked from the list"
+    "machine_picked": "Picked from the list",
+    "parts": {
+      "title": "Spare parts ({{count}})",
+      "request": "Request a part",
+      "record_used": "Record a fitted part",
+      "part_number": "Part number (optional)",
+      "description": "Part description",
+      "quantity": "Quantity",
+      "reason": "Why is it needed?",
+      "po_number": "PO number (optional)",
+      "save": "Save",
+      "cancel_form": "Cancel",
+      "empty": "No spare parts on this work order yet.",
+      "part": "Part",
+      "status": "Status",
+      "last_step": "Last step",
+      "used_qty": "Used: {{value}}",
+      "ok": "OK",
+      "units": {
+        "pcs": "pcs",
+        "set": "set",
+        "m": "m",
+        "l": "L",
+        "kg": "kg"
+      },
+      "statuses": {
+        "1": "Requested",
+        "2": "Approved",
+        "3": "Issued",
+        "4": "Used",
+        "5": "Rejected",
+        "6": "Cancelled"
+      },
+      "actions": {
+        "approve": "Approve",
+        "reject": "Reject",
+        "issue": "Issue",
+        "use": "Mark used",
+        "cancel": "Cancel request"
+      },
+      "ask": {
+        "reject": "Reason for rejecting",
+        "issue": "PO number (optional)",
+        "use": "Quantity used"
+      },
+      "po_short": "PO"
+    }
   }
 }
