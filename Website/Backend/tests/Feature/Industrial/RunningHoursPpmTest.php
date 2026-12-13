@@ -251,6 +251,11 @@ class RunningHoursPpmTest extends TestCase
             ->assertJsonPath('data.next_due', null)
             ->json('data.id');
 
+        // The plan form sends its Start Date as next_due: on a machine-schedule plan it becomes the start date.
+        $this->putJson("/api/v1/ppm-plans/{$id}", ['next_due' => '2026-11-15'])->assertSuccessful();
+        $saved = PpmPlan::query()->findOrFail($id);
+        $this->assertSame(['2026-11-15', null], [$saved->start_date->toDateString(), $saved->next_due]);
+
         $this->putJson("/api/v1/ppm-plans/{$id}", ['hours_interval' => null, 'calendar_every' => null])->assertSuccessful();
         $plan = PpmPlan::query()->findOrFail($id);
         $this->assertNull(\App\Services\Industrial\RunningHoursSchedule::triggerLabel($plan));

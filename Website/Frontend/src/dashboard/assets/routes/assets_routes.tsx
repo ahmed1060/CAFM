@@ -4,6 +4,7 @@ import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 const AssetDetails = lazy(() => import("../pages/AssetDetails"));
 const Assets = lazy(() => import("../pages/Assets"));
 const EditAsset = lazy(() => import("../pages/EditAsset"));
+const LineDashboard = lazy(() => import("../industrial/LineDashboard"));
 
 export const assetsRoutes = [
   {
@@ -42,5 +43,15 @@ export const assetsRoutes = [
         ],
       },
     ],
+  },
+  // V7 / CAFM Industrial (S5): a production line at a glance, and its readings round
+  {
+    path: "production-lines/:id",
+    element: (
+      <Suspense fallback={<BaseLoader h="100vh" size="lg" />}>
+        <LineDashboard />
+      </Suspense>
+    ),
+    permission: "assets.view_list",
   },
 ];

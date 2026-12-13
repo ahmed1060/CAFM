@@ -14,6 +14,7 @@ import AssetInformation from "../components/assetDetails/AssetInformation";
 import AssetHealth from "../components/assetDetails/AssetHealth";
 import LocationInformation from "../components/assetDetails/LocationInformation";
 import IndustrialInfoCard from "../industrial/IndustrialInfoCard";
+import MachineCounterCard from "../industrial/MachineCounterCard";
 import AssetScheduleCard from "../components/assetDetails/AssetScheduleCard";
 import { AiOutlineTool } from "react-icons/ai";
 import RecentMaintenanceHistory from "../components/assetDetails/RecentMaintenanceHistory";
@@ -69,6 +70,8 @@ export default function AssetDetails() {
             <AssetInformation asset={asset!} />
             {/* V7 / CAFM Industrial (S1): shown for industrial assets only */}
             <IndustrialInfoCard asset={asset!} />
+            {/* V7 / CAFM Industrial (S5): running-hours counter and machine-schedule plans */}
+            <MachineCounterCard assetId={asset!.id} isIndustrial={Number((asset as any).asset_domain) === 2} />
             <LocationInformation asset={asset!} />
             <AssetScheduleCard
               title={

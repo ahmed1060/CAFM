@@ -45,6 +45,7 @@ import {
 } from "react-icons/lu";
 import { VirtualizedList } from "@/core/utils/VirtualizedList";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import MachineScheduleFields from "@/dashboard/assets/industrial/MachineScheduleFields";
 
 interface PPMPlanFormValues {
   name: { en: string; ar: string };
@@ -58,6 +59,9 @@ interface PPMPlanFormValues {
   status: number;
   service_class?: number | null;
   assign_due_days?: number | null;
+  // V7 S4/S5: machine schedule (null = classic calendar plan)
+  hours_interval?: number | null;
+  calendar_every?: number | null;
 }
 
 interface PPMPlanFormProps {
@@ -103,6 +107,8 @@ export default function PPMPlanForm({
       status: 1,
       service_class: null,
       assign_due_days: null,
+      hours_interval: null,
+      calendar_every: null,
     },
   });
 
@@ -115,7 +121,12 @@ export default function PPMPlanForm({
         site_id: plan.site_id,
         asset_ids: plan.assets?.map((a) => a.id) || [],
         frequency: plan.frequency,
-        next_due: plan.next_due ? plan.next_due.split("T")[0] : "",
+        // V7 S5: a machine-schedule plan has no next_due; its start date is the form's Start Date.
+        next_due: plan.next_due
+          ? plan.next_due.split("T")[0]
+          : (plan as any).start_date
+            ? String((plan as any).start_date).split("T")[0]
+            : "",
         estimated_duration: plan.estimated_duration || 1,
         checklist_ids: plan.checklists?.map((c: any) => c.id) || [],
         status: plan.status,
@@ -124,6 +135,8 @@ export default function PPMPlanForm({
           plan.assign_due_days !== undefined && plan.assign_due_days !== null
             ? plan.assign_due_days
             : null,
+        hours_interval: (plan as any).hours_interval ?? null,
+        calendar_every: (plan as any).calendar_every ?? null,
       });
     }
   }, [id, ppmPlan, reset]);
@@ -593,6 +606,9 @@ export default function PPMPlanForm({
                 )}
               />
             </SimpleGrid>
+
+            {/* V7 / CAFM Industrial (S5): running hours, calendar per machine, or whichever first */}
+            <MachineScheduleFields control={control} />
 
             <SimpleGrid columns={{ base: 1, md: 3 }} gap={4}>
               <BaseField

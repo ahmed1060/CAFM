@@ -21,6 +21,10 @@ class PpmPlanScheduleObserver
     public function saving(PpmPlan $plan): void
     {
         if (RunningHoursSchedule::isMachineSchedule($plan)) {
+            // The plan form sends its Start Date as next_due (see PpmPlanService::normalizeScheduleDates).
+            if ($plan->next_due !== null && $plan->isDirty('next_due')) {
+                $plan->start_date = $plan->next_due;
+            }
             $plan->next_due = null;
         }
     }

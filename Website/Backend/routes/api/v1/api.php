@@ -359,4 +359,6 @@ Route::middleware(['auth:sanctum', 'license', 'current.site'])->group(function (
 
     // V7 / CAFM Industrial (S1): production lines of a site
     Route::apiResource('production-lines', ProductionLineController::class);
+    // V7 / CAFM Industrial (S5): a line at a glance (dashboard and readings round)
+    Route::get('production-lines/{id}/status', [\App\Http\Controllers\Dashboard\ProductionLines\LineStatusController::class, 'show']);
 });

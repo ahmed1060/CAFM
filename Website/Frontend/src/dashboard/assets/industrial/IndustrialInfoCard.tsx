@@ -50,7 +50,15 @@ export default function IndustrialInfoCard({ asset }: { asset: AssetsType }) {
     },
     {
       label: t("industrial.line"),
-      value: line ? `${name(line)}${line.code ? ` (${line.code})` : ""}` : "- - -",
+      value: line ? (
+        <Link to={`/production-lines/${line.id}`}>
+          <Text as="span" color="blue.600" fontWeight="medium" fontSize="sm">
+            {`${name(line)}${line.code ? ` (${line.code})` : ""}`}
+          </Text>
+        </Link>
+      ) : (
+        "- - -"
+      ),
     },
     { label: t("industrial.area"), value: asset.line_area || "- - -" },
   ];

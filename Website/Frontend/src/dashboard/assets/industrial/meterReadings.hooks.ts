@@ -18,12 +18,17 @@ export interface MeterPlanRow {
   due_hours: number | null;
   due_date: string | null;
   hours_left: number | null;
+  /** S5: how far along the interval (1 or more = due), and the state the screens colour by */
+  progress: number | null;
+  state: "due" | "due_soon" | "ok" | "not_started";
+  estimated_due_date: string | null;
   open_work_order: { id: number; wo_number: string; status: number } | null;
 }
 
 export interface MeterReadingsData {
   machine: { id: number; serial_number: string; name: TranslatedName };
   current_hours: number | null;
+  hours_per_day: number | null;
   readings: {
     id: number;
     reading: number;
@@ -78,4 +83,48 @@ export function usePpmCounter(assetId?: number | null, planId?: number | null) {
     lastHours: info?.current_hours ?? null,
     machine: info?.machine ?? null,
   };
+}
+
+// S5: a line at a glance (GET /api/v1/production-lines/{id}/status) and the readings round.
+export interface LineMachine {
+  id: number;
+  serial_number: string;
+  name: TranslatedName;
+  status: number | null;
+  criticality: string | null;
+  line_area: string | null;
+  line_position: number | null;
+  current_hours: number | null;
+  last_read_at: string | null;
+  hours_per_day: number | null;
+  plans_count: number;
+  next_ppm: MeterPlanRow | null;
+  open_ppm: number;
+  open_corrective: number;
+}
+
+export interface LineStatusData {
+  line: { id: number; name: TranslatedName; code: string | null; site: { id: number; name: TranslatedName } | null };
+  machines: LineMachine[];
+  totals: { machines: number; due: number; due_soon: number; under_maintenance: number; open_ppm: number; open_corrective: number };
+}
+
+export function useGetLineStatus(lineId?: number | string | null) {
+  return useQuery<{ data: { data: LineStatusData } }>({
+    enabled: !!lineId,
+    queryKey: ["line-status", String(lineId ?? "")],
+    queryFn: () => Axios.get(`/v1/production-lines/${lineId}/status`),
+  });
+}
+
+export function useRecordRound() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { read_at?: string; readings: { asset_id: number; reading: number; note?: string | null }[] }) =>
+      Axios.post<{ data: { asset_id: number; ok: boolean; error?: string }[] }>(`/v1/meter-readings/round`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["line-status"] });
+      queryClient.invalidateQueries({ queryKey: ["meter-readings"] });
+    },
+  });
 }

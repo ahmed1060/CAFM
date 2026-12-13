@@ -5,6 +5,7 @@ import { usePermissions } from "@/core/hooks/usePermissions";
 import { Button, HStack, IconButton, Input, Table, Text, VStack } from "@chakra-ui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { LuCheck, LuFactory, LuPencil, LuPlus, LuTrash2, LuX } from "react-icons/lu";
 import {
   useAddProductionLine,
@@ -134,7 +135,12 @@ export default function ProductionLinesCard({ siteId }: { siteId: string | numbe
                   draftRow(`edit-${line.id}`)
                 ) : (
                   <Table.Row key={line.id}>
-                    <Table.Cell fontWeight="medium">{line.name?.[lang] || line.name?.en}</Table.Cell>
+                    <Table.Cell fontWeight="medium">
+                      {/* S5: the line dashboard */}
+                      <Link to={`/production-lines/${line.id}`}>
+                        <Text as="span" color="blue.600">{line.name?.[lang] || line.name?.en}</Text>
+                      </Link>
+                    </Table.Cell>
                     <Table.Cell>{line.code || "- - -"}</Table.Cell>
                     <Table.Cell>{line.sort_order}</Table.Cell>
                     <Table.Cell>{line.machines_count ?? 0}</Table.Cell>

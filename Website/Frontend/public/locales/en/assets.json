@@ -288,6 +288,103 @@
       "last": "Last reading: {{value}} h",
       "none_yet": "No reading recorded yet",
       "required": "Enter the counter reading"
+    },
+    "schedule": {
+      "trigger": "PPM trigger",
+      "triggers": {
+        "classic": "Calendar (one date for the plan)",
+        "hours": "Running hours (per machine)",
+        "calendar": "Calendar (per machine)",
+        "whichever": "Running hours or calendar, whichever first"
+      },
+      "help": {
+        "classic": "As before: the plan falls due on its dates.",
+        "hours": "Each machine falls due after this many running hours since its last PPM.",
+        "calendar": "Each machine falls due this long after its last PPM (unit: the frequency above).",
+        "whichever": "Each machine falls due at the hours or the calendar limit, whichever comes first."
+      },
+      "hours_interval": "Every (running hours)",
+      "calendar_every": "Calendar limit: every",
+      "required": "Enter a number",
+      "unit_names": {
+        "days": "day(s)",
+        "weeks": "week(s)",
+        "months": "month(s)",
+        "quarters": "quarter(s)",
+        "years": "year(s)"
+      },
+      "every_hours": "{{value}} h",
+      "or": " or ",
+      "units": {
+        "days_one": "{{count}} day",
+        "days_other": "{{count}} days",
+        "weeks_one": "{{count}} week",
+        "weeks_other": "{{count}} weeks",
+        "months_one": "{{count}} month",
+        "months_other": "{{count}} months",
+        "quarters_one": "{{count}} quarter",
+        "quarters_other": "{{count}} quarters",
+        "years_one": "{{count}} year",
+        "years_other": "{{count}} years"
+      }
+    },
+    "counter": {
+      "title": "Running hours",
+      "record": "Record reading",
+      "uses_machine": "Uses the counter of its machine:",
+      "current": "Counter now",
+      "last_read": "Last read",
+      "per_day": "Average a day (30 days)",
+      "reading_placeholder": "Hours on the counter",
+      "note": "Note (optional)",
+      "replaced": "The counter was replaced (this is the new counter's reading)",
+      "replaced_reason": "Why was it replaced? (required)",
+      "plans": "PPM plans on running hours / calendar",
+      "plan": "Plan",
+      "every": "Every",
+      "last_done": "Last done",
+      "next_due": "Next due",
+      "open_ppm": "Open PPM",
+      "states": {
+        "due": "Due",
+        "due_soon": "Due soon",
+        "ok": "OK",
+        "not_started": "No count yet"
+      },
+      "hours_left": "{{value}} h left",
+      "around": "around {{date}}",
+      "history": "Readings",
+      "show_all": "Show all ({{count}})",
+      "show_less": "Show less",
+      "sources": {
+        "1": "Entered",
+        "2": "PPM finished",
+        "3": "Imported",
+        "4": "Meter replaced"
+      }
+    },
+    "lineboard": {
+      "back": "Back to the site",
+      "round": "Readings round",
+      "save_round": "Save {{count}} reading(s)",
+      "round_help": "Type each machine's counter and save once. Rows left empty are skipped.",
+      "machines": "Machines",
+      "due": "PPM due",
+      "due_soon": "Due soon",
+      "under_maintenance": "Under maintenance",
+      "open_ppm": "Open PPMs",
+      "open_corrective": "Open requests",
+      "no_machines": "No machines on this line yet.",
+      "machine": "Machine",
+      "status": "Status",
+      "new_reading": "New reading",
+      "next_ppm": "Most urgent PPM",
+      "open_work": "Open work",
+      "criticality": "Class {{value}}",
+      "saved": "Saved",
+      "due_on": "due {{date}}",
+      "no_plan": "No running-hours plan",
+      "open_counts": "{{ppm}} PPM · {{corrective}} requests"
     }
   }
 }

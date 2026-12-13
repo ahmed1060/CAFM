@@ -183,14 +183,18 @@ class RunningHoursSchedule
         $plan = $schedule->plan;
         $today ??= Carbon::today();
 
+        $startedFrom = null;
         if ($plan->hours_interval !== null && $schedule->last_done_hours === null) {
-            $latest = $this->latest($this->machineOf($schedule->asset));
-            if ($latest) {
-                $schedule->last_done_hours = $latest->reading;
+            $startedFrom = $this->latest($this->machineOf($schedule->asset));
+            if ($startedFrom) {
+                $schedule->last_done_hours = $startedFrom->reading;
             }
         }
         if ($schedule->last_done_at === null) {
-            $schedule->last_done_at = $plan->start_date ? Carbon::parse($plan->start_date) : $today;
+            // Q5: the plan's start date; otherwise the day of the reading the count starts from; otherwise today.
+            $schedule->last_done_at = $plan->start_date
+                ? Carbon::parse($plan->start_date)
+                : ($startedFrom ? $startedFrom->read_at->copy()->startOfDay() : $today);
         }
 
         $this->computeDue($schedule);
@@ -349,6 +353,82 @@ class RunningHoursSchedule
         }
         AssetPpmSchedule::query()->where('ppm_plan_id', $plan->id)->with(['plan', 'asset'])->get()
             ->each(fn (AssetPpmSchedule $schedule) => $schedule->asset ? $this->ensureStarted($schedule) : null);
+    }
+
+    /** How far along the interval a row is (S4 Q3): the larger of the hours part and the date part; 1 or more = due. */
+    public function progress(AssetPpmSchedule $schedule, ?float $currentHours, ?Carbon $today = null): ?float
+    {
+        $today ??= Carbon::today();
+        $parts = [];
+        $plan = $schedule->plan;
+        if ($plan->hours_interval && $schedule->last_done_hours !== null && $currentHours !== null) {
+            $parts[] = ($currentHours - $schedule->last_done_hours) / (int) $plan->hours_interval;
+        }
+        if ($schedule->due_date !== null && $schedule->last_done_at !== null) {
+            $span = max(1, Carbon::parse($schedule->last_done_at)->diffInDays(Carbon::parse($schedule->due_date)));
+            $parts[] = Carbon::parse($schedule->last_done_at)->diffInDays($today, false) / $span;
+        }
+
+        return $parts === [] ? null : round(max($parts), 3);
+    }
+
+    /** The machine's average running hours a day over the last 30 days of readings (display only). */
+    public function hoursPerDay(Asset $machine, ?Carbon $today = null): ?float
+    {
+        $today ??= Carbon::today();
+        $rows = AssetMeterReading::query()
+            ->where('asset_id', $machine->id)
+            ->where('read_at', '>=', $today->copy()->subDays(30))
+            ->where('source', '!=', MeterReadingSourceEnum::METER_REPLACED)
+            ->orderBy('read_at')->orderBy('id')
+            ->get(['reading', 'read_at']);
+        if ($rows->count() < 2) {
+            return null;
+        }
+        $days = $rows->first()->read_at->diffInMinutes($rows->last()->read_at) / 1440;
+        $hours = $rows->last()->reading - $rows->first()->reading;
+
+        return $days >= 1 && $hours >= 0 ? round($hours / $days, 1) : null;
+    }
+
+    /**
+     * One plan on one machine, as the screens show it (S5).
+     *
+     * @return array<string, mixed>
+     */
+    public function describe(AssetPpmSchedule $schedule, ?float $currentHours, ?float $hoursPerDay, ?Carbon $today = null): array
+    {
+        $today ??= Carbon::today();
+        $plan = $schedule->plan;
+        $open = $this->openWorkOrder($schedule);
+        $hoursLeft = $schedule->due_hours !== null && $currentHours !== null ? round($schedule->due_hours - $currentHours, 1) : null;
+
+        // Estimated date: by hours at the recent pace, capped by the calendar limit (display only).
+        $estimate = $schedule->due_date ? Carbon::parse($schedule->due_date) : null;
+        if ($hoursLeft !== null && $hoursPerDay) {
+            $byHours = $today->copy()->addDays((int) ceil(max(0, $hoursLeft) / $hoursPerDay));
+            $estimate = $estimate && $estimate->lt($byHours) ? $estimate : $byHours;
+        }
+        $progress = $this->progress($schedule, $currentHours, $today);
+
+        return [
+            'schedule_id' => $schedule->id,
+            'plan' => ['id' => $plan->id, 'plan_number' => $plan->plan_number, 'name' => $plan->getTranslations('name'), 'status' => $plan->status],
+            'asset' => ['id' => $schedule->asset->id, 'serial_number' => $schedule->asset->serial_number, 'name' => $schedule->asset->getTranslations('name')],
+            'trigger' => self::triggerLabel($plan),
+            'hours_interval' => $plan->hours_interval,
+            'calendar_every' => $plan->calendar_every,
+            'frequency' => $plan->frequency,
+            'last_done_at' => $schedule->last_done_at?->toDateString(),
+            'last_done_hours' => $schedule->last_done_hours,
+            'due_hours' => $schedule->due_hours,
+            'due_date' => $schedule->due_date?->toDateString(),
+            'hours_left' => $hoursLeft,
+            'progress' => $progress,
+            'state' => $progress === null ? 'not_started' : ($progress >= 1 ? 'due' : ($progress >= 0.9 ? 'due_soon' : 'ok')),
+            'estimated_due_date' => $estimate?->toDateString(),
+            'open_work_order' => $open ? ['id' => $open->id, 'wo_number' => $open->wo_number, 'status' => $open->status] : null,
+        ];
     }
 
     private function machinePlans(Builder $query, bool $activeOnly): Builder

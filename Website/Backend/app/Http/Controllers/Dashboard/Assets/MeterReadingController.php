@@ -48,8 +48,9 @@ class MeterReadingController extends Controller
             ->get();
         $current = $readings->first()?->reading;
 
+        $perDay = $this->schedule->hoursPerDay($machine);
         $plans = $this->schedule->schedulesForMachine($machine)
-            ->map(fn (AssetPpmSchedule $row) => $this->planRow($this->schedule->ensureStarted($row), $current))
+            ->map(fn (AssetPpmSchedule $row) => $this->schedule->describe($this->schedule->ensureStarted($row), $current, $perDay))
             ->values();
 
         return response()->json([
@@ -57,6 +58,7 @@ class MeterReadingController extends Controller
             'data' => [
                 'machine' => ['id' => $machine->id, 'serial_number' => $machine->serial_number, 'name' => $machine->getTranslations('name')],
                 'current_hours' => $current,
+                'hours_per_day' => $perDay,
                 'readings' => $readings->map(fn (AssetMeterReading $r) => [
                     'id' => $r->id,
                     'reading' => $r->reading,
@@ -164,30 +166,5 @@ class MeterReadingController extends Controller
         $this->authorizeSiteAccessFor($asset);
 
         return $asset;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function planRow(AssetPpmSchedule $row, ?float $current): array
-    {
-        $plan = $row->plan;
-        $open = $this->schedule->openWorkOrder($row);
-
-        return [
-            'schedule_id' => $row->id,
-            'plan' => ['id' => $plan->id, 'plan_number' => $plan->plan_number, 'name' => $plan->getTranslations('name'), 'status' => $plan->status],
-            'asset' => ['id' => $row->asset->id, 'serial_number' => $row->asset->serial_number, 'name' => $row->asset->getTranslations('name')],
-            'trigger' => RunningHoursSchedule::triggerLabel($plan),
-            'hours_interval' => $plan->hours_interval,
-            'calendar_every' => $plan->calendar_every,
-            'frequency' => $plan->frequency,
-            'last_done_at' => $row->last_done_at?->toDateString(),
-            'last_done_hours' => $row->last_done_hours,
-            'due_hours' => $row->due_hours,
-            'due_date' => $row->due_date?->toDateString(),
-            'hours_left' => $row->due_hours !== null && $current !== null ? round($row->due_hours - $current, 1) : null,
-            'open_work_order' => $open ? ['id' => $open->id, 'wo_number' => $open->wo_number, 'status' => $open->status] : null,
-        ];
     }
 }
