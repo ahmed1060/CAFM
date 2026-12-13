@@ -56,6 +56,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-05 needs no migration or permission reseed. Deploy the API and use the updated internal mobile build for the signup screen check. Installed builds can still submit their signup form, and every new registration receives the Client User role.
 - P1-06 needs no migration. `seed:super-admin`, `demo:seed-correctives` and demo/debug seeders exit with an error in Laravel's production environment. Use `php artisan seed:super-admin --email=phase1-admin@example.test` only on a non-production instance. Save the generated password from that run for the first sign-in. If the address already exists, the command leaves the account untouched and reports that it skipped creation.
 - P1-07 needs no migration. Existing departments stay shared until P1-30.
+- P1-08 adds nullable `users.company_id` through the normal migration step. Existing admins with sites retain their memberships. For an existing admin with no site records, confirm their company and save it in Users before creating their first site.
 
 ### Checks
 
@@ -66,6 +67,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-07, signed-out tester on mobile and super admin on web. Select a test site during signup, then deactivate it in the web dashboard before submitting. Expect HTTP 422 on the signup site. Select an active site and confirm signup reaches the approval screen.
 - P1-07, super admin on web. With test records, check that user writes reject an inactive department and the site manager field rejects a manager who is enrolled only in another company. Confirm that an active department and an active site manager enrolled in the site's company save successfully.
 - P1-07, supervisor on web. Create or edit a maintenance corrective with an operational asset at its site and assign an active technician in the same department and site. If the asset or technician becomes unavailable after selection, expect a validation error when saving. For bulk PPM assignment, expect a technician's eligible orders to succeed and orders at other sites to appear in the failed results.
+- P1-08, super admin and company admin on web. Create a test company with no sites, then create an active admin for it. Sign in as that admin and check Assets, PPM Plans and Open PPMs. Expect empty lists and zero PPM plan totals while another test company has records. As super admin, create the first site for the new company and add a PPM plan there. Refresh as the company admin and confirm the new site appears in Sites and the PPM list and totals include its plan. The other test company's plans stay outside those results. Create a second site for the first company and confirm the admin can see both sites.
 
 ## Stage 2
 

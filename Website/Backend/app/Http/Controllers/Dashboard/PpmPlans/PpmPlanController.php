@@ -422,67 +422,11 @@ class PpmPlanController extends Controller
     }
 
     /**
-     * Get statistics for PPM plans.
-     *
-     * GET /api/v1/ppm-plans/stats
-     *
-     * Cards:
-     * - total: total number of plans
-     * - active: plans with status = ACTIVE
-     * - overdue: active plans where next_due < today
-     * - due_this_week: active plans where next_due is within the current week
-     *
-     * Admin:
-     * - Optional query param: site_id to filter by site
-     *
-     * Non-admin:
-     * - Automatically scoped to current_site_id.
+     * Get PPM plan statistics using the same site scope as the list.
      */
-    public function stats(Request $request)
+    public function stats()
     {
-        $user = $request->user();
-
-        $baseQuery = PpmPlan::query();
-
-        if ($user->isSuperAdminOrCompanyAdmin()) {
-            if ($request->has('site_id')) {
-                $baseQuery->where('site_id', $request->input('site_id'));
-            }
-        } else {
-            if ($user->current_site_id !== null) {
-                $baseQuery->where('site_id', $user->current_site_id);
-            } else {
-                // No current site assigned, return zeros.
-                return $this->responseData([
-                    'total' => 0,
-                    'active' => 0,
-                    'overdue' => 0,
-                    'due_this_week' => 0,
-                ]);
-            }
-        }
-
-        $today = now()->toDateString();
-        $startOfWeek = now()->copy()->startOfWeek()->toDateString();
-        $endOfWeek = now()->copy()->endOfWeek()->toDateString();
-
-        $total = (clone $baseQuery)->count();
-        $active = (clone $baseQuery)->where('status', PpmPlanStatusEnum::ACTIVE)->count();
-        $overdue = (clone $baseQuery)
-            ->where('status', PpmPlanStatusEnum::ACTIVE)
-            ->whereDate('next_due', '<', $today)
-            ->count();
-        $dueThisWeek = (clone $baseQuery)
-            ->where('status', PpmPlanStatusEnum::ACTIVE)
-            ->whereBetween('next_due', [$startOfWeek, $endOfWeek])
-            ->count();
-
-        return $this->responseData([
-            'total' => $total,
-            'active' => $active,
-            'overdue' => $overdue,
-            'due_this_week' => $dueThisWeek,
-        ]);
+        return $this->responseData($this->ppmPlanService->stats($this->getSiteScopeCallback()));
     }
 
     /**

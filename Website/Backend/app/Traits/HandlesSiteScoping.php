@@ -35,26 +35,14 @@ trait HandlesSiteScoping
                 return;
             }
 
-            if ($user->isCompanyAdmin()) {
-                // Company admin: if no site_id filter provided, scope to all sites within the company context.
-                $allowedSiteIds = $user->getAllowedSiteIds();
-                if (is_array($allowedSiteIds) && $allowedSiteIds !== []) {
-                    $query->whereIn('site_id', $allowedSiteIds);
-                } elseif ($user->current_site_id !== null) {
-                    // Fallback (should be rare): current-site-only.
-                    $query->where('site_id', $user->current_site_id);
-                }
+            $allowedSiteIds = $user->getAllowedSiteIds() ?? [];
+            if ($allowedSiteIds === []) {
+                $query->whereRaw('0 = 1');
 
                 return;
             }
 
-            // Non-admin: scope to all assigned sites if multi-site; otherwise current site.
-            $allowedSiteIds = $user->getAllowedSiteIds() ?? [];
-            if (is_array($allowedSiteIds) && count($allowedSiteIds) > 1) {
-                $query->whereIn('site_id', $allowedSiteIds);
-            } else {
-                $query->where('site_id', $user->current_site_id);
-            }
+            $query->whereIn('site_id', $allowedSiteIds);
         };
     }
 
