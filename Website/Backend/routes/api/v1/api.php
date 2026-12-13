@@ -330,6 +330,10 @@ Route::middleware(['auth:sanctum', 'license', 'current.site'])->group(function (
     Route::post('work-orders/{work_order}/spare-parts', [WorkOrderSparePartController::class, 'store']);
     Route::patch('spare-parts/{work_order_spare_part}', [WorkOrderSparePartController::class, 'update']);
     Route::delete('spare-parts/{work_order_spare_part}', [WorkOrderSparePartController::class, 'destroy']);
+    // V7 / CAFM Industrial (S4): running-hours counters of machines
+    Route::get('assets/{id}/meter-readings', [\App\Http\Controllers\Dashboard\Assets\MeterReadingController::class, 'index']);
+    Route::post('assets/{id}/meter-readings', [\App\Http\Controllers\Dashboard\Assets\MeterReadingController::class, 'store']);
+    Route::post('meter-readings/round', [\App\Http\Controllers\Dashboard\Assets\MeterReadingController::class, 'round']);
     // V7 / CAFM Industrial (S3): one spare-parts model for correctives and PPMs
     Route::get('work-orders/{id}/parts', [\App\Http\Controllers\Dashboard\WorkOrders\WorkOrderPartController::class, 'index']);
     Route::post('work-orders/{id}/parts', [\App\Http\Controllers\Dashboard\WorkOrders\WorkOrderPartController::class, 'store']);

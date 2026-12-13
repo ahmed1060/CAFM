@@ -1,6 +1,6 @@
 # S4: Running-hours PPM: design for review
 
-Status: **draft, waiting for Moez's answers to Q1–Q5.** Phase 3 item "operating-hours PPM", brought forward for the V7 visit. Depends on Phase 1 tasks P1-26 (generator and numbering), P1-32 (PPM departments) and P1-18 (who executes); `docs/v2/BRANCHING.md` says: keep the hours logic in its own class beside the generator, and merge P1-26 and P1-32 in before finishing it. Phase 1 is at P1-09 (Stage 1) today, so the parts that touch those tasks are built simply now and marked `V7-TEMP`.
+Status: **done 2026-12-13.** Moez approved Q1–Q5 as recommended (2026-12-13); built as designed (see `WORKLOG.md`). Phase 3 item "operating-hours PPM", brought forward for the V7 visit. Depends on Phase 1 tasks P1-26 (generator and numbering), P1-32 (PPM departments) and P1-18 (who executes); `docs/v2/BRANCHING.md` says: keep the hours logic in its own class beside the generator, and merge P1-26 and P1-32 in before finishing it. Phase 1 is at P1-09 (Stage 1) today, so the parts that touch those tasks are built simply now and marked `V7-TEMP`.
 
 ## Goal and how we check it
 
@@ -57,7 +57,7 @@ The trigger shown on screen comes from these: hours only = **Running hours**; ca
 
 **Endpoints:** `GET/POST /assets/{id}/meter-readings`, `POST /meter-readings/round` (several machines at once, for S5's line round); the plan endpoints take `hours_interval` and `calendar_every`; the asset's PPM list shows each plan's due hours and date.
 
-## Questions for Moez
+## Questions for Moez (answered: all as recommended)
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -72,3 +72,12 @@ The trigger shown on screen comes from these: hours only = **Running hours**; ca
 - Counters by cycles or cans: hours only for now.
 - Condition-based tasks, checks before production, first-time-only tasks: mapped in S6.
 - Reading the counter from the HMI, Krones' Connected Line or sensors: later, after the client confirms what its machines can export.
+
+## As built (2026-12-13)
+
+- `RunningHoursSchedule` holds every rule; `PpmPlanScheduleObserver` keeps a machine-schedule plan's `next_due` empty and works the due points out again when its intervals change; the S2 work-order observer (V7-TEMP(P1-25)) starts the next count when a PPM is closed.
+- A machine newly added to a plan starts its count lazily: at its next reading, the daily run, or when its readings are opened.
+- A work order needs a creator: like the classic generator, nothing is created on a database with no user.
+- A reading may not be dated before the machine's last one.
+- `GET /assets/{id}/meter-readings` returns each plan's due hours and date, hours left, and its open PPM, for S5's screens.
+- Web: Finish PPM asks for the counter when the plan has an hours interval (filled with the last reading, required) and records it before finishing. Readings screens, the line round and the plan form's trigger are S5.

@@ -24,5 +24,6 @@ class AppServiceProvider extends ServiceProvider
         Company::observe(CompanyObserver::class);
         // V7 / CAFM Industrial (S2). V7-TEMP(P1-25): moves into the work-order state machine.
         \App\Models\WorkOrder::observe(\App\Observers\Industrial\WorkOrderAssetObserver::class);
+        \App\Models\PpmPlan::observe(\App\Observers\Industrial\PpmPlanScheduleObserver::class); // V7 S4
     }
 }

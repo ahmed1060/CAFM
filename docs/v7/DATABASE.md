@@ -15,6 +15,10 @@ The schema itself lives in the migration files (`Website/Backend/database/migrat
 | 5 | `2026_12_13_110000_create_work_order_parts_table.php` | S3 | New table `work_order_parts` | Drops the table |
 | 6 | `2026_12_13_110100_copy_legacy_spare_parts_to_work_order_parts.php` | S3 | Copies every row of `work_order_spare_parts_requests` and `work_order_spare_parts` into `work_order_parts` once (data, no schema) | Deletes the copied rows (`legacy_source` set) |
 | 7 | `2026_12_13_110200_add_work_order_parts_approve_permission.php` | S3 | New permission `work_order_parts.approve`, given to super admin, admin, site manager, supervisor (adds only, never re-syncs a role) | Deletes the permission |
+| 8 | `2026_12_13_120000_add_machine_schedule_to_ppm_plans_table.php` | S4 | `ppm_plans.hours_interval`, `ppm_plans.calendar_every` | Drops the 2 columns |
+| 9 | `2026_12_13_120100_add_machine_schedule_to_asset_ppm_plan_table.php` | S4 | `asset_ppm_plan.last_done_at`, `last_done_hours`, `due_hours`, `due_date` | Drops the 4 columns |
+| 10 | `2026_12_13_120200_create_asset_meter_readings_table.php` | S4 | New table `asset_meter_readings` | Drops the table |
+| 11 | `2026_12_13_120300_add_asset_meters_record_permission.php` | S4 | New permission `asset_meters.record`, given to super admin, admin, site manager, supervisor, technician (adds only) | Deletes the permission |
 
 All are additive: no existing column is changed or removed, no existing row is rewritten or deleted (the two old spare-parts tables stay, unread, until the V2 release). Every existing asset becomes **facility** through the column default.
 
@@ -88,6 +92,42 @@ Indexes: (`work_order_id`, `status`); unique (`legacy_source`, `legacy_id`), so 
 
 Old tables, kept and no longer used: `work_order_spare_parts_requests` (copied as *requested*), `work_order_spare_parts` (copied as *used*, `quantity_used` = `quantity`).
 
+## Changed table: `ppm_plans` (2 new columns, S4)
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `hours_interval` | int unsigned | yes | NULL | Every N running hours |
+| `calendar_every` | smallint unsigned | yes | NULL | Every N × `frequency` (6 × Monthly = 6 months) |
+
+A plan with either one set is a **machine-schedule plan**: counted per machine (`asset_ppm_plan` below), never given a `next_due`, so the classic generator `ppm:generate-work-orders` never picks it; `ppm:generate-running-hours` (daily 01:15) and every new reading do. With both empty the plan is classic, as before. The trigger shown is derived: hours only = Running hours, calendar only = Calendar, both = Whichever first.
+
+## Changed table: `asset_ppm_plan` (4 new columns, S4)
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `last_done_at` | date | yes | NULL | When this plan's PPM was last done on this asset (first: the plan's start date, or the day the row was first seen) |
+| `last_done_hours` | decimal(12,1) | yes | NULL | The machine's counter then (first: its latest reading) |
+| `due_hours` | decimal(12,1) | yes | NULL | `last_done_hours + hours_interval` |
+| `due_date` | date | yes | NULL | `last_done_at + calendar_every × frequency` |
+
+Used only on machine-schedule plans. Finishing the PPM (status Closed) sets the first two again for that asset only.
+
+## New table: `asset_meter_readings` (S4)
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | bigint unsigned, PK | no | auto | |
+| `asset_id` | bigint unsigned, FK → `assets.id` | no | | The machine (a unit's or component's reading is stored on its machine). On delete: cascade |
+| `reading` | decimal(12,1) | no | | Running hours on the counter |
+| `read_at` | datetime | no | | |
+| `source` | tinyint unsigned | no | | 1 entered, 2 at PPM finish, 3 imported, 4 meter replaced (`MeterReadingSourceEnum`) |
+| `work_order_id` | bigint unsigned, FK → `work_orders.id` | yes | NULL | The PPM finished with this reading. On delete: set null |
+| `recorded_by` | bigint unsigned, FK → `users.id` | yes | NULL | On delete: set null |
+| `note` | varchar(255) | yes | NULL | Required for a replaced meter |
+| `created_at`, `updated_at` | timestamp | yes | | |
+
+Index: (`asset_id`, `read_at`).
+
 ## How they relate
 
 ```
@@ -96,6 +136,8 @@ sites 1 ──< assets
 assets (machine) 1 ──< assets (units, components)      via assets.parent_id
 assets (unit)    1 ──< assets (components)             via assets.parent_id
 work_orders 1 ──< work_order_parts >── 1 assets (the machine, a unit or a component)
+assets (machine) 1 ──< asset_meter_readings
+ppm_plans 1 ──< asset_ppm_plan (per-machine due point) >── 1 assets
 ```
 
 A unit or a component does not carry a line: it takes its machine's line and area (the API returns them).
@@ -112,6 +154,8 @@ These are checked in `App\Services\Industrial\IndustrialAssetGuard` on every cre
 - A production line with machines can't be deleted; a line's code is unique on its site.
 
 Spare parts (`App\Services\Industrial\WorkOrderPartService`): a part moves only requested → approved → issued → used, or requested → rejected / cancelled; nothing moves back; a closed work order's parts don't change; the part's asset is the work order's machine or below it.
+
+Running hours (`App\Services\Industrial\RunningHoursSchedule`): a reading never goes below the machine's last one and is never dated before it, except a "meter replaced" reading by staff, which keeps the hours still to run on every plan; one open PPM per plan and machine; a PPM is created when the counter reaches `due_hours` or the day reaches `due_date`, whichever first.
 
 Data written straight into the database (SQL, a seeder) skips these rules: load data through the API or the system's templates.
 
@@ -132,4 +176,5 @@ Checked so far:
 | Database | Date | Result |
 |---|---|---|
 | Empty database (all 113 migrations from zero), local MySQL 8.0.46 | 2026-12-09 | OK, rollback and re-run OK |
-| Local dev database `tameer_v7` (V7's 314 assets), migrations 5-7 | 2026-12-13 | OK |
+| Local dev database `tameer_v7`, migrations 5-7 | 2026-12-13 | OK |
+| Local dev database `tameer_v7`, migrations 8-11 | 2026-12-13 | OK |

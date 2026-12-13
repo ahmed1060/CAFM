@@ -33,6 +33,10 @@ class PpmPlanResource extends JsonResource
             'plan_number' => $this->plan_number,
             'name' => $this->getTranslations('name'),
             'frequency' => $this->frequency,
+            // V7 S4: machine schedule (null on classic plans)
+            'hours_interval' => $this->hours_interval,
+            'calendar_every' => $this->calendar_every,
+            'trigger' => \App\Services\Industrial\RunningHoursSchedule::triggerLabel($this->resource),
             'status' => $this->status,
             'start_date' => $this->start_date?->toDateString(),
             'next_due' => $this->next_due?->toDateString(),

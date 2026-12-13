@@ -38,6 +38,8 @@ class PpmPlan extends Model
         'name',
         'description',
         'frequency',
+        'hours_interval', // V7 S4: machine schedule
+        'calendar_every', // V7 S4: machine schedule
         'status',
         'start_date',
         'next_due',
@@ -82,6 +84,8 @@ class PpmPlan extends Model
         'estimated_duration' => 'decimal:2',
         'assign_due_days' => 'integer',
         'frequency' => 'integer',
+        'hours_interval' => 'integer',
+        'calendar_every' => 'integer',
         'status' => 'integer',
         'service_class' => 'integer',
     ];

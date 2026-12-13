@@ -282,6 +282,12 @@
         "use": "Quantity used"
       },
       "po_short": "PO"
+    },
+    "meter": {
+      "finish_label": "Running hours now (machine counter)",
+      "last": "Last reading: {{value}} h",
+      "none_yet": "No reading recorded yet",
+      "required": "Enter the counter reading"
     }
   }
 }

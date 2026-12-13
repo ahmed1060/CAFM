@@ -16,6 +16,8 @@ class Kernel extends ConsoleKernel
     {
 
         $schedule->command('ppm:generate-work-orders')->dailyAt('01:00');
+        // V7 / CAFM Industrial (S4): machine-schedule plans, per machine
+        $schedule->command('ppm:generate-running-hours')->dailyAt('01:15');
 
         $schedule->job(new SendDailySummaryNotifications())->dailyAt('08:00');
         $schedule->job(new SendWeeklyReportNotifications())->weeklyOn(1, '09:00'); // Monday

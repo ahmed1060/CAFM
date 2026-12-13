@@ -68,6 +68,9 @@ class SystemLogAction
 
     public const WORK_ORDER_PART_STATUS_CHANGED = 'work_order_part_status_changed';
 
+    /** V7 S4: a finished PPM started a machine's next running-hours / calendar count. */
+    public const PPM_MACHINE_COUNT_RESTARTED = 'ppm_machine_count_restarted';
+
     public const WORK_ORDER_PHOTOS_ATTACHED = 'work_order_photos_attached';
 
     public const WORK_ORDER_TASKS_UPDATED = 'work_order_tasks_updated';
@@ -112,6 +115,7 @@ class SystemLogAction
             self::WORK_ORDER_SPARE_PARTS_DELIVERED,
             self::WORK_ORDER_PART_ADDED,
             self::WORK_ORDER_PART_STATUS_CHANGED,
+            self::PPM_MACHINE_COUNT_RESTARTED,
             self::WORK_ORDER_PHOTOS_ATTACHED,
             self::WORK_ORDER_TASKS_UPDATED,
             self::WORK_ORDER_TASK_COMPLETED,

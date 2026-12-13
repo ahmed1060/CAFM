@@ -3,7 +3,9 @@
 namespace App\Observers\Industrial;
 
 use App\Models\WorkOrder;
+use App\Enums\WorkOrderStatusEnum;
 use App\Services\Industrial\AssetMaintenanceState;
+use App\Services\Industrial\RunningHoursSchedule;
 
 /**
  * V7 / CAFM Industrial, S2 (CLS-09): keeps the asset's status and maintenance dates in step with
@@ -20,8 +22,10 @@ class WorkOrderAssetObserver
         'asset_id', 'status', 'completed_at', 'closed_at', 'ppm_due_date', 'work_order_type', 'deleted_at',
     ];
 
-    public function __construct(private AssetMaintenanceState $state)
-    {
+    public function __construct(
+        private AssetMaintenanceState $state,
+        private RunningHoursSchedule $runningHours
+    ) {
     }
 
     public function saved(WorkOrder $workOrder): void
@@ -31,6 +35,11 @@ class WorkOrderAssetObserver
         }
 
         $this->refreshAssets($workOrder);
+
+        // S4: a finished PPM of a machine-schedule plan starts that machine's next count.
+        if ($workOrder->wasChanged('status') && (int) $workOrder->status === WorkOrderStatusEnum::CLOSED && $workOrder->ppm_plan_id) {
+            $this->runningHours->onPpmClosed($workOrder);
+        }
     }
 
     public function deleted(WorkOrder $workOrder): void

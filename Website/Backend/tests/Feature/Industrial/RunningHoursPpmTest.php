@@ -1,0 +1,258 @@
+<?php
+
+namespace Tests\Feature\Industrial;
+
+use App\Enums\FrequencyEnum;
+use App\Enums\IndustrialLevelEnum;
+use App\Enums\MeterReadingSourceEnum;
+use App\Enums\PpmPlanStatusEnum;
+use App\Enums\SystemLogAction;
+use App\Enums\UserRoleEnum;
+use App\Enums\WorkOrderStatusEnum;
+use App\Enums\WorkOrderTypeEnum;
+use App\Models\Asset;
+use App\Models\AssetPpmSchedule;
+use App\Models\PpmPlan;
+use App\Models\Site;
+use App\Models\WorkOrder;
+use Carbon\Carbon;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+/**
+ * V7 / CAFM Industrial, S4: PPM by running hours, calendar or whichever first, per machine.
+ */
+class RunningHoursPpmTest extends TestCase
+{
+    use IndustrialTestHelpers;
+    use RefreshDatabase;
+
+    private int $planSerial = 0;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RolePermissionSeeder::class);
+        Carbon::setTestNow('2026-12-13 10:00:00');
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    private function plan(Site $site, array $assets, array $attrs = []): PpmPlan
+    {
+        $this->planSerial++;
+        $plan = PpmPlan::query()->create(array_merge([
+            'plan_number' => 'T-PPM-'.$this->planSerial,
+            'name' => ['en' => 'Seamer 500 h', 'ar' => 'Seamer 500 h'],
+            'frequency' => FrequencyEnum::MONTHLY,
+            'status' => PpmPlanStatusEnum::ACTIVE,
+            'site_id' => $site->id,
+        ], $attrs));
+        $plan->assets()->attach(collect($assets)->pluck('id')->all());
+
+        return $plan;
+    }
+
+    private function read(Asset $asset, float $reading, array $extra = [])
+    {
+        return $this->postJson("/api/v1/assets/{$asset->id}/meter-readings", array_merge(['reading' => $reading], $extra));
+    }
+
+    private function ppmsOf(PpmPlan $plan)
+    {
+        return WorkOrder::query()->where('ppm_plan_id', $plan->id)->orderBy('id')->get();
+    }
+
+    private function schedule(PpmPlan $plan, Asset $asset): AssetPpmSchedule
+    {
+        return AssetPpmSchedule::query()->where('ppm_plan_id', $plan->id)->where('asset_id', $asset->id)->sole();
+    }
+
+    private function finish(WorkOrder $workOrder): void
+    {
+        $workOrder->update(['status' => WorkOrderStatusEnum::CLOSED, 'completed_at' => now(), 'closed_at' => now()]);
+    }
+
+    public function test_hours_count_per_machine_from_when_the_ppm_was_last_done(): void
+    {
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $plan = $this->plan($site, [$machine], ['hours_interval' => 500]);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::TECHNICIAN, $site));
+
+        $this->assertNull($plan->fresh()->next_due);
+        $this->read($machine, 1000)->assertCreated();
+        $this->assertSame([1000.0, 1500.0], [$this->schedule($plan, $machine)->last_done_hours, $this->schedule($plan, $machine)->due_hours]);
+
+        $this->read($machine, 1499.5)->assertCreated();
+        $this->assertCount(0, $this->ppmsOf($plan));
+
+        $this->read($machine, 1500)->assertCreated();
+        $ppm = $this->ppmsOf($plan)->sole();
+        $this->assertSame([WorkOrderTypeEnum::PPM, $machine->id, '2026-12-13'], [(int) $ppm->work_order_type, (int) $ppm->asset_id, $ppm->ppm_due_date->toDateString()]);
+        $this->assertStringContainsString('due at 1500 h', $ppm->description);
+
+        // One open work order per plan and machine.
+        $this->read($machine, 1600)->assertCreated();
+        $this->assertCount(1, $this->ppmsOf($plan));
+
+        // Finishing with a reading starts the next count from it.
+        $this->read($machine, 1610, ['work_order_id' => $ppm->id])->assertCreated()->assertJsonPath('data.source', MeterReadingSourceEnum::PPM_FINISH);
+        $this->finish($ppm);
+        $row = $this->schedule($plan, $machine);
+        $this->assertSame([1610.0, 2110.0, '2026-12-13'], [$row->last_done_hours, $row->due_hours, $row->last_done_at->toDateString()]);
+        $log = DB::table('system_logs')->where('action', SystemLogAction::PPM_MACHINE_COUNT_RESTARTED)->sole();
+        $this->assertTrue(json_decode($log->metadata, true)['reading_given_at_finish']);
+    }
+
+    public function test_whichever_comes_first_the_calendar_limit_creates_it_in_the_daily_run(): void
+    {
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $plan = $this->plan($site, [$machine], ['hours_interval' => 500, 'calendar_every' => 1, 'start_date' => '2026-10-01']);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPERVISOR, $site));
+        $this->read($machine, 100)->assertCreated();
+
+        // Started 1 Oct: due 1 Nov by date, already past; the reading's check creates it.
+        $ppm = $this->ppmsOf($plan)->sole();
+        $this->assertStringContainsString('due 2026-11-01', $ppm->description);
+        $this->finish($ppm);
+        $this->assertSame('2027-01-13', $this->schedule($plan, $machine)->due_date->toDateString());
+
+        Carbon::setTestNow('2027-01-13 01:15:00');
+        $this->artisan('ppm:generate-running-hours')->assertSuccessful();
+        $this->assertCount(2, $this->ppmsOf($plan));
+    }
+
+    public function test_calendar_limits_cover_every_n_units_and_the_classic_generator_is_untouched(): void
+    {
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $sixMonths = $this->plan($site, [$machine], ['calendar_every' => 6, 'frequency' => FrequencyEnum::MONTHLY, 'start_date' => '2026-12-01']);
+        $threeDays = $this->plan($site, [$machine], ['calendar_every' => 3, 'frequency' => FrequencyEnum::DAILY, 'start_date' => '2026-12-01']);
+        $classic = $this->plan($site, [$machine], ['frequency' => FrequencyEnum::MONTHLY, 'next_due' => '2026-12-13']);
+        $this->makeUser(UserRoleEnum::SUPERVISOR, $site); // work orders need a creator
+
+        $this->artisan('ppm:generate-running-hours')->assertSuccessful();
+        $this->assertSame('2027-06-01', $this->schedule($sixMonths, $machine)->due_date->toDateString());
+        $this->assertCount(1, $this->ppmsOf($threeDays)); // due 4 Dec, so created now
+        $this->assertCount(0, $this->ppmsOf($classic));
+        $this->assertNull($sixMonths->fresh()->next_due);
+
+        $this->artisan('ppm:generate-work-orders')->assertSuccessful();
+        $this->assertCount(1, $this->ppmsOf($classic));
+        $this->assertCount(1, $this->ppmsOf($threeDays));
+        $this->assertCount(0, $this->ppmsOf($sixMonths));
+    }
+
+    public function test_a_unit_on_a_plan_runs_on_its_machines_counter(): void
+    {
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $unit = $this->makeChild($machine, IndustrialLevelEnum::UNIT);
+        $plan = $this->plan($site, [$unit], ['hours_interval' => 120]);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::TECHNICIAN, $site));
+
+        $this->read($unit, 50)->assertCreated();
+        $this->assertSame($machine->id, (int) DB::table('asset_meter_readings')->value('asset_id'));
+        $this->read($machine, 170)->assertCreated();
+        $this->assertSame($unit->id, (int) $this->ppmsOf($plan)->sole()->asset_id);
+
+        $this->getJson("/api/v1/assets/{$unit->id}/meter-readings")->assertOk()
+            ->assertJsonPath('data.machine.id', $machine->id)
+            ->assertJsonPath('data.current_hours', 170)
+            ->assertJsonPath('data.plans.0.trigger', 'Running hours')
+            ->assertJsonPath('data.plans.0.due_hours', 170)
+            ->assertJsonPath('data.plans.0.open_work_order.status', WorkOrderStatusEnum::SUBMITTED);
+    }
+
+    public function test_the_counter_never_goes_down_unless_staff_record_a_replaced_meter(): void
+    {
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $plan = $this->plan($site, [$machine], ['hours_interval' => 500]);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::TECHNICIAN, $site));
+        $this->read($machine, 1000)->assertCreated();
+        $this->read($machine, 1200)->assertCreated();
+
+        $this->read($machine, 900)->assertStatus(422)->assertJsonValidationErrors('reading');
+        $this->read($machine, 5, ['meter_replaced' => true, 'note' => 'New HMI'])->assertForbidden();
+
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPERVISOR, $site));
+        $this->read($machine, 5, ['meter_replaced' => true])->assertStatus(422)->assertJsonValidationErrors('note');
+        $this->read($machine, 5, ['meter_replaced' => true, 'note' => 'New HMI'])->assertCreated()
+            ->assertJsonPath('data.source', MeterReadingSourceEnum::METER_REPLACED);
+
+        // 300 h were still to run before the change: they still are.
+        $this->assertSame(305.0, $this->schedule($plan, $machine)->due_hours);
+    }
+
+    public function test_finishing_without_a_reading_uses_the_last_one_on_record(): void
+    {
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $plan = $this->plan($site, [$machine], ['hours_interval' => 100]);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::TECHNICIAN, $site));
+        $this->read($machine, 0)->assertCreated();
+        $this->read($machine, 130)->assertCreated();
+
+        $this->finish($this->ppmsOf($plan)->sole());
+        $this->assertSame(230.0, $this->schedule($plan, $machine)->due_hours);
+        $log = DB::table('system_logs')->where('action', SystemLogAction::PPM_MACHINE_COUNT_RESTARTED)->sole();
+        $this->assertFalse(json_decode($log->metadata, true)['reading_given_at_finish']);
+    }
+
+    public function test_a_line_round_records_each_machine_on_its_own_and_access_is_checked(): void
+    {
+        $site = $this->makeSite('Plant A');
+        $other = $this->makeSite('Plant B');
+        $a = $this->makeMachine($site);
+        $b = $this->makeMachine($site);
+        $theirs = $this->makeMachine($other);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPERVISOR, $site));
+        $this->read($b, 400)->assertCreated();
+
+        $round = $this->postJson('/api/v1/meter-readings/round', ['readings' => [
+            ['asset_id' => $a->id, 'reading' => 10],
+            ['asset_id' => $b->id, 'reading' => 300],
+            ['asset_id' => $theirs->id, 'reading' => 5],
+        ]])->assertOk();
+        $this->assertSame([true, false, false], collect($round->json('data'))->pluck('ok')->all());
+        $this->getJson("/api/v1/assets/{$theirs->id}/meter-readings")->assertForbidden();
+
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::CLIENT_USER, $site));
+        $this->read($a, 20)->assertForbidden();
+    }
+
+    public function test_the_plan_endpoints_take_the_machine_schedule(): void
+    {
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN, $site));
+
+        $id = $this->postJson('/api/v1/ppm-plans', [
+            'name' => ['en' => 'Seamer 3000 h', 'ar' => 'Seamer 3000 h'],
+            'frequency' => FrequencyEnum::MONTHLY,
+            'status' => PpmPlanStatusEnum::ACTIVE,
+            'site_id' => $site->id,
+            'start_date' => '2026-12-01',
+            'hours_interval' => 3000,
+            'calendar_every' => 6,
+            'asset_ids' => [$machine->id],
+        ])->assertSuccessful()
+            ->assertJsonPath('data.trigger', 'Whichever first')
+            ->assertJsonPath('data.next_due', null)
+            ->json('data.id');
+
+        $this->putJson("/api/v1/ppm-plans/{$id}", ['hours_interval' => null, 'calendar_every' => null])->assertSuccessful();
+        $plan = PpmPlan::query()->findOrFail($id);
+        $this->assertNull(\App\Services\Industrial\RunningHoursSchedule::triggerLabel($plan));
+    }
+}

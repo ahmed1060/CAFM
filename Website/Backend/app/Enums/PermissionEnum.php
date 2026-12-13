@@ -69,6 +69,9 @@ class PermissionEnum
 
     public const ASSETS_SCAN_QR = 'assets.scan_qr';
 
+    /** V7 S4: record a machine's running-hours reading (migration 2026_12_13_120300). */
+    public const ASSET_METERS_RECORD = 'asset_meters.record';
+
     public const PPM_VIEW_LIST = 'ppm.view_list';
 
     public const PPM_VIEW_DETAILS = 'ppm.view_details';
@@ -262,6 +265,7 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
             self::WORK_ORDERS_EDIT,
+            self::ASSET_METERS_RECORD,
             self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_DELETE,
             self::WORK_ORDERS_ASSIGN,
@@ -345,6 +349,7 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
             self::WORK_ORDERS_EDIT,
+            self::ASSET_METERS_RECORD,
             self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
@@ -407,6 +412,7 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
             self::WORK_ORDERS_EDIT,
+            self::ASSET_METERS_RECORD,
             self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
@@ -500,6 +506,7 @@ class PermissionEnum
             self::CORRECTIVE_UPLOAD_ATTACHMENT,
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_EDIT,
+            self::ASSET_METERS_RECORD,
             self::WORK_PERMITS_VIEW_LIST,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMIT_TASKS_VIEW_LIST,
@@ -550,6 +557,7 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
             self::WORK_ORDERS_EDIT,
+            self::ASSET_METERS_RECORD,
             self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,

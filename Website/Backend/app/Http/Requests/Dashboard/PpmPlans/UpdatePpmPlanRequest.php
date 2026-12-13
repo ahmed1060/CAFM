@@ -39,6 +39,9 @@ class UpdatePpmPlanRequest extends FormRequest
             'name.en' => ['required_with:name', 'string', 'max:255'],
             'name.ar' => ['required_with:name', 'string', 'max:255'],
             'frequency' => ['sometimes', 'required', 'integer', Rule::in(FrequencyEnum::all())],
+            // V7 S4: a plan scheduled per machine (running hours, calendar every N × frequency, or both)
+            'hours_interval' => ['nullable', 'integer', 'min:1', 'max:1000000'],
+            'calendar_every' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'status' => ['sometimes', 'required', 'integer', Rule::in(PpmPlanStatusEnum::all())],
             'start_date' => ['nullable', 'date'],
             'next_due' => ['nullable', 'date'],
