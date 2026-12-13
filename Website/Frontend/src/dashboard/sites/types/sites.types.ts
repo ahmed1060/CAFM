@@ -23,6 +23,8 @@ export interface SiteType {
   latitude: number | null;
   longitude: number | null;
   qr_scan_radius_meters?: number | null;
+  // V7 / CAFM Industrial (S2, decision M2)
+  require_machine_scan?: boolean;
   site_manager_id: number | null;
   contract_type: number;
   working_hours_type: number;

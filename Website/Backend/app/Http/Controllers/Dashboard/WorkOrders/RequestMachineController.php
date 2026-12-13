@@ -56,7 +56,19 @@ class RequestMachineController extends Controller
 
         $this->guard->assertAtSite($data['asset_id'], (int) $workOrder->site_id);
 
-        $workOrder = $this->service->update($workOrder, ['asset_id' => $data['asset_id']]);
+        // Decision M2: on a scan-only site a staff correction picked from the list needs a note.
+        $change = [
+            'asset_id' => $data['asset_id'],
+            'site_id' => $workOrder->site_id,
+            'service_type' => $workOrder->service_type,
+        ];
+        $this->guard->applyScanRule($change, $request->user(), $request->input('scan_token'), $request->input('machine_note'));
+
+        $workOrder = $this->service->update($workOrder, [
+            'asset_id' => $change['asset_id'],
+            'machine_source' => $change['machine_source'],
+            'machine_note' => $change['machine_note'],
+        ]);
 
         return response()->json([
             'message' => 'Machine updated',

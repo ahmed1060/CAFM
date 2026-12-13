@@ -103,6 +103,8 @@ export const MainInfoSection = ({
                   siteId={request?.site_id}
                   status={request?.status}
                   asset={request?.asset}
+                  machineSource={(request as { machine_source?: number | null } | undefined)?.machine_source}
+                  machineNote={(request as { machine_note?: string | null } | undefined)?.machine_note}
                 />
               )}
               <DetailRow

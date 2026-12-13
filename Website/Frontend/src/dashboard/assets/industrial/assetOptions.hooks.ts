@@ -15,7 +15,9 @@ export interface AssetOption {
 }
 
 export function useGetAssetOptions(siteId?: string | number | null, enabled = true) {
-  return useQuery<{ data: { data: AssetOption[] } }>({
+  return useQuery<{
+    data: { data: AssetOption[]; meta?: { require_machine_scan?: boolean } };
+  }>({
     enabled,
     queryKey: ["asset-options", String(siteId ?? "")],
     queryFn: () =>

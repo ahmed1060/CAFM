@@ -227,6 +227,15 @@
     "delete_blocked": "Move its machines to another line first",
     "delete_confirm": "Delete this production line?",
     "change_machine": "Change",
-    "no_machine": "No machine"
+    "no_machine": "No machine",
+    "scan_title": "Machine on requests",
+    "scan_label": "Require machine scan",
+    "scan_desc": "Maintenance requests at this site need the machine's QR sticker scanned. Staff may pick it from the list with a note when a sticker is damaged.",
+    "machine_note": "Why wasn't the machine scanned?",
+    "machine_note_help": "This site requires scanning the machine's QR sticker. If you picked it from the list, say why (for example a damaged sticker).",
+    "machine_note_placeholder": "e.g. sticker damaged",
+    "machine_note_required": "A note is required when the machine is picked from the list on this site",
+    "machine_scanned": "Scanned",
+    "machine_picked": "Picked from the list"
   }
 }

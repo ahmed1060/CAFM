@@ -4,7 +4,7 @@
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import Axios from "@/core/api/API";
-import { Button, HStack, Text, VStack } from "@chakra-ui/react";
+import { Button, HStack, Input, Text, VStack } from "@chakra-ui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,9 +17,11 @@ interface Props {
   siteId?: number | null;
   status?: number | null;
   asset?: { id: number; serial_number?: string; name?: { en: string; ar: string } } | null;
+  machineSource?: number | null;
+  machineNote?: string | null;
 }
 
-export default function RequestMachineRow({ requestId, siteId, status, asset }: Props) {
+export default function RequestMachineRow({ requestId, siteId, status, asset, machineSource, machineNote }: Props) {
   const { t, i18n } = useTranslation(["requests", "assets"]);
   const lang = (i18n.language || "en") as "en" | "ar";
   const { checkPermission } = usePermissions();
@@ -27,6 +29,7 @@ export default function RequestMachineRow({ requestId, siteId, status, asset }: 
 
   const [editing, setEditing] = useState(false);
   const [chosen, setChosen] = useState<string>(asset?.id ? String(asset.id) : "");
+  const [note, setNote] = useState("");
   const { data, isLoading } = useGetAssetOptions(siteId, editing && !!siteId);
   const options = (data?.data?.data ?? []).map((a) => ({
     label: assetOptionLabel(a, lang),
@@ -36,7 +39,10 @@ export default function RequestMachineRow({ requestId, siteId, status, asset }: 
   const queryClient = useQueryClient();
   const save = useMutation({
     mutationFn: (assetId: number | null) =>
-      Axios.put(`/v1/corrective-work-orders/${requestId}/machine`, { asset_id: assetId }),
+      Axios.put(`/v1/corrective-work-orders/${requestId}/machine`, {
+        asset_id: assetId,
+        machine_note: note || undefined,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["corrective-request"] });
       queryClient.invalidateQueries({ queryKey: ["corrective-requests"] });
@@ -65,6 +71,14 @@ export default function RequestMachineRow({ requestId, siteId, status, asset }: 
           )}
         </HStack>
       </HStack>
+      {!editing && asset && machineSource && (
+        <Text fontSize="xs" color="gray.500" textAlign="end">
+          {machineSource === 1
+            ? t("assets:industrial.machine_scanned")
+            : t("assets:industrial.machine_picked")}
+          {machineNote ? ` · ${machineNote}` : ""}
+        </Text>
+      )}
       {editing && (
         <HStack alignItems="center">
           <BaseSelect
@@ -75,6 +89,8 @@ export default function RequestMachineRow({ requestId, siteId, status, asset }: 
             value={chosen ? [chosen] : []}
             onValueChange={(e) => setChosen(e.value[0] ?? "")}
           />
+          <Input size="sm" maxW="40%" placeholder={t("assets:industrial.machine_note_placeholder")}
+            value={note} onChange={(e) => setNote(e.target.value)} />
           <Button size="xs" colorPalette="green" loading={save.isPending}
             onClick={() => save.mutate(chosen ? Number(chosen) : null)}>
             {t("assets:industrial.save")}

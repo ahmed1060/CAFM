@@ -33,6 +33,8 @@ class SiteResource extends JsonResource
             'latitude' => $this->latitude,
             'longitude' => $this->longitude,
             'qr_scan_radius_meters' => $this->qr_scan_radius_meters ?? 100,
+            // V7 / CAFM Industrial (S2, decision M2)
+            'require_machine_scan' => (bool) ($this->require_machine_scan ?? false),
 
             // Site Manager (from relation)
             'site_manager_id' => $this->site_manager_id,

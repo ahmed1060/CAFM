@@ -46,6 +46,9 @@ class WorkOrder extends Model
         'reported_by',
         'assigned_to',
         'asset_id',
+        // V7 / CAFM Industrial (S2): 1 scanned, 2 picked; note when picked on a scan-only site
+        'machine_source',
+        'machine_note',
         'external_request_id',
         'external_source',
         'wo_number',

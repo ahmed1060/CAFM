@@ -15,6 +15,10 @@ class MachineOnRequestGuard
     /** How long a scan stays valid for the request form, in seconds. */
     public const SCAN_TOKEN_TTL = 900;
 
+    /** work_orders.machine_source */
+    public const SOURCE_SCANNED = 1;
+    public const SOURCE_PICKED = 2;
+
     /**
      * What the machine picker and the QR lookup return for one asset.
      *
@@ -88,6 +92,80 @@ class MachineOnRequestGuard
                 'asset_id' => 'The machine must be at the request\'s site.',
             ]);
         }
+    }
+
+    /**
+     * Decision M2: on a site with "Require machine scan", a Hard-service request needs its machine
+     * scanned (a valid scan token from GET /assets/lookup). Staff may pick it from the list instead
+     * when the sticker is damaged, with a note. Sets machine_source (1 scanned, 2 picked) and
+     * machine_note on $data.
+     *
+     * V7-TEMP(P1-31): "Hard-service" is the request type Maintenance for now. After the type is
+     * merged into Department, it is the department's Soft/Hard class.
+     *
+     * @param  array<string, mixed>  $data  the request's data, with site_id, service_type, asset_id
+     *
+     * @throws ValidationException
+     */
+    public function applyScanRule(array &$data, User $user, ?string $scanToken, ?string $note): void
+    {
+        $assetId = isset($data['asset_id']) && $data['asset_id'] !== '' ? (int) $data['asset_id'] : null;
+        $note = $note !== null ? trim($note) : '';
+        $note = $note === '' ? null : mb_substr($note, 0, 255);
+
+        $scanned = $assetId !== null && $this->scanTokenValid($scanToken, $assetId, $user);
+        $data['machine_source'] = $assetId === null ? null : ($scanned ? self::SOURCE_SCANNED : self::SOURCE_PICKED);
+        $data['machine_note'] = $assetId === null ? null : $note;
+
+        if (! $this->scanRequired($data)) {
+            return;
+        }
+
+        if ($assetId === null) {
+            throw ValidationException::withMessages([
+                'asset_id' => 'This site requires the machine: scan its QR sticker.',
+            ]);
+        }
+
+        if ($scanned) {
+            return;
+        }
+
+        if (! $this->isStaff($user)) {
+            throw ValidationException::withMessages([
+                'scan_token' => 'This site requires scanning the machine\'s QR sticker; picking it from the list is not enough.',
+            ]);
+        }
+
+        if ($note === null) {
+            throw ValidationException::withMessages([
+                'machine_note' => 'The machine was picked from the list: say why it wasn\'t scanned (for example a damaged sticker).',
+            ]);
+        }
+    }
+
+    /** Machine scan required for this request: the site's setting and a Hard-service request. */
+    public function scanRequired(array $data): bool
+    {
+        if (empty($data['site_id'])) {
+            return false;
+        }
+
+        $required = (bool) \App\Models\Site::query()->whereKey((int) $data['site_id'])->value('require_machine_scan');
+
+        // V7-TEMP(P1-31): Hard-service = the Maintenance request type until departments carry Soft/Hard.
+        return $required && (int) ($data['service_type'] ?? 0) === \App\Enums\ServiceTypeEnum::MAINTENANCE;
+    }
+
+    /** Staff may pick the machine from the list on a scan-only site (damaged sticker), with a note. */
+    public function isStaff(User $user): bool
+    {
+        return $user->hasAnyRole([
+            \App\Enums\UserRoleEnum::SUPER_ADMIN,
+            \App\Enums\UserRoleEnum::ADMIN,
+            \App\Enums\UserRoleEnum::SITE_MANAGER,
+            \App\Enums\UserRoleEnum::SUPERVISOR,
+        ]);
     }
 
     private function sign(int $assetId, int $userId, int $expires): string

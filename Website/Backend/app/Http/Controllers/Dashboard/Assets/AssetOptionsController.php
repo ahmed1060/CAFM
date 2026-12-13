@@ -56,7 +56,13 @@ class AssetOptionsController extends Controller
 
         $assets = $query->limit($data['limit'] ?? 20)->get();
 
-        return response()->json(['data' => $assets->map(fn (Asset $a) => $this->guard->brief($a))->values()]);
+        return response()->json([
+            'data' => $assets->map(fn (Asset $a) => $this->guard->brief($a))->values(),
+            // The request form needs this without a site permission (decision M2).
+            'meta' => [
+                'require_machine_scan' => (bool) \App\Models\Site::query()->whereKey($siteId)->value('require_machine_scan'),
+            ],
+        ]);
     }
 
     /**

@@ -155,6 +155,8 @@ Route::middleware(['auth:sanctum', 'license', 'current.site'])->group(function (
     Route::get('sites/export-full', [SiteController::class, 'exportFull']);
     Route::get('sites/export', [SiteController::class, 'export']);
     Route::apiResource('sites', SiteController::class);
+    // V7 / CAFM Industrial (S2, decision M2): per-site "Require machine scan"
+    Route::put('sites/{id}/industrial-settings', [\App\Http\Controllers\Dashboard\Sites\SiteIndustrialSettingsController::class, 'update']);
     Route::patch('sites/{id}/deactivate', [SiteController::class, 'deactivate']);
     Route::post('sites/{id}/assign-manager', [SiteController::class, 'assignManager']);
     Route::apiResource('site-service-slas', SiteServiceSlaController::class);

@@ -10,6 +10,8 @@ The schema itself lives in the migration files (`Website/Backend/database/migrat
 |---|---|---|---|---|
 | 1 | `2026_12_09_100000_create_production_lines_table.php` | S1 | New table `production_lines` | Drops the table |
 | 2 | `2026_12_09_100100_add_industrial_fields_to_assets_table.php` | S1 | 7 new columns on `assets` | Drops the 7 columns and their keys |
+| 3 | `2026_12_13_100000_add_require_machine_scan_to_sites_table.php` | S2 | `sites.require_machine_scan` | Drops the column |
+| 4 | `2026_12_13_100100_add_machine_source_to_work_orders_table.php` | S2 | `work_orders.machine_source`, `work_orders.machine_note` | Drops the 2 columns |
 
 Both are additive: no existing column is changed or removed, no existing row is rewritten. Every existing asset becomes **facility** through the column default.
 
@@ -40,6 +42,19 @@ Indexes: unique (`site_id`, `code`); index (`site_id`, `sort_order`).
 | `line_area` | varchar(100) | yes | NULL | Machines only, free text, e.g. "Can line" |
 | `line_position` | smallint unsigned | yes | NULL | Machines only: order in the line |
 | `criticality` | char(1) | yes | NULL | Industrial only: A, B or C (`AssetCriticalityEnum`) |
+
+## Changed table: `sites` (1 new column)
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `require_machine_scan` | boolean | no | **false** | Decision M2: Hard-service requests at this site need the machine's QR scanned (staff may pick with a note). Set through `PUT /sites/{id}/industrial-settings` |
+
+## Changed table: `work_orders` (2 new columns)
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `machine_source` | tinyint unsigned | yes | NULL | How the machine got onto the request: 1 scanned, 2 picked from the list; NULL when there is no machine |
+| `machine_note` | varchar(255) | yes | NULL | Why a machine was picked instead of scanned (for example a damaged sticker) |
 
 ## How they relate
 

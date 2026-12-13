@@ -182,6 +182,8 @@ export type CreateWorkOrderInputs = {
   description: string;
   maintenance_category: number;
   asset_id: number | null;
+  // V7 / CAFM Industrial (S2, decision M2): why the machine was picked, not scanned
+  machine_note?: string;
   external_request_id: number | string | null;
   external_source: string | null;
   photos?: string[];

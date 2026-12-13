@@ -33,7 +33,7 @@ import { useGetDepartments } from "@/dashboard/users/hooks/departmentsQueries";
 import { usePermissions } from "@/core/hooks/usePermissions";
 
 export default function DetailInputs() {
-  const { t, i18n } = useTranslation("requests");
+  const { t, i18n } = useTranslation(["requests", "assets"]);
     const { checkPermission } = usePermissions();
   
 
@@ -177,6 +177,10 @@ export default function DetailInputs() {
       value: String(u.id) as string,
     })) || [];
 
+  // Decision M2: on a scan-only site a Maintenance (Hard-service) request picked on the web
+  // needs a note. V7-TEMP(P1-31): Hard-service = Maintenance until Department carries it.
+  const scanOnlySite = !!assets?.data?.meta?.require_machine_scan;
+  const scanRequired = scanOnlySite && Number(workOrderType) === 1;
   const assetsOptions = (assets?.data?.data ?? []).map((asset) => ({
     label: assetOptionLabel(asset, i18n.language as "en" | "ar"),
     value: String(asset.id),
@@ -318,6 +322,19 @@ export default function DetailInputs() {
           )}
         />
       </BaseField>
+      {scanRequired && (
+        <BaseField
+          label={t("assets:industrial.machine_note")}
+          helperText={t("assets:industrial.machine_note_help")}
+          error={errors.machine_note?.message}>
+          <Input
+            placeholder={t("assets:industrial.machine_note_placeholder")}
+            {...register("machine_note", {
+              required: t("assets:industrial.machine_note_required"),
+            })}
+          />
+        </BaseField>
+      )}
 
       {/* Description */}
       <BaseField

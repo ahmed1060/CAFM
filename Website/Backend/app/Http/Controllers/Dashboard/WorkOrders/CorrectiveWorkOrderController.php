@@ -148,6 +148,8 @@ class CorrectiveWorkOrderController extends Controller
 
         // V7 / CAFM Industrial (S2). V7-TEMP(P1-10): the machine must be at the request's site.
         app(MachineOnRequestGuard::class)->assertAtSite($data['asset_id'] ?? null, isset($data['site_id']) ? (int) $data['site_id'] : null);
+        // V7 / CAFM Industrial (S2, decision M2): scan-only sites; records how the machine was given.
+        app(MachineOnRequestGuard::class)->applyScanRule($data, $request->user(), $request->input('scan_token'), $request->input('machine_note'));
 
         $user = $request->user();
         if (empty($data['created_by'])) {
@@ -230,6 +232,13 @@ class CorrectiveWorkOrderController extends Controller
         // V7 / CAFM Industrial (S2). V7-TEMP(P1-10): the machine must be at the request's site.
         if (array_key_exists('asset_id', $data)) {
             app(MachineOnRequestGuard::class)->assertAtSite($data['asset_id'], (int) ($data['site_id'] ?? $workOrder->site_id));
+            // V7 / CAFM Industrial (S2, decision M2)
+            if ((int) ($data['asset_id'] ?? 0) !== (int) $workOrder->asset_id) {
+                $scanData = $data + ['site_id' => $workOrder->site_id, 'service_type' => $workOrder->service_type];
+                app(MachineOnRequestGuard::class)->applyScanRule($scanData, $request->user(), $request->input('scan_token'), $request->input('machine_note'));
+                $data['machine_source'] = $scanData['machine_source'];
+                $data['machine_note'] = $scanData['machine_note'];
+            }
         }
 
         $workOrder = $this->correctiveWorkOrderService->update($workOrder, $data);

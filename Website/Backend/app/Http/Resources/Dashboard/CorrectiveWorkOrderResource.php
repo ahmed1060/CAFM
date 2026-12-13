@@ -46,6 +46,9 @@ class CorrectiveWorkOrderResource extends JsonResource
             'reportedBy' => UserResource::make($this->whenLoaded('reportedBy')),
             'assignedTo' => UserResource::make($this->whenLoaded('assignedTo')),
             'asset_id' => $this->asset_id,
+            // V7 / CAFM Industrial (S2): how the machine got onto the request (1 scanned, 2 picked)
+            'machine_source' => $this->machine_source !== null ? (int) $this->machine_source : null,
+            'machine_note' => $this->machine_note,
             'asset' => AssetResource::make($this->whenLoaded('asset')),
             'external_request_id' => $this->external_request_id,
             'external_source' => $this->external_source,
