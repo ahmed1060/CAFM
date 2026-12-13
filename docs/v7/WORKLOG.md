@@ -19,7 +19,8 @@ Shared log for the V7 work on branch `v7-industrial`. Two people work on it: **M
 
 | Step | Who | Since |
 |---|---|---|
-| S2 mobile part (client: pick or scan the machine; supervisor: correct it) — waiting to decide who does it | — | — |
+| S2 mobile part (spec below) | **Arafa** (owner's decision, 2026-12-13) | 2026-12-13 |
+| S3 Spare parts (design) | Moez / Claude | 2026-12-13 |
 
 ## Temporary until Phase 1 (V7-TEMP)
 
@@ -31,6 +32,17 @@ Some V7 items need something Arafa builds in Phase 1. The owner's decision (2026
 | "Require machine scan" applies to Hard-service requests (S2, decision M2) | Hard-service = the request type **Maintenance** (`MachineOnRequestGuard::scanRequired()`, and the web note field in `DetailInputs.tsx`) | Hard-service = the request's department is Hard, once the type is merged into Department (**P1-31**) | `app/Services/Industrial/MachineOnRequestGuard.php`, `DetailInputs.tsx` |
 | The machine field on the web request form shows for every request type (S2) | Shown always, optional | Show it by department (Hard-service, decision M2) once the type is merged into Department (**P1-31**) | `requests/components/CreateWorkOrder/DetailInputs.tsx` |
 | Asset status and maintenance dates follow work orders (S2) | A `WorkOrder` model observer calls `AssetMaintenanceState::refresh()` on every relevant change | The work-order state machine calls `refresh()` from its transitions; the observer goes (**P1-25**) | `app/Observers/Industrial/WorkOrderAssetObserver.php`, `AppServiceProvider` (one line), `app/Services/Industrial/AssetMaintenanceState.php` |
+
+## S2 mobile part: for Arafa (owner's decision, 2026-12-13)
+
+The backend for this is done and tested on this branch (`MachineOnRequestTest`, `MachineScanRuleTest`). What the app needs:
+
+| Screen | Behaviour | Backend |
+|---|---|---|
+| Client: new request | An optional **Machine** field: search, or **Scan QR** with the technicians' scanner (the sticker holds the asset id). On a site with "Require machine scan" and a Maintenance request (V7-TEMP(P1-31)), the machine is required and must be **scanned**: the scan's `scan_token` goes with the request | `GET /api/v1/assets/options?search=&limit=` (returns `meta.require_machine_scan`); `GET /api/v1/assets/lookup?id=` returns the machine and a `scan_token` valid 15 minutes, 404 for another site's sticker; `POST /api/v1/corrective-work-orders` with `asset_id`, and `scan_token` or, for staff, `machine_note` |
+| Supervisor (and site manager, admin): request details | Show the machine and how it was given (`machine_source` 1 scanned, 2 picked; `machine_note`); **Change machine** (search or scan) until the request is closed | `PUT /api/v1/corrective-work-orders/{id}/machine` with `asset_id`, and `scan_token` or `machine_note` on a scan-only site |
+
+Errors come back as 422 with the field: `asset_id`, `scan_token` or `machine_note`. Neither endpoint needs `assets.view_*` (client users don't have it, R10).
 
 ## Plan (V7 track)
 
