@@ -225,6 +225,8 @@
     "edit": "تعديل",
     "delete": "حذف",
     "delete_blocked": "انقل ماكيناته لخط آخر أولاً",
-    "delete_confirm": "حذف خط الإنتاج هذا؟"
+    "delete_confirm": "حذف خط الإنتاج هذا؟",
+    "change_machine": "تغيير",
+    "no_machine": "بدون ماكينة"
   }
 }

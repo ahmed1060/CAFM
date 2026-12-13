@@ -22,6 +22,7 @@ use App\Http\Resources\Dashboard\WorkOrderSparePartsRequestResource;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\CorrectiveWorkOrderService;
+use App\Services\Industrial\MachineOnRequestGuard;
 use App\Support\AssignableTechnicianList;
 use App\Support\CorrectiveAssignableTechnicians;
 use App\Support\CorrectiveWorkOrderDepartmentScope;
@@ -145,6 +146,9 @@ class CorrectiveWorkOrderController extends Controller
 
         $this->setSiteIdForCreate($data);
 
+        // V7 / CAFM Industrial (S2). V7-TEMP(P1-10): the machine must be at the request's site.
+        app(MachineOnRequestGuard::class)->assertAtSite($data['asset_id'] ?? null, isset($data['site_id']) ? (int) $data['site_id'] : null);
+
         $user = $request->user();
         if (empty($data['created_by'])) {
             $data['created_by'] = $user->id;
@@ -222,6 +226,11 @@ class CorrectiveWorkOrderController extends Controller
         }
 
         LocationHierarchy::normalizeWorkOrderLocation($data);
+
+        // V7 / CAFM Industrial (S2). V7-TEMP(P1-10): the machine must be at the request's site.
+        if (array_key_exists('asset_id', $data)) {
+            app(MachineOnRequestGuard::class)->assertAtSite($data['asset_id'], (int) ($data['site_id'] ?? $workOrder->site_id));
+        }
 
         $workOrder = $this->correctiveWorkOrderService->update($workOrder, $data);
 

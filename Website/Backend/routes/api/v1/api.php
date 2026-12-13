@@ -308,6 +308,8 @@ Route::middleware(['auth:sanctum', 'license', 'current.site'])->group(function (
     Route::post('corrective-work-orders/{id}/set-on-progress', [CorrectiveWorkOrderController::class, 'setOnProgress']);
     Route::post('corrective-work-orders/{id}/reassign-same', [CorrectiveWorkOrderController::class, 'reassignSameTechnician']);
     Route::post('corrective-work-orders/{id}/close', [CorrectiveWorkOrderController::class, 'close']);
+    // V7 / CAFM Industrial (S2): staff correct the machine on a request until it is closed
+    Route::put('corrective-work-orders/{id}/machine', [\App\Http\Controllers\Dashboard\WorkOrders\RequestMachineController::class, 'update']);
     Route::post('corrective-work-orders/{id}/spare-parts-requests', [CorrectiveWorkOrderController::class, 'createSparePartsRequest']);
     Route::get('corrective-work-orders/{id}/spare-parts-requests', [CorrectiveWorkOrderController::class, 'getSparePartsRequests']);
 
@@ -328,6 +330,9 @@ Route::middleware(['auth:sanctum', 'license', 'current.site'])->group(function (
     Route::delete('spare-parts/{work_order_spare_part}', [WorkOrderSparePartController::class, 'destroy']);
 
     // Assets routes (static paths before {asset} so "stats"/"export"/… are never bound as IDs)
+    // V7 / CAFM Industrial (S2): the machine on a request, for every role that can create or edit one
+    Route::get('assets/options', [\App\Http\Controllers\Dashboard\Assets\AssetOptionsController::class, 'options']);
+    Route::get('assets/lookup', [\App\Http\Controllers\Dashboard\Assets\AssetOptionsController::class, 'lookup']);
     Route::get('assets/stats', [AssetController::class, 'stats']);
     Route::post('assets/scan-qr', [AssetController::class, 'scanQr']);
     Route::get('assets/template', [AssetController::class, 'downloadTemplate']);

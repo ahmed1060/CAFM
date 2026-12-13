@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUserQuery } from "@/dashboard/auth/hooks/auth.hooks";
-import { useGetAssets } from "@/dashboard/assets/hooks/assetsQueries";
+import {
+  assetOptionLabel,
+  useGetAssetOptions,
+} from "@/dashboard/assets/industrial/assetOptions.hooks";
 import {
   useGetBuildings,
   useGetFloors,
@@ -106,10 +109,13 @@ export default function DetailInputs() {
 
   const selectedSite = isSuperAdmin ? selectedSiteSuberAdmin : current_site_id;
 
-  const { data: assets, isLoading: loadingAssets } = useGetAssets({
-    enabled: !!selectedSite,
-    site_id: selectedSite,
-  });
+  // V7 / CAFM Industrial (S2): machines come from /assets/options, so every role that can create a
+  // request (the client included, who has no asset-view permission) can pick one at its site.
+  const machineSite = selectedSite || current_site_id;
+  const { data: assets, isLoading: loadingAssets } = useGetAssetOptions(
+    machineSite,
+    !!machineSite,
+  );
 
   const { data: sitesData, isFetching: isFetchingSites } = useGetSites(
     {},
@@ -171,23 +177,16 @@ export default function DetailInputs() {
       value: String(u.id) as string,
     })) || [];
 
-  const assetsOptions =
-    assets?.data.data.map((asset: any) => ({
-      label:
-        asset.name[i18n.language as "en" | "ar"] +
-          " ⟶ " +
-          asset.serial_number ||
-        asset.name["en"] + " ⟶ " + asset.serial_number ||
-        t("corrective.details.not_available"),
-      value: String(asset.id) as string,
-    })) || [];
+  const assetsOptions = (assets?.data?.data ?? []).map((asset) => ({
+    label: assetOptionLabel(asset, i18n.language as "en" | "ar"),
+    value: String(asset.id),
+  }));
 
   useEffect(() => {
     if (workOrderType !== 1) {
       setValue("maintenance_category", 0);
-      setValue("asset_id", 0);
       unregister("maintenance_category");
-      unregister("asset_id");
+      // V7 / CAFM Industrial (S2): the machine stays for every request type.
       if (current_site_id && !isSuperAdmin) {
         setValue("site_id", current_site_id);
       }
@@ -295,30 +294,30 @@ export default function DetailInputs() {
             />
           </BaseField>
 
-          {/*  Asset itemsand & serial number */}
-          <BaseField
-            label={t("corrective.create.form.asset")}
-            error={errors.asset_id?.message}>
-            <Controller
-              control={control}
-              name="asset_id"
-              render={({ field }) => (
-                <BaseSelect
-                  placeholder={t(
-                    "corrective.create.form.placeholders.select_asset",
-                  )}
-                  loading={loadingAssets}
-                  options={assetsOptions || []}
-                  value={field.value ? [String(field.value)] : []}
-                  onValueChange={(e) =>
-                    field.onChange(e.value[0] ? Number(e.value[0]) : undefined)
-                  }
-                />
-              )}
-            />
-          </BaseField>
         </HStack>
       )}
+
+      {/* V7 / CAFM Industrial (S2): the machine, optional, for every request type (decision M1).
+          V7-TEMP(P1-31): after the Department merge, show it by department (Hard-service). */}
+      <BaseField
+        label={t("corrective.create.form.asset")}
+        error={errors.asset_id?.message}>
+        <Controller
+          control={control}
+          name="asset_id"
+          render={({ field }) => (
+            <BaseSelect
+              placeholder={t("corrective.create.form.placeholders.select_asset")}
+              loading={loadingAssets}
+              options={assetsOptions}
+              value={field.value ? [String(field.value)] : []}
+              onValueChange={(e) =>
+                field.onChange(e.value[0] ? Number(e.value[0]) : undefined)
+              }
+            />
+          )}
+        />
+      </BaseField>
 
       {/* Description */}
       <BaseField

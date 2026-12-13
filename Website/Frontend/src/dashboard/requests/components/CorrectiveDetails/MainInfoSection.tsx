@@ -14,6 +14,7 @@ import type { CorrectiveRequestType } from "../../types/requests.types";
 import { workOrderTypes } from "../../utils/requests.constants";
 import { LuArrowRight } from "react-icons/lu";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import RequestMachineRow from "@/dashboard/assets/industrial/RequestMachineRow";
 
 interface MainInfoSectionProps {
   request?: CorrectiveRequestType;
@@ -95,11 +96,13 @@ export const MainInfoSection = ({
                 value={request?.reportedBy?.full_name}
                 isLoading={isLoading}
               />
-              {request?.asset?.name && (
-                <DetailRow
-                  label={t("corrective.create.form.asset")}
-                  value={request?.asset?.name[currentLang]}
-                  isLoading={isLoading}
+              {/* V7 / CAFM Industrial (S2): the machine, with the staff correction */}
+              {!isLoading && (
+                <RequestMachineRow
+                  requestId={request?.id ?? id ?? ""}
+                  siteId={request?.site_id}
+                  status={request?.status}
+                  asset={request?.asset}
                 />
               )}
               <DetailRow

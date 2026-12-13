@@ -1,0 +1,33 @@
+// V7 / CAFM Industrial (S2): machines for the request form, for every role that can create or
+// edit a request (GET /api/v1/assets/options; no asset-view permission needed). Only machines at
+// the user's site come back; the super admin passes the site.
+import { useQuery } from "@tanstack/react-query";
+import Axios from "@/core/api/API";
+import type { TranslatedName } from "./industrial.types";
+
+export interface AssetOption {
+  id: number;
+  serial_number: string;
+  name: TranslatedName;
+  asset_domain: number;
+  industrial_level: number | null;
+  machine: { id: number; serial_number: string; name: TranslatedName } | null;
+}
+
+export function useGetAssetOptions(siteId?: string | number | null, enabled = true) {
+  return useQuery<{ data: { data: AssetOption[] } }>({
+    enabled,
+    queryKey: ["asset-options", String(siteId ?? "")],
+    queryFn: () =>
+      Axios.get("/v1/assets/options", {
+        params: { limit: 500, ...(siteId ? { site_id: siteId } : {}) },
+      }),
+  });
+}
+
+/** "Name ⟶ serial", with the machine for a unit or component. */
+export function assetOptionLabel(a: AssetOption, lang: "en" | "ar") {
+  const name = (n?: TranslatedName) => n?.[lang] || n?.en || "";
+  const own = `${name(a.name)} ⟶ ${a.serial_number}`;
+  return a.machine ? `${own} (${name(a.machine.name)})` : own;
+}

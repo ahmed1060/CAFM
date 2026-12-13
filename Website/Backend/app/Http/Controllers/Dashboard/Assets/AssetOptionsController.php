@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Http\Controllers\Dashboard\Assets;
+
+use App\Enums\PermissionEnum;
+use App\Http\Controllers\Controller;
+use App\Models\Asset;
+use App\Services\Industrial\MachineOnRequestGuard;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * V7 / CAFM Industrial, S2 (fix plan 2.C step 2a, decision M1): the machine on a request.
+ *
+ * Every role that can create or edit a request may search and scan machines, without the
+ * assets.view_* permissions (R10 stays as it is), and only sees machines at its own site.
+ */
+class AssetOptionsController extends Controller
+{
+    private const MAX_LIMIT = 500;
+
+    public function __construct(private MachineOnRequestGuard $guard)
+    {
+        $this->middleware('permission:'.PermissionEnum::CORRECTIVE_CREATE.'|'.PermissionEnum::CORRECTIVE_EDIT);
+    }
+
+    /**
+     * GET /assets/options?search=&limit=&site_id=
+     * Assets at the actor's site, for the request form's machine picker.
+     */
+    public function options(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_LIMIT],
+            'site_id' => ['nullable', 'integer'],
+        ]);
+        $siteId = $this->siteFor($request);
+
+        $query = Asset::query()
+            ->where('site_id', $siteId)
+            ->with('parent:id,name,serial_number,industrial_level,parent_id', 'parent.parent:id,name,serial_number')
+            ->orderBy('serial_number');
+
+        if (! empty($data['search'])) {
+            $term = '%'.addcslashes($data['search'], '%_\\').'%';
+            $query->where(function (Builder $q) use ($term) {
+                $q->where('serial_number', 'like', $term)
+                    ->orWhere('name->en', 'like', $term)
+                    ->orWhere('name->ar', 'like', $term);
+            });
+        }
+
+        $assets = $query->limit($data['limit'] ?? 20)->get();
+
+        return response()->json(['data' => $assets->map(fn (Asset $a) => $this->guard->brief($a))->values()]);
+    }
+
+    /**
+     * GET /assets/lookup?id=
+     * The asset a scanned QR sticker points to, if it is at the actor's site; 404 otherwise, so
+     * an id from another site or company tells nothing. The answer carries a short-lived scan
+     * token the request form sends back, which proves the machine was scanned (M2, part 3).
+     */
+    public function lookup(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'id' => ['required', 'integer'],
+            'site_id' => ['nullable', 'integer'],
+        ]);
+        $siteId = $this->siteFor($request);
+
+        $asset = Asset::query()
+            ->where('site_id', $siteId)
+            ->with('parent:id,name,serial_number,industrial_level,parent_id', 'parent.parent:id,name,serial_number')
+            ->find($data['id']);
+
+        if (! $asset) {
+            return response()->json(['message' => 'No such asset at your site.'], 404);
+        }
+
+        return response()->json(['data' => $this->guard->brief($asset) + [
+            'scan_token' => $this->guard->scanToken($asset, $request->user()),
+        ]]);
+    }
+
+    /**
+     * The site to search: the user's current site, or a site_id the user may access
+     * (required for the super admin, who has no single site).
+     */
+    private function siteFor(Request $request): int
+    {
+        $user = $request->user();
+        $requested = $request->input('site_id');
+
+        if ($requested !== null && $requested !== '') {
+            if (! $user->isSuperAdmin()) {
+                Gate::authorize('access-site', (int) $requested);
+            }
+
+            return (int) $requested;
+        }
+
+        if ($user->current_site_id === null) {
+            throw ValidationException::withMessages(['site_id' => 'Choose the site.']);
+        }
+
+        return (int) $user->current_site_id;
+    }
+}
