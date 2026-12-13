@@ -12,7 +12,6 @@ type Trigger = "classic" | "hours" | "calendar" | "whichever";
 
 const UNIT_KEYS: Record<number, string> = { 1: "days", 2: "weeks", 3: "months", 4: "quarters", 5: "years" };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default function MachineScheduleFields({ control }: { control: Control<any> }) {
   const { t } = useTranslation("assets");
   // An emptied field stays "" (not null), so the trigger doesn't change under the user; "" can't be saved.
