@@ -20,13 +20,13 @@ trait AuthorizesSiteAccess
             return;
         }
 
+        abort_if($model === null, 403, 'You do not have access to this resource.');
+
         if ($model instanceof \App\Models\Site) {
             $modelSiteId = (int) $model->id;
         } else {
-            $modelSiteId = $model->site_id ?? ($model->relationLoaded('building') ? $model->building?->site_id : null)
-                ?? $model->building?->site_id ?? null;
-            if ($modelSiteId === null) {
-                $model->loadMissing('building');
+            $modelSiteId = $model->site_id;
+            if ($modelSiteId === null && method_exists($model, 'building')) {
                 $modelSiteId = $model->building?->site_id;
             }
         }

@@ -146,12 +146,13 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - A supervisor can't call `assign-departments` on themselves.
 - **Effort:** M.
 
-### [ ] P1-10 Tenant scoping on every object endpoint
+### [x] P1-10 Tenant scoping on every object endpoint
 - **Closes:** SEC-02, SEC-08, WO-09, part of TEST-03.
 - **Depends on:** P1-07, P1-08.
 - **Do:**
   - Apply `AuthorizesSiteAccess` / `HandlesSiteScoping` (already correct in about 13 controllers) to every controller SEC-02 lists: incidents, checklists, maintenance tasks, work-permit tasks, asset media, users, the companies export, and the rest of that list.
   - On create and import, derive `site_id`/`company_id` from the user, or authorize the requested site (`Gate::authorize('access-site', …)`). Resolve `site_id` **before** validation (`prepareForValidation`), so location and asset checks compare against the right site (WO-09).
+  - The owner approved limiting existing checklists with no site and their maintenance tasks to super admins until P1-33 defines global checklist behavior.
 - **Test:** for each listed controller, a user of company B gets 404 (or 403) on show, update and delete of a company A record, and can't create one in company A's site.
 - **Effort:** L.
 

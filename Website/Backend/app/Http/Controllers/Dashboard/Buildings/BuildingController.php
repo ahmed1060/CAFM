@@ -51,7 +51,7 @@ class BuildingController extends Controller
     public function import(ImportBuildingsRequest $request)
     {
         $user = $request->user();
-        $siteId = $request->validated('site_id') ?? $user?->current_site_id;
+        $siteId = $this->resolveAuthorizedSiteId($request->validated('site_id'));
 
         if ($siteId === null) {
             return $this->showMessage('site_id is required when it cannot be derived from your current site.', 422);
@@ -182,6 +182,7 @@ class BuildingController extends Controller
         if (! request()->user()->isSuperAdminOrCompanyAdmin()) {
             unset($data['site_id']);
         }
+        $this->authorizeDestinationSite($data);
         $building = $this->buildingService->update($building, $data);
 
         return $this->responseResource(

@@ -28,7 +28,7 @@ class CompanyController extends Controller
         private CompanyService $companyService,
         private CompanyExport $companyExport
     ) {
-        $this->middleware('permission:'.PermissionEnum::COMPANIES_VIEW_LIST)->only(['index', 'stats']);
+        $this->middleware('permission:'.PermissionEnum::COMPANIES_VIEW_LIST)->only(['index', 'stats', 'export']);
         // Company settings should only be visible/editable by Admin/Super Admin.
         $this->middleware('permission:'.PermissionEnum::COMPANIES_CONFIGURE_SETTINGS)->only(['show', 'update']);
         $this->middleware('permission:'.PermissionEnum::COMPANIES_CREATE)->only(['store']);
@@ -40,30 +40,9 @@ class CompanyController extends Controller
      */
     public function index(Request $request)
     {
-        $user = $request->user();
-        $callback = null;
-
-        // Super admin: can see all companies (no scoping by current site).
-        if ($user->isSuperAdmin()) {
-            $callback = null;
-        } elseif ($user->isCompanyAdmin()) {
-            $cid = $user->resolveCompanyIdFromContext();
-            if ($cid === null) {
-                return CompanyResource::collection(collect());
-            }
-            $callback = fn ($q) => $q->where('id', $cid);
-        } elseif ($user->hasRole(UserRoleEnum::SITE_MANAGER)) {
-            $ids = $user->getCompanyIdsFromAssignedSites();
-            if ($ids === []) {
-                return CompanyResource::collection(collect());
-            }
-            $callback = fn ($q) => $q->whereIn('id', $ids);
-        } else {
-            $cid = $user->resolveCompanyIdFromContext();
-            if ($cid === null) {
-                return CompanyResource::collection(collect());
-            }
-            $callback = fn ($q) => $q->where('id', $cid);
+        $companyIds = $this->visibleCompanyIds($request->user());
+        if ($companyIds === []) {
+            return CompanyResource::collection(collect());
         }
 
         $companies = $this->companyService->list(
@@ -72,7 +51,7 @@ class CompanyController extends Controller
             orderBy: 'created_at',
             orderType: 'desc',
             enableDefaultSort: true,
-            callback: $callback
+            callback: $companyIds === null ? null : fn ($q) => $q->whereIn('id', $companyIds)
         );
 
         // Get asset and user counts per company
@@ -96,11 +75,14 @@ class CompanyController extends Controller
         $request->query->remove('page');
         $request->query->remove('per_page');
 
+        $companyIds = $this->visibleCompanyIds($request->user());
+
         $companies = $this->companyService->list(
             withRelations: [],
             withCountRelations: ['sites'],
             orderBy: 'created_at',
-            orderType: 'desc'
+            orderType: 'desc',
+            callback: $companyIds === null ? null : fn ($q) => $q->whereIn('id', $companyIds)
         );
 
         if ($companies instanceof LengthAwarePaginator) {
@@ -312,6 +294,17 @@ class CompanyController extends Controller
             'active_users' => $activeUsers,
             'industries' => $industries,
         ]);
+    }
+
+    private function visibleCompanyIds(User $user): ?array
+    {
+        if ($user->isSuperAdmin()) {
+            return null;
+        }
+
+        return $user->hasRole(UserRoleEnum::SITE_MANAGER)
+            ? $user->getCompanyIdsFromAssignedSites()
+            : array_filter([$user->company_id ?? $user->resolveCompanyIdFromContext()]);
     }
 
     private function authorizeCompanyAccess(Company $company): void

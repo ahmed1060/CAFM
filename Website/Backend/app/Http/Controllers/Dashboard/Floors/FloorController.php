@@ -14,14 +14,14 @@ use App\Services\BuildingService;
 use App\Services\FloorService;
 use App\Services\QueuedImportService;
 use App\Services\UnitService;
-use App\Traits\AuthorizesSiteAccess;
+use App\Traits\HandlesSiteScoping;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class FloorController extends Controller
 {
-    use AuthorizesSiteAccess;
+    use HandlesSiteScoping;
 
     public function __construct(
         private FloorService $floorService,
@@ -57,7 +57,7 @@ class FloorController extends Controller
     public function import(ImportFloorsRequest $request)
     {
         $user = $request->user();
-        $siteId = $request->validated('site_id') ?? $user?->current_site_id;
+        $siteId = $this->resolveAuthorizedSiteId($request->validated('site_id'));
 
         $options = array_filter(['site_id' => $siteId !== null ? (int) $siteId : null]);
 
@@ -76,13 +76,7 @@ class FloorController extends Controller
 
     private function resolveSiteIdForImport(Request $request): ?int
     {
-        if ($request->filled('site_id')) {
-            return (int) $request->input('site_id');
-        }
-
-        $user = $request->user();
-
-        return $user?->current_site_id !== null ? (int) $user->current_site_id : null;
+        return $this->resolveAuthorizedSiteId($request->filled('site_id') ? $request->integer('site_id') : null);
     }
 
     /**

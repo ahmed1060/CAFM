@@ -7,6 +7,7 @@ use App\Imports\Concerns\ReadsImportSpreadsheet;
 use App\Services\ChecklistTaskGroupService;
 use App\Services\MaintenanceTaskService;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class MaintenanceTaskTemplateImport
 {
@@ -54,7 +55,7 @@ class MaintenanceTaskTemplateImport
 
             $data = $this->mapRowToTaskData($rowData);
 
-            $validator = Validator::make($data, $this->validationRules());
+            $validator = Validator::make($data, $this->validationRules($options['allowed_site_ids'] ?? null));
             if ($validator->fails()) {
                 $errors[] = [
                     'row' => $row,
@@ -240,10 +241,15 @@ class MaintenanceTaskTemplateImport
         return null;
     }
 
-    private function validationRules(): array
+    private function validationRules(?array $allowedSiteIds): array
     {
+        $parentRule = Rule::exists('ppm_checklists', 'id')->whereNull('deleted_at');
+        if ($allowedSiteIds !== null) {
+            $parentRule->whereIn('site_id', $allowedSiteIds);
+        }
+
         return [
-            'checklist_id' => ['required', 'integer', 'exists:ppm_checklists,id'],
+            'checklist_id' => ['required', 'integer', $parentRule],
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
             'name.ar' => ['required', 'string', 'max:255'],

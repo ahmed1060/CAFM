@@ -24,7 +24,6 @@ import {
 } from "@/core/components/ui/cards/BaseRadioCard";
 import { BaseCheckboxCard } from "@/core/components/ui/cards/BaseCheckboxCard";
 import BaseTagInput from "@/core/components/ui/form/BaseTagInput";
-import { useUserQuery } from "@/dashboard/auth/hooks/auth.hooks";
 import { FiAlertCircle } from "react-icons/fi";
 import { useEffect } from "react";
 import BaseMultipleImageUpload from "@/core/components/ui/form/BaseMultipleImageUpload";
@@ -47,7 +46,6 @@ export default function IncidentForm({
   const { t, i18n } = useTranslation("safety");
   const currentLang = i18n.language as "en" | "ar";
   const { checkPermission } = usePermissions();
-  const { data: userData } = useUserQuery();
   const isEdit = !!id;
   const shouldShowStatus = showStatus ?? isEdit;
 
@@ -246,9 +244,6 @@ export default function IncidentForm({
       additional_comments: data.additional_comments,
       media: data.media,
       occurred_at: `${data.date} ${data.time}:00`,
-      reported_by_id: isEdit
-        ? incidentData?.data?.data?.reported_by?.id
-        : userData?.id || 1,
     };
 
     if (isEdit) {

@@ -61,13 +61,7 @@ class ChecklistController extends Controller
 
     private function resolveSiteIdForTemplate(Request $request): ?int
     {
-        if ($request->filled('site_id')) {
-            return (int) $request->input('site_id');
-        }
-
-        $user = $request->user();
-
-        return $user?->current_site_id !== null ? (int) $user->current_site_id : null;
+        return $this->resolveAuthorizedSiteId($request->filled('site_id') ? $request->integer('site_id') : null);
     }
 
     /**
@@ -78,10 +72,7 @@ class ChecklistController extends Controller
     {
         $user = $request->user();
 
-        $siteId = $request->validated('site_id');
-        if ($siteId === null && $user && ! $user->isSuperAdmin()) {
-            $siteId = $user->current_site_id;
-        }
+        $siteId = $this->resolveAuthorizedSiteId($request->validated('site_id'));
 
         $options = array_filter(['site_id' => $siteId]);
 
@@ -153,16 +144,14 @@ class ChecklistController extends Controller
         $limit = min(max((int) $request->input('per_page', 100), 1), 200);
 
         $query = Asset::query()->select(['id', 'serial_number', 'name', 'site_id']);
-        ($this->getSiteScopeCallback())($query);
+        $siteScope = $this->getSiteScopeCallback();
+        $siteScope($query);
 
-        if ($request->filled('site_id')) {
-            $query->where('site_id', (int) $request->input('site_id'));
-        }
+        $checklists = Checklist::query()->whereNotNull('asset_id');
+        $siteScope($checklists);
 
         if ($scope === 'linked') {
-            $linkedAssetIds = Checklist::query()
-                ->whereNotNull('asset_id')
-                ->when($request->filled('site_id'), fn ($q) => $q->where('site_id', (int) $request->input('site_id')))
+            $linkedAssetIds = (clone $checklists)
                 ->distinct()
                 ->pluck('asset_id');
 
@@ -174,9 +163,7 @@ class ChecklistController extends Controller
         }
 
         if ($searchKey !== '') {
-            $matchingChecklistAssetIds = Checklist::query()
-                ->whereNotNull('asset_id')
-                ->when($request->filled('site_id'), fn ($q) => $q->where('site_id', (int) $request->input('site_id')))
+            $matchingChecklistAssetIds = (clone $checklists)
                 ->where(function ($q) use ($searchKey) {
                     TranslatableSearch::apply($q, ['name'], $searchKey);
                 })
@@ -260,6 +247,7 @@ class ChecklistController extends Controller
     private function checklistsExportQuery(Request $request)
     {
         $query = Checklist::query();
+        ($this->getSiteScopeCallback())($query);
 
         foreach (['category_id', 'asset_id', 'frequency', 'site_id'] as $attribute) {
             $value = $request->input($attribute);
@@ -289,6 +277,7 @@ class ChecklistController extends Controller
 
         $this->setSiteIdForCreate($data);
         $this->checklistService->applySiteId($data);
+        $this->checklistService->validateAssetSite($data['asset_id'] ?? null, $data['site_id'] ?? null);
 
         $checklist = $this->checklistService->create($data);
 
@@ -318,6 +307,8 @@ class ChecklistController extends Controller
             return $this->showMessage('Checklist not found', 404);
         }
 
+        $this->authorizeSiteAccessFor($checklist);
+
         $this->checklistService->loadRelations($checklist, [
             'category.parent.parent',
             'asset',
@@ -338,11 +329,17 @@ class ChecklistController extends Controller
             return $this->showMessage('Checklist not found', 404);
         }
 
+        $this->authorizeSiteAccessFor($checklist);
+
         $data = $request->validated();
         $maintenanceTasks = $data['maintenance_tasks'] ?? null;
         unset($data['maintenance_tasks']);
 
-        $this->checklistService->applySiteId($data);
+        $this->authorizeDestinationSite($data);
+        $this->checklistService->validateAssetSite(
+            array_key_exists('asset_id', $data) ? $data['asset_id'] : $checklist->asset_id,
+            array_key_exists('site_id', $data) ? $data['site_id'] : $checklist->site_id,
+        );
 
         $checklist = $this->checklistService->update($checklist, $data);
 
@@ -413,6 +410,8 @@ class ChecklistController extends Controller
             return $this->showMessage('Checklist not found', 404);
         }
 
+        $this->authorizeSiteAccessFor($checklist);
+
         $this->checklistService->delete($checklist);
 
         return $this->showMessage('Checklist deleted successfully');
@@ -432,6 +431,7 @@ class ChecklistController extends Controller
     public function stats(Request $request)
     {
         $baseQuery = Checklist::query();
+        ($this->getSiteScopeCallback())($baseQuery);
 
         $totalTemplates = (clone $baseQuery)->count();
         $dailyChecks = (clone $baseQuery)->where('frequency', FrequencyEnum::DAILY)->count();

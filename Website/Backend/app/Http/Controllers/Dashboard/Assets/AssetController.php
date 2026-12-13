@@ -361,6 +361,7 @@ class AssetController extends Controller
         if (! request()->user()->isSuperAdminOrCompanyAdmin()) {
             unset($data['site_id']);
         }
+        $this->authorizeDestinationSite($data);
 
         $this->resolveAssetCategoryIdFromRequest($data);
 
@@ -453,10 +454,7 @@ class AssetController extends Controller
     {
         $user = $request->user();
 
-        $siteId = $request->validated('site_id');
-        if ($siteId === null && $user && ! $user->isSuperAdminOrCompanyAdmin()) {
-            $siteId = $user->current_site_id;
-        }
+        $siteId = $this->resolveAuthorizedSiteId($request->validated('site_id'));
 
         $options = array_filter(['site_id' => $siteId]);
 

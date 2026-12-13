@@ -33,7 +33,6 @@ class StoreIncidentRequest extends FormRequest
             'classification' => ['required', 'integer', Rule::in(IncidentClassificationEnum::all())],
             'severity' => ['required', 'integer', Rule::in(IncidentSeverityEnum::all())],
             // Status is not collected on create; IncidentService defaults to Reported.
-            'reported_by_id' => ['nullable', 'integer', 'exists:users,id'],
             'description' => ['nullable', 'string'],
             'specific_location' => ['nullable', 'string', 'max:500'],
             'injured_affected_persons' => ['nullable', 'array'],

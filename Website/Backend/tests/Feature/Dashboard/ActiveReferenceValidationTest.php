@@ -13,6 +13,7 @@ use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
 use App\Events\NotificationEvent;
 use App\Models\Asset;
+use App\Models\Building;
 use App\Models\Company;
 use App\Models\Department;
 use App\Models\Site;
@@ -137,6 +138,35 @@ class ActiveReferenceValidationTest extends TestCase
             'archived asset' => ['deleted'],
             'asset from another company' => ['other company'],
         ];
+    }
+
+    public function test_corrective_location_uses_the_clients_current_site(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $site = $this->createSite();
+        $otherSite = $this->createSite();
+        $client = User::factory()->create(['current_site_id' => $site->id]);
+        $client->assignRole(UserRoleEnum::CLIENT_USER);
+        Sanctum::actingAs($client);
+
+        $building = Building::query()->create([
+            'site_id' => $otherSite->id,
+            'name' => ['en' => 'Test building', 'ar' => 'Test building'],
+        ]);
+        $payload = [
+            'building_id' => $building->id,
+            'service_type' => ServiceTypeEnum::CLEANING,
+            'priority' => WorkOrderPriorityEnum::MEDIUM,
+            'description' => 'Test corrective',
+        ];
+
+        $this->postJson('/api/v1/corrective-work-orders', $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('building_id');
+
+        $building->update(['site_id' => $site->id]);
+        $this->postJson('/api/v1/corrective-work-orders', $payload)->assertOk();
+        $this->assertEquals($site->id, WorkOrder::query()->sole()->site_id);
     }
 
     public function test_corrective_assignment_requires_an_active_technician_at_its_site(): void

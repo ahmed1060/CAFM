@@ -8,10 +8,13 @@ use App\Http\Requests\Dashboard\Incidents\StoreIncidentMediaForIncidentRequest;
 use App\Http\Resources\Dashboard\IncidentMediaResource;
 use App\Services\IncidentMediaService;
 use App\Services\IncidentService;
+use App\Traits\AuthorizesSiteAccess;
 use Illuminate\Support\Facades\Auth;
 
 class IncidentMediaController extends Controller
 {
+    use AuthorizesSiteAccess;
+
     public function __construct(
         private IncidentMediaService $incidentMediaService,
         private IncidentService $incidentService
@@ -29,6 +32,8 @@ class IncidentMediaController extends Controller
         if (! $incidentModel) {
             return $this->showMessage('Incident not found', 404);
         }
+
+        $this->authorizeSiteAccessFor($incidentModel);
 
         $created = [];
 

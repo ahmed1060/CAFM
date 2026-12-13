@@ -107,9 +107,8 @@ class IncidentController extends Controller
         $mediaPayload = $data['media'] ?? [];
         unset($data['media']);
 
-        if (empty($data['reported_by_id']) && $request->user()) {
-            $data['reported_by_id'] = $request->user()->id;
-        }
+        $data['site_id'] = $this->resolveAuthorizedSiteId($data['site_id'] ?? null);
+        $data['reported_by_id'] = $request->user()->id;
 
         $incident = $this->incidentService->create($data);
 
@@ -156,9 +155,7 @@ class IncidentController extends Controller
             'occurred_at' => $validated['occurred_at'] ?? null,
         ];
 
-        if (! empty($data['site_id'])) {
-            $this->authorizeSiteAccessFor(\App\Models\Site::findOrFail((int) $data['site_id']));
-        }
+        $data['site_id'] = $this->resolveAuthorizedSiteId($data['site_id']);
 
         $incident = $this->incidentService->create($data);
 
@@ -201,6 +198,8 @@ class IncidentController extends Controller
             return $this->showMessage('Incident not found', 404);
         }
 
+        $this->authorizeSiteAccessFor($incident);
+
         $this->incidentService->loadRelations($incident, ['reportedBy', 'site', 'media']);
 
         return IncidentResource::make($incident);
@@ -217,10 +216,13 @@ class IncidentController extends Controller
             return $this->showMessage('Incident not found', 404);
         }
 
+        $this->authorizeSiteAccessFor($incident);
+
         $data = $request->validated();
         $mediaPayload = $data['media'] ?? [];
         unset($data['media']);
 
+        $this->authorizeDestinationSite($data);
         $incident = $this->incidentService->update($incident, $data);
 
         if (! empty($mediaPayload)) {
@@ -243,6 +245,8 @@ class IncidentController extends Controller
         if (! $incident) {
             return $this->showMessage('Incident not found', 404);
         }
+
+        $this->authorizeSiteAccessFor($incident);
 
         $this->incidentService->delete($incident);
 
@@ -280,7 +284,7 @@ class IncidentController extends Controller
     public function import(ImportIncidentsRequest $request)
     {
         $options = [
-            'site_id' => $request->validated('site_id'),
+            'site_id' => $this->resolveAuthorizedSiteId($request->validated('site_id')),
             'reported_by_id' => $request->user()?->id,
         ];
 

@@ -2,7 +2,9 @@
 
 namespace App\Traits;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 trait HandlesSiteScoping
 {
@@ -14,20 +16,12 @@ trait HandlesSiteScoping
      * Without site_id: super admin = no filter; others = allowed/assigned sites (or current site).
      * Use as the first callback (or merge with others) in service list().
      */
-    protected function getSiteScopeCallback(): callable
+    protected function getSiteScopeCallback(?string $parentRelation = null): callable
     {
         $user = request()->user();
         $requestSiteId = request('site_id');
 
-        return function ($query) use ($user, $requestSiteId) {
-            if ($user->isSuperAdmin()) {
-                if ($requestSiteId !== null && $requestSiteId !== '') {
-                    $query->where('site_id', (int) $requestSiteId);
-                }
-
-                return;
-            }
-
+        $scope = function (Builder $query) use ($user, $requestSiteId) {
             if ($requestSiteId !== null && $requestSiteId !== '') {
                 Gate::authorize('access-site', (int) $requestSiteId);
                 $query->where('site_id', (int) $requestSiteId);
@@ -35,15 +29,39 @@ trait HandlesSiteScoping
                 return;
             }
 
-            $allowedSiteIds = $user->getAllowedSiteIds() ?? [];
-            if ($allowedSiteIds === []) {
-                $query->whereRaw('0 = 1');
-
-                return;
+            if (! $user->isSuperAdmin()) {
+                $query->whereIn('site_id', $user->getAllowedSiteIds() ?? []);
             }
-
-            $query->whereIn('site_id', $allowedSiteIds);
         };
+
+        return $parentRelation === null
+            ? $scope
+            : fn (Builder $query) => $query->whereHas($parentRelation, $scope);
+    }
+
+    protected function resolveAuthorizedSiteId(?int $requestedSiteId): ?int
+    {
+        $user = request()->user();
+        $siteId = $requestedSiteId ?? $user->current_site_id;
+
+        if ($siteId !== null) {
+            Gate::authorize('access-site', (int) $siteId);
+
+            return (int) $siteId;
+        }
+
+        if (! $user->isSuperAdmin()) {
+            throw ValidationException::withMessages(['site_id' => 'Select a site.']);
+        }
+
+        return null;
+    }
+
+    protected function authorizeDestinationSite(array $data): void
+    {
+        if (array_key_exists('site_id', $data)) {
+            Gate::authorize('access-site', (int) $data['site_id']);
+        }
     }
 
     /**
@@ -56,19 +74,8 @@ trait HandlesSiteScoping
             return;
         }
 
-        if ($user->isCompanyAdmin()) {
-            if (! empty($data['site_id'])) {
-                Gate::authorize('access-site', (int) $data['site_id']);
-            } else {
-                $data['site_id'] = $user->current_site_id;
-            }
-
-            return;
-        }
-
-        if (! $user->isCompanyAdmin()) {
-            $data['site_id'] = $user->current_site_id;
-        }
+        $requestedSiteId = $user->isCompanyAdmin() ? ($data['site_id'] ?? null) : null;
+        $data['site_id'] = $this->resolveAuthorizedSiteId($requestedSiteId);
     }
 
     /**

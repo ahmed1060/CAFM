@@ -42,7 +42,6 @@ class UpdateIncidentRequest extends FormRequest
             'severity' => ['sometimes', 'required', 'integer', Rule::in(IncidentSeverityEnum::all())],
             'status' => ['sometimes', 'required', 'integer', Rule::in(IncidentStatusEnum::all())],
             'site_id' => ['nullable', 'integer', 'exists:sites,id'],
-            'reported_by_id' => ['nullable', 'integer', 'exists:users,id'],
             'description' => ['nullable', 'string'],
             'specific_location' => ['nullable', 'string', 'max:500'],
             'injured_affected_persons' => ['nullable', 'array'],

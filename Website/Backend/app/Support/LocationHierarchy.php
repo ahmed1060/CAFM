@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Building;
 use App\Models\Floor;
 use App\Models\Unit;
 use Illuminate\Validation\Validator;
@@ -48,6 +49,10 @@ class LocationHierarchy
         $buildingId = isset($data['building_id']) ? (int) $data['building_id'] : null;
         $siteId = isset($data['site_id']) ? (int) $data['site_id'] : null;
 
+        if ($siteId && $buildingId && ! Building::query()->whereKey($buildingId)->where('site_id', $siteId)->exists()) {
+            $validator->errors()->add('building_id', 'The selected building does not belong to the site.');
+        }
+
         if ($unitId) {
             $unit = Unit::query()->find($unitId);
             if (! $unit) {
@@ -81,6 +86,10 @@ class LocationHierarchy
 
             if ($buildingId !== null && $buildingId !== 0 && $buildingId !== $floor->building_id) {
                 $validator->errors()->add('floor_id', 'The selected floor does not belong to the building.');
+            }
+
+            if ($siteId && (int) $floor->building?->site_id !== $siteId) {
+                $validator->errors()->add('floor_id', 'The selected floor does not belong to the site.');
             }
         }
     }

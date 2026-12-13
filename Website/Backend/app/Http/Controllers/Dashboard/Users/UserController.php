@@ -22,6 +22,7 @@ use App\Services\UserService;
 use App\Support\CorrectiveAssignableTechnicians;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -664,6 +665,7 @@ class UserController extends Controller
             if (! $workOrder) {
                 return UserResource::collection(collect([]));
             }
+            Gate::authorize('access-site', (int) $workOrder->site_id);
             $forcedDepartmentIds = CorrectiveAssignableTechnicians::departmentIdsForWorkOrder($workOrder);
             $siteId = $siteId ?: $workOrder->site_id;
         }
@@ -689,6 +691,8 @@ class UserController extends Controller
 
             return UserResource::collection($query->orderByDesc('created_at')->get());
         }
+
+        Gate::authorize('access-site', (int) $siteId);
 
         $requestedDepartmentId = $request->filled('department_id')
             ? (int) $request->input('department_id')

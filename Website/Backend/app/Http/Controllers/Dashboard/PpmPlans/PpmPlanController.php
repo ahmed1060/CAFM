@@ -243,6 +243,7 @@ class PpmPlanController extends Controller
         $this->authorizeSiteAccessFor($plan);
 
         $data = $request->validated();
+        $this->authorizeDestinationSite($data);
         $assetIds = $data['asset_ids'] ?? null;
         unset($data['asset_ids']);
 
@@ -355,7 +356,7 @@ class PpmPlanController extends Controller
     public function import(ImportPpmPlansRequest $request)
     {
         $options = [
-            'site_id' => $request->validated('site_id'),
+            'site_id' => $this->resolveAuthorizedSiteId($request->validated('site_id')),
         ];
 
         $batch = $this->queuedImportService->queue(
@@ -384,6 +385,8 @@ class PpmPlanController extends Controller
         if (! $plan) {
             return $this->showMessage('PPM plan not found', 404);
         }
+
+        $this->authorizeSiteAccessFor($plan);
 
         if (! $plan->site_id) {
             return $this->showMessage('PPM plan has no site assigned', 400);

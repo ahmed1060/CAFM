@@ -18,11 +18,11 @@ class MaintenanceTaskTemplateExport
 
     private const GROUPS_VALIDATION_MAX_ROWS = 5000;
 
-    public function build(): string
+    public function build(?array $allowedSiteIds = null): string
     {
         $spreadsheet = new Spreadsheet();
         $this->buildMaintenanceTasksSheet($spreadsheet->getActiveSheet());
-        $this->buildPpmChecklistsSheet($spreadsheet);
+        $this->buildPpmChecklistsSheet($spreadsheet, $allowedSiteIds);
         $this->buildTaskGroupsSheet($spreadsheet);
         $this->buildOptionsSheet($spreadsheet);
 
@@ -89,7 +89,7 @@ class MaintenanceTaskTemplateExport
         $sheet->setDataValidation('G' . self::DATA_ROW_START . ':G' . self::DATA_ROW_END, $validation);
     }
 
-    private function buildPpmChecklistsSheet(Spreadsheet $spreadsheet): void
+    private function buildPpmChecklistsSheet(Spreadsheet $spreadsheet, ?array $allowedSiteIds): void
     {
         $sheet = $spreadsheet->addSheet(new \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet($spreadsheet, 'PPM Checklists'));
 
@@ -104,6 +104,7 @@ class MaintenanceTaskTemplateExport
         $sheet->getStyle('A1:H1')->getFont()->setBold(true);
 
         $checklists = Checklist::query()
+            ->when($allowedSiteIds !== null, fn ($query) => $query->whereIn('site_id', $allowedSiteIds))
             ->with(['asset:id,name,serial_number', 'category:id,name'])
             ->orderBy('id')
             ->get();

@@ -6,12 +6,35 @@ use App\Enums\MaintenanceCategoryEnum;
 use App\Enums\ServiceTypeEnum;
 use App\Support\ActiveExists;
 use App\Support\LocationHierarchy;
+use App\Traits\HandlesSiteScoping;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class StoreCorrectiveWorkOrderRequest extends FormRequest
 {
+    use HandlesSiteScoping;
+
+    protected function prepareForValidation(): void
+    {
+        $user = $this->user();
+        $requested = $this->input('site_id');
+
+        if ($user->isSuperAdmin() && $requested === null) {
+            return;
+        }
+
+        if ($user->isSuperAdminOrCompanyAdmin() && $requested !== null && filter_var($requested, FILTER_VALIDATE_INT) === false) {
+            return;
+        }
+
+        $siteId = $this->resolveAuthorizedSiteId(
+            $user->isSuperAdminOrCompanyAdmin() && $requested !== null ? (int) $requested : null
+        );
+
+        $this->merge(['site_id' => $siteId]);
+    }
+
     public function authorize(): bool
     {
         return true;
@@ -23,9 +46,7 @@ class StoreCorrectiveWorkOrderRequest extends FormRequest
     public function rules(): array
     {
         $user = $this->user();
-        $siteId = $user->isSuperAdminOrCompanyAdmin()
-            ? ($this->integer('site_id') ?: $user->current_site_id)
-            : $user->current_site_id;
+        $siteId = $this->integer('site_id') ?: null;
 
         $rules = [
             'site_id' => [
