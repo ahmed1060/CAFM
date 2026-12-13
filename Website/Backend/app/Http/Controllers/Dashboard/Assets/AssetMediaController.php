@@ -8,11 +8,15 @@ use App\Http\Requests\Dashboard\Assets\StoreAssetMediaForAssetRequest;
 use App\Http\Requests\Dashboard\Assets\StoreAssetMediaRequest;
 use App\Http\Requests\Dashboard\Assets\UpdateAssetMediaRequest;
 use App\Http\Resources\Dashboard\AssetMediaResource;
+use App\Models\Asset;
 use App\Services\AssetMediaService;
+use App\Traits\HandlesSiteScoping;
 use Illuminate\Support\Facades\Auth;
 
 class AssetMediaController extends Controller
 {
+    use HandlesSiteScoping;
+
     /**
      * Asset media controller constructor.
      *
@@ -31,7 +35,8 @@ class AssetMediaController extends Controller
         $media = $this->assetMediaService->list(
             withRelations: ['asset', 'uploader'],
             orderBy: 'created_at',
-            orderType: 'desc'
+            orderType: 'desc',
+            callback: $this->getSiteScopeCallback('asset')
         );
 
         return AssetMediaResource::collection($media);
@@ -43,6 +48,7 @@ class AssetMediaController extends Controller
     public function store(StoreAssetMediaRequest $request)
     {
         $data = $request->validated();
+        $this->authorizeSiteAccessFor(Asset::query()->findOrFail($data['asset_id']));
         $data['uploaded_by'] = Auth::id();
         $data['uploaded_at'] ??= now();
 
@@ -60,9 +66,15 @@ class AssetMediaController extends Controller
      */
     public function storeBulk(StoreAssetMediaBulkRequest $request)
     {
-        $created = [];
+        $items = $request->validated()['media'];
+        $assets = Asset::query()->findMany(array_unique(array_column($items, 'asset_id')));
+        abort_unless($assets->count() === count(array_unique(array_column($items, 'asset_id'))), 404);
+        foreach ($assets as $asset) {
+            $this->authorizeSiteAccessFor($asset);
+        }
 
-        foreach ($request->validated()['media'] as $item) {
+        $created = [];
+        foreach ($items as $item) {
             $item['uploaded_by'] = Auth::id();
             $item['uploaded_at'] ??= now();
             $created[] = $this->assetMediaService->create($item);
@@ -80,6 +92,7 @@ class AssetMediaController extends Controller
      */
     public function storeForAsset(StoreAssetMediaForAssetRequest $request, int $assetId)
     {
+        $this->authorizeSiteAccessFor(Asset::query()->findOrFail($assetId));
         $created = [];
 
         foreach ($request->validated()['media'] as $item) {
@@ -107,6 +120,8 @@ class AssetMediaController extends Controller
             return $this->showMessage('Asset media not found', 404);
         }
 
+        $this->authorizeSiteAccessFor($media->asset);
+
         $this->assetMediaService->loadRelations($media, ['asset', 'uploader']);
 
         return AssetMediaResource::make($media);
@@ -123,7 +138,14 @@ class AssetMediaController extends Controller
             return $this->showMessage('Asset media not found', 404);
         }
 
-        $media = $this->assetMediaService->update($media, $request->validated());
+        $this->authorizeSiteAccessFor($media->asset);
+
+        $data = $request->validated();
+        if (isset($data['asset_id'])) {
+            $this->authorizeSiteAccessFor(Asset::query()->findOrFail($data['asset_id']));
+        }
+
+        $media = $this->assetMediaService->update($media, $data);
 
         return $this->responseResource(
             AssetMediaResource::make($media),
@@ -141,6 +163,8 @@ class AssetMediaController extends Controller
         if (! $media) {
             return $this->showMessage('Asset media not found', 404);
         }
+
+        $this->authorizeSiteAccessFor($media->asset);
 
         $this->assetMediaService->delete($media);
 

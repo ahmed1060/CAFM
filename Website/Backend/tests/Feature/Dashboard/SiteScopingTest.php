@@ -107,6 +107,21 @@ class SiteScopingTest extends TestCase
         $this->assertSame(array_fill_keys(array_keys($counts), 0), $counts);
     }
 
+    public function test_ppm_technician_options_follow_the_plans_site(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $site = $this->createSite();
+        $otherSite = $this->createSite();
+        $admin = $this->createUser(UserRoleEnum::ADMIN);
+        $admin->update(['current_site_id' => $site->id]);
+        $local = $this->createPlan($site, 'TEST-PLAN-LOCAL');
+        $external = $this->createPlan($otherSite, 'TEST-PLAN-EXTERNAL');
+
+        Sanctum::actingAs($admin);
+        $this->getJson("/api/v1/ppm-plans/{$local->id}/technicians")->assertOk();
+        $this->getJson("/api/v1/ppm-plans/{$external->id}/technicians")->assertForbidden();
+    }
+
     public function test_ppm_statistics_follow_the_same_site_scope_as_the_list(): void
     {
         $this->seed(RolePermissionSeeder::class);

@@ -4,9 +4,17 @@ namespace App\Services;
 
 use App\Models\Asset;
 use App\Repositories\ChecklistRepository;
+use Illuminate\Validation\ValidationException;
 
 class ChecklistService extends BaseService
 {
+    public function validateAssetSite(?int $assetId, ?int $siteId): void
+    {
+        if ($assetId !== null && ! Asset::query()->whereKey($assetId)->where('site_id', $siteId)->exists()) {
+            throw ValidationException::withMessages(['asset_id' => 'The selected asset does not belong to the site.']);
+        }
+    }
+
     /**
      * Checklist service constructor.
      *

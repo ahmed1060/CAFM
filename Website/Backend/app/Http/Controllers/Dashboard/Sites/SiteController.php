@@ -373,12 +373,7 @@ class SiteController extends Controller
     {
         $user = $request->user();
 
-        $companyId = $request->validated('company_id');
-        if ($companyId === null && $user && ! $user->isSuperAdminOrCompanyAdmin()) {
-            $companyId = Site::query()->find($user->current_site_id)?->company_id;
-        } elseif ($companyId === null && $user?->current_site_id) {
-            $companyId = Site::query()->find($user->current_site_id)?->company_id;
-        }
+        $companyId = $request->validated('company_id') ?? $user->company_id ?? $user->resolveCompanyIdFromContext();
 
         if ($companyId === null) {
             return $this->showMessage(
@@ -386,6 +381,8 @@ class SiteController extends Controller
                 422
             );
         }
+
+        $this->authorizeCompanyDestination($user, (int) $companyId);
 
         $batch = $this->queuedImportService->queue(
             $request->file('file'),
@@ -405,7 +402,9 @@ class SiteController extends Controller
      */
     public function store(StoreSiteRequest $request)
     {
-        $site = $this->siteService->create($request->validated());
+        $data = $request->validated();
+        $this->authorizeCompanyDestination($request->user(), (int) $data['company_id']);
+        $site = $this->siteService->create($data);
 
         return $this->responseResource(
             SiteResource::make($site),
@@ -468,12 +467,21 @@ class SiteController extends Controller
 
         $this->authorizeSiteAccessFor($site);
 
-        $site = $this->siteService->update($site, $request->validated());
+        $data = $request->validated();
+        if (isset($data['company_id'])) {
+            $this->authorizeCompanyDestination($request->user(), (int) $data['company_id']);
+        }
+        $site = $this->siteService->update($site, $data);
 
         return $this->responseResource(
             SiteResource::make($site),
             ['message' => __('messages.site.updated_successfully')]
         );
+    }
+
+    private function authorizeCompanyDestination(User $user, int $companyId): void
+    {
+        abort_unless($user->isSuperAdmin() || ($user->company_id ?? $user->resolveCompanyIdFromContext()) === $companyId, 403);
     }
 
     /**

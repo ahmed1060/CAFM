@@ -143,8 +143,6 @@ class CorrectiveWorkOrderController extends Controller
 
         $data['work_order_type'] = WorkOrderTypeEnum::CORRECTIVE;
 
-        $this->setSiteIdForCreate($data);
-
         $user = $request->user();
         if (empty($data['created_by'])) {
             $data['created_by'] = $user->id;
@@ -221,6 +219,8 @@ class CorrectiveWorkOrderController extends Controller
             unset($data['site_id']);
         }
 
+        $this->authorizeDestinationSite($data);
+        $data['site_id'] ??= $workOrder->site_id;
         LocationHierarchy::normalizeWorkOrderLocation($data);
 
         $workOrder = $this->correctiveWorkOrderService->update($workOrder, $data);

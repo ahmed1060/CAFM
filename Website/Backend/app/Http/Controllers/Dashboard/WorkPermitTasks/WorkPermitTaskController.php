@@ -11,13 +11,17 @@ use App\Http\Requests\Dashboard\WorkPermitTasks\StoreWorkPermitTaskRequest;
 use App\Http\Requests\Dashboard\WorkPermitTasks\UpdateWorkPermitTaskRequest;
 use App\Http\Resources\Dashboard\WorkPermitTaskResource;
 use App\Imports\WorkPermitTaskTemplateImport;
+use App\Models\WorkPermit;
 use App\Services\QueuedImportService;
 use App\Services\WorkPermitTaskService;
+use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class WorkPermitTaskController extends Controller
 {
+    use HandlesSiteScoping;
+
     /**
      * Work permit task controller constructor.
      *
@@ -44,7 +48,7 @@ class WorkPermitTaskController extends Controller
      */
     public function downloadTemplate(): BinaryFileResponse
     {
-        $path = $this->workPermitTaskTemplateExport->build();
+        $path = $this->workPermitTaskTemplateExport->build(request()->user()->getAllowedSiteIds());
         $filename = 'work_permit_tasks_template_' . date('Y-m-d') . '.xlsx';
 
         return response()->download($path, $filename, [
@@ -76,15 +80,19 @@ class WorkPermitTaskController extends Controller
     public function index(Request $request)
     {
         $workPermitId = $request->query('work_permit_id');
+        $siteScope = $this->getSiteScopeCallback('workPermit');
 
         $tasks = $this->workPermitTaskService->list(
             withRelations: ['workPermit'],
             orderBy: 'order',
             orderType: 'asc',
             enableDefaultSort: false,
-            callback: $workPermitId
-                ? fn ($query) => $query->where('work_permit_id', $workPermitId)
-                : null
+            callback: function ($query) use ($siteScope, $workPermitId) {
+                $siteScope($query);
+                if ($workPermitId) {
+                    $query->where('work_permit_id', $workPermitId);
+                }
+            }
         );
 
         return WorkPermitTaskResource::collection($tasks);
@@ -96,6 +104,7 @@ class WorkPermitTaskController extends Controller
     public function store(StoreWorkPermitTaskRequest $request)
     {
         $data = $request->validated();
+        $this->authorizeSiteAccessFor(WorkPermit::query()->findOrFail($data['work_permit_id']));
 
         // Set default order if not provided
         if (! isset($data['order'])) {
@@ -124,6 +133,8 @@ class WorkPermitTaskController extends Controller
             return $this->showMessage('Work permit task not found', 404);
         }
 
+        $this->authorizeSiteAccessFor($task->workPermit);
+
         $this->workPermitTaskService->loadRelations($task, ['workPermit']);
 
         return WorkPermitTaskResource::make($task);
@@ -140,7 +151,14 @@ class WorkPermitTaskController extends Controller
             return $this->showMessage('Work permit task not found', 404);
         }
 
-        $task = $this->workPermitTaskService->update($task, $request->validated());
+        $this->authorizeSiteAccessFor($task->workPermit);
+
+        $data = $request->validated();
+        if (isset($data['work_permit_id'])) {
+            $this->authorizeSiteAccessFor(WorkPermit::query()->findOrFail($data['work_permit_id']));
+        }
+
+        $task = $this->workPermitTaskService->update($task, $data);
 
         return $this->responseResource(
             WorkPermitTaskResource::make($task->load('workPermit')),
@@ -158,6 +176,8 @@ class WorkPermitTaskController extends Controller
         if (! $task) {
             return $this->showMessage('Work permit task not found', 404);
         }
+
+        $this->authorizeSiteAccessFor($task->workPermit);
 
         $this->workPermitTaskService->delete($task);
 

@@ -14,11 +14,11 @@ class WorkPermitTaskTemplateExport
 
     private const DATA_ROW_END = 500;
 
-    public function build(): string
+    public function build(?array $allowedSiteIds = null): string
     {
         $spreadsheet = new Spreadsheet();
         $this->buildTasksSheet($spreadsheet->getActiveSheet());
-        $this->buildWorkPermitsSheet($spreadsheet);
+        $this->buildWorkPermitsSheet($spreadsheet, $allowedSiteIds);
         $this->buildOptionsSheet($spreadsheet);
 
         $tempPath = storage_path('app/temp/work_permit_tasks_template_' . uniqid() . '.xlsx');
@@ -70,7 +70,7 @@ class WorkPermitTaskTemplateExport
         $sheet->setDataValidation('F' . self::DATA_ROW_START . ':F' . self::DATA_ROW_END, $validation);
     }
 
-    private function buildWorkPermitsSheet(Spreadsheet $spreadsheet): void
+    private function buildWorkPermitsSheet(Spreadsheet $spreadsheet, ?array $allowedSiteIds): void
     {
         $sheet = $spreadsheet->addSheet(new \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet($spreadsheet, 'Work Permits'));
 
@@ -79,7 +79,8 @@ class WorkPermitTaskTemplateExport
         $sheet->setCellValue('C1', 'Name');
         $sheet->getStyle('A1:C1')->getFont()->setBold(true);
 
-        $permits = WorkPermit::query()->orderBy('id')->get();
+        $permits = WorkPermit::query()
+            ->when($allowedSiteIds !== null, fn ($query) => $query->whereIn('site_id', $allowedSiteIds))->orderBy('id')->get();
         $row = 2;
         foreach ($permits as $permit) {
             $sheet->setCellValue('A' . $row, $permit->id);

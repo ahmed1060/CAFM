@@ -10,13 +10,17 @@ use App\Http\Requests\Dashboard\MaintenanceTasks\StoreMaintenanceTaskRequest;
 use App\Http\Requests\Dashboard\MaintenanceTasks\UpdateMaintenanceTaskRequest;
 use App\Http\Resources\Dashboard\MaintenanceTaskResource;
 use App\Imports\MaintenanceTaskTemplateImport;
+use App\Models\Checklist;
 use App\Services\MaintenanceTaskService;
 use App\Services\QueuedImportService;
+use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class MaintenanceTaskController extends Controller
 {
+    use HandlesSiteScoping;
+
     /**
      * Maintenance task controller constructor.
      *
@@ -38,7 +42,7 @@ class MaintenanceTaskController extends Controller
      */
     public function downloadTemplate(): BinaryFileResponse
     {
-        $path = $this->maintenanceTaskTemplateExport->build();
+        $path = $this->maintenanceTaskTemplateExport->build(request()->user()->getAllowedSiteIds());
         $filename = 'maintenance_tasks_template_' . date('Y-m-d') . '.xlsx';
 
         return response()->download($path, $filename, [
@@ -70,15 +74,19 @@ class MaintenanceTaskController extends Controller
     public function index(Request $request)
     {
         $checklistId = $request->query('checklist_id');
+        $siteScope = $this->getSiteScopeCallback('checklist');
 
         $tasks = $this->maintenanceTaskService->list(
             withRelations: ['checklist'],
             orderBy: 'order',
             orderType: 'asc',
             enableDefaultSort: false,
-            callback: $checklistId
-                ? fn ($query) => $query->where('checklist_id', $checklistId)
-                : null
+            callback: function ($query) use ($siteScope, $checklistId) {
+                $siteScope($query);
+                if ($checklistId) {
+                    $query->where('checklist_id', $checklistId);
+                }
+            }
         );
 
         return MaintenanceTaskResource::collection($tasks);
@@ -90,6 +98,7 @@ class MaintenanceTaskController extends Controller
     public function store(StoreMaintenanceTaskRequest $request)
     {
         $data = $request->validated();
+        $this->authorizeSiteAccessFor(Checklist::query()->findOrFail($data['checklist_id']));
 
         // Set default order if not provided
         if (! isset($data['order'])) {
@@ -118,6 +127,8 @@ class MaintenanceTaskController extends Controller
             return $this->showMessage('Maintenance task not found', 404);
         }
 
+        $this->authorizeSiteAccessFor($task->checklist);
+
         $this->maintenanceTaskService->loadRelations($task, ['checklist', 'taskGroup']);
 
         return MaintenanceTaskResource::make($task);
@@ -134,7 +145,14 @@ class MaintenanceTaskController extends Controller
             return $this->showMessage('Maintenance task not found', 404);
         }
 
-        $task = $this->maintenanceTaskService->update($task, $request->validated());
+        $this->authorizeSiteAccessFor($task->checklist);
+
+        $data = $request->validated();
+        if (isset($data['checklist_id'])) {
+            $this->authorizeSiteAccessFor(Checklist::query()->findOrFail($data['checklist_id']));
+        }
+
+        $task = $this->maintenanceTaskService->update($task, $data);
 
         return $this->responseResource(
             MaintenanceTaskResource::make($task->load(['checklist', 'taskGroup'])),
@@ -152,6 +170,8 @@ class MaintenanceTaskController extends Controller
         if (! $task) {
             return $this->showMessage('Maintenance task not found', 404);
         }
+
+        $this->authorizeSiteAccessFor($task->checklist);
 
         $this->maintenanceTaskService->delete($task);
 

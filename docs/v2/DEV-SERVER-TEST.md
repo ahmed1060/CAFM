@@ -58,6 +58,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-07 needs no migration. Existing departments stay shared until P1-30.
 - P1-08 adds nullable `users.company_id` through the normal migration step. Existing admins with sites retain their memberships. For an existing admin with no site records, confirm their company and save it in Users before creating their first site.
 - P1-09 requires only the API deploy. Keep existing role grants. Bulk activation resets passwords and requires a super admin.
+- P1-10 needs the updated API, import workers and web build. If an older queued import fails because it has no site, resubmit it with an authorized site. Site-less checklists and their tasks are accessible to super admins until P1-33 settles how global checklists work.
 
 ### Checks
 
@@ -72,6 +73,10 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-09, super admin on web. Edit a test technician and assign an active department. Reopen Users and confirm the changes persisted.
 - P1-09, company admin on web with a temporary `users.edit` grant in development. Using the signed-in web session, send `PUT /api/v1/users/<id>` to change a local technician’s first name. Expect success. Repeat for a different company’s technician, then try changing the local technician’s email and setting your own role to `super_admin`. Expect HTTP 403 and unchanged records for all three attempts. Remove the temporary grant.
 - P1-09, supervisor on web. Send `POST /api/v1/users/<own-id>/assign-departments` with an active department in `department_ids`. Expect HTTP 403 and unchanged department memberships.
+
+- P1-10, company admins on web. Sign in separately under two test companies. Open the incidents, checklists, maintenance tasks, permit tasks and asset media each account is allowed to manage. Confirm lists and downloads contain records from the signed-in account’s sites. Confirm each account can open and save a record at its own site. With a super admin, confirm the site-less checklist and its tasks still open.
+- P1-10, web user with import access. Upload a valid spreadsheet for an authorized development site and confirm it enters the import queue. For a task spreadsheet containing rows for permits at two test companies, expect tasks only for the signed-in user’s site and a row validation error for each unavailable permit. A user with company-list access should see only their visible companies in the company export.
+- P1-10, client user on mobile. Create a corrective request using a building and floor at your current site, and report an incident. Confirm the saved request has the selected location and the incident shows the signed-in user as the reporter.
 
 ## Stage 2
 

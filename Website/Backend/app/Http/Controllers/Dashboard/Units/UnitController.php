@@ -54,7 +54,7 @@ class UnitController extends Controller
     public function import(ImportUnitsRequest $request)
     {
         $user = $request->user();
-        $siteId = $request->validated('site_id') ?? $user?->current_site_id;
+        $siteId = $this->resolveAuthorizedSiteId($request->validated('site_id'));
 
         $options = array_filter(['site_id' => $siteId !== null ? (int) $siteId : null]);
 
@@ -73,13 +73,7 @@ class UnitController extends Controller
 
     private function resolveSiteIdForImport(Request $request): ?int
     {
-        if ($request->filled('site_id')) {
-            return (int) $request->input('site_id');
-        }
-
-        $user = $request->user();
-
-        return $user?->current_site_id !== null ? (int) $user->current_site_id : null;
+        return $this->resolveAuthorizedSiteId($request->filled('site_id') ? $request->integer('site_id') : null);
     }
 
     /**
@@ -165,6 +159,7 @@ class UnitController extends Controller
         if (! request()->user()->isSuperAdminOrCompanyAdmin()) {
             unset($data['site_id']);
         }
+        $this->authorizeDestinationSite($data);
 
         if (array_key_exists('building_id', $data)) {
             $building = $this->buildingService->findFirst(['id' => $data['building_id']], null, true);
