@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dashboard\Zones;
 
+use App\Enums\PermissionEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\Zones\StoreZoneRequest;
 use App\Http\Requests\Dashboard\Zones\UpdateZoneRequest;
@@ -16,6 +17,8 @@ class ZoneController extends Controller
     public function __construct(
         private ZoneService $zoneService
     ) {
+        $this->middleware('permission:'.PermissionEnum::SITES_VIEW_LIST)->only(['index', 'show']);
+        $this->middleware('permission:'.PermissionEnum::SITES_EDIT)->except(['index', 'show']);
         $this->middleware('current.site')->only(['index', 'store']);
     }
 

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ChecklistTaskGroup;
 use App\Repositories\ChecklistTaskGroupRepository;
+use InvalidArgumentException;
 
 class ChecklistTaskGroupService extends BaseService
 {
@@ -14,9 +15,9 @@ class ChecklistTaskGroupService extends BaseService
     }
 
     /**
-     * Find or create a global group by English name.
+     * Look up a global group by English name, creating it only when authorized.
      */
-    public function findOrCreateByName(string $nameEn, ?string $nameAr = null): ChecklistTaskGroup
+    public function resolveByName(string $nameEn, ?string $nameAr, bool $allowCreation): ChecklistTaskGroup
     {
         $nameEn = trim($nameEn);
         $nameAr = trim((string) ($nameAr ?? $nameEn));
@@ -27,6 +28,10 @@ class ChecklistTaskGroupService extends BaseService
 
         if ($existing) {
             return $existing;
+        }
+
+        if (! $allowCreation) {
+            throw new InvalidArgumentException('Select an existing task group or ask a super admin to create it.');
         }
 
         $maxOrder = ChecklistTaskGroup::query()->max('order') ?? 0;

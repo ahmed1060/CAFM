@@ -156,7 +156,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Test:** for each listed controller, a user of company B gets 404 (or 403) on show, update and delete of a company A record, and can't create one in company A's site.
 - **Effort:** L.
 
-### [ ] P1-11 Permission checks on unprotected controllers
+### [x] P1-11 Permission checks on unprotected controllers
 - **Closes:** SEC-03.
 - **Do:**
   - Add permission middleware to every controller SEC-03 lists (asset categories, checklists, task groups, maintenance tasks, the department assignment, and others).

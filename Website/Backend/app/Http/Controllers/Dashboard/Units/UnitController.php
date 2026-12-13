@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard\Units;
 
 use App\Enums\ImportBatchType;
+use App\Enums\PermissionEnum;
 use App\Exports\UnitTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\Units\ImportUnitsRequest;
@@ -27,6 +28,8 @@ class UnitController extends Controller
         private UnitTemplateExport $unitTemplateExport,
         private QueuedImportService $queuedImportService
     ) {
+        $this->middleware('permission:'.PermissionEnum::SITES_VIEW_LIST)->only(['index', 'show']);
+        $this->middleware('permission:'.PermissionEnum::SITES_EDIT)->except(['index', 'show']);
         $this->middleware('current.site')->only(['index', 'store', 'downloadTemplate', 'import']);
     }
 

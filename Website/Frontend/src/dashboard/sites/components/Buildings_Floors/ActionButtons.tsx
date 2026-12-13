@@ -1,3 +1,4 @@
+import { usePermissions } from "@/core/hooks/usePermissions";
 import { HStack, IconButton } from "@chakra-ui/react";
 import { FiEdit, FiTrash2 } from "react-icons/fi";
 
@@ -8,6 +9,9 @@ export default function ActionButtons({
   onEdit?: { onClick: () => void };
   onDelete?: { onClick: () => void };
 }) {
+  const { checkPermission } = usePermissions();
+  if (!checkPermission("sites.edit")) return null;
+
   return (
     <HStack gap="1">
       <IconButton
