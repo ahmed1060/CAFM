@@ -5,6 +5,7 @@ namespace App\Imports;
 use App\Imports\Concerns\ImportsRowRange;
 use App\Enums\AssetStatusEnum;
 use App\Enums\ServiceClassEnum;
+use App\Imports\Support\IndustrialAssetRows;
 use App\Services\AssetService;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -15,11 +16,12 @@ class AssetTemplateImport
 {
     use ImportsRowRange;
 
-    /** Template columns: A=Serial, B=Name EN, C=Name AR, D=Category (EN|AR), E=Manufacturer, F=Model, G=Location, H=Install Date, I=Warranty, J=Last Maint, K=Next Maint, L=Status, M=Service Class. Site ID from form data only. */
+    /** Template columns: A=Serial, B=Name EN, C=Name AR, D=Category (EN|AR), E=Manufacturer, F=Model, G=Location, H=Install Date, I=Warranty, J=Last Maint, K=Next Maint, L=Status, M=Service Class. Site ID from form data only.
+     *  V7 / CAFM Industrial (S6): N=Asset Domain, O=Level, P=Parent Serial, Q=Line Code, R=Line Area, S=Line Position, T=Criticality, U=Counter Reading, V=Counter Reading Date. */
     private const SHEET_NAME = 'Assets';
 
     /** Column indices that contain dates (Excel serial) */
-    private const DATE_COLUMNS = [7, 8, 9, 10]; // H, I, J, K
+    private const DATE_COLUMNS = [7, 8, 9, 10, 21]; // H, I, J, K, V
 
     /**
      * @var array<string, int>
@@ -32,7 +34,8 @@ class AssetTemplateImport
     private array $serviceClassLabelMap;
 
     public function __construct(
-        private AssetService $assetService
+        private AssetService $assetService,
+        private IndustrialAssetRows $industrialRows
     ) {
         $this->statusLabelMap = $this->buildLabelMap(AssetStatusEnum::labels());
         $this->serviceClassLabelMap = $this->buildLabelMap(ServiceClassEnum::labels());
@@ -67,6 +70,32 @@ class AssetTemplateImport
                 $data['site_id'] = $options['site_id'];
             }
 
+            // V7 / CAFM Industrial (S6): industrial rows (and any row with N-V filled) go through the S1 rules.
+            if ($this->industrialRows->isIndustrialRow($rowData)) {
+                try {
+                    $result = $this->industrialRows->import($sheet, $row, $rowData, $data, $options, $this);
+                    if ($result['created']) {
+                        $created[] = ['id' => $result['asset']->id, 'serial_number' => $result['asset']->serial_number, 'row' => $row];
+                    }
+                    foreach ($result['warnings'] as $warning) {
+                        $errors[] = ['row' => $row, 'message' => $warning];
+                    }
+                    foreach ($result['early'] as $early) { // parents made before their own row
+                        $created[] = ['id' => $early['asset']->id, 'serial_number' => $early['asset']->serial_number, 'row' => $early['row']];
+                        foreach ($early['warnings'] as $warning) {
+                            $errors[] = ['row' => $early['row'], 'message' => $warning];
+                        }
+                    }
+                } catch (\Illuminate\Validation\ValidationException $e) {
+                    $errors[] = ['row' => $row, 'message' => implode(' ', $e->validator->errors()->all())];
+                } catch (\Throwable $e) {
+                    $errors[] = ['row' => $row, 'message' => $e->getMessage()];
+                }
+                $rowNumber++;
+
+                continue;
+            }
+
             $validator = Validator::make($data, $this->validationRules());
             if ($validator->fails()) {
                 $errors[] = [
@@ -98,11 +127,11 @@ class AssetTemplateImport
         return ['created' => $created, 'errors' => $errors];
     }
 
-    private function readRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row): array
+    public function readRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row): array
     {
         $values = [];
         $colIndex = 0;
-        for ($col = 'A'; $col <= 'M'; $col++) {
+        foreach (range('A', 'V') as $col) {
             $coord = $col . $row;
             if (in_array($colIndex, self::DATE_COLUMNS, true)) {
                 $values[] = $this->getCellFormattedValue($sheet, $coord);
@@ -160,7 +189,7 @@ class AssetTemplateImport
         return implode('', $trimmed) === '';
     }
 
-    private function mapRowToAssetData(array $row): array
+    public function mapRowToAssetData(array $row): array
     {
         $serialNumber = $this->trim($row[0]);
         $nameEn = $this->trim($row[1]);
@@ -302,7 +331,7 @@ class AssetTemplateImport
         return $labelMap[$key] ?? null;
     }
 
-    private function validationRules(): array
+    public function validationRules(): array
     {
         return [
             'serial_number' => ['nullable', 'string', 'max:255', 'unique:assets,serial_number'],

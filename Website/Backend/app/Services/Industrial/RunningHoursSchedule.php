@@ -345,6 +345,22 @@ class RunningHoursSchedule
         );
     }
 
+    /** S6: the template's last done date and hours for one asset on a machine-schedule plan. */
+    public function setLastDone(PpmPlan $plan, int $assetId, ?string $date, ?float $hours): void
+    {
+        $schedule = AssetPpmSchedule::query()->where('ppm_plan_id', $plan->id)->where('asset_id', $assetId)->with(['plan', 'asset'])->first();
+        if (! $schedule || ! self::isMachineSchedule($plan)) {
+            return;
+        }
+        if ($date !== null) {
+            $schedule->last_done_at = $date;
+        }
+        if ($hours !== null) {
+            $schedule->last_done_hours = $hours;
+        }
+        $this->ensureStarted($schedule);
+    }
+
     /** Recompute the due points of every row of a plan whose intervals changed. */
     public function refreshPlan(PpmPlan $plan): void
     {

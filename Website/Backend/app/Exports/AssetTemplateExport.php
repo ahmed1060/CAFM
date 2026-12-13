@@ -3,7 +3,10 @@
 namespace App\Exports;
 
 use App\Enums\AssetCategoryLevelEnum;
+use App\Enums\AssetCriticalityEnum;
+use App\Enums\AssetDomainEnum;
 use App\Enums\AssetStatusEnum;
+use App\Enums\IndustrialLevelEnum;
 use App\Enums\ServiceClassEnum;
 use App\Models\AssetCategory;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
@@ -61,18 +64,43 @@ class AssetTemplateExport
             'K1' => 'Next Maintenance Date (YYYY-MM-DD)',
             'L1' => 'Status (optional)',
             'M1' => 'Service (optional)',
+            // V7 / CAFM Industrial (S6): industrial assets and their starting counter; facility rows leave N-V empty
+            'N1' => 'Asset Domain (Facility / Industrial; empty = Facility)',
+            'O1' => 'Level (Machine / Unit / Component; industrial only)',
+            'P1' => 'Parent Serial Number (of a unit: its machine; of a component: its machine or unit)',
+            'Q1' => 'Production Line Code (machines only; see the Production lines of the site)',
+            'R1' => 'Line Area (machines only, e.g. Can line)',
+            'S1' => 'Line Position (machines only, 1, 2, 3...)',
+            'T1' => 'Criticality (A / B / C; industrial only)',
+            'U1' => 'Counter Reading (running hours, optional)',
+            'V1' => 'Counter Reading Date (YYYY-MM-DD; empty = upload day)',
         ];
 
         foreach ($headers as $cell => $value) {
             $sheet->setCellValue($cell, $value);
         }
 
-        $sheet->getStyle('A1:M1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:V1')->getFont()->setBold(true);
         $sheet->freezePane('A2');
 
         $this->addCategoryValidation($sheet);
         $this->addStatusValidation($sheet);
         $this->addServiceClassValidation($sheet);
+        $this->addIndustrialValidations($sheet);
+    }
+
+    /** V7 S6: drop-downs for the industrial columns. */
+    private function addIndustrialValidations(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet): void
+    {
+        $lists = [
+            'N' => [array_values(AssetDomainEnum::labels()), 'Facility or Industrial'],
+            'O' => [array_values(IndustrialLevelEnum::labels()), 'Machine, Unit or Component'],
+            'T' => [AssetCriticalityEnum::all(), 'A (critical), B or C'],
+        ];
+        foreach ($lists as $column => [$values, $prompt]) {
+            $validation = $this->createListValidation('"'.implode(',', $values).'"', $prompt);
+            $sheet->setDataValidation($column.self::DATA_ROW_START.':'.$column.self::DATA_ROW_END, $validation);
+        }
     }
 
     /**
@@ -253,6 +281,17 @@ class AssetTemplateExport
         $row++;
         $sheet->setCellValue('A' . $row, 'Serial Number: when site_code and quantity are provided in request, serials are prefilled as SITECODE-YEAR-SEQ.');
         $sheet->getStyle('A' . $row)->getFont()->setBold(true);
+
+        // V7 / CAFM Industrial (S6)
+        foreach ([
+            'Industrial assets (columns N-V): a machine has a line code, area and position; a unit names its machine in Parent Serial Number; a component names its machine or unit.',
+            'Industrial rows need a Serial Number. Parents may be anywhere in the file or already in the system; the order of rows does not matter.',
+            'Production Line Code: the code of a line of the upload site (Sites > the site > Production lines). Lines are created there first.',
+            'Counter Reading: the running hours on the machine counter (a unit or component records the reading of its machine). Saved as an imported reading.',
+        ] as $note) {
+            $row++;
+            $sheet->setCellValue('A' . $row, $note);
+        }
 
         $sheet->getColumnDimension('A')->setAutoSize(true);
         $sheet->getColumnDimension('B')->setAutoSize(true);

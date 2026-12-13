@@ -51,13 +51,18 @@ class PpmPlanTemplateExport
             'H1' => 'Checklist ID (optional - select from dropdown; see Checklists sheet)',
             'I1' => 'Service (optional)',
             'J1' => 'Assign Due Days (optional - days after open when assign is allowed; e.g. 30)',
+            // V7 / CAFM Industrial (S6): a plan counted per machine (empty K and L = a classic plan)
+            'K1' => 'Every (running hours; optional)',
+            'L1' => 'Calendar limit: every N x Frequency (optional; e.g. 6 with Monthly = 6 months)',
+            'M1' => 'Last done date of the row asset (YYYY-MM-DD; optional)',
+            'N1' => 'Last done hours of the row asset (counter then; optional)',
         ];
 
         foreach ($headers as $cell => $value) {
             $sheet->setCellValue($cell, $this->sanitizeForExcel($value));
         }
 
-        $sheet->getStyle('A1:J1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:N1')->getFont()->setBold(true);
         $sheet->freezePane('A2');
 
         $this->addFrequencyValidation($sheet);

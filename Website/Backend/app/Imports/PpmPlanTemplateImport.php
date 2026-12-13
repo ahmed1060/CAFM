@@ -20,7 +20,8 @@ class PpmPlanTemplateImport
 {
     use ImportsRowRange;
 
-    /** Template columns: A=Plan Number, B=Name EN, C=Name AR, D=Frequency, E=Status, F=Start Date, G=Asset Serial Number, H=Checklist ID/IDs, I=Service Class, J=Assign Due Days. Site ID from form data only. */
+    /** Template columns: A=Plan Number, B=Name EN, C=Name AR, D=Frequency, E=Status, F=Start Date, G=Asset Serial Number, H=Checklist ID/IDs, I=Service Class, J=Assign Due Days. Site ID from form data only.
+     *  V7 / CAFM Industrial (S6): K=Every (running hours), L=Calendar every N x Frequency, M=Last done date, N=Last done hours (of the row's asset). */
     private const SHEET_NAME = 'PPM Plans';
 
     /**
@@ -31,7 +32,7 @@ class PpmPlanTemplateImport
      * F=Start Date (stored as start_date; also used to compute next_due), G=Asset Serial Number (text), H=Checklist ID or checklist label ("ID - EN | AR"),
      * I=Service Class, J=Assign Due Days (optional integer).
      */
-    private const DATE_COLUMNS = [5]; // F (Start Date)
+    private const DATE_COLUMNS = [5, 12]; // F (Start Date), M (Last done date)
 
     /**
      * Maps lowercased frequency/status labels to their enum values.
@@ -82,11 +83,14 @@ class PpmPlanTemplateImport
                 continue;
             }
 
+            $assetId = null; // V7 S6: the row's asset, for its last done values
             $mapped = $this->mapRowToPlanData($rowData);
             $assetSerialNumber = $mapped['asset_serial_number'] ?? null;
             unset($mapped['asset_serial_number']);
             $checklistIds = $mapped['checklist_ids'] ?? [];
             unset($mapped['checklist_ids']);
+            $lastDone = ['date' => $mapped['last_done_date'] ?? null, 'hours' => $mapped['last_done_hours'] ?? null];
+            unset($mapped['last_done_date'], $mapped['last_done_hours']);
 
             $data = $mapped;
             if (isset($options['site_id'])) {
@@ -150,6 +154,12 @@ class PpmPlanTemplateImport
                     $this->ppmPlanService->syncRelations($plan, 'checklists', $validChecklistIds);
                 }
 
+                // V7 S6: where the row's asset stands on a plan counted per machine (decision Q2).
+                if ($assetId && ($lastDone['date'] !== null || $lastDone['hours'] !== null)) {
+                    app(\App\Services\Industrial\RunningHoursSchedule::class)
+                        ->setLastDone($plan->fresh(), (int) $assetId, $lastDone['date'], $lastDone['hours']);
+                }
+
                 $created[] = [
                     'id' => $plan->id,
                     'plan_number' => $plan->plan_number,
@@ -172,7 +182,7 @@ class PpmPlanTemplateImport
     {
         $values = [];
         $colIndex = 0;
-        for ($col = 'A'; $col <= 'J'; $col++) {
+        foreach (range('A', 'N') as $col) {
             $coord = $col . $row;
             if (in_array($colIndex, self::DATE_COLUMNS, true)) {
                 $values[] = $this->getCellFormattedValue($sheet, $coord);
@@ -242,6 +252,11 @@ class PpmPlanTemplateImport
         $checklistIds = $this->parseChecklistIds($row[7] ?? null);
         $serviceClass = $this->mapEnumValue($row[8] ?? null, $this->serviceClassLabelMap, ServiceClassEnum::all());
         $assignDueDays = $this->toInt($row[9] ?? null);
+        // V7 S6: machine schedule (the observer keeps next_due empty on such a plan)
+        $hoursInterval = $this->toInt($row[10] ?? null);
+        $calendarEvery = $this->toInt($row[11] ?? null);
+        $lastDoneDate = $this->parseDate((string) ($row[12] ?? ''));
+        $lastDoneHours = is_numeric($row[13] ?? null) ? (float) $row[13] : null;
 
         $nextDue = $startDate;
         if ($startDate !== null && $frequency !== null) {
@@ -276,6 +291,10 @@ class PpmPlanTemplateImport
             'asset_serial_number' => $assetSerialNumber !== '' ? $assetSerialNumber : null,
             'checklist_ids' => $checklistIds,
             'service_class' => $serviceClass,
+            'hours_interval' => $hoursInterval,
+            'calendar_every' => $calendarEvery,
+            'last_done_date' => $lastDoneDate,
+            'last_done_hours' => $lastDoneHours,
         ];
 
         $filtered = array_filter($data, fn ($v) => $v !== null && $v !== '' && $v !== []);
@@ -435,6 +454,8 @@ class PpmPlanTemplateImport
             'assign_due_days' => ['nullable', 'integer', 'min:0', 'max:3660'],
             'site_id' => ['required', 'integer', 'exists:sites,id'],
             'service_class' => ['nullable', 'integer', Rule::in(ServiceClassEnum::all())],
+            'hours_interval' => ['nullable', 'integer', 'min:1', 'max:1000000'],
+            'calendar_every' => ['nullable', 'integer', 'min:1', 'max:1000'],
         ];
     }
 }
