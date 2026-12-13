@@ -75,9 +75,10 @@ class MaintenanceTaskTemplateImport
 
                 $groupNames = $this->parseGroupLabel($rowData[6] ?? '');
                 if ($groupNames !== null) {
-                    $group = $this->checklistTaskGroupService->findOrCreateByName(
+                    $group = $this->checklistTaskGroupService->resolveByName(
                         $groupNames['en'],
-                        $groupNames['ar']
+                        $groupNames['ar'],
+                        $options['allow_task_group_creation'] ?? false
                     );
                     $validated['task_group_id'] = $group->id;
                 }

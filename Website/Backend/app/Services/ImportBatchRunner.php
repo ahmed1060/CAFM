@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\ImportBatchType;
+use App\Enums\PermissionEnum;
 use App\Imports\AssetTemplateImport;
 use App\Imports\BuildingTemplateImport;
 use App\Imports\ChecklistTemplateImport;
@@ -14,10 +15,59 @@ use App\Imports\SiteTemplateImport;
 use App\Imports\UnitTemplateImport;
 use App\Imports\WorkPermitTaskTemplateImport;
 use App\Imports\WorkPermitTemplateImport;
+use App\Models\ImportBatch;
+use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 
 class ImportBatchRunner
 {
+    /**
+     * @return array{created: array, errors: array}
+     */
+    public function runBatchChunk(ImportBatch $batch, string $absolutePath, int $startRow, int $endRow): array
+    {
+        $options = $batch->options ?? [];
+        $actor = User::query()->findOrFail($batch->user_id);
+        $options['allowed_site_ids'] = $actor->getAllowedSiteIds();
+
+        $permission = match ($batch->type) {
+            ImportBatchType::BUILDINGS, ImportBatchType::FLOORS, ImportBatchType::UNITS => PermissionEnum::SITES_EDIT,
+            ImportBatchType::CHECKLISTS, ImportBatchType::MAINTENANCE_TASKS => PermissionEnum::PPM_CREATE_PLAN,
+            default => null,
+        };
+        if ($permission !== null) {
+            Gate::forUser($actor)->authorize($permission);
+        }
+        if ($batch->type === ImportBatchType::MAINTENANCE_TASKS) {
+            $options['allow_task_group_creation'] = $actor->isSuperAdmin();
+        }
+
+        if (! $actor->isSuperAdmin() && ! isset($options['site_id']) && in_array($batch->type, [
+            ImportBatchType::ASSETS,
+            ImportBatchType::BUILDINGS,
+            ImportBatchType::FLOORS,
+            ImportBatchType::UNITS,
+            ImportBatchType::PPM_PLANS,
+            ImportBatchType::INCIDENTS,
+            ImportBatchType::CHECKLISTS,
+            ImportBatchType::WORK_PERMITS,
+        ], true)) {
+            throw new AuthorizationException('The import must specify an accessible site.');
+        }
+
+        if (isset($options['site_id'])) {
+            Gate::forUser($actor)->authorize('access-site', (int) $options['site_id']);
+        }
+        if (isset($options['company_id']) && ! $actor->isSuperAdmin()
+            && ($actor->company_id ?? $actor->resolveCompanyIdFromContext()) !== (int) $options['company_id']) {
+            throw new AuthorizationException('The import must specify your company.');
+        }
+
+        return $this->runChunk($batch->type, $absolutePath, $options, $startRow, $endRow);
+    }
+
     /**
      * @return array{created: array, errors: array}
      */

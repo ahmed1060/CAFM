@@ -1,3 +1,4 @@
+import { usePermissions } from "@/core/hooks/usePermissions";
 import BaseAlert from "@/core/components/ui/Alerts/BaseAlert";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseTable, {
@@ -29,6 +30,8 @@ import { useTranslation } from "react-i18next";
 
 export default function SLAConfiguration({ site }: { site?: SiteType }) {
   const { t } = useTranslation("sites");
+  const { checkPermission } = usePermissions();
+  const canEdit = checkPermission("sites.edit");
   const [params, setParams] = useState<AxiosRequestConfig["params"]>({
     page: 1,
     per_page: 10,
@@ -211,10 +214,12 @@ export default function SLAConfiguration({ site }: { site?: SiteType }) {
                 </Text>
               </HStack>
             </HStack>
-            <Button size="xs" onClick={handleAdd}>
-              <Icon as={LuPlus} />
-              {t("overview.add_sla")}
-            </Button>
+            {canEdit && (
+              <Button size="xs" onClick={handleAdd}>
+                <Icon as={LuPlus} />
+                {t("overview.add_sla")}
+              </Button>
+            )}
           </HStack>
         }
       >
@@ -234,7 +239,7 @@ export default function SLAConfiguration({ site }: { site?: SiteType }) {
 
           <BaseTable
             hideSearch
-            columns={columns}
+            columns={canEdit ? columns : columns.filter(({ id }) => id !== "Actions")}
             items={SLAs}
             isLoading={isLoading}
             length={SLAsMeta?.total || 0}

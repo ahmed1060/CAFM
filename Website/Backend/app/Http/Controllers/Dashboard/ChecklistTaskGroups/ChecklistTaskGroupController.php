@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Dashboard\ChecklistTaskGroups;
 
+use App\Enums\PermissionEnum;
+use App\Enums\UserRoleEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\ChecklistTaskGroups\StoreChecklistTaskGroupRequest;
 use App\Http\Requests\Dashboard\ChecklistTaskGroups\UpdateChecklistTaskGroupRequest;
@@ -15,6 +17,8 @@ class ChecklistTaskGroupController extends Controller
     public function __construct(
         private ChecklistTaskGroupService $checklistTaskGroupService
     ) {
+        $this->middleware('permission:'.PermissionEnum::PPM_VIEW_LIST.'|'.PermissionEnum::PPM_VIEW_DETAILS.'|'.PermissionEnum::PPM_CREATE_PLAN)->only('index');
+        $this->middleware('role:'.UserRoleEnum::SUPER_ADMIN)->except('index');
     }
 
     /**

@@ -59,6 +59,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-08 adds nullable `users.company_id` through the normal migration step. Existing admins with sites retain their memberships. For an existing admin with no site records, confirm their company and save it in Users before creating their first site.
 - P1-09 requires only the API deploy. Keep existing role grants. Bulk activation resets passwords and requires a super admin.
 - P1-10 needs the updated API, import workers and web build. If an older queued import fails because it has no site, resubmit it with an authorized site. Site-less checklists and their tasks are accessible to super admins until P1-33 settles how global checklists work.
+- P1-11 needs the API, import workers and updated web build. Use the usual worker restart to load the import authorization changes. No permission reseed or migration is required. Review failed development imports after deployment, since batches are checked against the submitting user's current permissions.
 
 ### Checks
 
@@ -77,6 +78,22 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-10, company admins on web. Sign in separately under two test companies. Open the incidents, checklists, maintenance tasks, permit tasks and asset media each account is allowed to manage. Confirm lists and downloads contain records from the signed-in account’s sites. Confirm each account can open and save a record at its own site. With a super admin, confirm the site-less checklist and its tasks still open.
 - P1-10, web user with import access. Upload a valid spreadsheet for an authorized development site and confirm it enters the import queue. For a task spreadsheet containing rows for permits at two test companies, expect tasks only for the signed-in user’s site and a row validation error for each unavailable permit. A user with company-list access should see only their visible companies in the company export.
 - P1-10, client user on mobile. Create a corrective request using a building and floor at your current site, and report an incident. Confirm the saved request has the selected location and the incident shows the signed-in user as the reporter.
+- P1-11, client user on mobile. Open the new corrective request form. Choose a building at the current site and confirm its floors load and can be selected. On web, sign in as a technician and confirm the corrective filters still show buildings, floors and units for the assigned site.
+- P1-11, supervisor on web. In PPM Checklists, open a checklist, create a plan using a checklist and import maintenance tasks using an existing task group. Expect the checklist, plan and import to succeed. A row naming a new group reports a row error until a super admin creates that group. A technician can open the checklist, and the maintenance-task import control is hidden for that role.
+- P1-11, super admin on web. In System Configuration, create and edit a test asset category and checklist task group. In Sites, add a test building, floor, unit and SLA. Expect changes to persist on reload. A site manager should still see the categories in the mobile asset list filter.
+
+### P1-11 app flows
+
+| API | Screen or flow | Roles from the production matrix |
+|---|---|---|
+| Buildings, floors and units | Web corrective filters and create/edit location pickers. Mobile client request building and floor pickers. | Corrective readers include all roles, including technicians and clients. |
+| Building, floor and unit management and imports | Web Sites hierarchy and onboarding. Zones have no direct app caller. | Super admins configure sites. Supervisors and company admins have site-list access for site reads. |
+| Site SLAs | Web Site Overview and SLA tab. No mobile caller. | Super admins configure SLAs. Site-list or company-list users can read SLAs within their assigned sites. |
+| Asset categories | Web asset filters, registration/edit, serial reservations, checklist asset selectors, permit forms and Settings catalogue. Mobile manager asset filters. | All staff have asset-list access. Super admins manage the global catalogue. |
+| Asset media | Asset registration and editing send media with the main asset request. No direct web or mobile caller uses the standalone media routes. | Staff have asset read access. Site managers and supervisors have asset editing access, and super admins can manage all assets. |
+| Checklists and maintenance tasks | Web PPM list, details, plan selector, checklist editing and imports. Onboarding also imports checklists. Mobile technician work orders include tasks through the work-order API. | All staff have PPM read access. Supervisors and super admins manage PPM templates. |
+| Checklist task groups | Web checklist detail, editing and plan creation use the list for group labels. Settings manages the global catalogue. | PPM readers can load group options. Super admins manage the global catalogue. |
+| Department assignment and companies export | Web user management and Companies export. | User editing is a super admin function in the matrix. Company-list access already covers technicians and super admins. |
 
 ## Stage 2
 

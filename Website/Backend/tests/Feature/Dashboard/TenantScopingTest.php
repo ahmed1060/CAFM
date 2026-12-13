@@ -45,7 +45,7 @@ class TenantScopingTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
         $site = $this->createSite();
         $otherSite = $this->createSite();
-        $this->signIn($site);
+        $this->signIn($site)->givePermissionTo([PermissionEnum::PPM_CREATE_PLAN, PermissionEnum::ASSETS_EDIT]);
         [$local, $localPayload] = $this->recordFor($endpoint, $site);
         [$foreign, $foreignPayload] = $this->recordFor($endpoint, $otherSite);
         $url = "/api/v1/{$endpoint}";
@@ -127,6 +127,7 @@ class TenantScopingTest extends TestCase
             PermissionEnum::ASSETS_IMPORT_BULK,
             PermissionEnum::INCIDENTS_IMPORT_BULK,
             PermissionEnum::PPM_CREATE_PLAN,
+            PermissionEnum::SITES_EDIT,
             PermissionEnum::WORK_PERMITS_IMPORT_BULK,
         ]);
 

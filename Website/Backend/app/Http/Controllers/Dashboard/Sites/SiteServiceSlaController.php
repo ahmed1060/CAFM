@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dashboard\Sites;
 
+use App\Enums\PermissionEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\SiteSlas\StoreSiteServiceSlaRequest;
 use App\Http\Requests\Dashboard\SiteSlas\UpdateSiteServiceSlaRequest;
@@ -17,6 +18,8 @@ class SiteServiceSlaController extends Controller
     public function __construct(
         private SiteServiceSlaService $siteServiceSlaService
     ) {
+        $this->middleware('permission:'.PermissionEnum::SITES_VIEW_LIST.'|'.PermissionEnum::COMPANIES_VIEW_LIST)->only(['index', 'show']);
+        $this->middleware('permission:'.PermissionEnum::SITES_EDIT)->except(['index', 'show']);
         $this->middleware('current.site')->only(['index', 'store']);
     }
 

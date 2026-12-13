@@ -2,19 +2,15 @@
 
 namespace App\Jobs;
 
-use App\Enums\ImportBatchType;
 use App\Models\ImportBatch;
-use App\Models\User;
 use App\Services\ImportBatchChunkResultStorage;
 use App\Services\ImportBatchRunner;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -73,38 +69,7 @@ class ProcessImportChunkJob implements ShouldQueue
 
         $absolutePath = $disk->path($batch->stored_path);
 
-        $options = $batch->options ?? [];
-        $actor = User::query()->findOrFail($batch->user_id);
-        $options['allowed_site_ids'] = $actor->getAllowedSiteIds();
-
-        if (! $actor->isSuperAdmin() && ! isset($options['site_id']) && in_array($batch->type, [
-            ImportBatchType::ASSETS,
-            ImportBatchType::BUILDINGS,
-            ImportBatchType::FLOORS,
-            ImportBatchType::UNITS,
-            ImportBatchType::PPM_PLANS,
-            ImportBatchType::INCIDENTS,
-            ImportBatchType::CHECKLISTS,
-            ImportBatchType::WORK_PERMITS,
-        ], true)) {
-            throw new AuthorizationException('The import must specify an accessible site.');
-        }
-
-        if (isset($options['site_id'])) {
-            Gate::forUser($actor)->authorize('access-site', (int) $options['site_id']);
-        }
-        if (isset($options['company_id']) && ! $actor->isSuperAdmin()
-            && ($actor->company_id ?? $actor->resolveCompanyIdFromContext()) !== (int) $options['company_id']) {
-            throw new AuthorizationException('The import must specify your company.');
-        }
-
-        $result = $runner->runChunk(
-            $batch->type,
-            $absolutePath,
-            $options,
-            $this->startRow,
-            $this->endRow,
-        );
+        $result = $runner->runBatchChunk($batch, $absolutePath, $this->startRow, $this->endRow);
 
         $chunkResultStorage->store($this->importBatchId, $this->chunkIndex, $result);
 

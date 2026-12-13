@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dashboard\Assets;
 
+use App\Enums\PermissionEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\Assets\StoreAssetMediaBulkRequest;
 use App\Http\Requests\Dashboard\Assets\StoreAssetMediaForAssetRequest;
@@ -25,6 +26,9 @@ class AssetMediaController extends Controller
     public function __construct(
         private AssetMediaService $assetMediaService
     ) {
+        $this->middleware('permission:'.PermissionEnum::ASSETS_VIEW_LIST)->only('index');
+        $this->middleware('permission:'.PermissionEnum::ASSETS_VIEW_DETAILS)->only('show');
+        $this->middleware('permission:'.PermissionEnum::ASSETS_EDIT)->except(['index', 'show']);
     }
 
     /**

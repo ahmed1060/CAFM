@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard\Buildings;
 
 use App\Enums\ImportBatchType;
+use App\Enums\PermissionEnum;
 use App\Exports\BuildingTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\Buildings\ImportBuildingsRequest;
@@ -29,6 +30,9 @@ class BuildingController extends Controller
         private BuildingTemplateExport $buildingTemplateExport,
         private QueuedImportService $queuedImportService
     ) {
+        $this->middleware('permission:'.PermissionEnum::SITES_VIEW_LIST.'|'.PermissionEnum::CORRECTIVE_VIEW_LIST)->only(['index', 'floors', 'units']);
+        $this->middleware('permission:'.PermissionEnum::SITES_VIEW_LIST)->only('show');
+        $this->middleware('permission:'.PermissionEnum::SITES_EDIT)->except(['index', 'show', 'floors', 'units']);
         $this->middleware('current.site')->only(['index', 'store', 'downloadTemplate', 'import']);
     }
 

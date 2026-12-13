@@ -105,10 +105,9 @@ class ChunkedImportDispatcher
     {
         try {
             foreach ($chunks as $index => $range) {
-                $result = $this->importBatchRunner->runChunk(
-                    $batch->type,
+                $result = $this->importBatchRunner->runBatchChunk(
+                    $batch,
                     $this->absolutePathForBatch($batch),
-                    $batch->options ?? [],
                     $range['start'],
                     $range['end'],
                 );

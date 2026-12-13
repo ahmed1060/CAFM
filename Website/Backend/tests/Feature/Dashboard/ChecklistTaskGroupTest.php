@@ -4,6 +4,7 @@ namespace Tests\Feature\Dashboard;
 
 use App\Enums\CompanyTypeEnum;
 use App\Enums\FrequencyEnum;
+use App\Enums\PermissionEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
@@ -80,7 +81,9 @@ class ChecklistTaskGroupTest extends TestCase
 
     public function test_crud_checklist_task_groups_without_checklist_id(): void
     {
-        $this->actingAdmin();
+        $actor = $this->actingAdmin();
+        $this->postJson('/api/v1/checklist-task-groups')->assertForbidden();
+        $actor->assignRole(UserRoleEnum::SUPER_ADMIN);
 
         $create = $this->postJson('/api/v1/checklist-task-groups', [
             'name' => ['en' => 'Safety', 'ar' => 'سلامة'],
@@ -160,7 +163,7 @@ class ChecklistTaskGroupTest extends TestCase
     public function test_maintenance_task_accepts_task_group_id(): void
     {
         $site = $this->createSite();
-        $this->actingAdmin($site);
+        $this->actingAdmin($site)->givePermissionTo(PermissionEnum::PPM_CREATE_PLAN);
         $checklist = $this->createChecklist($site);
 
         $group = ChecklistTaskGroup::query()->create([

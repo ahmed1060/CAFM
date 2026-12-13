@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard\Floors;
 
 use App\Enums\ImportBatchType;
+use App\Enums\PermissionEnum;
 use App\Exports\FloorTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\Floors\ImportFloorsRequest;
@@ -30,6 +31,9 @@ class FloorController extends Controller
         private FloorTemplateExport $floorTemplateExport,
         private QueuedImportService $queuedImportService
     ) {
+        $this->middleware('permission:'.PermissionEnum::SITES_VIEW_LIST)->only(['index', 'show']);
+        $this->middleware('permission:'.PermissionEnum::SITES_VIEW_LIST.'|'.PermissionEnum::CORRECTIVE_VIEW_LIST)->only('units');
+        $this->middleware('permission:'.PermissionEnum::SITES_EDIT)->except(['index', 'show', 'units']);
         $this->middleware('current.site')->only(['index', 'store', 'downloadTemplate', 'import']);
     }
 

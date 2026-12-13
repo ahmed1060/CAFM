@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard\MaintenanceTasks;
 
 use App\Enums\ImportBatchType;
+use App\Enums\PermissionEnum;
 use App\Exports\MaintenanceTaskTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\MaintenanceTasks\ImportMaintenanceTasksRequest;
@@ -34,6 +35,9 @@ class MaintenanceTaskController extends Controller
         private MaintenanceTaskTemplateImport $maintenanceTaskTemplateImport,
         private QueuedImportService $queuedImportService
     ) {
+        $this->middleware('permission:'.PermissionEnum::PPM_VIEW_LIST.'|'.PermissionEnum::PPM_CREATE_PLAN)->only('index');
+        $this->middleware('permission:'.PermissionEnum::PPM_VIEW_DETAILS.'|'.PermissionEnum::PPM_CREATE_PLAN)->only('show');
+        $this->middleware('permission:'.PermissionEnum::PPM_CREATE_PLAN)->except(['index', 'show']);
     }
 
     /**
