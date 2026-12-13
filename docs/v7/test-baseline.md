@@ -2,9 +2,9 @@
 
 Run on 2026-12-09, branch `v7-industrial` at its first commit (no application code changed), PHP 8.2.36 on Windows, MySQL 8.0.46. First full run of the backend tests on MySQL.
 
-**Result: 122 tests, 460 assertions, 17 failures, 9 errors, 1 skipped.** With imagick installed: 17 failures, 7 errors.
+**Result: 122 tests, 460 assertions, 17 failures, 9 errors, 1 skipped.** With imagick installed: 17 failures, 7 errors. **After merging `main` (2026-12-13), with S1's 16 tests: 138 tests, 16 failures, 7 errors, 1 skipped.**
 
-These 25 are not caused by the V7 work (27 at first; 2 went away once imagick was installed). Rule: a V7 change must not add a test to this list. When a V7 change fixes one, remove it here and say so in the log.
+These 24 are not caused by the V7 work (27 at first; 2 went away once imagick was installed, and 1 when `main` was merged in on 2026-12-13: `OpenPpmBulkActionTest::test_bulk_delete_open_ppms`, fixed on `main` by granting the delete permission in the test). Rule: a V7 change must not add a test to this list. When a V7 change fixes one, remove it here and say so in the log.
 
 Known causes found so far:
 
@@ -23,7 +23,6 @@ Known causes found so far:
 | failure | `Feature\Dashboard\DashboardCardsTest` | `test_dashboard_cards_support_custom_date_override` |
 | failure | `Feature\Dashboard\DashboardCardsTest` | `test_dashboard_card_details_split_soft_and_hard_and_keep_nullable_keys` |
 | error | `Feature\Dashboard\HomeDashboardTest` | `test_site_manager_can_filter_between_enrolled_sites` |
-| failure | `Feature\Dashboard\OpenPpmBulkActionTest` | `test_bulk_delete_open_ppms` |
 | failure | `Feature\Dashboard\OpenPpmSparePartFilterTest` | `test_export_with_spare_parts_includes_spare_parts_sheet` |
 | failure | `Feature\Dashboard\UnitTest` | `test_can_create_unit_on_floor` |
 | failure | `Feature\Dashboard\UnitTest` | `test_can_create_building_level_unit_without_floor` |

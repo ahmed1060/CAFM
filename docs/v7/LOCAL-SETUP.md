@@ -12,7 +12,7 @@ The V7 work runs on each developer's own machine, not on the test VM (owner, 202
 
 `php.ini`: start from `php.ini-development` and enable `curl, fileinfo, gd, intl, mbstring, openssl, pdo_mysql, mysqli, zip, sodium, sockets`. Add **imagick** (PECL build `php_imagick-3.8.1-8.2-nts-vs16-x64` from downloads.php.net: `php_imagick.dll` into `ext`, the other DLLs next to `php.exe`, then `extension=imagick`): creating an asset renders its QR code through it. Point `sys_temp_dir`, `upload_tmp_dir` and `session.save_path` at a folder of your choice.
 
-MySQL `my.ini` (example): `port=3307`, `bind-address=127.0.0.1`, `mysqlx=OFF`, `character-set-server=utf8mb4`, `collation-server=utf8mb4_unicode_ci`, `default-time-zone='+02:00'`. Initialise once with `mysqld --defaults-file=my.ini --initialize-insecure` (root without a password, local only), then start it with `mysqld --defaults-file=my.ini --console`. Create two databases: `tameer_v7` (development) and `tameer_v7_test` (tests).
+MySQL `my.ini` (example): `port=3307`, `bind-address=127.0.0.1`, `mysqlx=OFF`, `character-set-server=utf8mb4`, `collation-server=utf8mb4_unicode_ci`, `default-time-zone='+02:00'`. Initialise once with `mysqld --defaults-file=my.ini --initialize-insecure` (root without a password, local only), then start it with `mysqld --defaults-file=my.ini --console`. Create two databases: `tameer_v7` (development) and `tameer_test` (tests, the name `phpunit.xml` uses).
 
 ## Backend, first time
 
@@ -41,11 +41,10 @@ All migrations run from an empty database (checked 2026-12-09 on MySQL 8.0.46).
 
 ## Tests
 
-`phpunit.xml` sets `DB_PORT=3306` and `DB_DATABASE=tameer_test`, but it doesn't force them, so environment variables win:
+`phpunit.xml` uses the database `tameer_test` on port 3306. With MySQL on another port, set only the port (environment variables win over `phpunit.xml`). **Never set `DB_DATABASE` as an environment variable** (`AGENTS.md`): the tests wipe their database on every run.
 
 ```
 set DB_PORT=3307
-set DB_DATABASE=tameer_v7_test
 php vendor/bin/phpunit
 ```
 
