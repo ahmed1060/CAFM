@@ -1,0 +1,86 @@
+# V2 Decisions (owner-approved)
+
+These are settled. An agent implementing V2 follows them and **does not re-open them**. If a task seems to need a different decision, stop and ask the owner (see `AGENTS.md`).
+
+Source: the review conversation and documents of 23 Nov – 10 Dec 2026 (`PROJECT_REVIEW.md`, `docs/review/12-fix-plan-addendum.md` decision log, `docs/review/13-roles-and-permissions.md`, `docs/review/15-production-findings.md`).
+
+## Program
+
+| # | Decision | Date |
+|---|---|---|
+| P1 | The work builds **V2** on the current codebase. **V1** (live) stays with the vendor, unchanged, until V2 is released and replaces it. Live problems are reported to the vendor; V2 designs them out. | 30 Nov |
+| P2 | **Three phases:** (1) fix, enhance and stabilise; (2) prepare the system for the new modules; (3) build the new modules. Then the V2 release checklist (`12-fix-plan-addendum.md` section 7). | 26 Nov |
+| P3 | **Team:** two full-stack developers. Estimates are in developer-weeks. Phase 1 is done by Arafa (Ahmed Hossam) with Codex; Phase 2 (with the V7 demo items) by Moez with Claude. | 29 Nov, 10 Dec |
+| P4 | **The live Vitality pilot waits until Phases 1 and 2 are done.** The **V7 demo** for the January 2027 site visit runs on branch `v7-industrial`, separate from everything else until the end, and is **not for live use by V7 until Phase 1 is done**. | 26 Nov, 9 Dec |
+| P5 | No client data in the repository (seeders, tests, docs). Client data goes in through the system's Excel templates on a server. | 9 Dec |
+| P6 | **Branches and merge order:** Phase 1 on `v2-phase1` (Arafa with Codex) merges into `main` **first**; Phase 2, with the V7 demo items, on Moez's branch (`v7-industrial`) merges **after**, once it has brought in `main` with Phase 1. Each final merge is a pull request reviewed by the other developer. Details: `docs/v2/BRANCHING.md`. | 10 Dec |
+| P7 | **Phase 1 is developed and tested in Codex cloud** (environment in `CODEX-SETUP.md`; automated tests on MySQL 8). **At the end of each stage (0–7) the owner deploys `v2-phase1` to the development server and tests it** with that stage's section of `docs/v2/DEV-SERVER-TEST.md`; the next stage starts only after the owner signs the stage off in `PHASE-1-LOG.md`. P1-43 adds a full regression and a full upgrade rehearsal before merging into `main`. No local Docker setup. Agents never deploy (rule 1). | 10 Dec (replaces the same-day Docker decision and the test-only-at-the-end version) |
+
+## Work type and departments
+
+| # | Decision | Date |
+|---|---|---|
+| D1 | **"Work Order Type" (service type) and department are one concept: Department.** One **per-company, editable** list, labelled **"Department"** on screen. Each department has its own editable **categories** (labelled **"Category"**), replacing the fixed Maintenance categories. The department decides the SLA, visibility, technician lists, notifications and reports. The hard-coded service-type list goes away; old records keep their old value for history. | 29 Nov |
+| D1a | **Each site ticks which departments it offers** (all by default). Request forms and pickers show only departments offered at the site. | 29 Nov |
+| D1b | **No staff-only (hidden) departments.** The system is for internal use and client users exist for transparency, so clients see every department their site offers. | 29 Nov |
+| D1c | Two teams for the same service at **different** sites need no second department: site membership already separates them. | 29 Nov |
+| D2 | **Departments belong to a company** (`departments.company_id`). Only that company's admins (and the super admin) manage them. | 26 Nov |
+| D3 | **A PPM plan has a department** (and an optional category). Every work order it generates inherits them. A machine needing two trades gets one plan per trade. | 26 Nov |
+| D4 | **Company admins see only their own departments' work**, like supervisors. Site managers and the super admin keep site-wide or global visibility. | 26 Nov |
+| D5 | **All existing data belongs to the Maintenance department.** Backfills set Maintenance where a department is missing, and the first department mapping sends everything to Maintenance, so users see no change on day one. | 26 Nov |
+
+## Who does the work
+
+| # | Decision | Date |
+|---|---|---|
+| D6 | **One `work_orders.execute` permission for correctives and PPMs** (respond, start, hold, resume, complete, tick tasks, log parts) and **`work_orders.act_on_behalf`**. | 26 Nov |
+| D6a | **Technicians act only on work assigned to them.** No self-claiming of unassigned work. | 26 Nov |
+| D6b | **Supervisors, site managers and admins may act on behalf** of the assignee. A **reason is mandatory** and is written to the status history and system log as "by X on behalf of Y". | 26 Nov |
+| D6c | **Clients close or reopen only requests they reported.** (In production, client users currently have no close or reopen permission; the rule applies whenever they're given it.) | 26 Nov |
+
+## Roles and permissions
+
+| # | Decision | Date |
+|---|---|---|
+| R0 | The seeded role lists (`PermissionEnum::for*Role()`) **mirror the production Roles screen of 26 Nov 2026**, except that client users don't have `work_orders.edit` (R8). Matrix: `docs/review/13-roles-and-permissions.md`. | 26–30 Nov |
+| R1–R7, R9, R10 | These production role settings are **intended** (owner, 29 Nov):<ul><li>technicians can't create correctives or report incidents</li><li>technicians can edit correctives</li><li>site managers can't view sites or users</li><li>admins can list but not open sites</li><li>only supervisors create PPM plans</li><li>only the super admin manages users, sites, companies and departments</li><li>technicians have no dashboard home page</li><li>clients can't close, reopen or edit requests, nor view assets, sites or PPMs</li></ul> | 29 Nov |
+| R8 | **Client users must not complete PPMs:** `work_orders.edit` is removed from client_user (unticked in production 30 Nov; removed from the seed). | 29–30 Nov |
+| R-mig | **Role and permission changes ship as idempotent migrations** that add or remove specific permissions. They never re-sync whole roles over customisations. | 26 Nov |
+
+## Data, imports and machines
+
+| # | Decision | Date |
+|---|---|---|
+| L1 | **Asset location is the site, by design.** No building or floor fields on assets. Generated PPM work orders keep the site and leave building and floor **empty**, instead of using the site's first building and floor. | 30 Nov |
+| X1 | **Imports and exports are Excel only** (`.xlsx`/`.xls`). Web import forms stop offering CSV; exports stay `.xlsx`. | 30 Nov |
+| M1 | **Machine on corrective requests:** the requester *may* pick or scan the machine, and staff can correct it later (option c). | 30 Nov |
+| M2 | **Per-site "Require machine scan"** (yes/no, default no, in Site details). When yes, requests in that site's **Hard-service** departments need a **QR scan**; picking from the list is not enough. Soft-service departments never require it. **Staff** (supervisor, site manager, admin) may pick from the list when a sticker is damaged, with a note. The QR holds the asset id, so the lookup must return only machines at the user's site. | 30 Nov |
+| A1 | **Asset domain (Facility / Industrial), machine → unit → component, production lines per site and criticality** are designed and built on the V7 track (S1, `docs/v7/S1-asset-type.md` on `v7-industrial`). Phase 1 does not build or change them. | 9 Dec |
+
+## Production (V1) and release
+
+| # | Decision | Date |
+|---|---|---|
+| V1a | Live issues (public phpMyAdmin, PHP executing under `/storage`, debug mode, real client IP, origin TLS, queue consumers, backups) are **reported to the vendor**. V2 designs them out (Phase 1, P1-37/P1-38). | 30 Nov |
+| V1b | The seeded super-admin password on V1 has been changed by the owner. | 30 Nov |
+| V1c | Debug mode stays on in V1 while testing. For V2 it is switched off in the release checklist (7.1). | 30 Nov |
+
+## Industrial review (owner's document of 23 Nov)
+
+| # | Decision | Date |
+|---|---|---|
+| IR | Corrections C1, C3, C4 and C5 approved; **C2 withdrawn** (site-level location, L1). Gaps G1–G8 and G10–G13 approved; **G9 (AI drafting of maintenance rules) deferred**. | 30 Nov |
+
+## Deferred (don't implement without a new decision)
+
+- AI drafting of maintenance rules: provider, cost, whether OEM manuals may be sent outside.
+- Pilot decisions:
+  - the pilot machine's asset ID
+  - the counter behind each rule
+  - the OEM anchor and reset behaviour
+  - the deadline after a threshold is crossed
+  - who enters and corrects readings
+  - what happens when several thresholds are missed
+  - job-specific permits and who approves them
+  - how live machine data is read
+  - who the warehouse keeper is
