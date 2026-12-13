@@ -57,6 +57,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-06 needs no migration. `seed:super-admin`, `demo:seed-correctives` and demo/debug seeders exit with an error in Laravel's production environment. Use `php artisan seed:super-admin --email=phase1-admin@example.test` only on a non-production instance. Save the generated password from that run for the first sign-in. If the address already exists, the command leaves the account untouched and reports that it skipped creation.
 - P1-07 needs no migration. Existing departments stay shared until P1-30.
 - P1-08 adds nullable `users.company_id` through the normal migration step. Existing admins with sites retain their memberships. For an existing admin with no site records, confirm their company and save it in Users before creating their first site.
+- P1-09 requires only the API deploy. Keep existing role grants. Bulk activation resets passwords and requires a super admin.
 
 ### Checks
 
@@ -68,6 +69,9 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-07, super admin on web. With test records, check that user writes reject an inactive department and the site manager field rejects a manager who is enrolled only in another company. Confirm that an active department and an active site manager enrolled in the site's company save successfully.
 - P1-07, supervisor on web. Create or edit a maintenance corrective with an operational asset at its site and assign an active technician in the same department and site. If the asset or technician becomes unavailable after selection, expect a validation error when saving. For bulk PPM assignment, expect a technician's eligible orders to succeed and orders at other sites to appear in the failed results.
 - P1-08, super admin and company admin on web. Create a test company with no sites, then create an active admin for it. Sign in as that admin and check Assets, PPM Plans and Open PPMs. Expect empty lists and zero PPM plan totals while another test company has records. As super admin, create the first site for the new company and add a PPM plan there. Refresh as the company admin and confirm the new site appears in Sites and the PPM list and totals include its plan. The other test company's plans stay outside those results. Create a second site for the first company and confirm the admin can see both sites.
+- P1-09, super admin on web. Edit a test technician and assign an active department. Reopen Users and confirm the changes persisted.
+- P1-09, company admin on web with a temporary `users.edit` grant in development. Using the signed-in web session, send `PUT /api/v1/users/<id>` to change a local technician’s first name. Expect success. Repeat for a different company’s technician, then try changing the local technician’s email and setting your own role to `super_admin`. Expect HTTP 403 and unchanged records for all three attempts. Remove the temporary grant.
+- P1-09, supervisor on web. Send `POST /api/v1/users/<own-id>/assign-departments` with an active department in `department_ids`. Expect HTTP 403 and unchanged department memberships.
 
 ## Stage 2
 

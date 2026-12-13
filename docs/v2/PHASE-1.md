@@ -134,11 +134,12 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Test:** an admin with no site membership gets empty lists on the 12 list endpoints named in INT-01. A new site is visible to its company's admins.
 - **Effort:** S–M.
 
-### [ ] P1-09 User management respects roles and companies
+### [x] P1-09 User management respects roles and companies
 - **Closes:** SEC-01, WO-07.
 - **Do:**
   - Add a `UserPolicy` (or `authorize()` in the user FormRequests). An actor can only manage users of their own company and sites, and can't assign a role above their own. Only `super_admin` creates or edits `admin`/`super_admin` or changes another user's email or password.
   - `assignDepartments` gets permission middleware (`users.edit`) and the same policy, and accepts only departments of the target's company.
+  - **Owner-approved staging (13 Dec 2026)** keeps active department validation now. P1-30 adds the target company filter and its regression test when departments gain company ownership.
   - Production roles give user permissions to the super admin only (R6). Keep the checks anyway: they protect any role that's given `users.*` later.
 - **Test:**
   - An admin who has `users.edit` can't promote themselves to super admin or edit another company's user.
