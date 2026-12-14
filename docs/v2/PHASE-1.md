@@ -165,7 +165,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Test:** for each endpoint, one allowed role succeeds and one disallowed role gets 403. The client's request-form calls still succeed for client_user.
 - **Effort:** M.
 
-### [ ] P1-12 Two-factor authentication enforced by the server
+### [x] P1-12 Two-factor authentication enforced by the server
 - **Closes:** SEC-05, FE-01, MOB-05, API-06; the OTP part of SEC-14.
 - **Do:**
   - At login, when 2FA is required, issue a token with only a `2fa:pending` ability. `/2fa/verify` swaps it for a full token. Middleware on the protected route group rejects pending tokens.

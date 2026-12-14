@@ -10,7 +10,6 @@ use App\Events\NotificationEvent;
 use App\Http\Middleware\ValidateLicenseKey;
 use App\Mail\ForgotPasswordOtpMail;
 use App\Mail\ForgotPasswordResetLinkMail;
-use App\Mail\TwoFactorOtpMail;
 use App\Models\DeviceToken;
 use App\Models\Site;
 use App\Models\User;
@@ -32,7 +31,8 @@ class AuthService extends BaseService
 
     public function __construct(
         private UserRepository $userRepository,
-        private CompanyQuotaService $companyQuotaService
+        private CompanyQuotaService $companyQuotaService,
+        private TwoFactorAuthentication $twoFactor,
     ) {
         parent::__construct($userRepository);
     }
@@ -42,11 +42,10 @@ class AuthService extends BaseService
      *
      * @param string $email
      * @param string $password
-     * @param string|null $fcmToken
      * @return array
      * @throws ValidationException
      */
-    public function login(string $email, string $password, ?string $fcmToken = null): array
+    public function login(string $email, string $password): array
     {
         /** @var User|null $user */
         $user = $this->userRepository->findByColumnName('email', $email);
@@ -89,97 +88,12 @@ class AuthService extends BaseService
             }
         }
 
-        // Store FCM token if provided for active users
-        if ($fcmToken) {
-            $user->fcm_token = $fcmToken;
-            $user->fcm_token_last_used_at = now();
-            $user->save();
-        }
-
-        $twoFactorRequired = $this->isTwoFactorRequiredForUser($user);
-        // Reset 2FA state on each login.
-        // If 2FA is not required (e.g. super_admin), mark as verified and clear any stale OTP.
-        $user->forceFill([
-            'two_factor_verified_at' => $twoFactorRequired ? null : now(),
-            'two_factor_otp_code' => null,
-            'two_factor_otp_expires_at' => null,
-        ])->save();
-
-        $token = $user->createToken('auth-token', [ValidateLicenseKey::LICENSED_ABILITY])->plainTextToken;
-
-        if ($twoFactorRequired) {
-            $this->sendTwoFactorCode($user);
-        }
-
-        return [
-            'user' => $user,
-            'token' => $token,
-            'two_factor_required' => $twoFactorRequired,
-        ];
-    }
-
-    private function isTwoFactorRequiredForUser(User $user): bool
-    {
-        // Exempt roles.
-        if ($user->hasRole(\App\Enums\UserRoleEnum::TECHNICIAN) || $user->hasRole(\App\Enums\UserRoleEnum::CLIENT_USER)) {
-            return false;
-        }
-
-        if ($user->isSuperAdmin()) {
-            return false;
-        }
-
-        if (! $user->current_site_id) {
-            return false;
-        }
-
-        $site = Site::query()->with('company')->find((int) $user->current_site_id);
-        $company = $site?->company;
-
-        return (bool) ($company?->two_factor_required);
-    }
-
-    public function sendTwoFactorCode(User $user): void
-    {
-        if (! $this->isTwoFactorRequiredForUser($user)) {
-            return;
-        }
-
-        if (! $user->email) {
-            return;
-        }
-
-        $code = (string) random_int(100000, 999999);
-        $user->forceFill([
-            'two_factor_otp_code' => Hash::make($code),
-            'two_factor_otp_expires_at' => now()->addMinutes(10),
-        ])->save();
-
-        Mail::to($user->email)->queue(new TwoFactorOtpMail($user, $code));
-    }
-
-    public function verifyTwoFactorCode(User $user, string $code): bool
-    {
-        if (! $this->isTwoFactorRequiredForUser($user)) {
-            $user->forceFill([
-                'two_factor_verified_at' => now(),
-                'two_factor_otp_code' => null,
-                'two_factor_otp_expires_at' => null,
-            ])->save();
-
-            return true;
-        }
-
-        if (! $user->two_factor_otp_code || ! $user->two_factor_otp_expires_at) {
-            return false;
-        }
-
-        if (now()->gt($user->two_factor_otp_expires_at)) {
-            return false;
-        }
-
-        if (! Hash::check($code, $user->two_factor_otp_code)) {
-            return false;
+        if ($this->twoFactor->isRequiredFor($user)) {
+            return [
+                'user' => $user,
+                'token' => $this->twoFactor->begin($user),
+                'two_factor_required' => true,
+            ];
         }
 
         $user->forceFill([
@@ -188,7 +102,16 @@ class AuthService extends BaseService
             'two_factor_otp_expires_at' => null,
         ])->save();
 
-        return true;
+        return [
+            'user' => $user,
+            'token' => $user->createToken('auth-token', [ValidateLicenseKey::LICENSED_ABILITY])->plainTextToken,
+            'two_factor_required' => false,
+        ];
+    }
+
+    public function recordLoginDevice(User $user, string $fcmToken): void
+    {
+        $user->forceFill(['fcm_token' => $fcmToken, 'fcm_token_last_used_at' => now()])->save();
     }
 
     /**
@@ -325,7 +248,6 @@ class AuthService extends BaseService
      * Register a new user.
      *
      * @param array $data
-     * @param string|null $fcmToken
      * @return array
      */
     public function register(array $data, ?string $fcmToken = null): array

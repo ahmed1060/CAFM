@@ -1,6 +1,7 @@
 import axios from "axios";
 import { toaster } from "../components/ui/toaster";
 import i18n from "../lib/i18n";
+import { clearPendingToken, getPendingToken } from "@/dashboard/auth/pendingToken";
 
 const Axios = axios.create({
   baseURL: import.meta.env.VITE_BASE_URL + "/api/",
@@ -12,7 +13,7 @@ const Axios = axios.create({
 Axios.interceptors.request.use(
   function (config) {
     const token = localStorage.getItem("token");
-    if (token) {
+    if (token && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     // config.headers["X-License-Key"] = licenseKey;
@@ -44,13 +45,17 @@ Axios.interceptors.response.use(
   function onRejected(error) {
     toaster.create({
       title: "Error",
-      description: error.response.data.message,
+      description: error.response?.data?.message ?? error.message,
       type: "error",
     });
     if (error.response && error.response.status === 401) {
-      localStorage.removeItem("token");
-      // Optional: Redirect to login or dispatch a global event
-      window.location.href = "/login";
+      const pending = getPendingToken();
+      if (pending && error.config?.headers?.Authorization === `Bearer ${pending}`) {
+        clearPendingToken();
+      } else if (error.config?.headers?.Authorization === `Bearer ${localStorage.getItem("token")}`) {
+        localStorage.removeItem("token");
+      }
+      window.location.href = getPendingToken() ? "/verify-2fa" : "/login";
     }
 
     if (error.response && error.response.status === 404) {

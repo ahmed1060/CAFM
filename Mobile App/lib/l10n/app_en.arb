@@ -368,5 +368,15 @@
   "continueAsSupervisor": "Continue as Supervisor",
   "continueAsManager": "Continue as Manager",
   "continueAsAdmin": "Continue as Admin",
-  "forget_password_email_sent": "Please check your email. A password reset link has been sent successfully."
+  "forget_password_email_sent": "Please check your email. A password reset link has been sent successfully.",
+  "loginCodeInstructions": "Enter the six-digit code sent to your email address.",
+  "loginCodeLabel": "Verification code",
+  "loginCodeLength": "Enter all six digits.",
+  "loginCodeVerify": "Verify",
+  "loginCodeResend": "Send a new code",
+  "loginCodeBack": "Back to sign-in",
+  "loginCodeInvalid": "The code is incorrect or expired. Try again or request a new code.",
+  "loginCodeLimited": "Too many requests. Wait before trying again.",
+  "loginCodeSent": "A new code was sent to your email address.",
+  "loginCodeExpired": "This sign-in request has expired. Sign in again."
 }

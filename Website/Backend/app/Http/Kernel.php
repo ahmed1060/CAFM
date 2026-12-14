@@ -67,6 +67,7 @@ class Kernel extends HttpKernel
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'locale' => \App\Http\Middleware\ApiLanguage::class,
         'current.site' => \App\Http\Middleware\EnsureCurrentSiteSet::class,
+        '2fa.verified' => \App\Http\Middleware\EnsureTwoFactorVerified::class,
         'license' => \App\Http\Middleware\ValidateLicenseKey::class,
         'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
         'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,

@@ -54,16 +54,19 @@ Route::prefix('auth')->group(function () {
 
 
 // Routes that require auth but NOT a selected/authorized current site (e.g., set current site, upload temp media).
-Route::middleware(['auth:sanctum', 'license'])->group(function () {
+Route::middleware(['auth:sanctum', 'license'])->prefix('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::post('/2fa/send', [AuthController::class, 'sendTwoFactorCode']);
+    Route::post('/2fa/verify', [AuthController::class, 'verifyTwoFactorCode']);
+});
+
+Route::middleware(['auth:sanctum', 'license', '2fa.verified'])->group(function () {
 
     // Auth routes
     Route::prefix('auth')->group(function () {
         Route::get('/profile', [AuthController::class, 'profile']);
         Route::put('/profile', [AuthController::class, 'updateProfile']);
-        Route::post('/logout', [AuthController::class, 'logout']);
         Route::delete('/delete-account', [AuthController::class, 'deleteAccount']);
-        Route::post('/2fa/send', [AuthController::class, 'sendTwoFactorCode']);
-        Route::post('/2fa/verify', [AuthController::class, 'verifyTwoFactorCode']);
         Route::post('/change-password', [AuthController::class, 'changePassword']);
         Route::get('/security-overview', [AuthController::class, 'securityOverview']);
         Route::delete('/sessions', [AuthController::class, 'revokeSession']);
@@ -80,7 +83,7 @@ Route::middleware(['auth:sanctum', 'license'])->group(function () {
 });
 
 // Main dashboard API routes require auth + current site access.
-Route::middleware(['auth:sanctum', 'license', 'current.site'])->group(function () {
+Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'current.site'])->group(function () {
 
     Route::get('reports/dashboard', HomeDashboardController::class);
     Route::get('reports/dashboard/cards/{card_key}/details', DashboardCardDetailsController::class);

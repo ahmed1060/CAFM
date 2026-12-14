@@ -14,6 +14,29 @@ class LoginUserEvent extends AuthEvent {
   List<Object?> get props => [key, value];
 }
 
+class VerifyLoginCode extends AuthEvent {
+  final String code;
+
+  const VerifyLoginCode(this.code);
+
+  @override
+  List<Object?> get props => [code];
+}
+
+class ResendLoginCode extends AuthEvent {
+  const ResendLoginCode();
+
+  @override
+  List<Object?> get props => [];
+}
+
+class CancelLoginChallenge extends AuthEvent {
+  const CancelLoginChallenge();
+
+  @override
+  List<Object?> get props => [];
+}
+
 class ChangePasswordEvent extends AuthEvent {
   final String currentPassword;
   final String newPassword;

@@ -14,6 +14,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../general_components/alert_messages.dart';
 import '../../general_components/overlay_loading.dart';
 import '../bloc/auth_bloc.dart';
+import 'login_code_form.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class LoginBody extends StatefulWidget {
@@ -38,116 +39,132 @@ class _LoginBodyState extends State<LoginBody> {
   final _formKey = GlobalKey<FormState>();
 
   @override
+  void dispose() {
+    usernameController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return BlocListener<AuthBloc, AuthState>(
+    return BlocConsumer<AuthBloc, AuthState>(
       listener: _listenToBloc,
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Email Label
-            Text(
-              AppLocalizations.of(context)!.email,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+      builder: (context, state) {
+        if (state is LoginCodeRequired) {
+          return LoginCodeForm(status: state.status);
+        }
+        return _buildCredentials(context);
+      },
+    );
+  }
+
+  Widget _buildCredentials(BuildContext context) {
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Email Label
+          Text(
+            AppLocalizations.of(context)!.email,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+              fontSize: 15.sp,
+            ),
+          ),
+          const SizedBox(height: 8),
+
+          // Email Input
+          TextFormField(
+            controller: usernameController,
+            keyboardType: TextInputType.emailAddress,
+            validator: _validateEmail,
+            textInputAction: TextInputAction.next,
+            onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
+            decoration: InputDecoration(
+              hintText: AppLocalizations.of(context)!.enter_your_email,
+              hintStyle: TextStyle(
+                color: AppColors.textTertiary,
+                fontSize: 15.sp,
+              ),
+              filled: true,
+              fillColor: AppColors.gray50,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(
+                  color: AppColors.primary,
+                  width: 2,
+                ),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // Password Label
+          Text(
+            AppLocalizations.of(context)!.password,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w600,
                 color: AppColors.textSecondary,
-                fontSize: 15.sp,
-              ),
+              fontSize: 15.sp,
             ),
-            const SizedBox(height: 8),
+          ),
+          const SizedBox(height: 8),
 
-            // Email Input
-            TextFormField(
-              controller: usernameController,
-              keyboardType: TextInputType.emailAddress,
-              validator: _validateEmail,
-              textInputAction: TextInputAction.next,
-              onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
-              decoration: InputDecoration(
-                hintText: AppLocalizations.of(context)!.enter_your_email,
-                hintStyle: TextStyle(
-                  color: AppColors.textTertiary,
+          // Password Input
+          PasswordWidget(controller: passwordController),
+          const SizedBox(height: 12),
+          // Forgot Password Link
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () {
+                // Handle forgot password
+                context.router.push(const ForgotPasswordRoute());
+              },
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 0),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                AppLocalizations.of(context)!.forget_password,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
                   fontSize: 15.sp,
                 ),
-                filled: true,
-                fillColor: AppColors.gray50,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.border),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.border),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(
-                    color: AppColors.primary,
-                    width: 2,
-                  ),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
               ),
             ),
-            const SizedBox(height: 20),
-
-            // Password Label
-            Text(
-              AppLocalizations.of(context)!.password,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
-                fontSize: 15.sp,
-              ),
-            ),
-            const SizedBox(height: 8),
-
-            // Password Input
-            PasswordWidget(controller: passwordController),
-            const SizedBox(height: 12),
-            // Forgot Password Link
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () {
-                  // Handle forgot password
-                  context.router.push(const ForgotPasswordRoute());
-                },
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  minimumSize: const Size(0, 0),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text(
-                  AppLocalizations.of(context)!.forget_password,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primary,
-                    fontSize: 15.sp,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            // Sign In Button
-            RoundedButton(
-              width: double.infinity,
-              text: AppLocalizations.of(context)!.login,
-              press: () {
-                // Handle sign in
-                if (_formKey.currentState!.validate()) {
-                  // Process sign in
-                  _login(usernameController.text, passwordController.text);
-                }
-              },
-            ),
-            const SizedBox(height: 20),
-          ],
-        ),
+          ),
+          const SizedBox(height: 24),
+          // Sign In Button
+          RoundedButton(
+            width: double.infinity,
+            text: AppLocalizations.of(context)!.login,
+            press: () {
+              // Handle sign in
+              if (_formKey.currentState!.validate()) {
+                // Process sign in
+                _login(usernameController.text, passwordController.text);
+              }
+            },
+          ),
+          const SizedBox(height: 20),
+        ],
       ),
     );
   }
@@ -186,6 +203,9 @@ class _LoginBodyState extends State<LoginBody> {
       } else {
         AlertMessages(context).showError(state.exception);
       }
+      loading.hide();
+    } else if (state is LoginCodeRequired) {
+      passwordController.clear();
       loading.hide();
     } else if (state is LoginSuccessState) {
       loading.hide();

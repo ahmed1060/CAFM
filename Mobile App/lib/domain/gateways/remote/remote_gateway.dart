@@ -49,6 +49,25 @@ abstract class RemoteGateway {
     @Body() Map<String, dynamic> credentials,
   );
 
+  @POST("${AppConstants.prefix}/auth/2fa/verify")
+  @Extra({'twoFactorChallenge': true})
+  Future<HttpResponse<LoginResponse>> verifyLoginCode(
+    @Header('Authorization') String authorization,
+    @Body() Map<String, dynamic> payload,
+  );
+
+  @POST("${AppConstants.prefix}/auth/2fa/send")
+  @Extra({'twoFactorChallenge': true})
+  Future<HttpResponse<GeneralResponse>> resendLoginCode(
+    @Header('Authorization') String authorization,
+  );
+
+  @POST("${AppConstants.prefix}/auth/logout")
+  @Extra({'twoFactorChallenge': true})
+  Future<HttpResponse<GeneralResponse>> cancelLoginChallenge(
+    @Header('Authorization') String authorization,
+  );
+
   @POST("${AppConstants.prefix}/auth/logout")
   Future<HttpResponse<GeneralResponse>> logoutUser();
 

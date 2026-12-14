@@ -17,6 +17,12 @@ import '../gateways/remote/remote_gateway.dart';
 abstract class AuthRepository {
   Future<LoginResponse> loginUser(String key, String value);
 
+  Future<LoginResponse> verifyLoginCode(String pendingToken, String code);
+
+  Future<void> resendLoginCode(String pendingToken);
+
+  Future<void> cancelLoginChallenge(String pendingToken);
+
   Future<GeneralResponse> logoutUser();
 
   Future<GeneralResponse> deleteAccount();
@@ -69,6 +75,25 @@ class AuthRepositoryImpl extends AuthRepository {
       "email": key,
       "password": value,
     }).getDateOrThrowException();
+  }
+
+  @override
+  Future<LoginResponse> verifyLoginCode(String pendingToken, String code) async {
+    final response = await _remoteGateway.verifyLoginCode(
+      'Bearer $pendingToken',
+      {'code': code},
+    );
+    return response.data;
+  }
+
+  @override
+  Future<void> resendLoginCode(String pendingToken) async {
+    await _remoteGateway.resendLoginCode('Bearer $pendingToken');
+  }
+
+  @override
+  Future<void> cancelLoginChallenge(String pendingToken) async {
+    await _remoteGateway.cancelLoginChallenge('Bearer $pendingToken');
   }
 
   @override

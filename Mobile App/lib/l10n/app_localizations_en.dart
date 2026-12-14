@@ -1082,4 +1082,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get forget_password_email_sent => 'Please check your email. A password reset link has been sent successfully.';
+
+  @override
+  String get loginCodeInstructions => 'Enter the six-digit code sent to your email address.';
+
+  @override
+  String get loginCodeLabel => 'Verification code';
+
+  @override
+  String get loginCodeLength => 'Enter all six digits.';
+
+  @override
+  String get loginCodeVerify => 'Verify';
+
+  @override
+  String get loginCodeResend => 'Send a new code';
+
+  @override
+  String get loginCodeBack => 'Back to sign-in';
+
+  @override
+  String get loginCodeInvalid => 'The code is incorrect or expired. Try again or request a new code.';
+
+  @override
+  String get loginCodeLimited => 'Too many requests. Wait before trying again.';
+
+  @override
+  String get loginCodeSent => 'A new code was sent to your email address.';
+
+  @override
+  String get loginCodeExpired => 'This sign-in request has expired. Sign in again.';
 }
