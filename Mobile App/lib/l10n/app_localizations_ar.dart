@@ -1082,4 +1082,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get forget_password_email_sent => 'يرجى التحقق من بريدك الإلكتروني، لقد تم إرسال رابط إعادة تعيين كلمة المرور بنجاح.';
+
+  @override
+  String get loginCodeInstructions => 'أدخل الرمز المكوّن من ستة أرقام الذي أُرسل إلى بريدك الإلكتروني.';
+
+  @override
+  String get loginCodeLabel => 'رمز التحقق';
+
+  @override
+  String get loginCodeLength => 'أدخل الأرقام الستة كاملةً.';
+
+  @override
+  String get loginCodeVerify => 'تحقق';
+
+  @override
+  String get loginCodeResend => 'إرسال رمز جديد';
+
+  @override
+  String get loginCodeBack => 'العودة إلى تسجيل الدخول';
+
+  @override
+  String get loginCodeInvalid => 'الرمز غير صحيح أو انتهت صلاحيته. حاول مرة أخرى أو اطلب رمزًا جديدًا.';
+
+  @override
+  String get loginCodeLimited => 'طلبات كثيرة جدًا. انتظر قبل المحاولة مرة أخرى.';
+
+  @override
+  String get loginCodeSent => 'أُرسل رمز جديد إلى بريدك الإلكتروني.';
+
+  @override
+  String get loginCodeExpired => 'انتهت صلاحية طلب تسجيل الدخول. سجّل الدخول مرة أخرى.';
 }

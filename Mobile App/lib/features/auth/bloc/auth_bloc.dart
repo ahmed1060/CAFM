@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:bloc/bloc.dart';
+import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:geolocator/geolocator.dart';
@@ -31,9 +32,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void>? _profileRead;
   Future<void>? _notificationListRead;
   Future<void>? _notificationCountRead;
+  String? _pendingLoginToken;
   AuthBloc(this._authRepository, this._locationRepository)
     : super(AuthInitial()) {
     on<LoginUserEvent>(_loginWithPassword);
+    on<VerifyLoginCode>(_verifyLoginCode);
+    on<ResendLoginCode>(_resendLoginCode);
+    on<CancelLoginChallenge>(_cancelLoginChallenge);
     on<LogoutEvent>(_logoutUser);
     on<DeleteAccountEvent>(_deleteAccount);
     on<GetMyProfileEvent>(_getMyProfile);
@@ -52,6 +57,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     LoginUserEvent event,
     Emitter<AuthState> emit,
   ) async {
+    if (_pendingLoginToken != null || state is AuthLoadingState) return;
+
     try {
       emit(AuthLoadingState());
 
@@ -62,13 +69,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       if (loginData.token != null &&
           loginData.user != null &&
           loginData.user?.status == UserStatusEnum.active) {
-        await _authRepository.storeToken(loginData.token!);
-        // if (loginData.refreshToken != null) {
-        //   await _authRepository.storeRefreshToken(loginData.refreshToken!);
-        // }
-        await _authRepository.storeUser(loginData.user!);
-        user = loginData.user;
-        emit(LoginSuccessState(loginData.user!));
+        if (loginData.twoFactorRequired) {
+          _pendingLoginToken = loginData.token;
+          emit(const LoginCodeRequired());
+        } else {
+          await _finishLogin(loginData.token!, loginData.user!, emit);
+        }
       } else {
         if (loginData.user?.status == UserStatusEnum.inactive &&
             loginData.user != null) {
@@ -83,6 +89,98 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } catch (e) {
       emit(AuthFailedWithException(Exception()));
     }
+  }
+
+  Future<void> _finishLogin(
+    String token,
+    User user,
+    Emitter<AuthState> emit,
+  ) async {
+    await _authRepository.storeUser(user);
+    await _authRepository.storeToken(token);
+    this.user = user;
+    _pendingLoginToken = null;
+    emit(LoginSuccessState(user));
+  }
+
+  Future<void> _verifyLoginCode(
+    VerifyLoginCode event,
+    Emitter<AuthState> emit,
+  ) async {
+    final token = _availableChallenge;
+    if (token == null) return;
+
+    emit(const LoginCodeRequired(LoginCodeStatus.busy));
+    try {
+      final session = await _authRepository.verifyLoginCode(token, event.code);
+      if (session.token == null ||
+          session.user == null ||
+          session.twoFactorRequired) {
+        emit(const LoginCodeRequired(LoginCodeStatus.failed));
+        return;
+      }
+      await _finishLogin(session.token!, session.user!, emit);
+    } on DioException catch (error) {
+      _reportChallengeError(error, emit);
+    } on Exception {
+      emit(const LoginCodeRequired(LoginCodeStatus.failed));
+    }
+  }
+
+  Future<void> _resendLoginCode(
+    ResendLoginCode event,
+    Emitter<AuthState> emit,
+  ) async {
+    final token = _availableChallenge;
+    if (token == null) return;
+
+    emit(const LoginCodeRequired(LoginCodeStatus.busy));
+    try {
+      await _authRepository.resendLoginCode(token);
+      emit(const LoginCodeRequired(LoginCodeStatus.resent));
+    } on DioException catch (error) {
+      _reportChallengeError(error, emit);
+    } on Exception {
+      emit(const LoginCodeRequired(LoginCodeStatus.failed));
+    }
+  }
+
+  Future<void> _cancelLoginChallenge(
+    CancelLoginChallenge event,
+    Emitter<AuthState> emit,
+  ) async {
+    final current = state;
+    if (current is! LoginCodeRequired || current.status == LoginCodeStatus.busy)
+      return;
+
+    final token = _pendingLoginToken;
+    _pendingLoginToken = null;
+    emit(AuthInitial());
+    if (token == null) return;
+
+    try {
+      await _authRepository.cancelLoginChallenge(token);
+    } on DioException {
+      // The pending token expires even if the sign-out request cannot reach the API.
+    }
+  }
+
+  String? get _availableChallenge {
+    final current = state;
+    if (current is! LoginCodeRequired || current.status == LoginCodeStatus.busy)
+      return null;
+    return _pendingLoginToken;
+  }
+
+  void _reportChallengeError(DioException error, Emitter<AuthState> emit) {
+    final status = switch (error.response?.statusCode) {
+      401 => LoginCodeStatus.expired,
+      422 => LoginCodeStatus.invalid,
+      429 => LoginCodeStatus.limited,
+      _ => LoginCodeStatus.failed,
+    };
+    if (status == LoginCodeStatus.expired) _pendingLoginToken = null;
+    emit(LoginCodeRequired(status));
   }
 
   bool isLoggedIn() {

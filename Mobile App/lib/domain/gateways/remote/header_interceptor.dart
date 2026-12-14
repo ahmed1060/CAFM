@@ -25,14 +25,12 @@ class HeaderInterceptor extends Interceptor {
     final token = localGateway.getToken();
     //final deviceId = await localGateway.getDeviceId();
     final headerList = {
-      AUTH_HEADER: BEARER + token,
+      if (token.isNotEmpty && options.extra['twoFactorChallenge'] != true)
+        AUTH_HEADER: BEARER + token,
       "Accept": "application/json",
       "X-FCM-Token": localGateway.getFCMToken(),
       "Accept-Language": getIt<AppBloc>().state.locale.languageCode,
     };
-    if (token.isEmpty) {
-      headerList.remove(AUTH_HEADER);
-    }
 
     options.headers.addAll(headerList);
     return super.onRequest(options, handler);
@@ -41,7 +39,8 @@ class HeaderInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
-    if (err.response?.statusCode == 401) {
+    if (err.response?.statusCode == 401 &&
+        err.requestOptions.extra['twoFactorChallenge'] != true) {
       final localGateway = getIt<LocalGateway>();
       final refreshToken = localGateway.getRefreshToken();
       // final deviceId = await localGateway.getDeviceId();

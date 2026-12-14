@@ -60,6 +60,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-09 requires only the API deploy. Keep existing role grants. Bulk activation resets passwords and requires a super admin.
 - P1-10 needs the updated API, import workers and web build. If an older queued import fails because it has no site, resubmit it with an authorized site. Site-less checklists and their tasks are accessible to super admins until P1-33 settles how global checklists work.
 - P1-11 needs the API, import workers and updated web build. Use the usual worker restart to load the import authorization changes. No permission reseed or migration is required. Review failed development imports after deployment, since batches are checked against the submitting user's current permissions.
+- P1-12 needs the API, updated web build and updated internal mobile build together. Verify that the email worker delivers codes. Accounts subject to 2FA need to sign in again with the updated clients when their existing session next contacts the API. Clients that lack the code-entry step need the updated build before those accounts can sign in. Codes expire after 10 minutes and pending sessions expire after 15 minutes. No migration is required.
 
 ### Checks
 
@@ -81,6 +82,8 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-11, client user on mobile. Open the new corrective request form. Choose a building at the current site and confirm its floors load and can be selected. On web, sign in as a technician and confirm the corrective filters still show buildings, floors and units for the assigned site.
 - P1-11, supervisor on web. In PPM Checklists, open a checklist, create a plan using a checklist and import maintenance tasks using an existing task group. Expect the checklist, plan and import to succeed. A row naming a new group reports a row error until a super admin creates that group. A technician can open the checklist, and the maintenance-task import control is hidden for that role.
 - P1-11, super admin on web. In System Configuration, create and edit a test asset category and checklist task group. In Sites, add a test building, floor, unit and SLA. Expect changes to persist on reload. A site manager should still see the categories in the mobile asset list filter.
+- P1-12, super admin on web. Enable 2FA for a development company with a test supervisor and restore the original setting after testing. On web and mobile, sign in as that supervisor. Expect an emailed code and the verification screen. Enter an incorrect code and confirm the app stays on the verification screen. Enter the correct code and confirm the dashboard and assigned-site data load. Sign out and confirm the next sign-in requires a new verification.
+- P1-12, supervisor on web or mobile. Request a new code after one minute and verify with the new email. In a separate sign-in, enter five incorrect codes and confirm the sixth submission is throttled. Go back to sign-in and confirm the verification screen is cleared. A technician and a client user at the same site should still sign in directly.
 
 ### P1-11 app flows
 

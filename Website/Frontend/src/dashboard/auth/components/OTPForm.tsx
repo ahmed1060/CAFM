@@ -3,14 +3,12 @@ import { Box, Button, HStack, Input, Stack, Text } from "@chakra-ui/react";
 import { useState, useRef, useEffect } from "react";
 import BaseField from "@/core/components/ui/form/BaseField";
 import { useSendOtp, useVerifyOtp } from "../hooks/otp";
-import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 
 const OTP_LENGTH = 6;
 const RESEND_COOLDOWN = 60;
 
 const OTPForm = () => {
-  const queryClient = useQueryClient();
   const { isLoading: isAuthLoading } = useAuth();
 
   const [otpValues, setOtpValues] = useState<string[]>(
@@ -48,7 +46,7 @@ const OTPForm = () => {
   }, [cooldown]);
 
   const handleChange = (index: number, value: string) => {
-    if (isNaN(Number(value))) return;
+    if (/\D/.test(value)) return;
 
     const newOtp = [...otpValues];
     newOtp[index] = value.substring(value.length - 1);
@@ -104,17 +102,6 @@ const OTPForm = () => {
       { code: otp },
       {
         onSuccess: () => {
-          queryClient.setQueryData(["user"], (oldData: any) => {
-            if (!oldData) return oldData;
-            return {
-              ...oldData,
-              data: {
-                ...oldData.data,
-                two_factor_verified: true,
-              },
-            };
-          });
-
           navigate("/dashboard", { replace: true });
         },
       },

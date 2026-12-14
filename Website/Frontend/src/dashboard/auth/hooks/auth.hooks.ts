@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authApi } from "../api/auth.api";
+import { clearPendingToken, setPendingToken } from "../pendingToken";
 import type {
   ChangePasswordVariables,
   LoginVariables,
@@ -12,10 +13,15 @@ export const useLoginMutation = () => {
   return useMutation({
     mutationFn: (variables: LoginVariables) => authApi.login(variables),
     onSuccess: (data) => {
-      // Save token to local storage
-      localStorage.setItem("token", data.data.token);
+      if (data.data.two_factor_required) {
+        localStorage.removeItem("token");
+        setPendingToken(data.data.token);
+        queryClient.setQueryData(["user"], null);
+        return;
+      }
 
-      // Update user data in cache
+      clearPendingToken();
+      localStorage.setItem("token", data.data.token);
       queryClient.setQueryData(["user"], { data: data.data.user });
     },
   });

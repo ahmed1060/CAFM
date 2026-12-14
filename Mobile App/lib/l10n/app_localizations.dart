@@ -2236,6 +2236,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please check your email. A password reset link has been sent successfully.'**
   String get forget_password_email_sent;
+
+  /// No description provided for @loginCodeInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the six-digit code sent to your email address.'**
+  String get loginCodeInstructions;
+
+  /// No description provided for @loginCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get loginCodeLabel;
+
+  /// No description provided for @loginCodeLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter all six digits.'**
+  String get loginCodeLength;
+
+  /// No description provided for @loginCodeVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get loginCodeVerify;
+
+  /// No description provided for @loginCodeResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code'**
+  String get loginCodeResend;
+
+  /// No description provided for @loginCodeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to sign-in'**
+  String get loginCodeBack;
+
+  /// No description provided for @loginCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The code is incorrect or expired. Try again or request a new code.'**
+  String get loginCodeInvalid;
+
+  /// No description provided for @loginCodeLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Wait before trying again.'**
+  String get loginCodeLimited;
+
+  /// No description provided for @loginCodeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'A new code was sent to your email address.'**
+  String get loginCodeSent;
+
+  /// No description provided for @loginCodeExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in request has expired. Sign in again.'**
+  String get loginCodeExpired;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

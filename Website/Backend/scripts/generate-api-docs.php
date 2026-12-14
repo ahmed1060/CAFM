@@ -149,7 +149,7 @@ final class ApiDocGenerator
                         'type' => 'http',
                         'scheme' => 'bearer',
                         'bearerFormat' => 'Sanctum personal access token',
-                        'description' => 'Token returned by POST /v1/auth/login. Send it as `Authorization: Bearer {token}`.',
+                        'description' => 'Token returned after login or successful two-factor verification. Send it as `Authorization: Bearer {token}`.',
                     ],
                 ],
                 'parameters' => [
@@ -993,7 +993,16 @@ final class ApiDocGenerator
             || in_array($method, ['downloadTemplate', 'export', 'exportFull', 'download', 'downloadQrCode'], true)
         );
 
-        if ($fileDownload) {
+        if ($class === \App\Http\Controllers\Website\Auth\AuthController::class && in_array($method, ['login', 'verifyTwoFactorCode'], true)) {
+            $responses[$success] = [
+                'description' => 'Sign-in response. A pending token is valid only for the two-factor challenge.',
+                'content' => [
+                    'application/json' => [
+                        'schema' => ['$ref' => '#/components/schemas/AuthSession'],
+                    ],
+                ],
+            ];
+        } elseif ($fileDownload) {
             $responses[$success] = [
                 'description' => 'File download. Import templates and exports are Excel workbooks (`.xlsx`). QR downloads are images.',
                 'content' => [
@@ -1407,6 +1416,16 @@ final class ApiDocGenerator
     private function sharedSchemas(): array
     {
         return [
+            'AuthSession' => [
+                'type' => 'object',
+                'required' => ['user', 'token', 'two_factor_required', 'message'],
+                'properties' => [
+                    'user' => ['$ref' => '#/components/schemas/WebsiteUserResource'],
+                    'token' => ['type' => 'string'],
+                    'two_factor_required' => ['type' => 'boolean'],
+                    'message' => ['type' => 'string'],
+                ],
+            ],
             'Message' => [
                 'type' => 'object',
                 'properties' => [
@@ -1472,9 +1491,9 @@ Authorization: Bearer {token}
 Accept: application/json
 ```
 
-Login can also register a push token. Send `X-FCM-Token`, and optionally `X-Platform` and `X-Device-Name`.
+Sign-in can also register a push token. Send `X-FCM-Token` and optionally `X-Platform` and `X-Device-Name` on the request that completes sign-in.
 
-If the company requires two-factor authentication, `two_factor_required` is true. Call `POST /v1/auth/2fa/send`, then `POST /v1/auth/2fa/verify` with the code.
+When `two_factor_required` is true, login emails a code and returns a pending token. Send the pending bearer token to `POST /v1/auth/2fa/verify` with the code. A successful response returns a replacement token and `two_factor_required: false`. Use the pending token to resend a code or sign out. Other authenticated routes return HTTP 403 until verification. Codes expire after 10 minutes, pending tokens after 15 minutes, and five failed attempts within 15 minutes trigger HTTP 429.
 
 Password reset has three steps: `POST /v1/auth/forgot-password` (always responds the same way, so it does not reveal whether the email exists), `POST /v1/auth/verify-reset-otp`, then `POST /v1/auth/reset-password` with the `reset_token`.
 

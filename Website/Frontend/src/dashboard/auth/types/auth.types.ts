@@ -30,6 +30,7 @@ export interface LoginResponse {
   data: {
     message: string;
     token: string;
+    two_factor_required: boolean;
     user: User;
   };
 }

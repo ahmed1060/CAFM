@@ -9,6 +9,17 @@ class AuthInitial extends AuthState {
   List<Object> get props => [];
 }
 
+enum LoginCodeStatus { ready, busy, resent, invalid, limited, expired, failed }
+
+class LoginCodeRequired extends AuthState {
+  const LoginCodeRequired([this.status = LoginCodeStatus.ready]);
+
+  final LoginCodeStatus status;
+
+  @override
+  List<Object?> get props => [status];
+}
+
 class LoginSuccessState extends AuthState {
   final User user;
 

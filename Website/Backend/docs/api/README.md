@@ -60,9 +60,9 @@ curl -X POST http://127.0.0.1:8000/api/v1/auth/login \
 }
 ```
 
-Send `X-FCM-Token` (and optionally `X-Platform` and `X-Device-Name`) on login to register the device for push notifications.
+Send `X-FCM-Token` (and optionally `X-Platform` and `X-Device-Name`) on the request that completes sign-in to register the device for push notifications.
 
-When `two_factor_required` is true, call `POST /api/v1/auth/2fa/send`, then `POST /api/v1/auth/2fa/verify` with `{ "code": "123456" }`.
+When `two_factor_required` is true, login emails a verification code and returns a pending token. Send it as the bearer token to `POST /api/v1/auth/2fa/verify` with `{ "code": "123456" }`. Use `POST /api/v1/auth/2fa/send` only to request another code. Verification returns a new `token`, `user` and `two_factor_required: false`. Save the new token for authenticated requests. The pending token expires after 15 minutes, is revoked at verification, and receives HTTP 403 on protected endpoints. Five unsuccessful attempts within 15 minutes trigger HTTP 429 on further verification attempts. The code expires after 10 minutes.
 
 ### Password reset
 

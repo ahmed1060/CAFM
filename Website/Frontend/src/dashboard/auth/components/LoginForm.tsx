@@ -11,7 +11,6 @@ const LoginForm = () => {
     login: { mutate: loginMutate, isPending },
   } = useAuth();
 
-  const { two_factor_required } = useAuth();
   const navigate = useNavigate();
   const {
     register,
@@ -21,8 +20,8 @@ const LoginForm = () => {
 
   const onSubmit = (data: LoginVariables) => {
     loginMutate(data, {
-      onSuccess: () => {
-        if (two_factor_required) {
+      onSuccess: ({ data }) => {
+        if (data.two_factor_required) {
           navigate("/verify-2fa", { replace: true });
         } else {
           navigate("/dashboard", { replace: true });
