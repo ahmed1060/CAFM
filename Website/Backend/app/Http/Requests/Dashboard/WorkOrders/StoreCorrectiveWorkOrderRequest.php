@@ -4,6 +4,7 @@ namespace App\Http\Requests\Dashboard\WorkOrders;
 
 use App\Enums\MaintenanceCategoryEnum;
 use App\Enums\ServiceTypeEnum;
+use App\Enums\UserRoleEnum;
 use App\Support\ActiveExists;
 use App\Support\LocationHierarchy;
 use App\Traits\HandlesSiteScoping;
@@ -55,7 +56,13 @@ class StoreCorrectiveWorkOrderRequest extends FormRequest
                 'integer',
                 ActiveExists::site(),
             ],
-            'department_id' => ['nullable', 'integer', ActiveExists::department()],
+            // P1-19 (owner decision 2026-12-15): a client user must choose the department.
+            'department_id' => [
+                Rule::requiredIf(fn () => $user->hasRole(UserRoleEnum::CLIENT_USER)),
+                'nullable',
+                'integer',
+                ActiveExists::department(),
+            ],
             'building_id' => ['nullable', 'integer', 'exists:buildings,id'],
             'floor_id' => ['nullable', 'integer', 'exists:floors,id'],
             'unit_id' => ['nullable', 'integer', 'exists:units,id'],

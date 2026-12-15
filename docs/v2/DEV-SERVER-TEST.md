@@ -68,6 +68,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-17 needs only the API deploy. No migration. Set `CORS_ALLOWED_ORIGINS` to the web app's origin or origins, comma-separated, for example `https://cafm-dev.example.com` (default: `FRONTEND_URL`, then `APP_URL`). Set `REVERB_ALLOWED_ORIGINS` to the web app's host name without `https://` (default: the host of `FRONTEND_URL`, then `APP_URL`). Set `REVERB_APP_MAX_CONNECTIONS` to a sensible ceiling, for example 1000. Restart Reverb after changing it. Queued emails with passwords, codes or reset links are now encrypted in the queue, so let the queue empty before the deploy or restart the workers right after it. Login limits count per IP and per account; per-IP limits only work once the server sees the real client IP (P1-38).
 - P1-17 follow-up needs only the API deploy. No migration. Leave `API_DOCS_ENABLED` unset (off) on the dev server and production unless the owner wants the docs there; then set it to `true`. The old `public/api-docs` folder is deleted by the deploy; if the server copies files instead of syncing, delete `public/api-docs` by hand. Mobile builds that still show "Sign up" will get a not-found error on that screen until the sign-up screens are removed after the `phase1-moez` merge.
 - P1-18 needs the API deploy and `php artisan migrate --force` (adds `work_orders.execute` and `work_orders.act_on_behalf` and grants them, plus `work_orders.assign` for supervisor and site manager), then `php artisan permission:cache-reset`. The web assign button still checks `corrective_requests.assign`; the seeded roles that have it also get `work_orders.assign`, but a customised role with only the old permission will see the button and get 403 until Track B switches the check.
+- P1-19 needs only the API deploy. No migration. Until the Track B forms ship, a client request sent with no department is refused with "department is required".
 
 ### Checks
 
@@ -112,6 +113,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-18, technician on mobile. Try to start or tick tasks on a work order assigned to another technician, or not assigned at all. Expect 403 (not allowed).
 - P1-18, supervisor on web. Start, hold or tick tasks on a technician's work order. Expect it to work with no reason asked, and the history to show "By <supervisor> on behalf of <technician>".
 - P1-18, client user. Close a request you reported (if the role has close) and expect it to work; try someone else's request and expect 403.
+- P1-19, client user. Call `GET /api/v1/departments/options` (or open the request form once Track B ships) and expect the active departments. Submit a request with a department and expect it saved with that department; submit one with no department and expect "department is required".
 - P1-17, mobile signup. The site picker lists sites without a manager's name.
 
 ### P1-11 app flows

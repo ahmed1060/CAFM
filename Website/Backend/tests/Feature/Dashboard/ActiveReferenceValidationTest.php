@@ -132,8 +132,11 @@ class ActiveReferenceValidationTest extends TestCase
             'site_id' => $otherSite->id,
             'name' => ['en' => 'Test building', 'ar' => 'Test building'],
         ]);
+        // P1-19: a client user must choose a department.
+        $department = Department::query()->create(['name' => ['en' => 'Cleaning', 'ar' => 'Cleaning'], 'active' => true]);
         $payload = [
             'building_id' => $building->id,
+            'department_id' => $department->id,
             'service_type' => ServiceTypeEnum::CLEANING,
             'priority' => WorkOrderPriorityEnum::MEDIUM,
             'description' => 'Test corrective',
