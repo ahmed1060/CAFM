@@ -609,8 +609,7 @@ class _UnassignedTaskCard extends StatelessWidget {
             const SizedBox(height: 4),
             // Task ID + site
             Text(
-              '${task.code} • ${task.site?.name?.getName(context)}'
-              '${task.department?.name == null ? '' : ' • ${task.department!.name!.getName(context)}'}',
+              '${task.code} • ${task.site?.name?.getName(context)}',
               style: TextStyle(fontSize: 11.sp, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 10),
