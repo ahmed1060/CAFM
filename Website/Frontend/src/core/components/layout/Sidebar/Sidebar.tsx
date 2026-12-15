@@ -32,7 +32,7 @@ export interface NavItem {
   label: string;
   icon: React.ReactNode;
   active?: boolean;
-  linkProps?: Omit<NavLinkProps, "to">;
+  linkProps?: Omit<NavLinkProps, "to" | "mask">;
   permission?: string;
 }
 

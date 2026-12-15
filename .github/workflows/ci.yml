@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [v2-phase1, main]
+    branches: [v2-phase1, phase1-moez, main]
 
 permissions:
   contents: read
@@ -54,10 +54,14 @@ jobs:
         with:
           name: backend-phpunit
           path: Website/Backend/phpunit.junit.xml
-      - name: Composer audit (report only)
+      - name: Composer audit (all advisories, report only)
         if: ${{ !cancelled() }}
         continue-on-error: true
         run: composer audit --locked
+      - name: Composer audit (fails on High and Critical)
+        if: ${{ !cancelled() }}
+        # Listed exceptions, each with its reason, are in composer.json under config.audit.ignore.
+        run: composer audit --locked --ignore-severity=low --ignore-severity=medium
       - name: Pint (report only)
         if: ${{ !cancelled() }}
         continue-on-error: true

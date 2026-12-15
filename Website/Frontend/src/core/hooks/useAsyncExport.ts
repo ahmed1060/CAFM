@@ -186,9 +186,12 @@ export function useAsyncExport<TParams = any>({
             : defaultFileName);
         const filename = extractFilename(disposition, fallback);
 
+        const contentType = response.headers["content-type"];
         const blob = new Blob([response.data], {
           type:
-            response.headers["content-type"] || "application/octet-stream",
+            typeof contentType === "string" && contentType
+              ? contentType
+              : "application/octet-stream",
         });
         const blobUrl = window.URL.createObjectURL(blob);
         const link = document.createElement("a");
