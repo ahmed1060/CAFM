@@ -9,6 +9,7 @@ use App\Http\Requests\Dashboard\WorkOrders\UpdateWorkOrderSparePartRequest;
 use App\Http\Resources\Dashboard\WorkOrderSparePartResource;
 use App\Models\WorkOrderSparePart;
 use App\Services\WorkOrderService;
+use App\Support\WorkOrderExecution;
 use App\Traits\AuthorizesSiteAccess;
 use Illuminate\Http\JsonResponse;
 
@@ -20,7 +21,7 @@ class WorkOrderSparePartController extends Controller
         private WorkOrderService $workOrderService,
     ) {
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_VIEW)->only(['index']);
-        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EDIT)->only(['store', 'update', 'destroy']);
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['store', 'update', 'destroy']);
     }
 
     /**
@@ -62,6 +63,7 @@ class WorkOrderSparePartController extends Controller
         }
 
         $this->authorizeSiteAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $data = $request->validated();
         $data['work_order_id'] = $workOrder->id;
@@ -89,6 +91,7 @@ class WorkOrderSparePartController extends Controller
         }
 
         $this->authorizeSiteAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $data = $request->validated();
         $data['asset_id'] = $workOrder->asset_id;
@@ -114,6 +117,7 @@ class WorkOrderSparePartController extends Controller
         }
 
         $this->authorizeSiteAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $work_order_spare_part->delete();
 

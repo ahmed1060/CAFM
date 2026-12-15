@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Dashboard\OpenPpms;
 
-use App\Enums\PermissionEnum;
-use App\Enums\ServiceClassEnum;
 use App\Enums\ExportBatchStatus;
 use App\Enums\ExportBatchType;
+use App\Enums\PermissionEnum;
+use App\Enums\ServiceClassEnum;
 use App\Enums\WorkOrderTypeEnum;
 use App\Exports\OpenPpmDataExport;
 use App\Http\Controllers\Controller;
@@ -22,6 +22,7 @@ use App\Support\AssignableTechnicianList;
 use App\Support\CorrectiveAssignableTechnicians;
 use App\Support\DashboardDateRange;
 use App\Support\OpenPpmExportQuery;
+use App\Support\WorkOrderExecution;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -42,7 +43,7 @@ class OpenPpmController extends Controller
     ) {
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_LIST)->only(['index', 'stats', 'export']);
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_DETAILS)->only(['show']);
-        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EDIT)->only(['complete', 'setOnHold', 'setOnProgress']);
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['complete', 'setOnHold', 'setOnProgress']);
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_ASSIGN)->only(['technicians', 'techniciansForWorkOrder']);
     }
 
@@ -376,6 +377,7 @@ class OpenPpmController extends Controller
 
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $data = $request->validated();
 
@@ -421,6 +423,7 @@ class OpenPpmController extends Controller
 
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $workOrder = $this->workOrderService->setOnProgressOpenPpm($workOrder);
 
@@ -457,6 +460,7 @@ class OpenPpmController extends Controller
 
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $validated = $request->validated();
 

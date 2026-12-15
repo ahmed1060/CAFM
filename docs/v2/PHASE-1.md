@@ -232,6 +232,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Effort:** S each.
 
 ### [ ] P1-18 Who executes work orders (D6)
+- **Status (15 Dec 2026):** backend half done in the P1-18 PR (permissions, policy, on-behalf reason and logging, client close rule, migration). Still open: the Roles screen groups and the web/mobile Reason field (Track B, contract C1), and PPM department scoping for on-behalf (P1-32).
 - **Closes:** CLS-01, FRM-01; plan 1.A step 1.
 - **Depends on:** P1-03.
 - **Do:**
