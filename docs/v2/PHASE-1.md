@@ -253,7 +253,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Effort:** M–L.
 
 ### [ ] P1-19 Client users can submit requests on mobile
-- **Status (15 Dec 2026):** backend half done in the P1-19 PR (`GET /departments/options`, Maintenance by default). Still open: the web and mobile request forms (Track B, contract C2).
+- **Status (15 Dec 2026):** backend half done in the P1-19 PR (`GET /departments/options`; owner decision 15 Dec: a client must choose a department, no Maintenance default). Still open: the web and mobile request forms (Track B, contract C2).
 - **Closes:** WO-03, FRM-02; plan 1.A step 2.
 - **Do:**
   - Add `GET /departments/options`: id, name and categories of active departments of the user's company, offered at the user's site (D1a, once P1-31/P1-32 exist; until then, all active departments). Allow it for every role that can create a request.

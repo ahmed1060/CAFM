@@ -20,8 +20,8 @@ use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
- * P1-19 (WO-03, FRM-02, D5, contract C2): client users load request departments
- * and a request with no department lands in Maintenance.
+ * P1-19 (WO-03, FRM-02, contract C2): client users load request departments and must
+ * choose one when they create a request (owner decision 2026-12-15).
  */
 class DepartmentOptionsTest extends TestCase
 {
@@ -78,19 +78,18 @@ class DepartmentOptionsTest extends TestCase
         $this->getJson('/api/v1/departments/options')->assertForbidden();
     }
 
-    public function test_client_request_without_department_lands_in_maintenance(): void
+    public function test_client_request_without_department_is_rejected(): void
     {
-        $client = $this->makeUser(UserRoleEnum::CLIENT_USER);
-        Sanctum::actingAs($client);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::CLIENT_USER));
 
         $this->postJson('/api/v1/corrective-work-orders', $this->payload())
-            ->assertSuccessful()
-            ->assertJsonPath('data.department_id', $this->maintenance->id);
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('department_id');
+        $this->postJson('/api/v1/corrective-work-orders', $this->payload(['department_id' => $this->retired->id]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('department_id');
 
-        $this->assertSame(
-            $this->maintenance->id,
-            (int) WorkOrder::query()->where('reported_by', $client->id)->value('department_id')
-        );
+        $this->assertSame(0, WorkOrder::query()->count());
     }
 
     public function test_a_chosen_department_is_kept(): void

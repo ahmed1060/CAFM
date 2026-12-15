@@ -19,7 +19,6 @@ use App\Http\Requests\Dashboard\WorkOrders\UpdateCorrectiveWorkOrderRequest;
 use App\Http\Resources\Dashboard\CorrectiveWorkOrderListResource;
 use App\Http\Resources\Dashboard\CorrectiveWorkOrderResource;
 use App\Http\Resources\Dashboard\WorkOrderSparePartsRequestResource;
-use App\Models\Department;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\CorrectiveWorkOrderService;
@@ -145,11 +144,6 @@ class CorrectiveWorkOrderController extends Controller
         LocationHierarchy::normalizeWorkOrderLocation($data);
 
         $data['work_order_type'] = WorkOrderTypeEnum::CORRECTIVE;
-
-        // P1-19 (D5, contract C2): a request sent with no department lands in Maintenance.
-        if (empty($data['department_id'])) {
-            $data['department_id'] = Department::maintenance()?->id;
-        }
 
         $user = $request->user();
         if (empty($data['created_by'])) {
