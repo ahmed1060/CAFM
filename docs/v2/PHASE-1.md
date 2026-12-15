@@ -182,7 +182,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Do:**
   - **Must:** an allow-list of extensions and MIME types per upload kind (images: jpg, jpeg, png, webp, heic; documents: pdf; imports: xlsx, xls), checked by content, not by name. Store under a server-generated name with an extension chosen from the detected type. Set size limits per kind.
   - **Should:** new files go to a private disk, served through an authorized route or temporary signed URLs. Existing stored URLs keep working; moving old files happens at release (plan 7.4).
-    - *Not done in P1-13 (15 Dec 2026):* uploads still land on the public disk. The owner decides whether this becomes its own task.
+    - *Done 15 Dec 2026 (owner's go-ahead):* asset, incident and work-order attachments go to the `private` disk and are served only through signed links that expire after 30 minutes (`MEDIA_SIGNED_URL_MINUTES`). Links appear only in responses for records the user may already read. Files from before this change keep their public URL until `php artisan media:move-to-private` runs at release. Asset QR images stay public: they're server-made and hold only the asset id.
   - The nginx side is P1-38.
 - **Test:**
   - Uploading `x.php`, or a PHP file renamed `x.jpg`, is refused (422).

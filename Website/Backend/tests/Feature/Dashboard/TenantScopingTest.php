@@ -28,6 +28,7 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -38,6 +39,9 @@ class TenantScopingTest extends TestCase
     use RefreshDatabase;
 
     private const NAME = ['en' => 'Test record', 'ar' => 'Test record'];
+
+    /** A 1x1 PNG, so the upload type check accepts the attachment. */
+    private const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
     #[DataProvider('siteOwnedEndpoints')]
     public function test_object_access_requires_access_to_its_site(string $endpoint): void
@@ -76,6 +80,9 @@ class TenantScopingTest extends TestCase
         $this->signIn($site);
         [$local] = $this->incident($site);
         [$external] = $this->incident($this->createSite());
+        Storage::fake('tmp');
+        Storage::fake('private');
+        Storage::disk('tmp')->put('test-attachment.png', base64_decode(self::PNG));
         $media = ['media' => ['test-attachment.png']];
 
         $this->postJson("/api/v1/incidents/{$local->id}/media", $media)->assertOk();
