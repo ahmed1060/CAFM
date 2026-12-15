@@ -255,7 +255,8 @@ class RequestRepositoryImpl extends RequestRepository {
   ) async {
     return await _remoteGateway.holdPpmOrder(id, {
       "reason": reason,
-      "on_hold_comments": remark,
+      // The backend reads `remarks`; `on_hold_comments` was dropped (P1-23, FRM-04).
+      "remarks": remark,
     }).getDateOrThrowException();
   }
 

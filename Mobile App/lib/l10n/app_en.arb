@@ -23,7 +23,7 @@
   "sign_up": "Sign Up",
   "forget_password": "Forget password?",
   "email_error_msg": "Enter a valid email",
-  "password_error_msg": "Password must be at least 6 characters",
+  "password_error_msg": "Password must be at least 8 characters",
   "forbidden_exception": "Forbidden exception",
   "unknown_exception": "unknown exception",
   "no_found_exception": "Not Founded!",
@@ -224,7 +224,7 @@
   "enter_current_password": "Enter current password",
   "enter_new_password": "Enter new password",
   "enter_confirm_password": "Confirm your password",
-  "password_min_length": "Password must be at least 6 characters",
+  "password_min_length": "Password must be at least 8 characters",
   "password_not_match": "Passwords do not match",
   "password_changed_success": "Password changed successfully",
   "operationsOverview": "Operations Overview",
@@ -382,5 +382,6 @@
   "rememberMe": "Remember me for 30 days",
   "offlineChangesFailed": "Changes made offline that couldn't be sent",
   "offlineChangesFailedHint": "The server refused them. Tap to see why, then redo them online.",
-  "offlineChangesDismiss": "Dismiss"
+  "offlineChangesDismiss": "Dismiss",
+  "fieldRequired": "This field is required"
 }

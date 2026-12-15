@@ -134,8 +134,11 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
   });
 
   const onSubmit = (values: SiteSettingsValues) => {
-    const { site_manager_id, ...rest } = values;
-    updateSite(site_manager_id == null ? rest : values);
+    // Zones and buildings are counts the backend works out; it ignores them on update, so they
+    // aren't sent (P1-23, FRM-09).
+    const { zones, building, ...withoutCounts } = values;
+    const { site_manager_id, ...rest } = withoutCounts;
+    updateSite(site_manager_id == null ? rest : withoutCounts);
   };
 
   const handleDeactivate = () => {
@@ -399,6 +402,7 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
                   error={errors.zones?.message}>
                   <Input
                     type="number"
+                    readOnly
                     {...register("zones", { valueAsNumber: true })}
                     placeholder="0"
                   />
@@ -408,6 +412,7 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
                   error={errors.building?.message}>
                   <Input
                     type="number"
+                    readOnly
                     {...register("building", { valueAsNumber: true })}
                     placeholder="0"
                   />

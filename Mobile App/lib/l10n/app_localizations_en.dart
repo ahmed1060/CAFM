@@ -81,7 +81,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get email_error_msg => 'Enter a valid email';
 
   @override
-  String get password_error_msg => 'Password must be at least 6 characters';
+  String get password_error_msg => 'Password must be at least 8 characters';
 
   @override
   String get forbidden_exception => 'Forbidden exception';
@@ -686,7 +686,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enter_confirm_password => 'Confirm your password';
 
   @override
-  String get password_min_length => 'Password must be at least 6 characters';
+  String get password_min_length => 'Password must be at least 8 characters';
 
   @override
   String get password_not_match => 'Passwords do not match';
@@ -1124,4 +1124,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineChangesDismiss => 'Dismiss';
+
+  @override
+  String get fieldRequired => 'This field is required';
 }

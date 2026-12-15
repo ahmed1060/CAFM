@@ -329,15 +329,21 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
   ) {
     final TextEditingController remarkController = TextEditingController();
     final TextEditingController reasonController = TextEditingController();
-    String? selectedReason;
+    var showErrors = false;
+    String? requiredError(BuildContext context, TextEditingController controller) =>
+        showErrors && controller.text.trim().isEmpty
+            ? AppLocalizations.of(context)!.fieldRequired
+            : null;
 
     showDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
+        // Both fields are required by the backend (P1-23, FRM-04).
+        return StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
           title: Text("Enter Details"),
-          content: StatefulBuilder(
-            builder: (context, setState) {
+          content: Builder(
+            builder: (context) {
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -350,6 +356,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                     decoration: InputDecoration(
                       labelText: AppLocalizations.of(context)!.reason,
                       border: OutlineInputBorder(),
+                      errorText: requiredError(context, reasonController),
                     ),
                     maxLines: 3,
                   ),
@@ -360,6 +367,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                     decoration: InputDecoration(
                       labelText: AppLocalizations.of(context)!.remark,
                       border: OutlineInputBorder(),
+                      errorText: requiredError(context, remarkController),
                     ),
                     maxLines: 3,
                   ),
@@ -374,6 +382,11 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
             ),
             ElevatedButton(
               onPressed: () {
+                if (reasonController.text.trim().isEmpty ||
+                    remarkController.text.trim().isEmpty) {
+                  setDialogState(() => showErrors = true);
+                  return;
+                }
                 ordersBloc.add(
                   HoldOrderEvent(
                     order.id ?? 0,
@@ -387,6 +400,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
               child: Text(AppLocalizations.of(context)!.submit),
             ),
           ],
+          ),
         );
       },
     );

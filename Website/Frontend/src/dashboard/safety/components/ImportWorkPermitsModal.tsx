@@ -171,7 +171,7 @@ export default function ImportWorkPermitsModal({
               )}
 
               <BaseFileUpload
-                accept={".xlsx,.xls,.csv"}
+                accept={".xlsx,.xls"}
                 maxFiles={1}
                 onFileChange={(e) => setFile(e.acceptedFiles[0] || null)}
                 label={t("work_permit.import_work_permits.upload_label")}

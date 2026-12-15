@@ -115,6 +115,8 @@ export default function WorkPermitForm({
             description: t.description || "",
             required: t.required,
             order: t.order,
+            task_id: t.id,
+            work_type: t.work_type,
           })) || [],
       });
     }
@@ -134,6 +136,12 @@ export default function WorkPermitForm({
       ...data,
       category: Number(data.category),
       site_id: data.site ? Number(data.site) : null,
+      // Existing tasks keep their id and work type; new ones have neither (P1-23, FRM-12).
+      tasks: data.tasks.map(({ task_id, work_type, ...task }) => ({
+        ...task,
+        ...(task_id != null ? { id: task_id } : {}),
+        ...(work_type != null ? { work_type } : {}),
+      })),
     };
 
     if (id) {
