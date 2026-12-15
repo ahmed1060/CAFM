@@ -2,6 +2,7 @@ import axios, { isAxiosError } from "axios";
 import { toaster } from "../components/ui/toaster";
 import i18n from "../lib/i18n";
 import { clearPendingToken, getPendingToken } from "@/dashboard/auth/pendingToken";
+import { asksForReason, bodyWithReason, requestOnBehalfReason } from "../workOrders/onBehalfReason";
 
 const Axios = axios.create({
   // Empty VITE_BASE_URL: the API on the same origin, not "undefined/api/" (P1-22, FE-07).
@@ -69,6 +70,29 @@ Axios.interceptors.response.use(
         }
       }
       message = response.data?.message ?? response.data?.error_message ?? i18n.t("errors.something_went_wrong");
+
+      // Acting on someone else's work order: ask for the reason and send the same request
+      // again with it (P1-18, contract C1). Cancelled: no error toast.
+      const config = error.config;
+      if (
+        response.status === 422 &&
+        asksForReason(response.data) &&
+        config &&
+        !config._onBehalfRetried &&
+        config.method !== "get"
+      ) {
+        const reason = await requestOnBehalfReason();
+        if (reason) {
+          return Axios.request({
+            ...config,
+            _onBehalfRetried: true,
+            data: bodyWithReason(config.data, reason),
+          });
+        }
+        if (reason === null) {
+          return Promise.reject(error);
+        }
+      }
     }
 
     // One toast per distinct error: a retried query doesn't show it twice.
