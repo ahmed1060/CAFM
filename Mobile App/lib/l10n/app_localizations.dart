@@ -2302,6 +2302,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remember me for 30 days'**
   String get rememberMe;
+
+  /// No description provided for @offlineChangesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes made offline that couldn't be sent'**
+  String get offlineChangesFailed;
+
+  /// No description provided for @offlineChangesFailedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused them. Tap to see why, then redo them online.'**
+  String get offlineChangesFailedHint;
+
+  /// No description provided for @offlineChangesDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get offlineChangesDismiss;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

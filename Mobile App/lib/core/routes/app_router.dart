@@ -54,7 +54,8 @@ import '../../features/support/support_page.dart';
 part 'app_router.gr.dart';
 
 @AutoRouterConfig(replaceInRouteName: 'Screen|Page,Route')
-@injectable
+// One router for the app, so a notification tap can navigate (P1-21, MOB-09).
+@lazySingleton
 class AppRouter extends RootStackRouter {
   @override
   RouteType get defaultRouteType => const RouteType.adaptive();

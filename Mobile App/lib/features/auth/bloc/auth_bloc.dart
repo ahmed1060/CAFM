@@ -7,6 +7,7 @@ import 'package:equatable/equatable.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:injectable/injectable.dart';
+import 'package:tameer_client/core/services/firebase/app_notification.dart';
 import 'package:tameer_client/core/services/firebase/fcm_service.dart';
 import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/domain/entities/auth/profile_response.dart';
@@ -104,6 +105,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     await _authRepository.storeToken(token);
     this.user = user;
     _pendingLoginToken = null;
+    // The push token, through the endpoint made for it (P1-21, MOB-08); never blocks sign-in.
+    try {
+      await _authRepository.registerDeviceToken();
+    } catch (_) {}
     emit(LoginSuccessState(user));
   }
 
@@ -196,17 +201,22 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     return await _locationRepository.getLocation();
   }
 
+  // Sign-out always signs out on the device (P1-21, MOB-07): the server calls are best effort,
+  // so no network or an ended session no longer leaves the user signed in.
   _logoutUser(LogoutEvent event, Emitter<AuthState> emit) async {
+    emit(AuthLoadingState());
     try {
-      emit(AuthLoadingState());
-      final results = await _authRepository.logoutUser();
-      await _authRepository.clearCache();
-      emit(LogoutLoadedState());
-    } on Exception catch (e) {
-      emit(AuthFailedWithException(e));
-    } catch (e) {
-      emit(AuthFailedWithException(Exception()));
-    }
+      await _authRepository.removeDeviceToken();
+    } catch (_) {}
+    try {
+      await _authRepository.logoutUser();
+    } catch (_) {}
+    await _authRepository.clearCache();
+    try {
+      await AppNotifications().signOut();
+    } catch (_) {}
+    user = null;
+    emit(LogoutLoadedState());
   }
 
   Future<void> _deleteAccount(

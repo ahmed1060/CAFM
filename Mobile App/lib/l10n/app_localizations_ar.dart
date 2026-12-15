@@ -1115,4 +1115,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get rememberMe => 'تذكرني لمدة 30 يومًا';
+
+  @override
+  String get offlineChangesFailed => 'تعديلات تمت بدون إنترنت ولم يمكن إرسالها';
+
+  @override
+  String get offlineChangesFailedHint => 'رفضها الخادم. اضغط لمعرفة السبب، ثم أعد تنفيذها وأنت متصل.';
+
+  @override
+  String get offlineChangesDismiss => 'إخفاء';
 }

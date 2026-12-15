@@ -1115,4 +1115,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rememberMe => 'Remember me for 30 days';
+
+  @override
+  String get offlineChangesFailed => 'Changes made offline that couldn\'t be sent';
+
+  @override
+  String get offlineChangesFailedHint => 'The server refused them. Tap to see why, then redo them online.';
+
+  @override
+  String get offlineChangesDismiss => 'Dismiss';
 }
