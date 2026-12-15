@@ -67,6 +67,13 @@
         }
     },
     "config": {
+        "audit": {
+            "ignore": {
+                "PKSA-273f-gxck-7gpy": "P1-15: no Laravel 10 fix (fixed in 12.74); the Laravel 12 upgrade is Phase 2. Listed in docs/v2/PHASE-1-LOG-B.md",
+                "PKSA-7567-ypy7-f3yn": "P1-15: no Laravel 10 fix (fixed in 12.74); the Laravel 12 upgrade is Phase 2. Listed in docs/v2/PHASE-1-LOG-B.md",
+                "PKSA-mdq4-51ck-6kdq": "P1-15: no Laravel 10 fix (fixed in 12.60); the Laravel 12 upgrade is Phase 2. Listed in docs/v2/PHASE-1-LOG-B.md"
+            }
+        },
         "optimize-autoloader": true,
         "preferred-install": "dist",
         "sort-packages": true,
