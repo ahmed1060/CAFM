@@ -114,7 +114,11 @@ jobs:
           sudo cp deploy/nginx/*.conf /etc/nginx/conf.d/
           sudo nginx -t
       - name: MySQL accepts deploy/mysql/cafm.cnf
-        run: sudo mysqld --defaults-file="$PWD/deploy/mysql/cafm.cnf" --user=mysql --validate-config
+        # Copied under /etc/mysql first: the runner's AppArmor profile lets mysqld read config only there.
+        run: |
+          mysqld --version
+          sudo install -m 644 deploy/mysql/cafm.cnf /etc/mysql/cafm-ci.cnf
+          sudo mysqld --defaults-file=/etc/mysql/cafm-ci.cnf --user=mysql --validate-config
 
   mobile:
     name: Mobile (report only)
