@@ -113,6 +113,12 @@ class PermissionEnum
 
     public const WORK_ORDERS_CLOSE_INCIDENT = 'work_orders.close_incident';
 
+    /** P1-18 (D6): respond, start, hold, resume, complete, tick tasks, log parts, on correctives and PPMs. */
+    public const WORK_ORDERS_EXECUTE = 'work_orders.execute';
+
+    /** P1-18 (D6b): act for the assignee; a reason is required and logged. */
+    public const WORK_ORDERS_ACT_ON_BEHALF = 'work_orders.act_on_behalf';
+
     public const INCIDENTS_VIEW_LIST = 'incidents.view_list';
 
     public const INCIDENTS_VIEW_DETAILS = 'incidents.view_details';
@@ -262,6 +268,8 @@ class PermissionEnum
             self::WORK_ORDERS_DELETE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
+            self::WORK_ORDERS_EXECUTE,
+            self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
@@ -343,6 +351,8 @@ class PermissionEnum
             self::WORK_ORDERS_EDIT,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
+            self::WORK_ORDERS_EXECUTE,
+            self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
@@ -404,6 +414,8 @@ class PermissionEnum
             self::WORK_ORDERS_EDIT,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
+            self::WORK_ORDERS_EXECUTE,
+            self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
@@ -494,6 +506,7 @@ class PermissionEnum
             self::CORRECTIVE_UPLOAD_ATTACHMENT,
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_EDIT,
+            self::WORK_ORDERS_EXECUTE,
             self::WORK_PERMITS_VIEW_LIST,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMIT_TASKS_VIEW_LIST,
@@ -546,6 +559,8 @@ class PermissionEnum
             self::WORK_ORDERS_EDIT,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
+            self::WORK_ORDERS_EXECUTE,
+            self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,

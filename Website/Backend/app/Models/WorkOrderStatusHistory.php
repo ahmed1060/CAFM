@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\WorkOrderExecution;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -50,6 +51,15 @@ class WorkOrderStatusHistory extends Model
         'status' => 'integer',
         'created_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        // P1-18: "by X on behalf of Y: reason" when a supervisor acts for the assignee.
+        static::creating(function (self $history) {
+            $history->comments = app(WorkOrderExecution::class)
+                ->decorateHistoryComments((int) $history->work_order_id, $history->comments);
+        });
+    }
 
     public function workOrder(): BelongsTo
     {

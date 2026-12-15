@@ -17,6 +17,7 @@ use App\Models\MaintenanceTask;
 use App\Models\WorkOrder;
 use App\Services\SystemLogService;
 use App\Services\WorkOrderService;
+use App\Support\WorkOrderExecution;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,7 +35,7 @@ class WorkOrderController extends Controller
         private SystemLogService $systemLogService,
     ) {
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_VIEW)->only(['myAssigned', 'myAssignedStats', 'myAssignedPerformance']);
-        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EDIT)->only(['getTasks', 'completeTasks', 'updateTask', 'uncompleteTask']);
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['getTasks', 'completeTasks', 'updateTask', 'uncompleteTask']);
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_ASSIGN)->only(['assign']);
     }
 
@@ -260,6 +261,7 @@ class WorkOrderController extends Controller
         }
 
         $this->authorizeSiteAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $userId = $request->user()->id;
         $tasksData = $request->validated()['tasks'];
@@ -311,6 +313,7 @@ class WorkOrderController extends Controller
         }
 
         $this->authorizeSiteAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $task = MaintenanceTask::find($taskId);
         if (! $task) {
@@ -366,6 +369,7 @@ class WorkOrderController extends Controller
         }
 
         $this->authorizeSiteAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $task = MaintenanceTask::find($taskId);
         if (! $task) {

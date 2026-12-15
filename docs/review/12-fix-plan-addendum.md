@@ -405,7 +405,7 @@ No addendum finding belongs to Phase 3. Its prerequisites from this plan:
 
 | Workstream | Findings |
 |---|---|
-| 1.A | [~] Seeded roles aligned with production (owner request; lists done for all 5 roles; non-destructive seeder still to do) · [ ] CLS-01 · [ ] FRM-01 · [ ] WO-03 · [ ] FRM-02 · [x] INT-01 |
+| 1.A | [~] Seeded roles aligned with production (owner request; lists done for all 5 roles; non-destructive seeder still to do) · [~] CLS-01 (server done in P1-18; Roles screen in Track B) · [~] FRM-01 (server done in P1-18) · [ ] WO-03 · [ ] FRM-02 · [x] INT-01 |
 | 1.B | [ ] FRM-03 · [ ] FRM-04 · [ ] FRM-05 · [ ] FRM-07 · [ ] FRM-08 · [ ] FRM-09 · [ ] FRM-10 · [ ] FRM-11 · [ ] FRM-12 · [ ] FRM-13 · [ ] FRM-20 · [ ] FRM-21 · [ ] FRM-24 · [ ] FRM-25 |
 | 1.C | [ ] WO-02 · [ ] WO-04 · [ ] FRM-26 · [ ] WO-05 · [ ] INT-10 · [x] WO-07 · [x] WO-09 · [ ] INT-08 · [ ] WO-06 · [ ] WO-01 · [ ] CLS-03 |
 | 1.D | [ ] PPM department (new) · [ ] CLS-02 · [ ] CLS-04 · [ ] INT-06 · [ ] FRM-14 · [ ] WO-08 · [ ] FRM-16 |

@@ -28,6 +28,7 @@ use App\Support\CorrectiveWorkOrderDepartmentScope;
 use App\Support\DashboardDateRange;
 use App\Support\LocationHierarchy;
 use App\Support\PublicErrorMessage;
+use App\Support\WorkOrderExecution;
 use App\Support\WorkOrderLocationSearch;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\JsonResponse;
@@ -47,12 +48,12 @@ class CorrectiveWorkOrderController extends Controller
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_VIEW_DETAILS)->only(['show']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_EDIT)->only(['update']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_DELETE)->only(['destroy']);
-        $this->middleware('permission:'.PermissionEnum::CORRECTIVE_ASSIGN)->only(['assign', 'technicians', 'techniciansForWorkOrder']);
-        $this->middleware('permission:'.PermissionEnum::CORRECTIVE_CHANGE_STATUS)->only(['responding', 'start', 'complete', 'setOnHold', 'reassignSameTechnician']);
-        $this->middleware('permission:'.PermissionEnum::CORRECTIVE_SET_ON_PROGRESS)->only(['setOnProgress']);
+        // P1-18 (D6): one assign and one execute permission for correctives and PPMs.
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_ASSIGN)->only(['assign', 'technicians', 'techniciansForWorkOrder']);
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['responding', 'start', 'complete', 'setOnHold', 'setOnProgress', 'createSparePartsRequest']);
+        $this->middleware('permission:'.PermissionEnum::CORRECTIVE_CHANGE_STATUS)->only(['reassignSameTechnician']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_CLOSE)->only(['close']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_VIEW_DETAILS)->only(['getSparePartsRequests']);
-        $this->middleware('permission:'.PermissionEnum::CORRECTIVE_UPLOAD_ATTACHMENT)->only(['createSparePartsRequest']);
     }
 
     /**
@@ -291,6 +292,7 @@ class CorrectiveWorkOrderController extends Controller
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
         $this->authorizeDepartmentAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $workOrder = $this->correctiveWorkOrderService->setResponding($workOrder);
 
@@ -314,6 +316,7 @@ class CorrectiveWorkOrderController extends Controller
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
         $this->authorizeDepartmentAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $workOrder = $this->correctiveWorkOrderService->start($workOrder);
 
@@ -339,6 +342,7 @@ class CorrectiveWorkOrderController extends Controller
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
         $this->authorizeDepartmentAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         // Same Open PPM rules as POST open-ppms/{id}/complete → OpenPpmController::complete
         if ($this->isOpenPpmWorkOrder($workOrder)) {
@@ -382,6 +386,7 @@ class CorrectiveWorkOrderController extends Controller
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
         $this->authorizeDepartmentAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $workOrder = $this->correctiveWorkOrderService->setOnHold(
             $workOrder,
@@ -409,6 +414,7 @@ class CorrectiveWorkOrderController extends Controller
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
         $this->authorizeDepartmentAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $workOrder = $this->correctiveWorkOrderService->setOnProgress($workOrder);
 
@@ -432,6 +438,14 @@ class CorrectiveWorkOrderController extends Controller
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
         $this->authorizeDepartmentAccessFor($workOrder);
+
+        // P1-18 (D6c): a client user closes only requests they reported.
+        $user = request()->user();
+        if ($user->hasRole(UserRoleEnum::CLIENT_USER)
+            && (int) $workOrder->reported_by !== (int) $user->id
+            && (int) $workOrder->created_by !== (int) $user->id) {
+            abort(403, 'You can only close requests you reported.');
+        }
 
         $workOrder = $this->correctiveWorkOrderService->close($workOrder);
 
@@ -634,6 +648,7 @@ class CorrectiveWorkOrderController extends Controller
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
         $this->authorizeDepartmentAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         try {
             $sparePartsRequest = $this->correctiveWorkOrderService->createSparePartsRequest(

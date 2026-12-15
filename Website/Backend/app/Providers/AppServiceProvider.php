@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Company;
 use App\Observers\CompanyObserver;
+use App\Support\WorkOrderExecution;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -13,7 +14,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // P1-18: one on-behalf note per request.
+        $this->app->scoped(WorkOrderExecution::class);
     }
 
     /**
