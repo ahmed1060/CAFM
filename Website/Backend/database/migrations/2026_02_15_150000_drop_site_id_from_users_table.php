@@ -23,8 +23,7 @@ return new class () extends Migration {
      */
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->foreignId('site_id')->nullable()->after('id')->constrained('sites')->onDelete('cascade');
-        });
+        // P1-28 (DB-11): no migration in this repo creates users.site_id, so up() drops nothing
+        // on a fresh install and there is nothing to put back.
     }
 };

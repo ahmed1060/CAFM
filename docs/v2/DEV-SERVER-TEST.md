@@ -157,11 +157,17 @@ Use a development site with a supervisor, an assigned technician, a client user,
 
 ### Deploy notes
 
+- P1-28 has two migrations: `2026_12_15_140000_free_unique_keys_on_delete` (unique email, employee ID and serial number only among records that aren't deleted; new unique indexes on site codes and asset category codes, renaming any repeats already stored with a `-{id}` suffix) and `2026_12_15_140100_snapshot_work_order_tasks` (copies each work order task's name, description, required flag, order and group onto the order). Before migrating, check for repeated codes with `SELECT site_code, COUNT(*) FROM sites GROUP BY site_code HAVING COUNT(*) > 1;` and the same on `asset_categories.code`, so you know which ones get renamed.
 - P1-27 has two migrations: `2026_12_15_130000_add_site_archive_columns` (archive fields on sites, plans and work orders) and `2026_12_15_130100_restrict_history_foreign_keys` (ten foreign keys from cascade to restrict). Run `php artisan migrate`.
 - P1-26 has three migrations: `2026_12_15_120000_create_number_sequences_table` (number counters), `2026_12_15_120100_add_is_system_to_users_table` and `2026_12_15_120200_add_created_by_and_updated_by_to_ppm_plans_table`. Run `php artisan migrate`, then restart the queue workers (Horizon). The counters start from the highest number already in use the first time each one is needed, so no backfill is run. The System account (`system@cafm.invalid`, inactive, no role) is made the first time the PPM generator creates an order.
 
 ### Checks
 
+- P1-28, admin on the web. Delete a user, then create a new user with the same email and employee ID: it works. Try a third user with that email: refused. Do the same with an asset's serial number.
+- P1-28, admin. Open a finished PPM work order, then rename one of its checklist tasks and delete another (or its task group): the work order still shows the old names, groups and required marks.
+- P1-28, admin. Create a monthly PPM plan starting on the 31st: next due goes to the last day of shorter months and back to the 31st after them (for example 31 Jan, 28 Feb, 31 Mar).
+- P1-28, admin. Edit a PPM plan and remove all its checklists and assets: after saving, the plan has none.
+- P1-28, server. On a copy of the database, `php artisan migrate:rollback --step=2` then `php artisan migrate`: both work.
 - P1-27, super admin on the web. Delete a site that has an active PPM plan and an open work order: the site is gone from every list (also for its company admin), the plan shows Paused, the order's SLA stops counting. A user whose current site it was signs in on another of their sites; a user with only that site can't sign in.
 - P1-27, super admin. Restore it from the archive: the site, its users and its plan are back, a plan you paused by hand before stays paused, and the order's SLA targets moved later by the time it was archived.
 - P1-27, super admin. Archive it again and delete it from the archive: its assets, buildings and plans are gone, its old work orders still open with their history.

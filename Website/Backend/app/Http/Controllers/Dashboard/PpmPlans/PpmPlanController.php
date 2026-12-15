@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard\PpmPlans;
 
-use App\Enums\FrequencyEnum;
 use App\Enums\ImportBatchType;
 use App\Enums\PermissionEnum;
 use App\Enums\PpmPlanStatusEnum;
@@ -253,28 +252,27 @@ class PpmPlanController extends Controller
 
         $plan = $this->ppmPlanService->update($plan, $data);
 
+        // P1-28 (DB-09): a list that was sent replaces the old one, even when it is empty.
         if (is_array($checklistIds)) {
-            $this->ppmPlanService->syncRelations($plan, 'checklists', $checklistIds);
+            $this->ppmPlanService->replaceRelations($plan, 'checklists', $checklistIds);
         }
 
         // Update assets based on request:
         // - if asset_ids provided and non-empty => use them directly
         // - if asset_ids provided and empty array => derive from categories of checklists
+        //   (no checklists, or none matching an asset, leaves the plan with no assets)
         if ($request->has('asset_ids') && is_array($assetIds)) {
             if (! empty($assetIds)) {
-                $this->ppmPlanService->syncRelations($plan, 'assets', $assetIds);
+                $this->ppmPlanService->replaceRelations($plan, 'assets', $assetIds);
             } else {
-                $sourceChecklistIds = [];
-                if (is_array($checklistIds) && ! empty($checklistIds)) {
-                    $sourceChecklistIds = $checklistIds;
-                } else {
-                    $sourceChecklistIds = $plan->checklists()->pluck('ppm_checklists.id')->all();
-                }
+                $sourceChecklistIds = is_array($checklistIds)
+                    ? $checklistIds
+                    : $plan->checklists()->pluck('ppm_checklists.id')->all();
 
-                if (! empty($sourceChecklistIds)) {
-                    $derivedAssetIds = $this->getAssetIdsFromChecklistCategories($sourceChecklistIds, $plan->site_id);
-                    $this->ppmPlanService->syncRelations($plan, 'assets', $derivedAssetIds);
-                }
+                $derivedAssetIds = $sourceChecklistIds === []
+                    ? []
+                    : $this->getAssetIdsFromChecklistCategories($sourceChecklistIds, $plan->site_id);
+                $this->ppmPlanService->replaceRelations($plan, 'assets', $derivedAssetIds);
             }
         }
 
@@ -450,13 +448,7 @@ class PpmPlanController extends Controller
 
     private function nextDueByFrequency(\Carbon\Carbon $from, int $frequency): \Carbon\Carbon
     {
-        return match ($frequency) {
-            FrequencyEnum::DAILY => $from->copy()->addDay(),
-            FrequencyEnum::WEEKLY => $from->copy()->addWeek(),
-            FrequencyEnum::MONTHLY => $from->copy()->addMonth(),
-            FrequencyEnum::QUARTERLY => $from->copy()->addMonths(3),
-            FrequencyEnum::YEARLY => $from->copy()->addYear(),
-            default => $from->copy()->addMonth(),
-        };
+        // P1-28 (DB-08): one period later, without month overflow (31 Jan -> 28/29 Feb).
+        return \App\Support\PpmSchedule::step($from, $frequency, 1);
     }
 }

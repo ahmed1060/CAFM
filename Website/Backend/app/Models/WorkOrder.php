@@ -283,9 +283,13 @@ class WorkOrder extends Model
      */
     public function maintenanceTasks(): BelongsToMany
     {
+        // P1-28 (DB-07): the task list is fixed when the order is made. Tasks later removed from
+        // their checklist stay on it, and the copied name/description/required/order/group are shown.
         return $this->belongsToMany(MaintenanceTask::class, 'work_order_maintenance_tasks')
-            ->withPivot('completed', 'completed_at', 'completed_by', 'notes')
-            ->withTimestamps();
+            ->using(WorkOrderMaintenanceTask::class)
+            ->withPivot(array_merge(['id', 'completed', 'completed_at', 'completed_by', 'notes'], WorkOrderMaintenanceTask::SNAPSHOT_COLUMNS))
+            ->withTimestamps()
+            ->withTrashed();
     }
 
     public function sparePartsRequests(): HasMany

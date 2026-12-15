@@ -379,6 +379,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Closes:** DB-05, DB-07, DB-08, DB-09, DB-11.
 - **Do:** each finding's fix. `DB-11`: `migrate:fresh` and rollbacks work from an empty database; add a schema dump if useful.
 - **Effort:** S–M each.
+- **Status (15 Dec 2026):** done in the P1-28 PR. **DB-05** (owner decision D6): a deleted user's email and employee ID and a deleted asset's serial number can be used again; live rows stay unique through unique indexes on generated columns that are empty once a row is deleted. Site codes and asset category codes get a real unique index and new codes skip deleted and archived rows. **DB-07:** a work order's task list is fixed when the order is made; the task's name, description, required flag, order and group are copied onto the order, so renaming or deleting checklist tasks or groups changes nothing on existing orders. **DB-08:** PPM dates are counted from the start date without month overflow (31 Jan, 28 Feb, 31 Mar); renew moves one period without overflow. **DB-09:** `checklist_ids: []` or `asset_ids: []` on a plan update really clears the list. **DB-11:** four broken `down()` methods fixed; a test runs every migration from empty, rolls all of them back and runs them again with the same schema. No schema dump: it would hide the migration path the test checks.
 
 ### [ ] Stage 3 gate: dev-server test
 - **Agent, after the stage's last task:**

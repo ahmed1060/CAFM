@@ -224,6 +224,14 @@ class BaseService
     }
 
     /**
+     * Replace a relation's links with exactly these ids; an empty list clears them.
+     */
+    public function replaceRelations($model, $relation, array $ids)
+    {
+        $this->baseRepository->replaceRelations($model, $relation, $ids);
+    }
+
+    /**
      * Detach relations.
      *
      * @param       $model

@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\FrequencyEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Enums\ServiceTypeEnum;
 use App\Enums\SiteStatusEnum;
@@ -15,6 +14,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\WorkOrderService;
 use App\Support\AssetCategoryHierarchy;
+use App\Support\PpmSchedule;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -409,7 +409,7 @@ class GeneratePpmWorkOrders extends Command
             ? $plan->next_due->toDateString()
             : (string) $plan->next_due;
 
-        $next = $this->rollForwardNextDue($oldNextDue, (int) $plan->frequency, $asOfDate);
+        $next = $this->rollForwardNextDue($plan, $oldNextDue, (int) $plan->frequency, $asOfDate);
         $newNextDue = $next->toDateString();
 
         $plan->update(['next_due' => $newNextDue]);
@@ -430,38 +430,28 @@ class GeneratePpmWorkOrders extends Command
     }
 
     /**
-     * From the current schedule anchor, add frequency steps while the anchor is on or before $asOfDate,
-     * then stop on the first date strictly after $asOfDate (next maintenance window).
+     * First scheduled date strictly after $asOfDate.
+     *
+     * P1-28 (DB-08): dates are counted from the plan's start date (months never overflow), so a
+     * plan anchored on the 29th-31st doesn't drift. When the current next_due isn't on the start
+     * date's schedule (renewed or edited by hand), that next_due becomes the anchor instead.
      */
-    private function rollForwardNextDue(Carbon|string $startDue, int $frequency, Carbon $asOfDate): Carbon
+    private function rollForwardNextDue(PpmPlan $plan, Carbon|string $startDue, int $frequency, Carbon $asOfDate): Carbon
     {
-        $cursor = Carbon::parse($startDue)->startOfDay();
-        $asOf = $asOfDate->copy()->startOfDay();
-        $maxSteps = 10000;
-        $steps = 0;
+        $current = Carbon::parse($startDue)->startOfDay();
+        $anchor = $current;
 
-        while ($cursor <= $asOf && $steps < $maxSteps) {
-            $cursor = $this->addFrequencyInterval($cursor, $frequency);
-            $steps++;
+        if ($plan->start_date) {
+            $start = Carbon::parse($plan->start_date)->startOfDay();
+            if ($start->lte($current) && PpmSchedule::isOnSchedule($start, $frequency, $current)) {
+                $anchor = $start;
+            }
         }
 
-        if ($steps >= $maxSteps) {
-            $this->error("rollForwardNextDue: exceeded max steps for plan frequency={$frequency}. Check data.");
-        }
+        // Strictly after both today and the current next_due, like the old loop.
+        $after = $asOfDate->copy()->startOfDay()->max($current);
 
-        return $cursor;
-    }
-
-    private function addFrequencyInterval(Carbon $date, int $frequency): Carbon
-    {
-        return match ($frequency) {
-            FrequencyEnum::DAILY => $date->copy()->addDay(),
-            FrequencyEnum::WEEKLY => $date->copy()->addWeek(),
-            FrequencyEnum::MONTHLY => $date->copy()->addMonth(),
-            FrequencyEnum::QUARTERLY => $date->copy()->addMonths(3),
-            FrequencyEnum::YEARLY => $date->copy()->addYear(),
-            default => $date->copy()->addMonth(),
-        };
+        return PpmSchedule::firstAfter($anchor, $frequency, $after);
     }
 
     /**

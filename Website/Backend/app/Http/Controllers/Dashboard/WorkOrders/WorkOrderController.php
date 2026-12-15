@@ -315,8 +315,10 @@ class WorkOrderController extends Controller
         $this->authorizeSiteAccessFor($workOrder);
         app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
-        $task = MaintenanceTask::find($taskId);
-        if (! $task) {
+        // P1-28 (DB-07): a task removed from its checklist stays on the orders that already have it
+        // and can still be ticked there; it can't be added to an order it isn't on.
+        $task = MaintenanceTask::withTrashed()->find($taskId);
+        if (! $task || ($task->trashed() && ! $workOrder->maintenanceTasks()->whereKey($task->id)->exists())) {
             return $this->showMessage('Maintenance task not found', 404);
         }
 
@@ -374,8 +376,10 @@ class WorkOrderController extends Controller
         $this->authorizeSiteAccessFor($workOrder);
         app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
-        $task = MaintenanceTask::find($taskId);
-        if (! $task) {
+        // P1-28 (DB-07): a task removed from its checklist stays on the orders that already have it
+        // and can still be ticked there; it can't be added to an order it isn't on.
+        $task = MaintenanceTask::withTrashed()->find($taskId);
+        if (! $task || ($task->trashed() && ! $workOrder->maintenanceTasks()->whereKey($task->id)->exists())) {
             return $this->showMessage('Maintenance task not found', 404);
         }
 

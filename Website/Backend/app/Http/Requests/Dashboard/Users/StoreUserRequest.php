@@ -2,12 +2,13 @@
 
 namespace App\Http\Requests\Dashboard\Users;
 
-use Illuminate\Validation\Rules\Password;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class StoreUserRequest extends FormRequest
 {
@@ -37,7 +38,8 @@ class StoreUserRequest extends FormRequest
             'first_name' => ['required', 'string', 'max:255'],
             'middle_name' => ['nullable', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'unique:users,email'],
+            // P1-28 (DB-05): a deleted user's email can be used again.
+            'email' => ['required', 'email', Rule::unique('users', 'email')->whereNull('deleted_at')],
             'phone' => ['nullable', 'string', 'max:20'],
             'password' => ['required', 'string', Password::defaults()],
             'role' => ['required', 'string', 'in:' . implode(',', UserRoleEnum::all())],
@@ -51,11 +53,10 @@ class StoreUserRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
-            // employee_id uniqueness checked against the raw table so soft-deleted
-            // records are included (the DB unique index covers all rows).
+            // P1-28 (DB-05): a deleted user's employee ID can be used again.
             $employeeId = $this->input('employee_id');
             if ($employeeId !== null && $employeeId !== '') {
-                $exists = DB::table('users')->where('employee_id', $employeeId)->exists();
+                $exists = DB::table('users')->where('employee_id', $employeeId)->whereNull('deleted_at')->exists();
                 if ($exists) {
                     $validator->errors()->add('employee_id', 'The employee ID already exists.');
 

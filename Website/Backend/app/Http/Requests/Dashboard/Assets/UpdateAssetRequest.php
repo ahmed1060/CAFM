@@ -27,7 +27,7 @@ class UpdateAssetRequest extends FormRequest
         $assetId = $this->route('asset') ?? $this->route('id');
 
         return [
-            'serial_number' => ['sometimes', 'required', 'string', 'max:255', Rule::unique('assets', 'serial_number')->ignore($assetId)],
+            'serial_number' => ['sometimes', 'required', 'string', 'max:255', Rule::unique('assets', 'serial_number')->ignore($assetId)->whereNull('deleted_at')],
             'name' => ['sometimes', 'required', 'array'],
             'name.en' => ['required_with:name', 'string', 'max:255'],
             'name.ar' => ['required_with:name', 'string', 'max:255'],

@@ -2,9 +2,9 @@
 
 namespace App\Imports;
 
-use App\Imports\Concerns\ImportsRowRange;
 use App\Enums\AssetStatusEnum;
 use App\Enums\ServiceClassEnum;
+use App\Imports\Concerns\ImportsRowRange;
 use App\Services\AssetService;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -305,7 +305,7 @@ class AssetTemplateImport
     private function validationRules(): array
     {
         return [
-            'serial_number' => ['nullable', 'string', 'max:255', 'unique:assets,serial_number'],
+            'serial_number' => ['nullable', 'string', 'max:255', Rule::unique('assets', 'serial_number')->whereNull('deleted_at')],
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
             'name.ar' => ['required', 'string', 'max:255'],

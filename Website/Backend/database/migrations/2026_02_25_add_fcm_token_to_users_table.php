@@ -27,14 +27,7 @@ return new class () extends Migration {
             $table->dropColumn(['fcm_token', 'fcm_token_last_used_at']);
         });
 
-        Schema::create('fcm_tokens', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
-            $table->string('token')->unique();
-            $table->timestamp('last_used_at')->nullable();
-            $table->timestamps();
-
-            $table->index('user_id');
-        });
+        // P1-28 (DB-11): this file runs before 2026_02_25_create_fcm_tokens_table (no time in its
+        // name), so its up() finds no fcm_tokens table to drop; that migration's own down() drops it.
     }
 };
