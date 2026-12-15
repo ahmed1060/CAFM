@@ -6,7 +6,7 @@ Log for Track B on branch `phase1-moez` (the rules are in `docs/v2/PHASE-1-TRACK
 
 | Task | Who | Since |
 |---|---|---|
-| P1-38 | Claude (for Moez) | 2026-12-15 |
+| P1-37 (Track B part) | Claude (for Moez) | 2026-12-15 |
 
 ## Directions from the owner and Arafa
 
