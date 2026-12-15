@@ -19,7 +19,13 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    // SEC-19: only V2's own web app. CORS_ALLOWED_ORIGINS is a comma-separated list of
+    // origins (scheme://host[:port]); it defaults to FRONTEND_URL, then APP_URL.
+    // The mobile app sends no Origin header and is not affected.
+    'allowed_origins' => array_values(array_filter(array_map(
+        fn (string $origin) => rtrim(trim($origin), '/'),
+        explode(',', (string) (env('CORS_ALLOWED_ORIGINS') ?: env('FRONTEND_URL') ?: env('APP_URL', 'http://localhost')))
+    ))),
 
     'allowed_origins_patterns' => [],
 

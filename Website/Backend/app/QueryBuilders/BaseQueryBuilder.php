@@ -10,6 +10,23 @@ use Illuminate\Database\Eloquent\Model;
 
 class BaseQueryBuilder extends Builder
 {
+    /** SEC-19: the most rows one page may ask for (contract C6 with the clients). */
+    public const MAX_PER_PAGE = 100;
+
+    /**
+     * The requested page size, kept between 1 and {@see self::MAX_PER_PAGE}.
+     * Null keeps the model's default page size.
+     */
+    public static function perPage(): ?int
+    {
+        $requested = request('per_page');
+        if ($requested === null || $requested === '') {
+            return null;
+        }
+
+        return min(max((int) $requested, 1), self::MAX_PER_PAGE);
+    }
+
     /**
      * General list function for models.
      *
@@ -54,7 +71,7 @@ class BaseQueryBuilder extends Builder
             $this->withTrashed();
         }
 
-        return request('page') ? $this->paginate(request('per_page')) : $this->get();
+        return request('page') ? $this->paginate(self::perPage()) : $this->get();
     }
 
     /**
