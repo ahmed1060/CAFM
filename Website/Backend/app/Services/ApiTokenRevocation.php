@@ -31,6 +31,10 @@ class ApiTokenRevocation
         $user->tokens()
             ->when($keep !== null, fn ($query) => $query->whereKeyNot($keep))
             ->delete();
+
+        // API-18: devices that are signed out stop receiving this user's pushes.
+        // The device that changed its own password keeps its push token.
+        app(DeviceTokenService::class)->removeAllForUser($user, $keep !== null ? $this->currentDeviceToken() : null);
     }
 
     /**
@@ -51,6 +55,13 @@ class ApiTokenRevocation
     private static function isActive(User $user): bool
     {
         return (int) $user->status === UserStatusEnum::ACTIVE;
+    }
+
+    private function currentDeviceToken(): ?string
+    {
+        $token = request()?->header('X-FCM-Token');
+
+        return is_string($token) && $token !== '' ? $token : null;
     }
 
     private function ownCurrentTokenId(User $user): ?int

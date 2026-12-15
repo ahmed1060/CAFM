@@ -133,7 +133,14 @@ Use a development site with a supervisor, an assigned technician, a client user,
 
 ### Deploy notes
 
+- P1-21 (backend half) needs only the API deploy. No migration. Make sure the scheduler runs: the new `device-tokens:prune` runs daily at 02:15. On its first run it also removes old soft-deleted device-token rows.
+
 ### Checks
+
+- P1-21, technician on mobile. Sign in on a phone, sign out, then have a supervisor assign that technician a work order: the phone gets no push. Sign in again and the push arrives.
+- P1-21, two users on one phone. Sign in as technician A, sign out, sign in as technician B on the same phone. Assign work to A: the phone gets no push. Assign work to B: it does.
+- P1-21, admin. Suspend a signed-in technician, then reactivate them and assign them work before they sign in again: their phone gets no push.
+- P1-21, server. Run `php artisan device-tokens:prune`: it prints how many tokens it removed and finishes without errors.
 
 ## Stage 3
 

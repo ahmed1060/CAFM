@@ -19,6 +19,8 @@ class Kernel extends ConsoleKernel
 
         // P1-14: remove API tokens that expired more than a day ago.
         $schedule->command('sanctum:prune-expired --hours=24')->dailyAt('02:00');
+        // P1-21 (API-18): remove push device tokens unused for 60 days.
+        $schedule->command('device-tokens:prune')->dailyAt('02:15');
 
         $schedule->job(new SendDailySummaryNotifications())->dailyAt('08:00');
         $schedule->job(new SendWeeklyReportNotifications())->weeklyOn(1, '09:00'); // Monday

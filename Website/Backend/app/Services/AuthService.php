@@ -8,7 +8,6 @@ use App\Enums\UserStatusEnum;
 use App\Http\Middleware\ValidateLicenseKey;
 use App\Mail\ForgotPasswordOtpMail;
 use App\Mail\ForgotPasswordResetLinkMail;
-use App\Models\DeviceToken;
 use App\Models\Site;
 use App\Models\User;
 use App\Repositories\UserRepository;
@@ -237,12 +236,17 @@ class AuthService extends BaseService
      * @param User $user
      * @return void
      */
-    public function logout(User $user): void
+    public function logout(User $user, ?string $deviceToken = null): void
     {
         $token = $user->currentAccessToken();
         /** @var ?\Laravel\Sanctum\PersonalAccessToken $token */
         if ($token) {
             $token->delete();
+        }
+
+        // API-18: the signed-out device stops receiving this user's pushes.
+        if ($deviceToken !== null && $deviceToken !== '') {
+            app(DeviceTokenService::class)->removeToken($user, $deviceToken);
         }
     }
 
@@ -252,7 +256,7 @@ class AuthService extends BaseService
     public function deleteAccount(User $user): void
     {
         $user->tokens()->delete();
-        DeviceToken::query()->where('user_id', $user->id)->delete();
+        app(DeviceTokenService::class)->removeAllForUser($user);
         $user->delete();
     }
 }

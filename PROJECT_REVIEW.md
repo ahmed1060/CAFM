@@ -229,7 +229,7 @@ For V2 (the team): the Horizon files copied from the server on 29 Nov go into th
 - [ ] Send the incident classification as the field the backend expects. *(API-04)* · S
 - [ ] Align login outcomes for inactive and no-site accounts. The backend and app should agree on status codes and payload. *(API-05, MOB-19)* · S
 - [ ] Harden the offline queue. A 401 must not wipe it, syncs must merge instead of overwrite, and permanently failing items must be shown to the user. *(MOB-06)* · M
-- [ ] Fix logout and push. Make logout work offline, clear state, and unregister the FCM token. Handle token refresh. *(MOB-07, MOB-08, MOB-09, API-18)* · M
+- [ ] Fix logout and push. Make logout work offline, clear state, and unregister the FCM token. Handle token refresh. *(MOB-07, MOB-08, MOB-09, API-18)* · M · *API-18 server side done in P1-21 (15 Dec 2026); mobile side open.*
 - [ ] Save the chosen language and send it as `Accept-Language`. *(MOB-11)* · S
 
 **Web app**
