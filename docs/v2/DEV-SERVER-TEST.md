@@ -65,6 +65,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-13 private files need the API deploy and a writable `storage/app/private` folder (Laravel creates it on first write). Optional: set `MEDIA_SIGNED_URL_MINUTES` (default 30). After deploying, run `php artisan media:move-to-private --dry-run`, read the counts, then run it without `--dry-run`. Run it again at release (plan 7.4) after copying V1 uploads.
 
 - P1-14 needs the API, the web build and a new mobile build. Optional: set `SANCTUM_DEFAULT_EXPIRATION` (minutes, default 10080 = 7 days) and `SANCTUM_EXPIRATION` (minutes, the "remember me" length, default 43200 = 30 days). The scheduler runs `sanctum:prune-expired` daily, so check `schedule:run` is in cron. After the deploy, every token older than the set time stops working, so testers sign in again once. Users of the updated mobile app stay signed in through the update: the app moves their token into secure storage on first start.
+- P1-17 needs only the API deploy. No migration. Set `CORS_ALLOWED_ORIGINS` to the web app's origin or origins, comma-separated, for example `https://cafm-dev.example.com` (default: `FRONTEND_URL`, then `APP_URL`). Set `REVERB_ALLOWED_ORIGINS` to the web app's host name without `https://` (default: the host of `FRONTEND_URL`, then `APP_URL`). Set `REVERB_APP_MAX_CONNECTIONS` to a sensible ceiling, for example 1000. Restart Reverb after changing it. Queued emails with passwords, codes or reset links are now encrypted in the queue, so let the queue empty before the deploy or restart the workers right after it. Login limits count per IP and per account; per-IP limits only work once the server sees the real client IP (P1-38).
 
 ### Checks
 
@@ -97,6 +98,14 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-14, any user on web and on mobile. Sign in with **Remember me** ticked and expect it to still work after the 7-day length (quick check: `SANCTUM_DEFAULT_EXPIRATION=5`, `SANCTUM_EXPIRATION=15`; it works after 6 minutes and ends after 15). Also try it with a user whose company needs the email code. Then change the password on another device or suspend the user and expect this sign-in to end too.
 - P1-14, any user on web. In the browser console of the development build, `window.__TANSTACK_QUERY_CLIENT__` is set. On the deployed production build it's `undefined`.
 - P1-14, any user on mobile (Android). Update from the previous build without signing out and expect to stay signed in. In Android settings, check that the app has no backup data.
+- P1-17, company admin of a company that requires the email code. Clear their current site (or use an admin with no site picked) and sign in on web. Expect the email code step.
+- P1-17, any test account on web. Enter a wrong password 5 times. Expect the 6th try to say too many attempts and to wait. After 15 minutes, sign in normally. Ask for a password reset email 4 times in a row and expect the 4th to be refused.
+- P1-17, company admin on web. Open the company settings and save. Expect name and contact changes to save, and the user, site and asset limits to stay as the super admin set them.
+- P1-17, any user on web. Put `=1+1` as the name of a test asset or site, export the list to Excel, open it and expect the cell to show `=1+1` as text, not `2`.
+- P1-17, super admin on web. Activate a pending test user. Open the email: it has no password, only a sign-in button and a "Set a new password" link. The link works once and for 3 days. The user can still sign in with the password they chose when they registered.
+- P1-17, any user on web. Open the app normally and expect it to work (no CORS errors in the browser console) and live updates to arrive. From another site's origin (for example a local HTML page calling the API), expect the browser to block the call. Mobile keeps working because it sends no origin.
+- P1-17, any user on web. Open a long list with `per_page=1000` in the request and expect at most 100 rows a page.
+- P1-17, mobile signup. The site picker lists sites without a manager's name.
 
 ### P1-11 app flows
 
