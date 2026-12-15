@@ -113,6 +113,30 @@ class TwoFactorAuthenticationTest extends TestCase
         $this->requestWithToken('GET', '/api/v1/auth/profile', $normal)->assertUnauthorized();
     }
 
+    public function test_company_admin_without_a_current_site_still_needs_the_code(): void
+    {
+        Mail::fake();
+        $admin = $this->makeUser();
+        $admin->syncRoles(UserRoleEnum::ADMIN);
+        $companyId = Site::query()->findOrFail($admin->current_site_id)->company_id;
+
+        // Their own company requires 2FA and they have no current site.
+        $admin->forceFill(['current_site_id' => null, 'company_id' => $companyId])->save();
+        $this->login($admin)->assertJsonPath('two_factor_required', true);
+        $legacy = $admin->createToken('auth-token', ['licensed'])->plainTextToken;
+        $this->requestWithToken('GET', '/api/v1/auth/profile', $legacy)->assertUnauthorized();
+
+        // Older admin accounts have no company recorded: their sites' company decides.
+        $site = Site::query()->where('company_id', $companyId)->firstOrFail();
+        $admin->forceFill(['company_id' => null])->save();
+        $admin->assignedSites()->syncWithoutDetaching([$site->id => ['is_primary' => true, 'joined_at' => now()]]);
+        $this->login($admin)->assertJsonPath('two_factor_required', true);
+
+        // A company that doesn't require it still signs in without a code.
+        Company::query()->whereKey($companyId)->update(['two_factor_required' => false]);
+        $this->login($admin)->assertJsonPath('two_factor_required', false);
+    }
+
     private function makeUser(): User
     {
         $this->seed(RolePermissionSeeder::class);
