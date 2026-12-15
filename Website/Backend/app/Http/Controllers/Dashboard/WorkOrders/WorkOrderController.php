@@ -327,8 +327,11 @@ class WorkOrderController extends Controller
             'completed' => true,
             'completed_at' => now(),
             'completed_by' => $userId,
-            'notes' => $data['notes'] ?? null,
         ];
+        // FRM-13: ticking a task keeps the notes already saved on it unless new notes are sent.
+        if (array_key_exists('notes', $data)) {
+            $pivotData['notes'] = $data['notes'];
+        }
 
         // Update the existing pivot row; if it doesn't exist yet, attach it.
         // (More explicit than syncWithoutDetaching; avoids cases where the pivot isn't updated as expected.)

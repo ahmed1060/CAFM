@@ -48,6 +48,7 @@ class Asset extends Model
         'last_maintenance_date',
         'next_maintenance_date',
         'specifications',
+        'notes',
         'status',
     ];
 

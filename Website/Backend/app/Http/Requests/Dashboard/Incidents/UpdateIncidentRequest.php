@@ -57,6 +57,8 @@ class UpdateIncidentRequest extends FormRequest
             'occurred_at' => ['nullable', 'date'],
             'media' => ['sometimes', 'nullable', 'array'],
             'media.*' => ['string', 'max:2048'],
+            'removed_media_ids' => ['sometimes', 'array'],
+            'removed_media_ids.*' => ['integer'],
         ];
     }
 }

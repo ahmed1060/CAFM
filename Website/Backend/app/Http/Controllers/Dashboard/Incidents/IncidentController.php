@@ -219,11 +219,14 @@ class IncidentController extends Controller
 
         $data = $request->validated();
         $mediaPayload = $data['media'] ?? [];
-        unset($data['media']);
+        $removedMediaIds = $data['removed_media_ids'] ?? [];
+        unset($data['media'], $data['removed_media_ids']);
 
         $this->authorizeDestinationSite($data);
         $incident = $this->incidentService->update($incident, $data);
 
+        // FRM-05: photos removed in the form are deleted; photos sent back are not duplicated.
+        $this->incidentMediaService->remove($incident, $removedMediaIds);
         if (! empty($mediaPayload)) {
             $this->incidentMediaService->attach($incident, $mediaPayload, $request->user()?->id);
         }

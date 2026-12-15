@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard\Users;
 
+use Illuminate\Validation\Rules\Password;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Support\ActiveExists;
@@ -38,7 +39,7 @@ class StoreUserRequest extends FormRequest
             'last_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:20'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', Password::defaults()],
             'role' => ['required', 'string', 'in:' . implode(',', UserRoleEnum::all())],
             'status' => ['sometimes', 'integer', 'in:' . implode(',', UserStatusEnum::all())],
         ];

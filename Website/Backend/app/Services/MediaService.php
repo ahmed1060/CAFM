@@ -259,6 +259,27 @@ class MediaService
     }
 
     /**
+     * Whether a value a client sent back points at a file already stored as $stored:
+     * the stored value itself, its link (public or signed), or the same storage path.
+     * Edit forms send existing photos back with new uploads (FRM-05).
+     */
+    public static function isSameFile(string $incoming, ?string $stored): bool
+    {
+        $incoming = trim($incoming);
+        if ($stored === null || $incoming === '') {
+            return false;
+        }
+
+        if ($incoming === trim($stored) || $incoming === self::fileUrl($stored)) {
+            return true;
+        }
+
+        $incomingPath = self::relativePath($incoming);
+
+        return $incomingPath !== null && $incomingPath === self::relativePath($stored);
+    }
+
+    /**
      * Storage-relative path for a stored or client-sent value: a relative path,
      * a /storage/ URL, or one of our signed media links. Null for an empty value
      * or a link to anything else.

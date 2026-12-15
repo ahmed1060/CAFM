@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Website\Auth;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Password;
 
 class ResetPasswordRequest extends FormRequest
 {
@@ -16,7 +17,7 @@ class ResetPasswordRequest extends FormRequest
         return [
             'email' => ['required', 'email'],
             'reset_token' => ['nullable', 'string', 'required_with:password,password_confirmation'],
-            'password' => ['nullable', 'string', 'min:8', 'confirmed', 'required_with:reset_token'],
+            'password' => ['nullable', 'string', Password::defaults(), 'confirmed', 'required_with:reset_token'],
         ];
     }
 }

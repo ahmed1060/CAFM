@@ -38,6 +38,7 @@ class AssetResource extends JsonResource
             'last_maintenance_date' => $this->last_maintenance_date?->toDateString(),
             'next_maintenance_date' => $this->next_maintenance_date?->toDateString(),
             'specifications' => $this->specifications,
+            'notes' => $this->notes,
             'status' => $this->status,
             'site' => $this->whenLoaded('site', fn () => $this->site ? SiteResource::make($this->site) : null),
             'category_hierarchy' => $categoryHierarchy,

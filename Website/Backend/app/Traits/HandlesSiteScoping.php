@@ -65,7 +65,9 @@ trait HandlesSiteScoping
     }
 
     /**
-     * Set site_id for create. Non-admin: from current_site_id. Admin: authorize body site_id (call after validate).
+     * Set site_id for create (call after validate). The site the user picked on screen is
+     * used when they may access it (403 otherwise); with no site sent, their current site
+     * is used (FRM-10). Super admins keep what they sent.
      */
     protected function setSiteIdForCreate(array &$data): void
     {
@@ -74,7 +76,7 @@ trait HandlesSiteScoping
             return;
         }
 
-        $requestedSiteId = $user->isCompanyAdmin() ? ($data['site_id'] ?? null) : null;
+        $requestedSiteId = isset($data['site_id']) && $data['site_id'] !== '' ? (int) $data['site_id'] : null;
         $data['site_id'] = $this->resolveAuthorizedSiteId($requestedSiteId);
     }
 

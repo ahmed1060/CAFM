@@ -32,6 +32,7 @@ class IncidentMediaService extends BaseService
     {
         $folder = 'incidents/'.$incident->id;
         $created = [];
+        $existing = $incident->media()->pluck('file_url')->all();
 
         foreach ($values as $raw) {
             if (! is_string($raw) || trim($raw) === '') {
@@ -39,6 +40,10 @@ class IncidentMediaService extends BaseService
             }
 
             $raw = trim($raw);
+            // FRM-05: a photo the incident already has is not added a second time.
+            if ($this->alreadyAttached($raw, $existing)) {
+                continue;
+            }
             $fileUrl = $this->storedValue($raw, $folder);
 
             $created[] = $incident->media()->create([
@@ -46,9 +51,40 @@ class IncidentMediaService extends BaseService
                 'uploaded_by' => $uploadedBy,
                 'uploaded_at' => now(),
             ]);
+            $existing[] = $fileUrl;
         }
 
         return $created;
+    }
+
+    /**
+     * Remove the incident's photos with these ids (FRM-05). Ids of other
+     * incidents' photos are ignored.
+     *
+     * @param  array<int, int|string>  $ids
+     */
+    public function remove(Incident $incident, array $ids): int
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        if ($ids === []) {
+            return 0;
+        }
+
+        return $incident->media()->whereKey($ids)->get()->each->delete()->count();
+    }
+
+    /**
+     * @param  array<int, string|null>  $existing
+     */
+    private function alreadyAttached(string $raw, array $existing): bool
+    {
+        foreach ($existing as $stored) {
+            if (MediaService::isSameFile($raw, $stored)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function storedValue(string $raw, string $folder): string

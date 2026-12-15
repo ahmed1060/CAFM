@@ -87,6 +87,8 @@ Order of work: **1.A first**, because it unblocks core workflows. Then 1.B and 1
 | 12 | **Excel only (owner, 2026-11-30):** exports are already `.xlsx`; imports accept Excel only. Change the default `accept` in `BaseImportDialog.tsx` and the 6 import forms that pass `.csv` to `".xlsx,.xls"`, and keep the backend's `mimes:xlsx,xls`. | FRM-21 | S |
 | 13 | Field-by-field rules: the backend FormRequest is the source of truth and both clients mirror it, including max lengths and ranges. Derive `reported_by` on the server. | FRM-24, FRM-25 | M |
 
+*Server side done in P1-23 (15 Dec 2026): steps 3, 4, 5, 7 (create), 8, 9, 10 and the server half of 13; steps 1 and 2 needed no server change and now have saved-value tests; step 11 was done by SEC-17. Client steps open (Track B).*
+
 **Done when:** each field in the comparison tables in `11-sweep-forms-notifications.md` has the same rule on web, mobile and backend, and there's a test per renamed field that checks the value is actually saved.
 
 ### 1.C Corrective type and department integrity, about 16–22 days

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard\WorkPermits;
 
+use App\Enums\WorkPermitWorkTypeEnum;
 use App\Enums\SafetyCategoryEnum;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -42,7 +43,7 @@ class UpdateWorkPermitRequest extends FormRequest
             'last_updated' => ['nullable', 'date'],
             'tasks' => ['sometimes', 'array'],
             'tasks.*.id' => ['sometimes', 'integer', 'exists:work_permit_tasks,id'],
-            'tasks.*.work_type' => ['sometimes', 'nullable', 'integer'],
+            'tasks.*.work_type' => ['sometimes', 'nullable', 'integer', Rule::in(WorkPermitWorkTypeEnum::all())],
             'tasks.*.name' => ['sometimes', 'required', 'array'],
             'tasks.*.name.en' => ['required_with:tasks.*.name', 'string', 'max:255'],
             'tasks.*.name.ar' => ['required_with:tasks.*.name', 'string', 'max:255'],

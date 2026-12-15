@@ -21,6 +21,7 @@ use App\Models\Site;
 use App\Models\WorkOrder;
 use App\Services\AssetMediaService;
 use App\Services\AssetService;
+use App\Services\MediaService;
 use App\Support\TranslatableSearch;
 use App\Services\QueuedImportService;
 use App\Traits\HandlesSiteScoping;
@@ -357,7 +358,8 @@ class AssetController extends Controller
 
         $data = $request->validated();
         $mediaItems = $data['media'] ?? null;
-        unset($data['media']);
+        $removedMediaIds = array_values(array_unique(array_map('intval', $data['removed_media_ids'] ?? [])));
+        unset($data['media'], $data['removed_media_ids']);
         if (! request()->user()->isSuperAdminOrCompanyAdmin()) {
             unset($data['site_id']);
         }
@@ -367,18 +369,29 @@ class AssetController extends Controller
 
         $asset = $this->assetService->update($asset, $data);
 
+        // FRM-05: photos removed in the form are deleted; photos sent back are not duplicated.
+        if ($removedMediaIds !== []) {
+            $asset->media()->whereKey($removedMediaIds)->get()->each->delete();
+        }
+
         if (is_array($mediaItems) && ! empty($mediaItems)) {
+            $existing = $asset->media()->pluck('file_url')->all();
             foreach ($mediaItems as $item) {
+                $incoming = (string) ($item['file_url'] ?? '');
+                if (collect($existing)->contains(fn ($stored) => MediaService::isSameFile($incoming, $stored))) {
+                    continue;
+                }
+
                 $payload = $item;
                 $payload['asset_id'] = $asset->id;
                 $payload['uploaded_by'] = Auth::id();
                 $payload['uploaded_at'] = $payload['uploaded_at'] ?? now();
 
-                $this->assetMediaService->create($payload);
+                $existing[] = $this->assetMediaService->create($payload)->file_url;
             }
         }
 
-        $asset->loadMissing(['media', 'media.uploader']);
+        $asset->load(['media', 'media.uploader']);
 
         return $this->responseResource(
             AssetResource::make($asset),
