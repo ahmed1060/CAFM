@@ -2,11 +2,9 @@
 
 namespace App\Services;
 
-use App\Enums\PermissionEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
-use App\Events\NotificationEvent;
 use App\Http\Middleware\ValidateLicenseKey;
 use App\Mail\ForgotPasswordOtpMail;
 use App\Mail\ForgotPasswordResetLinkMail;
@@ -14,8 +12,6 @@ use App\Models\DeviceToken;
 use App\Models\Site;
 use App\Models\User;
 use App\Repositories\UserRepository;
-use App\Traits\HandlesUserSiteAssignment;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -27,11 +23,8 @@ class AuthService extends BaseService
      *
      * @param  \App\Repositories\UserRepository $userRepository
      */
-    use HandlesUserSiteAssignment;
-
     public function __construct(
         private UserRepository $userRepository,
-        private CompanyQuotaService $companyQuotaService,
         private TwoFactorAuthentication $twoFactor,
         private AuthAttemptLimiter $attempts,
         private PasswordSetupLink $passwordSetupLink,
@@ -236,103 +229,6 @@ class AuthService extends BaseService
         ])->save();
 
         return true;
-    }
-
-    /**
-     * Register a new user.
-     *
-     * @param array $data
-     * @return array
-     */
-    public function register(array $data, ?string $fcmToken = null): array
-    {
-        $data['password'] = Hash::make($data['password']);
-        $data['status'] = UserStatusEnum::INACTIVE;
-
-        // Map site_id (from registration "Select Site") to current_site_id
-        $data = $this->mapSiteIdToCurrentSiteId($data);
-
-        if (! empty($data['current_site_id'])) {
-            $site = Site::query()->find((int) $data['current_site_id']);
-            if ($site?->company) {
-                $this->companyQuotaService->assertCanAddUserToCompany($site->company);
-            }
-        }
-
-        $user = DB::transaction(function () use ($data): User {
-            $user = $this->userRepository->create($data);
-            $user->assignRole(UserRoleEnum::CLIENT_USER);
-
-            return $user;
-        });
-
-        $this->notifyRegistrationApprovers($user);
-
-        // Store FCM token if provided
-        if ($fcmToken) {
-            $user->fcm_tokens()->create(['token' => $fcmToken, 'last_used_at' => now()]);
-        }
-
-        if ($user->email) {
-            $appName = config('app.name');
-            $welcomeContent = '<p>We are glad you joined us, '.e($user->first_name).'. Thank you for registering with '.e($appName).'. Your account is currently under review. You will be notified once it has been activated.</p>';
-
-            event(new NotificationEvent(
-                receiver: $user,
-                sender: auth()->user() ?? $user,
-                title: 'Welcome to '.$appName,
-                content: $welcomeContent,
-                reference: $user,
-                sendEmail: true
-            ));
-        }
-
-        return [
-            'user' => $user,
-        ];
-    }
-
-    /**
-     * Notify active super admins and site approvers of a pending registration.
-     */
-    private function notifyRegistrationApprovers(User $newUser): void
-    {
-        $site = $newUser->currentSiteById;
-        if (! $site) {
-            return;
-        }
-
-        $siteLabel = $site->getTranslation('name', app()->getLocale())
-            ?: $site->getTranslation('name', 'en')
-            ?: 'Site #'.$site->id;
-
-        $recipients = User::query()
-            ->where('users.status', UserStatusEnum::ACTIVE)
-            ->where(function ($query) use ($site) {
-                $query->role(UserRoleEnum::SUPER_ADMIN)
-                    ->orWhere(function ($approvers) use ($site) {
-                        $approvers->permission(PermissionEnum::USERS_ACTIVATE)
-                            ->where(function ($siteUsers) use ($site) {
-                                $siteUsers->where('users.current_site_id', $site->id)
-                                    ->orWhereHas('assignedSites', fn ($sites) => $sites->whereKey($site->id));
-                            });
-                    });
-            })
-            ->get();
-
-        $registrantName = $newUser->full_name;
-        $appName = config('app.name');
-
-        foreach ($recipients as $receiver) {
-            event(new NotificationEvent(
-                receiver: $receiver,
-                sender: $newUser,
-                title: 'New client user pending approval',
-                content: '<p><strong>'.e($registrantName).'</strong> has registered at <strong>'.e($siteLabel).'</strong> and is awaiting account activation on '.e($appName).'.</p>',
-                reference: $newUser,
-                sendEmail: true
-            ));
-        }
     }
 
     /**

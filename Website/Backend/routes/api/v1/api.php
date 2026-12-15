@@ -44,10 +44,10 @@ use App\Http\Controllers\Website\General\Media\MediaController;
 use App\Http\Controllers\Website\General\Media\MediaFileController;
 use Illuminate\Support\Facades\Route;
 
+// SEC-15 (owner decision 15 Dec 2026): no self-registration. Accounts are created by admins,
+// so the public sign-up and its site list are gone.
 Route::prefix('auth')->middleware('throttle:auth')->group(function () {
-    Route::get('/sites', [AuthController::class, 'sitesForRegistration']);
     Route::post('/login', [AuthController::class, 'login'])->middleware('license');
-    Route::post('/register', [AuthController::class, 'register']);
     Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
     Route::post('/verify-reset-otp', [AuthController::class, 'verifyForgotPasswordOtp']);
     Route::post('/reset-password', [AuthController::class, 'resetPassword']);

@@ -97,25 +97,11 @@ class AuthThrottlingTest extends TestCase
     public function test_auth_routes_have_a_per_ip_limit(): void
     {
         for ($attempt = 0; $attempt < 20; $attempt++) {
-            $this->fromIp('10.0.5.1')->getJson('/api/v1/auth/sites')->assertOk();
+            $this->fromIp('10.0.5.1')->postJson('/api/v1/auth/reset-password', [])->assertUnprocessable();
         }
 
-        $this->fromIp('10.0.5.1')->getJson('/api/v1/auth/sites')->assertTooManyRequests();
-        $this->fromIp('10.0.5.2')->getJson('/api/v1/auth/sites')->assertOk();
-    }
-
-    public function test_registration_site_list_has_no_manager_names(): void
-    {
-        $user = $this->makeUser();
-        $site = Site::query()->findOrFail($user->current_site_id);
-        $site->forceFill(['site_manager_id' => $user->id])->save();
-
-        $sites = $this->getJson('/api/v1/auth/sites')->assertOk()->json('data');
-
-        $this->assertNotEmpty($sites);
-        foreach ($sites as $listed) {
-            $this->assertArrayNotHasKey('admin_name', $listed);
-        }
+        $this->fromIp('10.0.5.1')->postJson('/api/v1/auth/reset-password', [])->assertTooManyRequests();
+        $this->fromIp('10.0.5.2')->postJson('/api/v1/auth/reset-password', [])->assertUnprocessable();
     }
 
     private function makeUser(): User
