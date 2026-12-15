@@ -22,6 +22,7 @@ use App\Services\PpmPlanService;
 use App\Support\AssetCategoryHierarchy;
 use App\Support\TranslatableSearch;
 use App\Services\QueuedImportService;
+use App\Support\PublicErrorMessage;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -83,9 +84,7 @@ class PpmPlanController extends Controller
             $query = $this->ppmPlansExportQuery($request);
             $result = $this->ppmPlanDataExport->buildFromQuery($query);
         } catch (\Throwable $e) {
-            report($e);
-
-            return $this->showMessage('Export failed: ' . $e->getMessage(), 500);
+            return $this->showMessage(PublicErrorMessage::for($e, 'Export failed.'), 500);
         }
 
         $filename = 'ppm_plans_export_' . date('Y-m-d_His') . '.xlsx';

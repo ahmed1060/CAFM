@@ -9,6 +9,7 @@ use App\Jobs\FinalizeImportBatchJob;
 use App\Jobs\FailImportBatchJob;
 use App\Jobs\ProcessImportChunkJob;
 use App\Models\ImportBatch;
+use App\Support\PublicErrorMessage;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -78,12 +79,10 @@ class ChunkedImportDispatcher
                 FinalizeImportBatchJob::dispatch($importBatchId);
             })
             ->catch(function ($busBatch, ?\Throwable $e = null) use ($importBatchId) {
-                $detail = $e?->getMessage();
+                $message = 'One or more import chunks failed after retries.';
                 FailImportBatchJob::dispatch(
                     $importBatchId,
-                    $detail
-                        ? 'One or more import chunks failed after retries: '.$detail
-                        : 'One or more import chunks failed after retries.'
+                    $e ? PublicErrorMessage::for($e, $message) : $message
                 );
             })
             ->dispatch();
@@ -118,7 +117,7 @@ class ChunkedImportDispatcher
             $merged = $this->chunkResultStorage->mergeAll($batch->id);
             $this->completionService->complete($batch->fresh(), $merged);
         } catch (\Throwable $e) {
-            $this->completionService->fail($batch->fresh(), $e->getMessage());
+            $this->completionService->fail($batch->fresh(), PublicErrorMessage::for($e, 'Import failed.'));
         }
     }
 

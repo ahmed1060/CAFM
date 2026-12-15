@@ -217,6 +217,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 
 ### [ ] P1-17 Remaining security items
 - **Closes:** SEC-12, SEC-13, SEC-14, SEC-15, SEC-17, SEC-18, SEC-19 (SEC-11 is in P1-37).
+- **Status (15 Dec 2026):** backend part done in the P1-17 PR. Still open: the unauthenticated site list and "email already taken" at signup (SEC-15, needs an owner decision), the no-op licence middleware (SEC-12), the published OpenAPI file in `public/api-docs` (SEC-19, needs a deploy-side choice), and the Flutter password `print` (SEC-17, Track B).
 - **Do:**
   - Per-account login and reset throttling.
   - **Owner decision (15 Dec 2026):** 2FA for company admins doesn't depend on a current site. Today `TwoFactorAuthentication::isRequiredFor` skips 2FA when `current_site_id` is null, so a company admin of a company that requires 2FA can sign in without a code. Decide the rule from the admin's company (or any of their sites' companies) and add a regression test.

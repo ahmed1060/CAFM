@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\ImportBatch;
 use App\Services\ImportBatchChunkResultStorage;
 use App\Services\ImportBatchRunner;
+use App\Support\PublicErrorMessage;
 use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -97,7 +98,7 @@ class ProcessImportChunkJob implements ShouldQueue
                     $this->chunkIndex,
                     $this->startRow,
                     $this->endRow,
-                    $message
+                    $e ? PublicErrorMessage::for($e, 'Import chunk job failed.') : $message
                 ),
             ]);
         }

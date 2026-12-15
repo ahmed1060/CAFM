@@ -16,6 +16,7 @@ use App\Models\Asset;
 use App\Models\Checklist;
 use App\Services\ChecklistService;
 use App\Services\QueuedImportService;
+use App\Support\PublicErrorMessage;
 use App\Support\TranslatableSearch;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\JsonResponse;
@@ -230,9 +231,7 @@ class ChecklistController extends Controller
             $query = $this->checklistsExportQuery($request);
             $result = $this->checklistCsvExport->buildFromQuery($query);
         } catch (\Throwable $e) {
-            report($e);
-
-            return $this->showMessage('Export failed: ' . $e->getMessage(), 500);
+            return $this->showMessage(PublicErrorMessage::for($e, 'Export failed.'), 500);
         }
 
         $filename = 'ppm_checklists_' . date('Y-m-d_His') . '.xlsx';

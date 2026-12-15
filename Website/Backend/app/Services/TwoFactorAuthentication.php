@@ -6,6 +6,7 @@ use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Http\Middleware\ValidateLicenseKey;
 use App\Mail\TwoFactorOtpMail;
+use App\Models\Company;
 use App\Models\Site;
 use App\Models\User;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
@@ -30,7 +31,23 @@ class TwoFactorAuthentication
 
     public function isRequiredFor(User $user): bool
     {
-        if ($user->hasAnyRole([UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER, UserRoleEnum::SUPER_ADMIN]) || ! $user->current_site_id) {
+        if ($user->hasAnyRole([UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER, UserRoleEnum::SUPER_ADMIN])) {
+            return false;
+        }
+
+        // P1-17: a company admin works across the company, so the rule comes from their
+        // company and every company of their sites, with or without a current site.
+        if ($user->isCompanyAdmin()) {
+            $companyIds = array_filter([
+                $user->company_id,
+                ...$user->getCompanyIdsFromAssignedSites(),
+            ]);
+
+            return $companyIds !== []
+                && Company::query()->whereKey(array_unique($companyIds))->where('two_factor_required', true)->exists();
+        }
+
+        if (! $user->current_site_id) {
             return false;
         }
 

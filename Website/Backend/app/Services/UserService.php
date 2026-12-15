@@ -17,11 +17,13 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 
 class UserService extends BaseService
 {
     use HandlesUserSiteAssignment;
+
+    /** How long the "set a new password" link in the activation email works (3 days). */
+    public const ACTIVATION_LINK_MINUTES = 4320;
 
     /**
      * User service constructor.
@@ -30,7 +32,8 @@ class UserService extends BaseService
      */
     public function __construct(
         private UserRepository $userRepository,
-        private CompanyQuotaService $companyQuotaService
+        private CompanyQuotaService $companyQuotaService,
+        private PasswordSetupLink $passwordSetupLink,
     ) {
         parent::__construct($userRepository);
     }
@@ -478,7 +481,7 @@ class UserService extends BaseService
     }
 
     /**
-     * Bulk activate users: set ACTIVE, rotate password, email credentials.
+     * Bulk activate users: set ACTIVE and email a sign-in link plus a link to set a new password.
      *
      * @param  array<int, int>  $userIds
      * @return array{activated: array<int, array{id: int, email: string}>, skipped: array<int, array{id: int, reason: string}>, failed: array<int, array{id: int, reason: string}>}
@@ -511,18 +514,17 @@ class UserService extends BaseService
                 continue;
             }
 
-            $plainPassword = Str::password(12);
-
             try {
-                DB::transaction(function () use ($user, $plainPassword) {
-                    $user->forceFill([
-                        'password' => Hash::make($plainPassword),
-                        'status' => UserStatusEnum::ACTIVE,
-                    ])->save();
+                // SEC-17: the user keeps the password they chose. The email carries a link to set
+                // a new one (single use, ACTIVATION_LINK_MINUTES), never a password.
+                $setPasswordUrl = DB::transaction(function () use ($user) {
+                    $user->forceFill(['status' => UserStatusEnum::ACTIVE])->save();
+
+                    return $this->passwordSetupLink->issue($user, self::ACTIVATION_LINK_MINUTES);
                 });
 
                 try {
-                    Mail::to($user->email)->queue(new AccountActivatedMail($user, $plainPassword, $loginUrl));
+                    Mail::to($user->email)->queue(new AccountActivatedMail($user, $setPasswordUrl, $loginUrl));
                 } catch (\Throwable $e) {
                     $failed[] = ['id' => $userId, 'reason' => 'mail_failed'];
 

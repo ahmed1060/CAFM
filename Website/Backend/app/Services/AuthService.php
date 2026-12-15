@@ -33,6 +33,8 @@ class AuthService extends BaseService
         private UserRepository $userRepository,
         private CompanyQuotaService $companyQuotaService,
         private TwoFactorAuthentication $twoFactor,
+        private AuthAttemptLimiter $attempts,
+        private PasswordSetupLink $passwordSetupLink,
     ) {
         parent::__construct($userRepository);
     }
@@ -47,14 +49,20 @@ class AuthService extends BaseService
      */
     public function login(string $email, string $password, bool $remember = false): array
     {
+        $this->attempts->ensureLoginAllowed($email);
+
         /** @var User|null $user */
         $user = $this->userRepository->findByColumnName('email', $email);
 
         if (! $user || ! Hash::check($password, $user->password)) {
+            $this->attempts->loginFailed($email);
+
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
         }
+
+        $this->attempts->loginSucceeded($email);
 
         // If user is not active, return user with null token (no exception)
         if ($user->status !== UserStatusEnum::ACTIVE) {
@@ -120,6 +128,8 @@ class AuthService extends BaseService
      */
     public function sendForgotPasswordOtp(string $email): void
     {
+        $this->attempts->sendResetEmail($email);
+
         /** @var User|null $user */
         $user = $this->userRepository->findByColumnName('email', $email);
 
@@ -145,6 +155,8 @@ class AuthService extends BaseService
      */
     public function sendForgotPasswordResetLink(string $email): void
     {
+        $this->attempts->sendResetEmail($email);
+
         /** @var User|null $user */
         $user = $this->userRepository->findByColumnName('email', $email);
 
@@ -152,15 +164,7 @@ class AuthService extends BaseService
             return;
         }
 
-        $resetToken = bin2hex(random_bytes(32));
-        $resetUrl = $this->buildPasswordResetUrl($user->email, $resetToken);
-
-        $user->forceFill([
-            'password_reset_otp' => null,
-            'password_reset_otp_expires_at' => null,
-            'password_reset_token' => Hash::make($resetToken),
-            'password_reset_token_expires_at' => now()->addMinutes(15),
-        ])->save();
+        $resetUrl = $this->passwordSetupLink->issue($user, 15);
 
         Mail::to($user->email)->queue(new ForgotPasswordResetLinkMail($user, $resetUrl));
     }
@@ -171,24 +175,22 @@ class AuthService extends BaseService
      */
     public function verifyForgotPasswordOtp(string $email, string $otp): ?string
     {
+        $this->attempts->ensureResetCodeAllowed($email);
+
         /** @var User|null $user */
         $user = $this->userRepository->findByColumnName('email', $email);
 
-        if (! $user) {
+        if (! $user
+            || ! $user->password_reset_otp
+            || ! $user->password_reset_otp_expires_at
+            || now()->gt($user->password_reset_otp_expires_at)
+            || ! Hash::check($otp, $user->password_reset_otp)) {
+            $this->attempts->resetCodeFailed($email);
+
             return null;
         }
 
-        if (! $user->password_reset_otp || ! $user->password_reset_otp_expires_at) {
-            return null;
-        }
-
-        if (now()->gt($user->password_reset_otp_expires_at)) {
-            return null;
-        }
-
-        if (! Hash::check($otp, $user->password_reset_otp)) {
-            return null;
-        }
+        $this->attempts->resetCodeSucceeded($email);
 
         $resetToken = bin2hex(random_bytes(32));
 
@@ -234,14 +236,6 @@ class AuthService extends BaseService
         ])->save();
 
         return true;
-    }
-
-    private function buildPasswordResetUrl(string $email, string $resetToken): string
-    {
-        $base = rtrim((string) config('app.frontend_url'), '/');
-        $path = '/'.ltrim((string) config('app.frontend_reset_password_path', '/reset-password'), '/');
-
-        return $base.$path.'?email='.urlencode($email).'&token='.urlencode($resetToken);
     }
 
     /**
