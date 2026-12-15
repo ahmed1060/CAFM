@@ -81,16 +81,6 @@ class SiteService extends BaseService
         }
     }
 
-    public function listForRegistration()
-    {
-        // SEC-15: no manager names on this unauthenticated list.
-        return $this->list(
-            orderBy: 'id',
-            orderType: 'asc',
-            callback: fn ($query) => $query->where('status', SiteStatusEnum::ACTIVE)
-        );
-    }
-
     /**
      * Assign a site manager to a site.
      *

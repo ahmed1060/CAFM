@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Website\Auth\ChangePasswordRequest;
 use App\Http\Requests\Website\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Website\Auth\LoginRequest;
-use App\Http\Requests\Website\Auth\RegisterRequest;
 use App\Http\Requests\Website\Auth\ResetPasswordRequest;
 use App\Http\Requests\Website\Auth\RevokeSessionRequest;
 use App\Http\Requests\Website\Auth\StoreDeviceTokenRequest;
@@ -16,14 +15,12 @@ use App\Http\Requests\Website\Auth\UpdateCurrentSiteRequest;
 use App\Http\Requests\Website\Auth\UpdateProfileRequest;
 use App\Http\Requests\Website\Auth\VerifyForgotPasswordOtpRequest;
 use App\Http\Requests\Website\Auth\VerifyTwoFactorRequest;
-use App\Http\Resources\Website\SiteForRegistrationResource;
 use App\Http\Resources\Website\UserResource;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\ApiTokenLifetime;
 use App\Services\AuthService;
 use App\Services\DeviceTokenService;
-use App\Services\SiteService;
 use App\Services\TwoFactorAuthentication;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,26 +33,12 @@ class AuthController extends Controller
      * Auth controller constructor.
      *
      * @param  \App\Services\AuthService $authService
-     * @param  \App\Services\SiteService $siteService
      */
     public function __construct(
         private AuthService $authService,
-        private SiteService $siteService,
         private DeviceTokenService $deviceTokenService,
         private TwoFactorAuthentication $twoFactor,
     ) {
-    }
-
-    /**
-     * List sites for registration (Select Site step). Public, no auth required.
-     * Returns active sites with id, name, city, address, admin_name for the registration flow.
-     */
-    public function sitesForRegistration()
-    {
-        $sites = $this->siteService->listForRegistration();
-
-        return SiteForRegistrationResource::collection($sites);
-
     }
 
     /**
@@ -196,20 +179,6 @@ class AuthController extends Controller
         return $this->responseData([
             'message' => 'Password reset successfully. You can now log in with your new password.',
         ]);
-    }
-
-    /**
-     * Register a new user.
-     */
-    public function register(RegisterRequest $request): JsonResponse
-    {
-        $data = $request->validated();
-        $result = $this->authService->register($data);
-
-        return $this->responseData([
-            'user' => UserResource::make($result['user']->load('site', 'currentSiteById', 'roles')),
-            'message' => 'Welcome to '.config('app.name').'. Your registration was received; your account is under review.',
-        ], 201);
     }
 
     /**

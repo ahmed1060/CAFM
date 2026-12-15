@@ -27,7 +27,6 @@ if ($json === false) {
 
 $targets = [
     dirname(__DIR__).'/docs/api/openapi.json',
-    dirname(__DIR__).'/public/api-docs/openapi.json',
 ];
 
 foreach ($targets as $target) {
@@ -47,7 +46,7 @@ foreach ($spec['paths'] as $pathItem) {
     $operations += count($pathItem);
 }
 
-echo "Wrote {$operations} operations to docs/api/openapi.json and public/api-docs/openapi.json\n";
+echo "Wrote {$operations} operations to docs/api/openapi.json\n";
 
 final class ApiDocGenerator
 {

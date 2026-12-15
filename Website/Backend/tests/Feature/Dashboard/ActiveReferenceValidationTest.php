@@ -30,27 +30,6 @@ class ActiveReferenceValidationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_signup_requires_an_active_site(): void
-    {
-        $this->seed(RolePermissionSeeder::class);
-        Event::fake([NotificationEvent::class]);
-        $site = $this->createSite(SiteStatusEnum::INACTIVE);
-        $payload = [
-            'site_id' => $site->id,
-            'first_name' => 'Test',
-            'last_name' => 'Registrant',
-            'email' => 'reference-signup@example.test',
-            'password' => 'test-password',
-            'password_confirmation' => 'test-password',
-        ];
-
-        $this->postJson('/api/v1/auth/register', $payload)->assertUnprocessable()->assertJsonValidationErrors('site_id');
-
-        $site->update(['status' => SiteStatusEnum::ACTIVE]);
-        $site->delete();
-        $this->postJson('/api/v1/auth/register', $payload)->assertUnprocessable()->assertJsonValidationErrors('site_id');
-    }
-
     public function test_user_creation_validates_sites_against_the_selected_company(): void
     {
         $this->signInAsSuperAdmin();

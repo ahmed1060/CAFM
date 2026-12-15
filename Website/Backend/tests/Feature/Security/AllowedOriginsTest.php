@@ -22,14 +22,14 @@ class AllowedOriginsTest extends TestCase
     public function test_own_web_app_gets_the_cors_header(): void
     {
         $this->withHeaders(['Origin' => 'https://app.example.test'])
-            ->getJson('/api/v1/auth/sites')
+            ->postJson('/api/v1/auth/reset-password', [])
             ->assertHeader('Access-Control-Allow-Origin', 'https://app.example.test');
     }
 
     public function test_other_origins_are_not_allowed(): void
     {
         $response = $this->withHeaders(['Origin' => 'https://evil.example.test'])
-            ->getJson('/api/v1/auth/sites');
+            ->postJson('/api/v1/auth/reset-password', []);
 
         // With a single allowed origin Laravel's CORS layer always names that origin, which the
         // browser then refuses for any other site. It must never be * or the caller's origin.
@@ -39,7 +39,8 @@ class AllowedOriginsTest extends TestCase
 
     public function test_requests_without_an_origin_still_work(): void
     {
-        $this->getJson('/api/v1/auth/sites')->assertOk();
+        // A request with no Origin (the mobile app) is not blocked: it reaches validation.
+        $this->postJson('/api/v1/auth/reset-password', [])->assertUnprocessable();
     }
 
     public function test_preflight_from_other_origin_is_not_allowed(): void
