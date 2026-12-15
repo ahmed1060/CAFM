@@ -3,6 +3,7 @@ import BaseTable, {
 } from "@/core/components/ui/tables/BaseTable";
 import { Badge, Box, Button, HStack, Icon, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
+import { localizedName } from "@/dashboard/requests/hooks/departmentOptionsQuery";
 import { useNavigate } from "react-router";
 import type { OpenPPMsFiltersType, OpenPPMType } from "../types/ppms.types";
 import { LuCalendar, LuClock, LuEye } from "react-icons/lu";
@@ -110,6 +111,15 @@ export default function OpenPPMsTable({
             item.asset?.name?.en ||
             item.asset?.name?.ar ||
             "- - -"}
+        </Text>
+      ),
+    },
+    {
+      id: "department",
+      name: t("table.department"),
+      render: (item) => (
+        <Text>
+          {item.department ? localizedName(item.department.name, i18n.language) : "- - -"}
         </Text>
       ),
     },

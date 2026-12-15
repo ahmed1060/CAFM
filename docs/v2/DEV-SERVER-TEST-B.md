@@ -61,6 +61,8 @@ Manual checks and deploy notes for Track B work on `phase1-moez`, under the same
 
 - P1-31 (after the end merge), admin on web. New corrective: there is no Work Order Type field; choose a department (required), then one of its categories; a maintenance (hard) department shows the asset field, a soft one doesn't. The list and the details show Department and Category.
 - P1-31 (after the end merge), super admin on web. Settings → add a department with a code, class Soft, two categories and two sites; edit it and change the class and the categories: the changes stay. Analytics: filter by a department.
+- P1-32 (after the end merge), supervisor on web. New PPM plan: Department is required; pick one and a category, save, open it again: both are kept. Open PPMs: the Department column is filled; filter by a department. Assign one open PPM: only that department's technicians are offered, with no department filter.
+- P1-32 (after the end merge), manager and supervisor on mobile. The PPM plan cards and the supervisor's task lists show the department after the site; a task's assign page shows a Department row.
 - P1-31 (after the end merge), client user on mobile. "New request" opens the form directly (no Soft/Hard step); pick a department and a category, submit: on the web the request shows that department and category.
 
 ## Stage 5

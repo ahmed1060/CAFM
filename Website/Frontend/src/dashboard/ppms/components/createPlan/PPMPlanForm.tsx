@@ -45,11 +45,18 @@ import {
 } from "react-icons/lu";
 import { VirtualizedList } from "@/core/utils/VirtualizedList";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import {
+  localizedName,
+  useGetDepartmentOptions,
+} from "@/dashboard/requests/hooks/departmentOptionsQuery";
 
 interface PPMPlanFormValues {
   name: { en: string; ar: string };
   description: { en: string; ar: string };
   site_id: number;
+  // A PPM plan belongs to a department, with an optional category (P1-32, contract C4).
+  department_id?: number;
+  department_category_id?: number | null;
   asset_ids: number[];
   frequency: number;
   next_due: string;
@@ -89,12 +96,15 @@ export default function PPMPlanForm({
     handleSubmit,
     watch,
     reset,
+    setValue,
     formState: { errors, isSubmitting: isFormSubmitting },
   } = useForm<PPMPlanFormValues>({
     defaultValues: {
       name: { en: "", ar: "" },
       description: { en: "", ar: "" },
       site_id: undefined,
+      department_id: undefined,
+      department_category_id: null,
       asset_ids: [],
       frequency: 3,
       next_due: "",
@@ -113,6 +123,9 @@ export default function PPMPlanForm({
         name: plan.name,
         description: plan.description || { en: "", ar: "" },
         site_id: plan.site_id,
+        department_id: (plan as any).department_id ?? (plan as any).department?.id ?? undefined,
+        department_category_id:
+          (plan as any).department_category_id ?? (plan as any).department_category?.id ?? null,
         asset_ids: plan.assets?.map((a) => a.id) || [],
         frequency: plan.frequency,
         next_due: plan.next_due ? plan.next_due.split("T")[0] : "",
@@ -135,6 +148,20 @@ export default function PPMPlanForm({
   }, [isSubmitting, onLoadingChange]);
 
   const selectedSiteId = watch("site_id");
+  const { data: departments, isLoading: isLoadingDepartments } = useGetDepartmentOptions();
+  const selectedDepartmentId = watch("department_id");
+  const departmentOptions =
+    departments?.map((department) => ({
+      label: localizedName(department.name, i18n.language),
+      value: String(department.id),
+    })) ?? [];
+  const departmentCategoryOptions =
+    departments
+      ?.find((department) => department.id === selectedDepartmentId)
+      ?.categories?.map((category) => ({
+        label: localizedName(category.name, i18n.language),
+        value: String(category.id),
+      })) ?? [];
   const selectedChecklistId = watch("checklist_ids")?.[0];
   const selectedAssetIds: number[] = watch("asset_ids") || [];
 
@@ -427,6 +454,46 @@ export default function PPMPlanForm({
                 </BaseField>
               )}
             />
+            {/* department (required) and its category (P1-32, contract C4) */}
+            <Controller
+              control={control}
+              name="department_id"
+              rules={{ required: t("form.errors.department_required") }}
+              render={({ field }) => (
+                <BaseField
+                  label={t("form.department")}
+                  error={errors.department_id?.message}>
+                  <BaseSelect
+                    placeholder={t("form.department_placeholder")}
+                    options={departmentOptions}
+                    loading={isLoadingDepartments}
+                    value={field.value ? [String(field.value)] : []}
+                    onValueChange={(e) => {
+                      field.onChange(e.value[0] ? Number(e.value[0]) : undefined);
+                      setValue("department_category_id", null);
+                    }}
+                  />
+                </BaseField>
+              )}
+            />
+            {departmentCategoryOptions.length > 0 && (
+              <Controller
+                control={control}
+                name="department_category_id"
+                render={({ field }) => (
+                  <BaseField label={t("form.category")}>
+                    <BaseSelect
+                      placeholder={t("form.category_placeholder")}
+                      options={departmentCategoryOptions}
+                      value={field.value ? [String(field.value)] : []}
+                      onValueChange={(e) =>
+                        field.onChange(e.value[0] ? Number(e.value[0]) : null)
+                      }
+                    />
+                  </BaseField>
+                )}
+              />
+            )}
             {/* select ppm service type  */}
             <Controller
               control={control}

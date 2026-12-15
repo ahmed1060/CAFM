@@ -196,6 +196,11 @@ class _TaskDetailsCard extends StatelessWidget {
             label: AppLocalizations.of(context)!.site,
             value: task.site?.name?.getName(context) ?? '',
           ),
+          if (task.department?.name != null)
+            _DetailRow(
+              label: AppLocalizations.of(context)!.department,
+              value: task.department!.name!.getName(context),
+            ),
           _PriorityRow(priority: task.priority),
         ],
       ),

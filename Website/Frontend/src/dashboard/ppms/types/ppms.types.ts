@@ -80,6 +80,8 @@ export interface OpenPPMsFiltersType {
   status: string | number;
   frequency: string;
   site_id: string;
+  // P1-32 (contract C4): open PPMs filter by the department of their plan.
+  department_id?: string;
   service_class?: string;
   spare_part_class?: string;
   start_date?: string;
@@ -110,6 +112,17 @@ export interface OpenPPMType {
       en: string;
     };
   };
+  // P1-32 (contract C4): the department of the plan, and its category.
+  department?: {
+    id: number;
+    name: { ar?: string; en?: string } | string;
+    code?: string;
+    class?: "soft" | "hard";
+  } | null;
+  department_category?: {
+    id: number;
+    name: { ar?: string; en?: string } | string;
+  } | null;
   assigned_to_user: {
     id: number;
     full_name: string;
