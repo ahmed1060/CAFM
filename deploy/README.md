@@ -8,7 +8,7 @@ Written for the V2 server as the deployment manual sets it up: AlmaLinux 9, ngin
 
 | Folder | What | Closes |
 |---|---|---|
-| `nginx/` | `api.conf` (PHP only through `index.php`), `ws.conf` (Reverb over `wss://`), `web.conf` (the web app, if served here), `00-default.conf` (unknown hosts and the bare IP get nothing), `cloudflare-realip.conf` (real client IPs) | PROD-02, PROD-05, PROD-06 |
+| `nginx/` | `api.conf` (PHP only through `index.php`), `ws.conf` (Reverb over `wss://`), `web.conf` (the web app, served from the same server), `00-default.conf` (unknown hosts and the bare IP get nothing), `cloudflare-realip.conf` (real client IPs) | PROD-02, PROD-05, PROD-06 |
 | `firewall/` | `cloudflare-only.sh` (443 from Cloudflare only, SSH from admin IPs only, MySQL closed), the Cloudflare range lists, `sshd-keys-only.conf` | PROD-01, PROD-06 |
 | `mysql/` | `cafm.cnf` (listen on 127.0.0.1 only), `users.sql` (least-privilege app user, separate admin user) | PROD-01 |
 | `update-cloudflare-ips.sh` | Refreshes the range lists and `cloudflare-realip.conf` | PROD-05, PROD-06 |
@@ -38,8 +38,7 @@ Copy this `deploy/` folder to the server (for example to `~/deploy`), then:
 ```sh
 cd ~/deploy/nginx
 sed -i 's/api\.cafm\.example/<api-host>/; s/ws\.cafm\.example/<ws-host>/; s/app\.cafm\.example/<web-host>/' api.conf ws.conf web.conf
-sudo cp 00-default.conf api.conf ws.conf cloudflare-realip.conf /etc/nginx/conf.d/
-sudo cp web.conf /etc/nginx/conf.d/          # only if the web app is served from this server
+sudo cp 00-default.conf api.conf ws.conf web.conf cloudflare-realip.conf /etc/nginx/conf.d/
 sudo setsebool -P httpd_can_network_connect 1  # lets nginx reach Reverb on 127.0.0.1:8080
 sudo nginx -t && sudo systemctl reload nginx
 ```
@@ -77,7 +76,7 @@ Open a **second** SSH session from an admin address before closing the first. If
 
 **App**
 
-In the app's `.env`, leave `TRUSTED_PROXIES` empty. Reverb must listen on `127.0.0.1` only (`REVERB_SERVER_HOST=127.0.0.1`, `REVERB_SERVER_PORT=8080`).
+In the app's `.env`, set `TRUSTED_PROXIES=127.0.0.1` (the owner's choice, 2026-12-15). With these nginx files every request reaches PHP straight from nginx, carrying the client's own address, so this trusts nothing more; it only matters if a site on this machine ever proxies to the API. Never set it to `*`. Reverb must listen on `127.0.0.1` only (`REVERB_SERVER_HOST=127.0.0.1`, `REVERB_SERVER_PORT=8080`).
 
 ## Verify
 

@@ -43,7 +43,7 @@ Manual checks and deploy notes for Track B work on `phase1-moez`, under the same
 ### Deploy notes
 
 - P1-38 adds the V2 server configuration under `deploy/` (nginx, firewalld, sshd, MySQL). Apply it once to the development server as `deploy/README.md` describes ("Before you start" in Cloudflare, then "Install"), with the development host names in place of `api.cafm.example`, `ws.cafm.example` and `app.cafm.example`. Keep an SSH session open while the firewall and SSH changes are applied.
-- P1-38 adds `TRUSTED_PROXIES` to `.env.example`. Leave it empty on a server set up with `deploy/nginx`. On a machine where one nginx site proxies the API to another site on the same machine, set `TRUSTED_PROXIES=127.0.0.1`.
+- P1-38 adds `TRUSTED_PROXIES` to `.env.example`. On the development and V2 servers set `TRUSTED_PROXIES=127.0.0.1` (the owner's choice, 2026-12-15). Install `web.conf` too: the web dashboard is served from the same server as the API.
 
 ### Checks
 

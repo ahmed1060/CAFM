@@ -23,7 +23,7 @@ Effort letters are from `PHASE-1.md` (S < ½ day, M ½–2 days, L > 2 days). "C
 |---|---|---|---|---|
 | 1 | **P1-15** Patch dependencies | `composer update …` exactly as in the task, `npm audit fix` (runtime), move devtools out of `dependencies`, make `composer audit` a failing CI step | S | `Website/Backend/composer.lock` (and `composer.json` only if needed), `Website/Frontend/package*.json`, `.github/workflows/ci.yml` |
 | 2 | **P1-38** Server config as code | `deploy/nginx/`, `deploy/firewall/`, `deploy/mysql/`, `deploy/README.md`, `TrustProxies` for Cloudflare | S–M | `deploy/**`, `app/Http/Middleware/TrustProxies.php` |
-| 3 | **P1-37** Deploy pipeline and ops (Track B part) | Deploy workflow (a **new** file, e.g. `.github/workflows/deploy.yml`, run after CI), `deploy/backup/` scripts, Horizon `default` + `exports` supervisors, rotating logs, `/health` route, error-tracking package and its config. **Not yours:** scheduler `onOneServer()`/`withoutOverlapping()` (Kernel), moving long jobs `->onQueue('exports')`, the `env()` call in `RouteServiceProvider`, the error-tracking line in `Exceptions/Handler.php`: Track A does these | M | `.github/workflows/deploy.yml`, `deploy/backup/**`, `config/horizon.php`, `config/logging.php`, new config file for error tracking, `routes/web.php` (only the `/health` route) |
+| 3 | **P1-37** Deploy pipeline and ops (Track B part) | Deploy workflow (a **new** file, e.g. `.github/workflows/deploy.yml`, run after CI), `deploy/backup/` scripts, rotating logs, error-tracking package and its config. **Not yours:** the Horizon `default` + `exports` supervisors and the `/health` route (moved to Track A by the owner, 2026-12-15), scheduler `onOneServer()`/`withoutOverlapping()` (Kernel), moving long jobs `->onQueue('exports')`, the `env()` call in `RouteServiceProvider`, the error-tracking line in `Exceptions/Handler.php`: Track A does these | M | `.github/workflows/deploy.yml`, `deploy/backup/**`, `config/logging.php`, new config file for error tracking |
 | 4 | **P1-24** Arabic validation and language | `lang/ar/validation.php`, `Accept-Language` parsing in `ApiLanguage`, `fallback_locale` (ask the owner if Arabic must stay the default) | S | `lang/**`, `app/Http/Middleware/ApiLanguage.php`, `config/app.php` (locale keys only) |
 | 5 | **P1-22** Web app fixes | Logout clears the query cache and Echo; lazy Echo; **permission names generated from `PermissionEnum`** (write a small generator script and commit its output; it will be re-run at the end merge); error boundaries; axios interceptor | M | `Website/Frontend/src/**` |
 | 6 | **P1-16** Mobile TLS and logs | Delete `MyHttpOverrides`; no bodies, tokens or FCM payloads in release logs | S | `Mobile App/lib/main.dart`, logging code |
@@ -51,8 +51,7 @@ Effort letters are from `PHASE-1.md` (S < ½ day, M ½–2 days, L > 2 days). "C
 - `deploy/**`, `.github/workflows/**`
 - `Website/Backend/composer.json`, `composer.lock`, `Website/Frontend/package.json`, `package-lock.json`
 - `Website/Backend/lang/**`, `app/Http/Middleware/ApiLanguage.php`, `app/Http/Middleware/TrustProxies.php`
-- `Website/Backend/config/app.php` (locale keys), `config/horizon.php`, `config/logging.php`, any **new** config file you add
-- `Website/Backend/routes/web.php` (only to add `/health`)
+- `Website/Backend/config/app.php` (locale keys), `config/logging.php`, any **new** config file you add (`config/horizon.php` moved to Track A with the supervisors, 2026-12-15)
 - `Website/Backend/.env.example`
 - Your own docs: `docs/v2/PHASE-1-TRACK-B.md`, `docs/v2/PHASE-1-LOG-B.md`, `docs/v2/DEV-SERVER-TEST-B.md`
 
@@ -68,7 +67,7 @@ Effort letters are from `PHASE-1.md` (S < ½ day, M ½–2 days, L > 2 days). "C
 | `routes/api/v1/api.php` | Track A only. You add no API routes. If you think you need one, write it in your log under "Asks for Track A" and build the client against the contract |
 | `PermissionEnum.php` | Track A only. Your generator script reads it; the generated web file is re-generated at the end merge |
 | Migrations | You add none (no Track B task needs one). If one becomes unavoidable, use a time of `23xxxx` in the file name (`YYYY_MM_DD_23xxxx_…`) so it sorts after Track A's migrations of the same day, and it must not depend on any Track A table or column |
-| Backend tests | Your backend changes (P1-24, `/health`) get tests in **new** files under `tests/Feature/TrackB/` |
+| Backend tests | Your backend changes (P1-24, P1-38) get tests in **new** files under `tests/Feature/TrackB/` |
 | Translations | Web `public/locales/**` and mobile ARB files: yours. Backend `lang/**`: yours |
 | `PHASE-1-LOG.md` | Don't edit. Log in `docs/v2/PHASE-1-LOG-B.md` with the same fields as `AGENTS.md` asks for (date, task, what changed, files, tests, suite result, V7 overlap, what's left, closed finding IDs) |
 | `PHASE-1.md` ticks, finding ticks | Don't edit. List closed task and finding IDs in your log; Arafa ticks them at the end merge |
