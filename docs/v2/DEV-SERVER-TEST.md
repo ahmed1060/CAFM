@@ -64,7 +64,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-13 needs only the API deploy. No migration. Files already stored keep their URLs. New uploads get random names. Asset documents now accept images and PDF only, so tell testers who attached other file types.
 - P1-13 private files need the API deploy and a writable `storage/app/private` folder (Laravel creates it on first write). Optional: set `MEDIA_SIGNED_URL_MINUTES` (default 30). After deploying, run `php artisan media:move-to-private --dry-run`, read the counts, then run it without `--dry-run`. Run it again at release (plan 7.4) after copying V1 uploads.
 
-- P1-14 needs the API, the web build and a new mobile build. Optional: set `SANCTUM_EXPIRATION` (minutes, default 1440 = 24 hours). The scheduler runs `sanctum:prune-expired` daily, so check `schedule:run` is in cron. After the deploy, every token older than the set time stops working, so testers sign in again once. Users of the updated mobile app stay signed in through the update: the app moves their token into secure storage on first start.
+- P1-14 needs the API, the web build and a new mobile build. Optional: set `SANCTUM_EXPIRATION` (minutes, default 10080 = 7 days). The scheduler runs `sanctum:prune-expired` daily, so check `schedule:run` is in cron. After the deploy, every token older than the set time stops working, so testers sign in again once. Users of the updated mobile app stay signed in through the update: the app moves their token into secure storage on first start.
 
 ### Checks
 
@@ -93,7 +93,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-14, any user on two devices (web and mobile). Sign in on both. On web, open **Settings → General → Change Password** and change it. Expect the web to stay signed in. On mobile, expect the next request to be refused and the app to sign out. Sign in on mobile with the new password.
 - P1-14, super admin on web and a test technician on mobile. Sign the technician in on mobile, then set the technician to Suspended in Users. On mobile, expect the next request to be refused and the app to sign out, and a new sign-in to be refused. Set them back to Active and sign in again. Repeat with Inactive.
 - P1-14, test user on web. Use the forgot-password flow to reset the password while the same user is signed in on mobile. Expect the mobile session to end.
-- P1-14, any user on mobile. Open the security screen and expect only sessions that still work. Leave a session unused for more than 24 hours (or set `SANCTUM_EXPIRATION=5` on the development server for a quick check) and expect the next request to be refused and the app to sign out.
+- P1-14, any user on mobile. Open the security screen and expect only sessions that still work. Wait more than 7 days after signing in (or set `SANCTUM_EXPIRATION=5` on the development server for a quick check) and expect the next request to be refused and the app to sign out.
 - P1-14, any user on web. In the browser console of the development build, `window.__TANSTACK_QUERY_CLIENT__` is set. On the deployed production build it's `undefined`.
 - P1-14, any user on mobile (Android). Update from the previous build without signing out and expect to stay signed in. In Android settings, check that the app has no backup data.
 
