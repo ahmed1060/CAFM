@@ -6,7 +6,7 @@ Manual checks and deploy notes for Track B work on `phase1-moez`, under the same
 
 ### Deploy notes
 
-- P1-15 updates `Website/Backend/composer.lock` (Laravel 10.50.5, PhpSpreadsheet 5.13.0, Symfony 6.4.5x, Guzzle 7.18, phpseclib 3.0.59, league/commonmark 2.10.12 and their dependencies) and `Website/Frontend/package-lock.json` (axios 1.22, React Router 7.18.7, zod 4.6.7, vite 7.3.8). Install from the lock files as in "Every deploy": `composer install --no-dev --no-interaction` and `npm ci`, then rebuild the caches and restart the workers and Reverb. No migration, no new environment variable.
+- P1-15 updates `Website/Backend/composer.lock` (Laravel 10.50.5, PhpSpreadsheet 5.12.0, Symfony 6.4.5x, Guzzle 7.18, phpseclib 3.0.59, league/commonmark 2.10.12 and their dependencies) and `Website/Frontend/package-lock.json` (axios 1.22, React Router 7.18.7, zod 4.6.7, vite 7.3.8). Install from the lock files as in "Every deploy": `composer install --no-dev --no-interaction` and `npm ci`, then rebuild the caches and restart the workers and Reverb. No migration, no new environment variable.
 
 ### Checks
 
