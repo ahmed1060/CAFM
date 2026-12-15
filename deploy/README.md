@@ -1,6 +1,6 @@
 # V2 server configuration
 
-Server configuration for CAFM V2, kept as files so it is reviewed like code (P1-38, plan 1.I steps 2–5 in `docs/review/12-fix-plan-addendum.md`). Nobody applies it automatically: a person with access to the V2 server installs it and runs every check in "Verify". The deploy pipeline and backups are P1-37.
+Server configuration for CAFM V2, kept as files so it is reviewed like code (P1-38, plan 1.I steps 2–5 in `docs/review/12-fix-plan-addendum.md`). Nobody applies the server files automatically: a person with access to the V2 server installs them and runs every check in "Verify". Releases go out through the Deploy workflow, and backups run on the server (P1-37, plan 1.I steps 1, 6 and 7).
 
 Written for the V2 server as the deployment manual sets it up: AlmaLinux 9, nginx, PHP-FPM 8.2 on `/run/php-fpm/www.sock`, MySQL 8.0, Reverb on `127.0.0.1:8080`, SELinux enforcing, firewalld.
 
@@ -12,6 +12,11 @@ Written for the V2 server as the deployment manual sets it up: AlmaLinux 9, ngin
 | `firewall/` | `cloudflare-only.sh` (443 from Cloudflare only, SSH from admin IPs only, MySQL closed), the Cloudflare range lists, `sshd-keys-only.conf` | PROD-01, PROD-06 |
 | `mysql/` | `cafm.cnf` (listen on 127.0.0.1 only), `users.sql` (least-privilege app user, separate admin user) | PROD-01 |
 | `update-cloudflare-ips.sh` | Refreshes the range lists and `cloudflare-realip.conf` | PROD-05, PROD-06 |
+| `release.sh`, `rollback.sh` | Run on the server by `.github/workflows/deploy.yml`: release directories, shared `.env` and storage, backup and migrations, atomic switch, Horizon and Reverb restarts; switch back | OPS-02, OPS-05, OPS-07, SEC-11 |
+| `supervisor/` | Horizon (the only queue consumer) and Reverb under Supervisor | OPS-05, PROD-07 |
+| `systemd/` | The Laravel scheduler every minute; the nightly backup and the monthly restore test | OPS-10, PROD-09 |
+| `backup/` | `cafm-backup.sh` (encrypted database and uploads, off-server copies, retention, alerts), `cafm-restore-test.sh`, `backup.env.example` | PROD-09, OPS-02 |
+| `tests/` | `release-test.sh`: release and rollback in a scratch directory (CI) | |
 
 The app side is in the same task: `TrustProxies` trusts no forwarded headers unless `TRUSTED_PROXIES` is set, and never the forwarded host, port or prefix (`config/trustedproxy.php`, `tests/Feature/TrackB/TrustedProxiesTest.php`).
 
@@ -111,3 +116,113 @@ git diff deploy/
 ```
 
 Commit the change. On the server, copy the new `cloudflare-realip.conf` to `/etc/nginx/conf.d/`, run `sudo nginx -t && sudo systemctl reload nginx`, and run `cloudflare-only.sh` again with the same `ADMIN_IPS` (it replaces the range lists and keeps the rules).
+
+## Deploys
+
+### Server, once
+
+As root. `deploy` is the deploy user (its own SSH key, used only by the workflow; no password, no shell sudo).
+
+```sh
+useradd -m -G nginx deploy
+install -d -o deploy -g nginx -m 2750 /var/www/cafm /var/www/cafm/releases /var/www/cafm/incoming
+install -d -o deploy -g nginx -m 2750 /var/www/cafm/shared
+install -d -o nginx -g nginx -m 2770 /var/www/cafm/shared/storage /var/log/cafm
+semanage fcontext -a -t httpd_sys_content_t '/var/www/cafm(/.*)?'
+semanage fcontext -a -t httpd_sys_rw_content_t '/var/www/cafm/shared/storage(/.*)?'
+restorecon -Rv /var/www/cafm
+```
+
+- `shared/storage`: copy the folder structure of `Website/Backend/storage` (`app/public`, `app/private`, `framework/cache`, `framework/sessions`, `framework/views`, `logs`), owned by `nginx:nginx`, mode `2770`. When V1 data moves over, its uploads go to `shared/storage/app` (scan them first, plan 1.I step 2).
+- `shared/.env`: the app's settings (from `Website/Backend/.env.example`), `deploy:nginx`, mode `0640`. `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=warning`, `TRUSTED_PROXIES=127.0.0.1`, the `cafm_app` database user. Keep a copy in the secrets vault.
+- The deploy user may run exactly one command as root, the pre-deploy backup. `visudo -f /etc/sudoers.d/cafm-deploy`:
+
+  ```text
+  deploy ALL=(root) NOPASSWD: /usr/local/sbin/cafm-backup --pre-deploy
+  ```
+
+- Supervisor runs Horizon and Reverb from `current`, systemd runs the scheduler (see "Processes" below).
+
+### GitHub, once per environment
+
+In the repository: Settings → Environments → `development` and `production`. Give `production` **required reviewers**, so every production run waits for an approval, and limit it to the `main` branch.
+
+| Kind | Name | Value |
+|---|---|---|
+| Secret | `DEPLOY_SSH_KEY` | The deploy user's private key (`ssh-keygen -t ed25519 -f cafm-deploy -N ''`; the `.pub` goes in `/home/deploy/.ssh/authorized_keys`) |
+| Secret | `DEPLOY_KNOWN_HOSTS` | The server's host key line. Get it with `ssh-keyscan -t ed25519 <server>` and compare its fingerprint (`ssh-keygen -lf -`) with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` run on the server itself. The workflow never scans: a server with another key is refused |
+| Variable | `DEPLOY_HOST`, `DEPLOY_USER` | The server's address (as SSH reaches it) and `deploy` |
+| Variable | `DEPLOY_PORT`, `DEPLOY_PATH` | Only if not `22` and `/var/www/cafm` |
+| Variable | `VITE_BASE_URL`, `VITE_LICENSE_KEY` | The web app's build settings for that environment |
+| Variable | `HEALTH_URLS` | URLs that must answer 200 after a deploy, for example the web app's address (and the API's health URL once Track A adds it) |
+
+The firewall admits SSH only from the admin addresses (`firewall/cloudflare-only.sh`). GitHub's runners aren't among them: either add the addresses the workflow uses, or run the workflow on a self-hosted runner inside the company network.
+
+### A deploy
+
+Actions → **Deploy** → Run workflow: the branch, the environment, `deploy`, and **maintenance** only when the release has a migration the live code can't work with (a dropped or renamed column, for example). The workflow:
+
+1. runs the full CI (the same checks as a pull request);
+2. builds the backend with production dependencies and the web app with the environment's variables;
+3. uploads one archive and runs `deploy/release.sh` on the server, which links `shared/.env` and `shared/storage`, builds Laravel's caches, and **when migrations are pending** takes a database backup (`cafm-backup --pre-deploy`), enters maintenance mode if asked, and runs `migrate --force --isolated`;
+4. switches `current` to the new release in one step, leaves maintenance mode, runs `horizon:terminate` and `reverb:restart` (Supervisor starts both again from the new release), and keeps the newest 5 releases;
+5. checks `HEALTH_URLS`.
+
+If a step before the switch fails, the live release is unchanged. A failed migration can leave the database half-migrated: restore the pre-deploy backup (below).
+
+### Rollback
+
+Actions → Deploy → the environment, **rollback**. It switches `current` back to the release deployed before the live one, rebuilds its caches and restarts Horizon and Reverb. By hand on the server: `bash /var/www/cafm/current/deploy/rollback.sh [<release-id>]` (`ls /var/www/cafm/releases`, history in `/var/www/cafm/releases.log`).
+
+Code only: if the newer release changed the schema in a way the older code can't read, also restore the database from the `predeploy/` backup taken just before it (as in "Restore by hand" below).
+
+## Processes
+
+```sh
+sudo cp ~/deploy/supervisor/cafm-horizon.ini ~/deploy/supervisor/cafm-reverb.ini /etc/supervisord.d/
+sudo supervisorctl reread && sudo supervisorctl update
+sudo cp ~/deploy/systemd/cafm-scheduler.service ~/deploy/systemd/cafm-scheduler.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now cafm-scheduler.timer
+```
+
+Horizon is the only queue consumer: remove any older `queue:work` program. Its `default` and `exports` supervisors are in `config/horizon.php` (Track A). Check: `sudo supervisorctl status` shows both programs `RUNNING`; `systemctl list-timers cafm-scheduler.timer` shows the next run within a minute; `journalctl -u cafm-scheduler -n 20` shows `schedule:run` finishing.
+
+## Backups
+
+Nightly: the database (`mysqldump --single-transaction --routines --triggers`) and the uploads (`shared/storage/app`), each compressed and encrypted, checked by decrypting again, and copied **off the server** with rclone. Kept: 7 daily, 4 weekly, 12 monthly, and the last 10 pre-deploy dumps. A failure or a suspiciously small dump posts to `ALERT_URL`; a good run pings `HEALTHCHECK_URL`, so a missing run is noticed too. Monthly, the newest backup is restored into a scratch database and compared with the live one. `.env` isn't in the backups: it lives in the secrets vault.
+
+### Install
+
+```sh
+sudo dnf install -y rclone
+sudo install -m 0750 ~/deploy/backup/cafm-backup.sh /usr/local/sbin/cafm-backup
+sudo install -m 0750 ~/deploy/backup/cafm-restore-test.sh /usr/local/sbin/cafm-restore-test
+sudo install -d -m 0700 /etc/cafm /var/backups/cafm
+sudo install -m 0600 ~/deploy/backup/backup.env.example /etc/cafm/backup.env     # then fill it in
+sudo sh -c 'umask 077; openssl rand -base64 48 > /etc/cafm/backup.pass'          # copy it to the vault
+sudo rclone config                                                                # the off-server remote
+sudo cp ~/deploy/systemd/cafm-backup.* ~/deploy/systemd/cafm-restore-test.* /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now cafm-backup.timer cafm-restore-test.timer
+```
+
+`/etc/cafm/backup.my.cnf` holds the `cafm_admin` user (see `backup.env.example`). If the off-server storage supports it, give the remote's key write access without delete, or turn on object versioning or lock, so someone who gets into the server can't wipe the copies.
+
+### Check
+
+| Check | Command | Expected |
+|---|---|---|
+| A backup runs | `sudo systemctl start cafm-backup && journalctl -u cafm-backup -n 20` | `nightly backup ... done (daily ...)` |
+| Copies are off the server | `sudo rclone lsl cafm-offsite:cafm-backups/daily` | Today's `cafm-db-*` and `cafm-files-*` |
+| They are encrypted | `sudo head -c 64 /var/backups/cafm/cafm-db-*.gpg \| xxd \| head -2` | Binary, no SQL text |
+| A restore works | `sudo systemctl start cafm-restore-test && journalctl -u cafm-restore-test -n 20` | `restored: N tables, ...` with N equal to the live database's |
+| Alerts reach you | Set `MIN_DB_BYTES` very high in `/etc/cafm/backup.env`, run a backup, then set it back | An alert arrives at `ALERT_URL` |
+| Timers are on | `systemctl list-timers 'cafm-*'` | The backup tonight, the restore test on the 1st |
+
+### Restore by hand
+
+```sh
+sudo rclone copy cafm-offsite:cafm-backups/predeploy/<file>.sql.gz.gpg /tmp/        # or daily/
+sudo gpg --batch --pinentry-mode loopback --passphrase-file /etc/cafm/backup.pass -d /tmp/<file>.sql.gz.gpg | gunzip > /tmp/restore.sql
+```
+
+Then, with writes and workers paused (`php artisan down`, `sudo supervisorctl stop cafm-horizon`), load `/tmp/restore.sql` into the app's database with the `cafm_admin` user, bring the app back up, and delete `/tmp/restore.sql`. Uploads: decrypt a `cafm-files-*` archive the same way and extract it into a staging folder before replacing `shared/storage/app`.

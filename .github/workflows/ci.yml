@@ -3,6 +3,8 @@ name: CI
 on:
   pull_request:
     branches: [v2-phase1, phase1-moez, main]
+  # The Deploy workflow runs these checks first (P1-37).
+  workflow_call:
 
 permissions:
   contents: read
@@ -93,10 +95,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Shell scripts parse
+      - name: Shell scripts pass shellcheck
+        run: shellcheck --severity=warning $(git ls-files 'deploy/*.sh' 'deploy/**/*.sh')
+      - name: Release and rollback scripts (stub php)
+        run: bash deploy/tests/release-test.sh
+      - name: Workflows pass actionlint
         run: |
-          bash -n deploy/update-cloudflare-ips.sh
-          bash -n deploy/firewall/cloudflare-only.sh
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
+          ./actionlint -color
       - name: nginx real-IP config lists every Cloudflare range in the firewall lists
         run: |
           for range in $(cat deploy/firewall/cloudflare-ips-v4.txt deploy/firewall/cloudflare-ips-v6.txt); do

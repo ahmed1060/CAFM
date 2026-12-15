@@ -32,4 +32,8 @@ CREATE USER IF NOT EXISTS 'cafm_admin'@'127.0.0.1' IDENTIFIED BY '<admin-passwor
 GRANT ALL PRIVILEGES ON cafm_v2.* TO 'cafm_admin'@'localhost', 'cafm_admin'@'127.0.0.1';
 GRANT PROCESS ON *.* TO 'cafm_admin'@'localhost', 'cafm_admin'@'127.0.0.1';
 
+-- The scratch database of the monthly restore test (deploy/backup/cafm-restore-test.sh),
+-- created and dropped by it.
+GRANT ALL PRIVILEGES ON cafm_restore_test.* TO 'cafm_admin'@'localhost', 'cafm_admin'@'127.0.0.1';
+
 FLUSH PRIVILEGES;

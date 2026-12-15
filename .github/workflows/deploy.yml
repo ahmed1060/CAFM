@@ -1,0 +1,202 @@
+# Deploys V2 to a server, or rolls it back (P1-37, plan 1.I step 1; OPS-02, OPS-05, OPS-07, SEC-11).
+#
+# Run by hand from Actions → Deploy → Run workflow: pick the branch, the environment and the action.
+# A deploy runs the full CI first, builds the backend (production dependencies) and the web app
+# here, ships one archive and runs deploy/release.sh on the server: shared .env and storage,
+# caches, a database backup and `migrate --isolated` when migrations are pending (maintenance mode
+# around them if asked), an atomic switch of the `current` symlink, Horizon and Reverb restarted.
+# A rollback switches back to the previous release with deploy/rollback.sh.
+#
+# Each GitHub environment (Settings → Environments; give "production" required reviewers, so
+# every production run waits for an approval) holds:
+#   secrets  DEPLOY_SSH_KEY       private key of the deploy user (its own key, used only here)
+#            DEPLOY_KNOWN_HOSTS   the server's host key line(s), from `ssh-keyscan` checked against
+#                                 the server's own fingerprint once (deploy/README.md, "Deploys")
+#   vars     DEPLOY_HOST, DEPLOY_USER, DEPLOY_PORT (22), DEPLOY_PATH (/var/www/cafm)
+#            VITE_BASE_URL, VITE_LICENSE_KEY   the web app's build settings
+#            HEALTH_URLS          space-separated URLs that must answer 200 after the deploy
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: environment
+        required: true
+      action:
+        description: deploy this branch, or roll back to the previous release
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+      maintenance:
+        description: Maintenance mode while migrations run (only for migrations the live code can't work with)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: CI
+    if: inputs.action == 'deploy'
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy
+    needs: ci
+    if: inputs.action == 'deploy'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      TARGET_ENV: ${{ inputs.environment }}
+      MAINTENANCE: ${{ inputs.maintenance }}
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/var/www/cafm' }}
+      HEALTH_URLS: ${{ vars.HEALTH_URLS }}
+    steps:
+      - name: Production deploys come from main only
+        if: inputs.environment == 'production' && github.ref != 'refs/heads/main'
+        run: |
+          echo "Production deploys run from main; this run is on $GITHUB_REF." >&2
+          exit 1
+
+      - uses: actions/checkout@v4
+
+      - name: Release id
+        run: echo "RELEASE_ID=$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::12}" >> "$GITHUB_ENV"
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring, xml, curl, zip, gd, intl, bcmath, imagick, redis
+          tools: composer:v2
+          coverage: none
+
+      - name: Backend, production dependencies
+        working-directory: Website/Backend
+        run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Website/Frontend/package-lock.json
+
+      - name: Web app build
+        working-directory: Website/Frontend
+        env:
+          VITE_BASE_URL: ${{ vars.VITE_BASE_URL }}
+          VITE_LICENSE_KEY: ${{ vars.VITE_LICENSE_KEY }}
+        run: |
+          npm ci
+          npm run build
+
+      - name: Package the release
+        run: |
+          tar -czf "$RUNNER_TEMP/release.tgz" \
+            --exclude='Website/Backend/tests' \
+            --exclude='Website/Backend/node_modules' \
+            Website/Backend Website/Frontend/dist deploy
+          ls -lh "$RUNNER_TEMP/release.tgz"
+
+      - name: SSH key and pinned host key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          # Nothing about the key is printed. The host key is pinned: no ssh-keyscan here and
+          # StrictHostKeyChecking stays on, so a different server is refused.
+          install -m 700 -d ~/.ssh
+          ( umask 077 && printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key )
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          {
+            echo "Host cafm-target"
+            echo "  HostName $DEPLOY_HOST"
+            echo "  User $DEPLOY_USER"
+            echo "  Port $DEPLOY_PORT"
+            echo "  IdentityFile ~/.ssh/deploy_key"
+            echo "  IdentitiesOnly yes"
+            echo "  StrictHostKeyChecking yes"
+            echo "  UserKnownHostsFile ~/.ssh/known_hosts"
+            echo "  BatchMode yes"
+          } > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+
+      - name: Upload and activate the release
+        run: |
+          maintenance_flag=""
+          if [ "$MAINTENANCE" = "true" ]; then maintenance_flag="--maintenance"; fi
+          ssh cafm-target "mkdir -p '$DEPLOY_PATH/incoming' '$DEPLOY_PATH/releases/$RELEASE_ID'"
+          scp -q "$RUNNER_TEMP/release.tgz" "cafm-target:$DEPLOY_PATH/incoming/$RELEASE_ID.tgz"
+          ssh cafm-target "set -e
+            tar -xzf '$DEPLOY_PATH/incoming/$RELEASE_ID.tgz' -C '$DEPLOY_PATH/releases/$RELEASE_ID'
+            rm -f '$DEPLOY_PATH/incoming/$RELEASE_ID.tgz'
+            CAFM_ROOT='$DEPLOY_PATH' bash '$DEPLOY_PATH/releases/$RELEASE_ID/deploy/release.sh' '$RELEASE_ID' $maintenance_flag"
+
+      - name: Smoke test
+        run: |
+          if [ -z "$HEALTH_URLS" ]; then
+            echo "::warning::HEALTH_URLS isn't set for $TARGET_ENV; nothing was checked after the deploy."
+            exit 0
+          fi
+          failed=0
+          for url in $HEALTH_URLS; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 5 --max-time 20 "$url" || true)"
+            echo "$url -> $code"
+            [ "$code" = 200 ] || failed=1
+          done
+          if [ "$failed" -ne 0 ]; then
+            echo "::error::A health check failed after release $RELEASE_ID went live. To go back, run this workflow with action 'rollback' (deploy/README.md, Rollback)."
+            exit 1
+          fi
+
+      - name: Remove the SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key ~/.ssh/config
+
+  rollback:
+    name: Roll back
+    if: inputs.action == 'rollback'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/var/www/cafm' }}
+    steps:
+      - name: SSH key and pinned host key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          ( umask 077 && printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key )
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          {
+            echo "Host cafm-target"
+            echo "  HostName $DEPLOY_HOST"
+            echo "  User $DEPLOY_USER"
+            echo "  Port $DEPLOY_PORT"
+            echo "  IdentityFile ~/.ssh/deploy_key"
+            echo "  IdentitiesOnly yes"
+            echo "  StrictHostKeyChecking yes"
+            echo "  UserKnownHostsFile ~/.ssh/known_hosts"
+            echo "  BatchMode yes"
+          } > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+
+      - name: Switch back to the previous release
+        run: ssh cafm-target "CAFM_ROOT='$DEPLOY_PATH' bash '$DEPLOY_PATH/current/deploy/rollback.sh'"
+
+      - name: Remove the SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key ~/.ssh/config

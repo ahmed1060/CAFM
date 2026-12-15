@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# Activates one release on the V2 server (P1-37, OPS-02, OPS-05, OPS-07).
+# The Deploy workflow (.github/workflows/deploy.yml) unpacks the release into
+# $CAFM_ROOT/releases/<id> and runs this script from there as the deploy user:
+#
+#   bash $CAFM_ROOT/releases/<id>/deploy/release.sh <id> [--maintenance]
+#
+# Layout (deploy/README.md, "Deploys"):
+#   $CAFM_ROOT/releases/<id>/   one directory per release, never changed after it is live
+#   $CAFM_ROOT/shared/.env      the app's settings, kept across releases
+#   $CAFM_ROOT/shared/storage/  uploads, logs, cache, sessions, kept across releases
+#   $CAFM_ROOT/current          symlink to the live release, switched in one step
+#
+# Steps: link shared files -> build caches -> if migrations are pending, back up the database
+# (and, with --maintenance, put the app in maintenance mode) -> migrate -> switch the symlink ->
+# restart Horizon and Reverb -> keep the newest $CAFM_KEEP_RELEASES releases.
+set -euo pipefail
+umask 0027
+
+CAFM_ROOT="${CAFM_ROOT:-/var/www/cafm}"
+CAFM_KEEP_RELEASES="${CAFM_KEEP_RELEASES:-5}"
+CAFM_BACKUP_CMD="${CAFM_BACKUP_CMD:-sudo -n /usr/local/sbin/cafm-backup --pre-deploy}"
+PHP="${PHP:-php}"
+
+id="${1:?Usage: release.sh <release-id> [--maintenance]}"
+maintenance=false
+[ "${2:-}" = "--maintenance" ] && maintenance=true
+
+case "$id" in
+    */* | .* | '') echo "Bad release id: $id" >&2; exit 2 ;;
+esac
+
+release="$CAFM_ROOT/releases/$id"
+backend="$release/Website/Backend"
+shared="$CAFM_ROOT/shared"
+
+log() { echo "[release $id] $*"; }
+
+[ -d "$backend" ] || { echo "No release at $release" >&2; exit 1; }
+[ -f "$shared/.env" ] || { echo "Missing $shared/.env (see deploy/README.md, first deploy)" >&2; exit 1; }
+[ -d "$shared/storage" ] || { echo "Missing $shared/storage (see deploy/README.md, first deploy)" >&2; exit 1; }
+
+log "linking shared .env and storage"
+rm -rf "$backend/storage"
+ln -sfn "$shared/storage" "$backend/storage"
+ln -sfn "$shared/.env" "$backend/.env"
+mkdir -p "$backend/bootstrap/cache"
+# public/storage -> storage/app/public (what `php artisan storage:link` makes), relative so it
+# follows the release.
+ln -sfn ../storage/app/public "$backend/public/storage"
+
+artisan() { (cd "$backend" && "$PHP" artisan "$@"); }
+
+log "building caches"
+artisan optimize:clear > /dev/null
+artisan config:cache
+artisan route:cache
+artisan view:cache
+artisan event:cache
+
+down=false
+bring_up() {
+    if [ "$down" = true ]; then
+        log "leaving maintenance mode"
+        artisan up || true
+        down=false
+    fi
+}
+trap 'status=$?; if [ $status -ne 0 ]; then bring_up; echo "[release $id] FAILED (exit $status). The live release is unchanged unless the symlink was switched; see deploy/README.md, Rollback." >&2; fi' EXIT
+
+if artisan migrate --force --pretend 2>&1 | grep -q 'Nothing to migrate'; then
+    log "no pending migrations"
+else
+    log "pending migrations: backing up the database first"
+    $CAFM_BACKUP_CMD
+
+    if [ "$maintenance" = true ]; then
+        log "entering maintenance mode"
+        artisan down --retry=60
+        down=true
+    fi
+
+    log "migrating"
+    artisan migrate --force --isolated
+fi
+
+log "switching current -> releases/$id"
+ln -sfn "releases/$id" "$CAFM_ROOT/current.next"
+mv -Tf "$CAFM_ROOT/current.next" "$CAFM_ROOT/current"
+echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $id" >> "$CAFM_ROOT/releases.log"
+
+bring_up
+
+log "restarting Horizon and Reverb"
+artisan horizon:terminate
+artisan reverb:restart
+
+log "pruning old releases (keeping $CAFM_KEEP_RELEASES)"
+live="$(readlink "$CAFM_ROOT/current")"
+# Newest first, by modification time of the release directory.
+mapfile -t all < <(ls -1t "$CAFM_ROOT/releases")
+kept=0
+for name in "${all[@]}"; do
+    if [ "releases/$name" = "$live" ] || [ "$kept" -lt "$CAFM_KEEP_RELEASES" ]; then
+        kept=$((kept + 1))
+        continue
+    fi
+    rm -rf "${CAFM_ROOT:?}/releases/$name"
+    log "removed releases/$name"
+done
+
+log "done"
