@@ -16,6 +16,7 @@ use App\Models\WorkOrderMedia;
 use App\Models\WorkOrderSparePartsRequest;
 use App\Models\WorkOrderStatusHistory;
 use App\Repositories\WorkOrderRepository;
+use App\Support\WorkOrderTransitions;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -122,6 +123,17 @@ class CorrectiveWorkOrderService extends BaseService
      */
     public function assign(WorkOrder $workOrder, int $assignedToUserId, int $assignedByUserId): WorkOrder
     {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::ASSIGN, fn (WorkOrder $locked) => $this->applyAssign($locked, $assignedToUserId, $assignedByUserId));
+    }
+
+    private function applyAssign(WorkOrder $workOrder, int $assignedToUserId, int $assignedByUserId): WorkOrder
+    {
+        // P1-25: assigning an order on hold ends the hold, so the SLA freeze is closed first.
+        if ($workOrder->status === WorkOrderStatusEnum::ON_HOLD) {
+            $this->resumeSlaIfOnHold($workOrder);
+            $workOrder = $workOrder->fresh();
+        }
+
         $prevAssignedTo = $workOrder->assigned_to;
         $prevStatus = $workOrder->status;
 
@@ -191,6 +203,11 @@ class CorrectiveWorkOrderService extends BaseService
      */
     public function reassign(WorkOrder $workOrder, int $assignedToUserId, int $assignedByUserId): WorkOrder
     {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::REASSIGN, fn (WorkOrder $locked) => $this->applyReassign($locked, $assignedToUserId, $assignedByUserId));
+    }
+
+    private function applyReassign(WorkOrder $workOrder, int $assignedToUserId, int $assignedByUserId): WorkOrder
+    {
         $prevAssignedTo = $workOrder->assigned_to;
 
         // Only update assigned_to, keep current status
@@ -254,11 +271,8 @@ class CorrectiveWorkOrderService extends BaseService
             $this->throwValidationException('Work order must be assigned before it can be re-assigned.');
         }
 
-        if ($workOrder->status !== WorkOrderStatusEnum::PENDING_REVIEW) {
-            $this->throwValidationException('Only work orders in pending review can be re-assigned to the same technician.');
-        }
-
-        return DB::transaction(function () use ($workOrder, $remarks, $assignedByUserId) {
+        // P1-25: the status check runs on the locked row inside the transaction.
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::REASSIGN_SAME, function (WorkOrder $workOrder) use ($remarks, $assignedByUserId) {
             $prevStatus = $workOrder->status;
 
             $this->workOrderRepository->update($workOrder, [
@@ -312,6 +326,11 @@ class CorrectiveWorkOrderService extends BaseService
      */
     public function setResponding(WorkOrder $workOrder): WorkOrder
     {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::RESPOND, fn (WorkOrder $locked) => $this->applySetResponding($locked));
+    }
+
+    private function applySetResponding(WorkOrder $workOrder): WorkOrder
+    {
         $prevStatus = $workOrder->status;
 
         // Resume SLA if was on hold before status change
@@ -354,6 +373,11 @@ class CorrectiveWorkOrderService extends BaseService
      * Start work (status in_progress).
      */
     public function start(WorkOrder $workOrder): WorkOrder
+    {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::START, fn (WorkOrder $locked) => $this->applyStart($locked));
+    }
+
+    private function applyStart(WorkOrder $workOrder): WorkOrder
     {
         $prevStatus = $workOrder->status;
 
@@ -401,6 +425,17 @@ class CorrectiveWorkOrderService extends BaseService
      * Idempotent if already in progress with timestamps set.
      */
     public function beginWorkFromAssetQrScan(WorkOrder $workOrder, int $actingUserId): WorkOrder
+    {
+        // P1-25: decide on the locked row, so two scans at once make one change.
+        return DB::transaction(function () use ($workOrder, $actingUserId) {
+            /** @var WorkOrder $locked */
+            $locked = WorkOrder::query()->whereKey($workOrder->getKey())->lockForUpdate()->firstOrFail();
+
+            return $this->applyBeginWorkFromAssetQrScan($locked, $actingUserId);
+        });
+    }
+
+    private function applyBeginWorkFromAssetQrScan(WorkOrder $workOrder, int $actingUserId): WorkOrder
     {
 
         if ((int) $workOrder->assigned_to !== $actingUserId) {
@@ -479,6 +514,11 @@ class CorrectiveWorkOrderService extends BaseService
      * When the work order is PPM-linked, updates the linked ppm_plan.last_completed.
      */
     public function complete(WorkOrder $workOrder, ?string $notes = null): WorkOrder
+    {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::COMPLETE, fn (WorkOrder $locked) => $this->applyComplete($locked, $notes));
+    }
+
+    private function applyComplete(WorkOrder $workOrder, ?string $notes = null): WorkOrder
     {
         $this->assertCorrectiveCompletionRequirements($workOrder);
 
@@ -561,6 +601,11 @@ class CorrectiveWorkOrderService extends BaseService
      */
     public function setOnHold(WorkOrder $workOrder, string $reason, string $onHoldComments): WorkOrder
     {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::HOLD, fn (WorkOrder $locked) => $this->applySetOnHold($locked, $reason, $onHoldComments));
+    }
+
+    private function applySetOnHold(WorkOrder $workOrder, string $reason, string $onHoldComments): WorkOrder
+    {
         $prevStatus = $workOrder->status;
         $now = now();
 
@@ -624,6 +669,11 @@ class CorrectiveWorkOrderService extends BaseService
      * Resumes the SLA timer and records status history + system log.
      */
     public function setOnProgress(WorkOrder $workOrder): WorkOrder
+    {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::RESUME, fn (WorkOrder $locked) => $this->applySetOnProgress($locked));
+    }
+
+    private function applySetOnProgress(WorkOrder $workOrder): WorkOrder
     {
         if ($workOrder->status !== WorkOrderStatusEnum::ON_HOLD) {
             $this->throwValidationException('Only work orders currently on hold can be resumed to in progress.');
@@ -710,6 +760,11 @@ class CorrectiveWorkOrderService extends BaseService
      * Close corrective work order (from pending_review).
      */
     public function close(WorkOrder $workOrder): WorkOrder
+    {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::CLOSE, fn (WorkOrder $locked) => $this->applyClose($locked));
+    }
+
+    private function applyClose(WorkOrder $workOrder): WorkOrder
     {
         $prevStatus = $workOrder->status;
 

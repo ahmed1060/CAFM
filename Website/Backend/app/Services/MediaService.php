@@ -133,8 +133,10 @@ class MediaService
      * With a kind, the file's content must match one of the kind's allowed types, and the destination
      * gets a server-generated name with the detected extension. This also covers temporary files that
      * were uploaded before type checks existed (SEC-04).
+     *
+     * With keepSource, the source stays where it is (a copy), for callers inside a transaction.
      */
-    public static function move(string $fromDisk = 'tmp', string $toDisk = 'public', string $name = '', ?string $folder = null, ?string $kind = null): string
+    public static function move(string $fromDisk = 'tmp', string $toDisk = 'public', string $name = '', ?string $folder = null, ?string $kind = null, bool $keepSource = false): string
     {
         if (! self::checkFileExistence($fromDisk, $name)) {
             throw ValidationException::withMessages(['message' => __('common.file_not_found')]);
@@ -159,8 +161,11 @@ class MediaService
         }
 
         Storage::disk($toDisk)->put($name, $contents);
-        // Delete the original tmp file (not the destination name)
-        Storage::disk($fromDisk)->delete($sourceName);
+        // Delete the original tmp file (not the destination name), unless the caller deletes it
+        // itself once its database transaction has committed (P1-25, BE-21).
+        if (! $keepSource) {
+            Storage::disk($fromDisk)->delete($sourceName);
+        }
 
         return $name;
     }

@@ -30,6 +30,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -220,18 +221,25 @@ class AssetController extends Controller
 
         $this->setSiteIdForCreate($data);
 
-        $asset = $this->assetService->create($data);
+        // P1-25 (BE-04): the asset and its photos are saved together; a bad photo leaves no asset behind.
+        $asset = DB::transaction(function () use ($data, $mediaItems) {
+            $asset = $this->assetService->create($data);
 
-        if (is_array($mediaItems) && ! empty($mediaItems)) {
-            foreach ($mediaItems as $item) {
-                $payload = $item;
-                $payload['asset_id'] = $asset->id;
-                $payload['uploaded_by'] = Auth::id();
-                $payload['uploaded_at'] = $payload['uploaded_at'] ?? now();
+            if (is_array($mediaItems) && ! empty($mediaItems)) {
+                foreach ($mediaItems as $item) {
+                    $payload = $item;
+                    $payload['asset_id'] = $asset->id;
+                    $payload['uploaded_by'] = Auth::id();
+                    $payload['uploaded_at'] = $payload['uploaded_at'] ?? now();
 
-                $this->assetMediaService->create($payload);
+                    $this->assetMediaService->create($payload);
+                }
             }
 
+            return $asset;
+        });
+
+        if (is_array($mediaItems) && ! empty($mediaItems)) {
             $asset->loadMissing(['media', 'media.uploader']);
         }
 

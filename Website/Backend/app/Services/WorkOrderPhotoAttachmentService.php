@@ -7,13 +7,15 @@ use App\Models\WorkOrderMedia;
 use App\Support\PublicErrorMessage;
 use App\Support\Uploads\UploadKind;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class WorkOrderPhotoAttachmentService
 {
     /**
-     * Move files from the tmp disk onto the private disk and create work_order_media rows.
+     * Copy files from the tmp disk onto the private disk and create work_order_media rows; the tmp
+     * files are deleted once the transaction around the call commits (right away when there is none).
      * All tmp paths must exist before any move runs; failures surface as validation errors (no silent skips).
      *
      * @param  array<int, mixed>  $photos
@@ -52,7 +54,10 @@ class WorkOrderPhotoAttachmentService
 
         foreach ($paths as $path) {
             try {
-                $movedPath = MediaService::move('tmp', MediaService::PRIVATE_DISK, $path, $folder, UploadKind::IMAGE);
+                // P1-25 (BE-21): copy now and delete the temporary file only after the surrounding
+                // transaction commits, so a rollback leaves the upload in place for a retry.
+                $movedPath = MediaService::move('tmp', MediaService::PRIVATE_DISK, $path, $folder, UploadKind::IMAGE, keepSource: true);
+                DB::afterCommit(fn () => MediaService::deleteFile('tmp', $path));
                 WorkOrderMedia::create([
                     'work_order_id' => $workOrder->id,
                     // The private-disk path; responses turn it into a signed link.

@@ -135,6 +135,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 
 - P1-21 (backend half) needs only the API deploy. No migration. Make sure the scheduler runs: the new `device-tokens:prune` runs daily at 02:15. On its first run it also removes old soft-deleted device-token rows.
 - P1-23 (backend half) has one migration: `2026_12_15_110000_add_notes_to_assets_table` adds a nullable `notes` column to `assets`. Run `php artisan migrate`.
+- P1-25 needs only the API deploy. No migration. Restart the queue workers (Horizon) so the notification listeners pick up the after-commit setting.
 
 ### Checks
 
@@ -147,6 +148,10 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-23, supervisor with two sites. Create an asset and pick the site that isn't your current one: it's created there.
 - P1-23, technician on mobile. Add notes to a PPM task on the web, then tick the task on mobile: the notes stay.
 - P1-23, any user. Try a 7-character new password: refused with a message on web and mobile; an 8-character one works.
+- P1-25, technician on mobile. Put a work order on hold, wait a few minutes, tap Hold again: the SLA time shown doesn't jump. Resume it twice: the order stays In progress and the frozen time counts once.
+- P1-25, admin on the web. Try to close a request that isn't in Pending review (for example with an old open tab): refused with a message, the status doesn't change. A closed request can't be started or assigned again.
+- P1-25, admin. Create an asset with a photo: the asset, its photo and its QR code all show; download the QR code.
+- P1-25, admin. Create a user with sites and departments: the user shows with all of them. Assign a technician a work order: the push and the in-app notification arrive.
 
 ## Stage 3
 

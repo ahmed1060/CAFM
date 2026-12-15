@@ -17,6 +17,7 @@ use App\Support\AssetCategoryHierarchy;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -231,12 +232,17 @@ class GeneratePpmWorkOrders extends Command
                 ];
 
                 try {
-                    $workOrder = WorkOrder::create($data);
+                    // P1-25 (BE-04): the work order and its checklist tasks are saved together, so a
+                    // failed task link never leaves a PPM order with no checklist.
+                    [$workOrder, $tasksLinked] = DB::transaction(function () use ($data, $maintenanceTaskSyncData) {
+                        $workOrder = WorkOrder::create($data);
+
+                        return [$workOrder, $this->attachMissingMaintenanceTasksToWorkOrder($workOrder, $maintenanceTaskSyncData)];
+                    });
                     $createdCount++;
                     $createdWorkOrdersCount++;
                     $this->info("Created work order for PPM plan {$plan->id}, asset {$asset->id}");
 
-                    $tasksLinked = $this->attachMissingMaintenanceTasksToWorkOrder($workOrder, $maintenanceTaskSyncData);
                     if ($tasksLinked > 0) {
                         $this->info("  → Linked {$tasksLinked} maintenance task(s) to work order {$workOrder->id}");
                     }
