@@ -47,9 +47,11 @@ class GetTaskDetailsEvent extends TasksEvent {
 class AssignTaskEvent extends TasksEvent {
   final int id;
   final int assignTo;
+  // 1 PPM, 2 corrective (WorkOrderTypeEnum): picks the assign endpoint.
+  final int? workOrderType;
 
-  const AssignTaskEvent(this.id,this.assignTo);
+  const AssignTaskEvent(this.id, this.assignTo, {this.workOrderType});
 
   @override
-  List<Object?> get props => [id,assignTo];
+  List<Object?> get props => [id, assignTo, workOrderType];
 }

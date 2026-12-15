@@ -94,7 +94,8 @@ class MyApp extends StatelessWidget {
       builder: (context, child) {
         return MultiBlocProvider(
           providers: [
-            BlocProvider(create: (_) => getIt<AppBloc>()),
+            // The app-wide AppBloc singleton; the provider must not close it.
+            BlocProvider.value(value: getIt<AppBloc>()),
             BlocProvider(create: (context) => getIt<AuthBloc>()),
           ],
           child: BlocBuilder<AppBloc, AppState>(
