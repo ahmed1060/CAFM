@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\UserRoleEnum;
+use App\Services\ApiTokenRevocation;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -34,6 +35,11 @@ class User extends Authenticatable
             if ($user->wasRecentlyCreated || $user->wasChanged('current_site_id')) {
                 $user->syncPrimarySiteMembershipFromCurrentSite();
             }
+        });
+
+        // P1-14: a new password, a suspension or a deactivation signs the user out.
+        static::updated(function (User $user): void {
+            app(ApiTokenRevocation::class)->afterUserUpdated($user);
         });
     }
 

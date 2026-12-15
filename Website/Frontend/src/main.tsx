@@ -34,7 +34,11 @@ const queryClient = new QueryClient({
   },
 });
 
-window.__TANSTACK_QUERY_CLIENT__ = queryClient;
+// P1-14 (FE-13): the browser devtools extension reads this global. Only set it in
+// development, so a production page doesn't hand every cached record to other scripts.
+if (import.meta.env.DEV) {
+  window.__TANSTACK_QUERY_CLIENT__ = queryClient;
+}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

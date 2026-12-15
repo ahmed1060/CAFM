@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\ApiTokenRevocation;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Gate;
+use Laravel\Sanctum\Sanctum;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -22,6 +24,9 @@ class AuthServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // P1-14: a token stops working once its user is suspended or deactivated.
+        Sanctum::authenticateAccessTokensUsing([ApiTokenRevocation::class, 'tokenIsAllowed']);
+
         Gate::define('access-site', fn (User $user, $siteId) => $user->hasAccessToSite((int) $siteId));
         Gate::define('is-admin', fn (User $user) => $user->isSuperAdminOrCompanyAdmin());
 

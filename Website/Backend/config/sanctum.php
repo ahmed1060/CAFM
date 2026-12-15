@@ -44,9 +44,12 @@ return [
     | considered expired. This will override any values set in the token's
     | "expires_at" attribute, but first-party sessions are not affected.
     |
+    | P1-14 (SEC-07): tokens expire. After this many minutes from sign-in the
+    | user signs in again. `sanctum:prune-expired` (scheduled) removes them.
+    |
     */
 
-    'expiration' => null,
+    'expiration' => (int) env('SANCTUM_EXPIRATION', 60 * 24),
 
     /*
     |--------------------------------------------------------------------------

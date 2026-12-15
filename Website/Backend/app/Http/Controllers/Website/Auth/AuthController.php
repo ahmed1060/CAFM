@@ -237,7 +237,11 @@ class AuthController extends Controller
         $user = $request->user()->load('site', 'currentSiteById.company', 'roles', 'permissions');
         $currentTokenId = $user->currentAccessToken()?->id;
 
+        $expiration = (int) config('sanctum.expiration');
         $sessions = $user->tokens()
+            // P1-14: list only sessions that still work.
+            ->when($expiration > 0, fn ($query) => $query->where('created_at', '>', now()->subMinutes($expiration)))
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
             ->orderByRaw('COALESCE(last_used_at, created_at) DESC')
             ->get(['id', 'name', 'last_used_at', 'created_at'])
             ->map(function ($token) use ($currentTokenId) {
