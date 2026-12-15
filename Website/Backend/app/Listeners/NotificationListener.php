@@ -28,6 +28,9 @@ class NotificationListener implements ShouldQueue
 {
     use InteractsWithQueue;
 
+    /** P1-25 (DB-06): queue the job only once the change that raised the event has committed. */
+    public bool $afterCommit = true;
+
     public function __construct(
         private NotificationService $notificationService,
         private DeviceTokenService $deviceTokenService,

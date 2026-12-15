@@ -355,6 +355,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Wrap multi-step writes (user create, register, asset + media + QR, company create, PPM task linking) in transactions. File moves happen after commit.
 - **Test:** illegal transitions are refused. A double hold doesn't reset the SLA. A failure halfway leaves no partial rows.
 - **Effort:** M.
+- **Status (15 Dec 2026):** done in the P1-25 PR. One table of allowed status changes (`app/Support/WorkOrderTransitions.php`), every change on a locked row in one transaction, hold and resume safe to repeat, transactions around user create, asset + photos + QR, company create/update, PPM generator order + tasks and work-order create, photo uploads removed only after commit. Register no longer exists (removed in the P1-17 follow-up).
 
 ### [ ] P1-26 Safe numbering, and a PPM generator that never loses work
 - **Closes:** BE-05, PERF-04.

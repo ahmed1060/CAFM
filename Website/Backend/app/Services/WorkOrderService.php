@@ -17,9 +17,11 @@ use App\Models\WorkOrderMedia;
 use App\Models\WorkOrderStatusHistory;
 use App\Repositories\WorkOrderRepository;
 use App\Support\ActiveExists;
+use App\Support\WorkOrderTransitions;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class WorkOrderService extends BaseService
@@ -48,48 +50,51 @@ class WorkOrderService extends BaseService
             $data['wo_number'] = WorkOrder::generateNextWoNumber();
 
             try {
-                /** @var WorkOrder $workOrder */
-                $workOrder = parent::create($data);
+                // P1-25 (BE-04): the order, its SLA targets and its first history row are saved together.
+                return DB::transaction(function () use ($data) {
+                    /** @var WorkOrder $workOrder */
+                    $workOrder = parent::create($data);
 
-                $this->setSlaTargets($workOrder);
+                    $this->setSlaTargets($workOrder);
 
-                $workOrder = $workOrder->fresh();
+                    $workOrder = $workOrder->fresh();
 
-                // Create initial status history entry for SUBMITTED
-                WorkOrderStatusHistory::create([
-                    'work_order_id' => $workOrder->id,
-                    'status' => WorkOrderStatusEnum::SUBMITTED,
-                    'changed_by' => $workOrder->created_by,
-                    'comments' => 'Work order created',
-                    'created_at' => $workOrder->created_at,
-                ]);
+                    // Create initial status history entry for SUBMITTED
+                    WorkOrderStatusHistory::create([
+                        'work_order_id' => $workOrder->id,
+                        'status' => WorkOrderStatusEnum::SUBMITTED,
+                        'changed_by' => $workOrder->created_by,
+                        'comments' => 'Work order created',
+                        'created_at' => $workOrder->created_at,
+                    ]);
 
-                $creator = User::find($workOrder->created_by);
-                $assignee = $workOrder->assigned_to ? User::find($workOrder->assigned_to) : null;
+                    $creator = User::find($workOrder->created_by);
+                    $assignee = $workOrder->assigned_to ? User::find($workOrder->assigned_to) : null;
 
-                if ($assignee && $creator) {
-                    event(new NotificationEvent(
-                        receiver: $assignee,
-                        sender: $creator,
-                        title: 'New work order assigned',
-                        content: 'You have been assigned work order ' . $workOrder->wo_number,
-                        reference: $workOrder
-                    ));
-                }
+                    if ($assignee && $creator) {
+                        event(new NotificationEvent(
+                            receiver: $assignee,
+                            sender: $creator,
+                            title: 'New work order assigned',
+                            content: 'You have been assigned work order ' . $workOrder->wo_number,
+                            reference: $workOrder
+                        ));
+                    }
 
-                event(new WorkOrderCreated($workOrder, $creator));
+                    event(new WorkOrderCreated($workOrder, $creator));
 
-                $this->systemLogService->recordForSubject(
-                    SystemLogAction::WORK_ORDER_CREATED,
-                    $workOrder,
-                    null,
-                    $workOrder->systemLogSnapshot(),
-                    [
-                        'stream' => ((int) $workOrder->work_order_type) === WorkOrderTypeEnum::PPM ? 'ppm' : 'general',
-                    ]
-                );
+                    $this->systemLogService->recordForSubject(
+                        SystemLogAction::WORK_ORDER_CREATED,
+                        $workOrder,
+                        null,
+                        $workOrder->systemLogSnapshot(),
+                        [
+                            'stream' => ((int) $workOrder->work_order_type) === WorkOrderTypeEnum::PPM ? 'ppm' : 'general',
+                        ]
+                    );
 
-                return $workOrder;
+                    return $workOrder;
+                });
             } catch (QueryException $exception) {
                 $isLastAttempt = $attempt === $attempts;
                 if ($isLastAttempt || ! WorkOrder::isDuplicateWoNumberQueryException($exception)) {
@@ -111,6 +116,17 @@ class WorkOrderService extends BaseService
      */
     public function assign(WorkOrder $workOrder, int $assignedToUserId, int $assignedByUserId): WorkOrder
     {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::ASSIGN, fn (WorkOrder $locked) => $this->applyAssign($locked, $assignedToUserId, $assignedByUserId));
+    }
+
+    private function applyAssign(WorkOrder $workOrder, int $assignedToUserId, int $assignedByUserId): WorkOrder
+    {
+        // P1-25: assigning an order on hold ends the hold, so the SLA freeze is closed first.
+        if ($workOrder->status === WorkOrderStatusEnum::ON_HOLD) {
+            $this->resumeSlaIfOnHold($workOrder);
+            $workOrder = $workOrder->fresh();
+        }
+
         $prevAssignedTo = $workOrder->assigned_to;
         $prevStatus = $workOrder->status;
 
@@ -166,6 +182,11 @@ class WorkOrderService extends BaseService
      */
     public function reassign(WorkOrder $workOrder, int $assignedToUserId, int $assignedByUserId): WorkOrder
     {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::REASSIGN, fn (WorkOrder $locked) => $this->applyReassign($locked, $assignedToUserId, $assignedByUserId));
+    }
+
+    private function applyReassign(WorkOrder $workOrder, int $assignedToUserId, int $assignedByUserId): WorkOrder
+    {
         $prevAssignedTo = $workOrder->assigned_to;
 
         // Only update assigned_to, keep current status
@@ -215,6 +236,11 @@ class WorkOrderService extends BaseService
      */
     public function setResponding(WorkOrder $workOrder): WorkOrder
     {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::RESPOND, fn (WorkOrder $locked) => $this->applySetResponding($locked));
+    }
+
+    private function applySetResponding(WorkOrder $workOrder): WorkOrder
+    {
         $prevStatus = $workOrder->status;
 
         $updates = ['status' => WorkOrderStatusEnum::RESPONDING];
@@ -248,6 +274,11 @@ class WorkOrderService extends BaseService
      * Start work (status in_progress).
      */
     public function start(WorkOrder $workOrder): WorkOrder
+    {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::START, fn (WorkOrder $locked) => $this->applyStart($locked));
+    }
+
+    private function applyStart(WorkOrder $workOrder): WorkOrder
     {
         $prevStatus = $workOrder->status;
 
@@ -304,6 +335,11 @@ class WorkOrderService extends BaseService
      */
     public function completeOpenPpm(WorkOrder $workOrder, ?string $notes = null): WorkOrder
     {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::COMPLETE_OPEN_PPM, fn (WorkOrder $locked) => $this->applyCompleteOpenPpm($locked, $notes));
+    }
+
+    private function applyCompleteOpenPpm(WorkOrder $workOrder, ?string $notes = null): WorkOrder
+    {
         $this->assertEligibleOpenPpmWorkOrder($workOrder);
         $this->assertOpenPpmCompletionRequirements($workOrder);
 
@@ -358,6 +394,11 @@ class WorkOrderService extends BaseService
      */
     public function complete(WorkOrder $workOrder, ?string $notes = null): WorkOrder
     {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::COMPLETE, fn (WorkOrder $locked) => $this->applyComplete($locked, $notes));
+    }
+
+    private function applyComplete(WorkOrder $workOrder, ?string $notes = null): WorkOrder
+    {
         $prevStatus = $workOrder->status;
 
         $wasOnHold = $workOrder->status === WorkOrderStatusEnum::ON_HOLD;
@@ -405,6 +446,11 @@ class WorkOrderService extends BaseService
      * Set open PPM work order on hold (mirrors corrective: SLA freeze via on_hold_started_at).
      */
     public function setOnHoldOpenPpm(WorkOrder $workOrder, string $reason, string $onHoldComments): WorkOrder
+    {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::HOLD, fn (WorkOrder $locked) => $this->applySetOnHoldOpenPpm($locked, $reason, $onHoldComments));
+    }
+
+    private function applySetOnHoldOpenPpm(WorkOrder $workOrder, string $reason, string $onHoldComments): WorkOrder
     {
         $this->assertEligibleOpenPpmWorkOrder($workOrder);
 
@@ -475,6 +521,11 @@ class WorkOrderService extends BaseService
      * Resumes the SLA timer and records status history + system log.
      */
     public function setOnProgressOpenPpm(WorkOrder $workOrder): WorkOrder
+    {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::RESUME, fn (WorkOrder $locked) => $this->applySetOnProgressOpenPpm($locked));
+    }
+
+    private function applySetOnProgressOpenPpm(WorkOrder $workOrder): WorkOrder
     {
         $this->assertEligibleOpenPpmWorkOrder($workOrder);
 
@@ -597,6 +648,11 @@ class WorkOrderService extends BaseService
      */
     public function setOnHold(WorkOrder $workOrder, string $reason, ?string $remarks = null): WorkOrder
     {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::HOLD, fn (WorkOrder $locked) => $this->applySetOnHold($locked, $reason, $remarks));
+    }
+
+    private function applySetOnHold(WorkOrder $workOrder, string $reason, ?string $remarks = null): WorkOrder
+    {
         $prevStatus = $workOrder->status;
 
         $this->workOrderRepository->update($workOrder, [
@@ -648,6 +704,11 @@ class WorkOrderService extends BaseService
      * Close work order (from pending_review).
      */
     public function close(WorkOrder $workOrder): WorkOrder
+    {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::CLOSE, fn (WorkOrder $locked) => $this->applyClose($locked));
+    }
+
+    private function applyClose(WorkOrder $workOrder): WorkOrder
     {
         $prevStatus = $workOrder->status;
 

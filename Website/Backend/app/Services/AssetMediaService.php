@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Repositories\AssetMediaRepository;
 use App\Support\Uploads\UploadKind;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class AssetMediaService extends BaseService
@@ -75,7 +76,11 @@ class AssetMediaService extends BaseService
         if (MediaService::checkFileExistence('tmp', $normalized)) {
             $folder = 'assets/' . ($assetId ?: 'general');
 
-            return MediaService::move('tmp', MediaService::PRIVATE_DISK, $normalized, $folder, UploadKind::MEDIA);
+            // P1-25 (BE-21): copy now; the temporary file is deleted once the save commits.
+            $moved = MediaService::move('tmp', MediaService::PRIVATE_DISK, $normalized, $folder, UploadKind::MEDIA, keepSource: true);
+            DB::afterCommit(fn () => MediaService::deleteFile('tmp', $normalized));
+
+            return $moved;
         }
 
         return $normalized;

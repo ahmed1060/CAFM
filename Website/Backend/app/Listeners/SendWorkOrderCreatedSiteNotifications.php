@@ -16,6 +16,9 @@ class SendWorkOrderCreatedSiteNotifications implements ShouldQueue
 {
     use InteractsWithQueue;
 
+    /** P1-25 (DB-06): queue the job only once the change that raised the event has committed. */
+    public bool $afterCommit = true;
+
     public function handle(WorkOrderCreated $event): void
     {
         $workOrder = $event->workOrder;

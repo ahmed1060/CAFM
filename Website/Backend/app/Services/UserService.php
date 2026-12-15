@@ -71,20 +71,23 @@ class UserService extends BaseService
             $data['status'] = $data['status'] ?? UserStatusEnum::INACTIVE;
         }
 
-        if ($roleName === UserRoleEnum::ADMIN && $companyId) {
-            $user = DB::transaction(function () use ($companyId, $data, $roleName) {
+        // P1-25 (BE-04): the user row, role, sites and departments are saved together or not at all
+        // (a quota or department error no longer leaves a half-made user behind).
+        $user = DB::transaction(function () use ($roleName, $companyId, $data, $siteIds, $departmentIds) {
+            if ($roleName === UserRoleEnum::ADMIN && $companyId) {
                 Company::withTrashed()->lockForUpdate()->findOrFail($companyId);
                 $data['company_id'] = $companyId;
+                $user = $this->persistNewUser($data, $roleName, $this->companySiteIds($companyId));
+            } else {
+                $user = $this->persistNewUser($data, $roleName, $siteIds);
+            }
 
-                return $this->persistNewUser($data, $roleName, $this->companySiteIds($companyId));
-            });
-        } else {
-            $user = $this->persistNewUser($data, $roleName, $siteIds);
-        }
+            if ($departmentIds !== null) {
+                $this->assignDepartments($user, $departmentIds);
+            }
 
-        if ($departmentIds !== null) {
-            $this->assignDepartments($user, $departmentIds);
-        }
+            return $user;
+        });
 
         if ($user->email && auth()->check()) {
             $loginUrl = $this->frontendLoginUrl();

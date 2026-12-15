@@ -10,6 +10,8 @@ use App\Models\Site;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Repositories\AssetRepository;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
@@ -37,6 +39,13 @@ class AssetService extends BaseService
      */
     public function create($data, bool $recordSystemLog = true): Asset
     {
+        // P1-25 (BE-04): the asset row and its QR link are saved together; the QR image file is
+        // written once the transaction commits (a missing file is regenerated on download).
+        return DB::transaction(fn () => $this->createAsset($data, $recordSystemLog));
+    }
+
+    private function createAsset(array $data, bool $recordSystemLog): Asset
+    {
         if (! empty($data['site_id'])) {
             $this->companyQuotaService->assertCanCreateAssetsForSite((int) $data['site_id'], 1);
         }
@@ -52,7 +61,7 @@ class AssetService extends BaseService
         /** @var Asset $asset */
         $asset = parent::create($data);
 
-        $this->generateAndSaveQrCode($asset);
+        $this->generateAndSaveQrCode($asset, writeAfterCommit: true);
 
         $asset = $asset->fresh();
         if ($recordSystemLog) {
@@ -119,7 +128,7 @@ class AssetService extends BaseService
      *
      * @throws \RuntimeException
      */
-    public function generateAndSaveQrCode(Asset $asset): void
+    public function generateAndSaveQrCode(Asset $asset, bool $writeAfterCommit = false): void
     {
         $disk = Storage::disk('public');
 
@@ -139,6 +148,25 @@ class AssetService extends BaseService
             throw new \RuntimeException("QR code generation produced an empty image for asset {$asset->id}.");
         }
 
+        // Build the URL using APP_URL + /storage so it is correct in queue workers
+        // (asset() can return wrong base URLs when there is no HTTP request context).
+        $url = rtrim((string) config('app.url'), '/') . '/storage/' . $path;
+
+        if ($writeAfterCommit) {
+            $this->assetRepository->update($asset, ['qr_code_url' => $url]);
+            DB::afterCommit(function () use ($disk, $path, $image, $asset) {
+                try {
+                    $disk->put($path, $image);
+                } catch (\Throwable $e) {
+                    // The download endpoint regenerates a missing QR file.
+                    report($e);
+                    Log::warning('Asset QR image could not be written after commit', ['asset_id' => $asset->id]);
+                }
+            });
+
+            return;
+        }
+
         // Use a throw-enabled write so failure surfaces as an exception rather than
         // silently returning false (the public disk has 'throw' => false by default).
         $written = $disk->put($path, $image);
@@ -150,9 +178,6 @@ class AssetService extends BaseService
             );
         }
 
-        // Build the URL using APP_URL + /storage so it is correct in queue workers
-        // (asset() can return wrong base URLs when there is no HTTP request context).
-        $url = rtrim((string) config('app.url'), '/') . '/storage/' . $path;
         $this->assetRepository->update($asset, ['qr_code_url' => $url]);
     }
 

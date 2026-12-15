@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Repositories\CompanyRepository;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class CompanyService extends BaseService
@@ -73,19 +74,22 @@ class CompanyService extends BaseService
      */
     public function create($data)
     {
-        $company = parent::create($data);
+        // P1-25 (BE-04): the company and its sites' notification settings change together.
+        return DB::transaction(function () use ($data) {
+            $company = parent::create($data);
 
-        if (array_key_exists('notification_settings', $data)) {
-            $company->update([
-                'notification_settings' => $this->notificationSettingsService->normalize(
-                    is_array($data['notification_settings']) ? $data['notification_settings'] : null
-                ),
-            ]);
-            $company = $company->fresh();
-            $this->notificationSettingsService->applyCompanyToSites($company);
-        }
+            if (array_key_exists('notification_settings', $data)) {
+                $company->update([
+                    'notification_settings' => $this->notificationSettingsService->normalize(
+                        is_array($data['notification_settings']) ? $data['notification_settings'] : null
+                    ),
+                ]);
+                $company = $company->fresh();
+                $this->notificationSettingsService->applyCompanyToSites($company);
+            }
 
-        return $company;
+            return $company;
+        });
     }
 
     /**
@@ -93,18 +97,21 @@ class CompanyService extends BaseService
      */
     public function update($model, array $data)
     {
-        $company = parent::update($model, $data);
+        // P1-25 (BE-04): the company and its sites' notification settings change together.
+        return DB::transaction(function () use ($model, $data) {
+            $company = parent::update($model, $data);
 
-        if (array_key_exists('notification_settings', $data)) {
-            $company->update([
-                'notification_settings' => $this->notificationSettingsService->normalize(
-                    is_array($data['notification_settings']) ? $data['notification_settings'] : null
-                ),
-            ]);
-            $company = $company->fresh();
-            $this->notificationSettingsService->applyCompanyToSites($company);
-        }
+            if (array_key_exists('notification_settings', $data)) {
+                $company->update([
+                    'notification_settings' => $this->notificationSettingsService->normalize(
+                        is_array($data['notification_settings']) ? $data['notification_settings'] : null
+                    ),
+                ]);
+                $company = $company->fresh();
+                $this->notificationSettingsService->applyCompanyToSites($company);
+            }
 
-        return $company;
+            return $company;
+        });
     }
 }
