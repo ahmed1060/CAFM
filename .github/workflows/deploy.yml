@@ -132,12 +132,13 @@ jobs:
 
       - name: Upload and activate the release
         run: |
-          # The paths and the release id are meant to expand here, on the runner.
-          # shellcheck disable=SC2029
+          # The paths and the release id are meant to expand here, on the runner (SC2029).
           maintenance_flag=""
           if [ "$MAINTENANCE" = "true" ]; then maintenance_flag="--maintenance"; fi
+          # shellcheck disable=SC2029
           ssh cafm-target "mkdir -p '$DEPLOY_PATH/incoming' '$DEPLOY_PATH/releases/$RELEASE_ID'"
           scp -q "$RUNNER_TEMP/release.tgz" "cafm-target:$DEPLOY_PATH/incoming/$RELEASE_ID.tgz"
+          # shellcheck disable=SC2029
           ssh cafm-target "set -e
             tar -xzf '$DEPLOY_PATH/incoming/$RELEASE_ID.tgz' -C '$DEPLOY_PATH/releases/$RELEASE_ID'
             rm -f '$DEPLOY_PATH/incoming/$RELEASE_ID.tgz'
