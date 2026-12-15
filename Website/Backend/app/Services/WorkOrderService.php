@@ -47,7 +47,7 @@ class WorkOrderService extends BaseService
         $attempts = 5;
 
         for ($attempt = 1; $attempt <= $attempts; $attempt++) {
-            $data['wo_number'] = WorkOrder::generateNextWoNumber();
+            $data['wo_number'] = WorkOrder::generateNextWoNumber($attempt > 1);
 
             try {
                 // P1-25 (BE-04): the order, its SLA targets and its first history row are saved together.
@@ -104,6 +104,69 @@ class WorkOrderService extends BaseService
         }
 
         throw new \RuntimeException('Failed to create work order with a unique wo_number.');
+    }
+
+    /**
+     * P1-26 (BE-05): create one scheduled PPM work order with its checklist tasks, its first
+     * history row and its system log entry, all in one transaction. A clash on wo_number is
+     * retried with a fresh number. A clash on the PPM cycle index (same plan, asset and due
+     * date) is thrown to the caller, which treats it as a real duplicate.
+     *
+     * No WorkOrderCreated event is fired here: who hears about new PPM orders is P1-32 (FRM-16).
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<int, array<string, mixed>>  $maintenanceTaskSyncData
+     */
+    public function createPpm(array $data, array $maintenanceTaskSyncData = []): WorkOrder
+    {
+        $data['status'] = WorkOrderStatusEnum::SUBMITTED;
+        $data['work_order_type'] = WorkOrderTypeEnum::PPM;
+
+        $attempts = 5;
+
+        for ($attempt = 1; $attempt <= $attempts; $attempt++) {
+            $data['wo_number'] = WorkOrder::generateNextWoNumber($attempt > 1);
+
+            try {
+                return DB::transaction(function () use ($data, $maintenanceTaskSyncData) {
+                    /** @var WorkOrder $workOrder */
+                    $workOrder = parent::create($data);
+
+                    if ($maintenanceTaskSyncData !== []) {
+                        $workOrder->maintenanceTasks()->attach($maintenanceTaskSyncData);
+                    }
+
+                    WorkOrderStatusHistory::create([
+                        'work_order_id' => $workOrder->id,
+                        'status' => WorkOrderStatusEnum::SUBMITTED,
+                        'changed_by' => $workOrder->created_by,
+                        'comments' => 'Scheduled PPM work order created',
+                        'created_at' => $workOrder->created_at,
+                    ]);
+
+                    $this->systemLogService->recordForSubject(
+                        SystemLogAction::WORK_ORDER_CREATED,
+                        $workOrder,
+                        null,
+                        $workOrder->systemLogSnapshot(),
+                        [
+                            'stream' => 'ppm',
+                            'source' => 'ppm_generator',
+                            'ppm_plan_id' => $workOrder->ppm_plan_id,
+                        ]
+                    );
+
+                    return $workOrder;
+                });
+            } catch (QueryException $exception) {
+                $isLastAttempt = $attempt === $attempts;
+                if ($isLastAttempt || ! WorkOrder::isDuplicateWoNumberQueryException($exception)) {
+                    throw $exception;
+                }
+            }
+        }
+
+        throw new \RuntimeException('Failed to create PPM work order with a unique wo_number.');
     }
 
     /**

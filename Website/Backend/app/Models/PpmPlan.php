@@ -46,6 +46,8 @@ class PpmPlan extends Model
         'assign_due_days',
         'site_id',
         'service_class',
+        'created_by',
+        'updated_by',
     ];
 
     /**
@@ -143,5 +145,21 @@ class PpmPlan extends Model
     public function workOrders(): HasMany
     {
         return $this->hasMany(WorkOrder::class, 'ppm_plan_id');
+    }
+
+    /**
+     * P1-26: the user who created the plan (empty for plans made before this was recorded).
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by')->withTrashed();
+    }
+
+    /**
+     * P1-26: the user who last edited the plan (empty for plans made before this was recorded).
+     */
+    public function editor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by')->withTrashed();
     }
 }

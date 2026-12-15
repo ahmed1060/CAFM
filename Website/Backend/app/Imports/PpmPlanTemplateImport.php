@@ -2,10 +2,10 @@
 
 namespace App\Imports;
 
-use App\Imports\Concerns\ImportsRowRange;
 use App\Enums\FrequencyEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Enums\ServiceClassEnum;
+use App\Imports\Concerns\ImportsRowRange;
 use App\Models\Asset;
 use App\Models\Checklist;
 use App\Services\PpmPlanService;
@@ -105,7 +105,10 @@ class PpmPlanTemplateImport
             }
 
             try {
-                $plan = $this->ppmPlanService->create($validator->validated());
+                // P1-26: the person who ran the import is the plans' creator.
+                $plan = $this->ppmPlanService->create(array_merge($validator->validated(), [
+                    'created_by' => isset($options['actor_id']) ? (int) $options['actor_id'] : null,
+                ]));
 
                 $assetIdsToSync = [];
 

@@ -22,10 +22,10 @@ use App\Services\UserService;
 use App\Support\CorrectiveAssignableTechnicians;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 
 class UserController extends Controller
 {
@@ -95,7 +95,7 @@ class UserController extends Controller
             callback: function ($query) use ($roleName, $requestedSiteId, $authUser, $allowedSiteIds) {
                 $query->whereDoesntHave('roles', function ($q) {
                     $q->where('name', UserRoleEnum::SUPER_ADMIN);
-                });
+                })->withoutSystemAccount();
 
                 // Site scoping
                 if ($authUser->isSuperAdmin()) {
@@ -165,7 +165,7 @@ class UserController extends Controller
      */
     public function show(string $id)
     {
-        $user = $this->userService->findFirst(['id' => $id], null, true);
+        $user = $this->findListedUser($id);
 
         if (! $user) {
             return $this->showMessage('User not found', 404);
@@ -197,7 +197,7 @@ class UserController extends Controller
      */
     public function update(UpdateUserRequest $request, string $id)
     {
-        $user = $this->userService->findFirst(['id' => $id], null, true);
+        $user = $this->findListedUser($id);
 
         if (! $user) {
             return $this->showMessage('User not found', 404);
@@ -227,7 +227,7 @@ class UserController extends Controller
      */
     public function assignSites(AssignSitesRequest $request, string $id)
     {
-        $user = $this->userService->findFirst(['id' => $id], null, true);
+        $user = $this->findListedUser($id);
 
         if (! $user) {
             return $this->showMessage('User not found', 404);
@@ -249,7 +249,7 @@ class UserController extends Controller
      */
     public function assignDepartments(AssignDepartmentsRequest $request, string $id)
     {
-        $user = $this->userService->findFirst(['id' => $id], null, true);
+        $user = $this->findListedUser($id);
 
         if (! $user) {
             return $this->showMessage('User not found', 404);
@@ -271,7 +271,7 @@ class UserController extends Controller
      */
     public function removeSite(string $userId, string $siteId)
     {
-        $user = $this->userService->findFirst(['id' => $userId], null, true);
+        $user = $this->findListedUser($userId);
 
         if (! $user) {
             return $this->showMessage('User not found', 404);
@@ -293,7 +293,7 @@ class UserController extends Controller
      */
     public function destroy(string $id)
     {
-        $user = $this->userService->findFirst(['id' => $id], null, true);
+        $user = $this->findListedUser($id);
 
         if (! $user) {
             return $this->showMessage('User not found', 404);
@@ -345,7 +345,7 @@ class UserController extends Controller
             }
         }
 
-        $baseQuery = User::query()->whereDoesntHave('roles', function ($q) {
+        $baseQuery = User::query()->withoutSystemAccount()->whereDoesntHave('roles', function ($q) {
             $q->where('name', UserRoleEnum::SUPER_ADMIN);
         });
 
@@ -615,6 +615,7 @@ class UserController extends Controller
      */
     public function updateStatus(UpdateUserStatusRequest $request, User $user)
     {
+        abort_if($user->is_system, 404, 'User not found');
         $this->authorize('manage', $user);
         $data = $request->validated();
         $user = $this->userService->update($user, ['status' => $data['status']]);
@@ -709,5 +710,15 @@ class UserController extends Controller
             ->get();
 
         return UserResource::collection($technicians);
+    }
+
+    /**
+     * P1-26: the hidden System account is never shown or managed here, even by a super admin.
+     */
+    private function findListedUser(string $id): ?User
+    {
+        $user = $this->userService->findFirst(['id' => $id], null, true);
+
+        return $user && ! $user->is_system ? $user : null;
     }
 }

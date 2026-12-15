@@ -364,6 +364,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - In `GeneratePpmWorkOrders`: tell a real duplicate (same plan, asset and cycle) from a number collision; log every skip; never advance `next_due` when creation failed; create through the service layer (status history, system log, a real `created_by`).
 - **Test:** a forced number collision still creates the work order. A failed creation leaves `next_due` unchanged.
 - **Effort:** M.
+- **Status (15 Dec 2026):** done in the P1-26 PR. Work order, incident, permit-checklist, PPM plan and asset numbers come from counter rows in `number_sequences` held under `lockForUpdate()` (`app/Support/NumberSequence.php`), starting from the highest number already used; after a clash the counter catches up and the save is retried. The generator skips only a real duplicate of the same plan, asset and cycle, logs every skip, keeps `next_due` when any order failed, and creates through `WorkOrderService::createPpm` (status history and system log). Generated orders are created by a hidden System account (decision L2). PPM plans now record `created_by` and `updated_by`.
 
 ### [ ] P1-27 Deletes keep history
 - **Closes:** DB-04, BE-20, DB-01.

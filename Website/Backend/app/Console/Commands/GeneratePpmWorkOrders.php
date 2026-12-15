@@ -6,18 +6,18 @@ use App\Enums\FrequencyEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Enums\ServiceTypeEnum;
 use App\Enums\WorkOrderPriorityEnum;
-use App\Enums\WorkOrderTypeEnum;
 use App\Models\Asset;
 use App\Models\Building;
 use App\Models\Floor;
 use App\Models\PpmPlan;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Services\WorkOrderService;
 use App\Support\AssetCategoryHierarchy;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -40,8 +40,12 @@ class GeneratePpmWorkOrders extends Command
      */
     protected $description = 'Generate work orders for PPM plans that are due (idempotent, distributed lock).';
 
-    public function handle(): int
+    private WorkOrderService $workOrderService;
+
+    public function handle(WorkOrderService $workOrderService): int
     {
+        $this->workOrderService = $workOrderService;
+
         $lockName = 'ppm_generate_work_orders';
         $lockSeconds = (int) $this->option('lock_seconds');
 
@@ -71,12 +75,14 @@ class GeneratePpmWorkOrders extends Command
 
             $createdPlans = 0;
             $skippedPlans = 0;
+            $heldPlans = 0;
             $backlogSkippedPlans = 0;
             $createdWorkOrders = 0;
 
             $query->chunkById($chunkSize, function ($plans) use (
                 &$createdPlans,
                 &$skippedPlans,
+                &$heldPlans,
                 &$backlogSkippedPlans,
                 &$createdWorkOrders,
                 $today,
@@ -90,6 +96,8 @@ class GeneratePpmWorkOrders extends Command
 
                     if ($result === 'created') {
                         $createdPlans++;
+                    } elseif ($result === 'held') {
+                        $heldPlans++;
                     } elseif ($result === 'backlog_skipped') {
                         $backlogSkippedPlans++;
                         $skippedPlans++;
@@ -101,7 +109,7 @@ class GeneratePpmWorkOrders extends Command
 
             $this->info(
                 "Done. Plans: {$createdPlans} created WOs, {$skippedPlans} skipped"
-                ." ({$backlogSkippedPlans} backlog), total work orders created: {$createdWorkOrders}."
+                ." ({$backlogSkippedPlans} backlog), {$heldPlans} held for a retry, total work orders created: {$createdWorkOrders}."
             );
 
             return self::SUCCESS;
@@ -111,10 +119,14 @@ class GeneratePpmWorkOrders extends Command
     }
 
     /**
-     * Process a single PPM plan: create WO for each asset if not exists (idempotent), then always advance next_due.
+     * Process a single PPM plan: create a WO for each asset unless that cycle already has one
+     * (idempotent), then advance next_due.
+     *
+     * P1-26 (BE-05): when any asset's work order could not be created, next_due is NOT advanced,
+     * so the next run tries that cycle again (assets already done are found as duplicates).
      *
      * @param  int  $createdWorkOrdersCount  Reference to count total work orders created
-     * @return string 'created'|'skipped'|'backlog_skipped'
+     * @return string 'created'|'skipped'|'backlog_skipped'|'held'
      */
     private function processPlan(PpmPlan $plan, int &$createdWorkOrdersCount, Carbon $asOfDate, int $maxBacklogDays): string
     {
@@ -155,10 +167,15 @@ class GeneratePpmWorkOrders extends Command
 
         $createdBy = $this->resolveCreatedBy();
         if (! $createdBy) {
-            $this->warn('No user for created_by. Ensure users exist. Advancing next_due only.');
-            $this->advanceNextDue($plan, $asOfDate, 'no_created_by_user');
+            $this->error("No user for created_by. PPM plan id={$plan->id} keeps next_due={$dueDate} for a retry.");
+            Log::error('ppm.generate.next_due_held', [
+                'plan_id' => $plan->id,
+                'plan_number' => $plan->plan_number,
+                'due_date' => $dueDate,
+                'reason' => 'no_created_by_user',
+            ]);
 
-            return 'skipped';
+            return 'held';
         }
 
         $planChecklists = $plan->checklists()
@@ -182,18 +199,10 @@ class GeneratePpmWorkOrders extends Command
             try {
                 $maintenanceTaskSyncData = $this->buildMaintenanceTaskSyncDataForAsset($planChecklists, $asset);
 
-                $existingWo = WorkOrder::where('ppm_plan_id', $plan->id)
-                    ->where('asset_id', $asset->id)
-                    ->where('ppm_due_date', $dueDate)
-                    ->first();
+                $existingWo = $this->findCycleWorkOrder($plan, $asset, $dueDate);
 
                 if ($existingWo) {
-                    $tasksLinked = $this->attachMissingMaintenanceTasksToWorkOrder($existingWo, $maintenanceTaskSyncData);
-                    if ($tasksLinked > 0) {
-                        $this->info("  → Backfilled {$tasksLinked} maintenance task(s) to existing work order {$existingWo->id}");
-                    }
-
-                    $this->warn("Work order already exists: WO ID={$existingWo->id}, Plan={$plan->id}, Asset={$asset->id}, Due={$dueDate}");
+                    $this->skipExistingCycle($existingWo, $plan, $asset, $dueDate, $maintenanceTaskSyncData);
                     $skippedCount++;
 
                     continue;
@@ -202,6 +211,12 @@ class GeneratePpmWorkOrders extends Command
                 $location = $this->resolveLocationForAsset($asset);
                 if (! $location) {
                     $this->warn("Asset id={$asset->id} has no site_id. Skipped.");
+                    Log::warning('ppm.generate.asset_skipped', [
+                        'plan_id' => $plan->id,
+                        'asset_id' => $asset->id,
+                        'due_date' => $dueDate,
+                        'reason' => 'asset_without_site',
+                    ]);
                     $skippedCount++;
 
                     continue;
@@ -212,7 +227,6 @@ class GeneratePpmWorkOrders extends Command
                 $data = [
                     'ppm_plan_id' => $plan->id,
                     'ppm_due_date' => $dueDate,
-                    'work_order_type' => WorkOrderTypeEnum::PPM,
                     'site_id' => $location['site_id'],
                     'building_id' => $location['building_id'],
                     'floor_id' => $location['floor_id'],
@@ -220,51 +234,39 @@ class GeneratePpmWorkOrders extends Command
                     'maintenance_category' => null,
                     'priority' => WorkOrderPriorityEnum::MEDIUM,
                     'description' => $description,
-                    'status' => \App\Enums\WorkOrderStatusEnum::SUBMITTED,
                     'created_by' => $createdBy,
                     'reported_by' => null,
                     'assigned_to' => null,
                     'asset_id' => $asset->id,
-                    'wo_number' => WorkOrder::generateNextWoNumber(),
                     'target_response_at' => null,
                     'target_resolution_at' => $targetResolutionAt,
                     'assignment_expires_at' => $assignmentExpiresAt,
                 ];
 
                 try {
-                    // P1-25 (BE-04): the work order and its checklist tasks are saved together, so a
-                    // failed task link never leaves a PPM order with no checklist.
-                    [$workOrder, $tasksLinked] = DB::transaction(function () use ($data, $maintenanceTaskSyncData) {
-                        $workOrder = WorkOrder::create($data);
-
-                        return [$workOrder, $this->attachMissingMaintenanceTasksToWorkOrder($workOrder, $maintenanceTaskSyncData)];
-                    });
+                    // P1-26 (BE-05): created through the service, which retries a wo_number clash
+                    // and writes the history row and the system log with the order and its tasks.
+                    $workOrder = $this->workOrderService->createPpm($data, $maintenanceTaskSyncData);
                     $createdCount++;
                     $createdWorkOrdersCount++;
                     $this->info("Created work order for PPM plan {$plan->id}, asset {$asset->id}");
 
-                    if ($tasksLinked > 0) {
-                        $this->info("  → Linked {$tasksLinked} maintenance task(s) to work order {$workOrder->id}");
+                    if ($maintenanceTaskSyncData !== []) {
+                        $this->info('  → Linked '.count($maintenanceTaskSyncData)." maintenance task(s) to work order {$workOrder->id}");
                     }
-                } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
-                    $existingWo = WorkOrder::where('ppm_plan_id', $plan->id)
-                        ->where('asset_id', $asset->id)
-                        ->where('ppm_due_date', $dueDate)
-                        ->first();
+                } catch (UniqueConstraintViolationException $e) {
+                    // Only a clash on the cycle index is a real duplicate. Anything else is a failure.
+                    $existingWo = $this->isPpmCycleClash($e) ? $this->findCycleWorkOrder($plan, $asset, $dueDate) : null;
 
-                    if ($existingWo) {
-                        $tasksLinked = $this->attachMissingMaintenanceTasksToWorkOrder($existingWo, $maintenanceTaskSyncData);
-                        if ($tasksLinked > 0) {
-                            $this->info("  → Backfilled {$tasksLinked} maintenance task(s) after duplicate detection for work order {$existingWo->id}");
-                        }
+                    if (! $existingWo) {
+                        throw $e;
                     }
 
+                    $this->skipExistingCycle($existingWo, $plan, $asset, $dueDate, $maintenanceTaskSyncData);
                     $skippedCount++;
-                    $this->warn("Duplicate work order skipped for PPM plan {$plan->id}, asset {$asset->id}");
                 }
             } catch (Throwable $e) {
                 $errorCount++;
-                $skippedCount++;
                 $this->error("Asset id={$asset->id} failed for plan id={$plan->id}: {$e->getMessage()}");
                 Log::error('ppm.generate.asset_failed', [
                     'plan_id' => $plan->id,
@@ -275,16 +277,67 @@ class GeneratePpmWorkOrders extends Command
             }
         }
 
-        // Always advance after processing this due cycle (even with partial skips/errors).
-        $this->advanceNextDue($plan, $asOfDate, 'processed', [
+        $context = [
             'assets_count' => $assetsCount,
             'created_count' => $createdCount,
             'skipped_count' => $skippedCount,
             'error_count' => $errorCount,
             'days_late' => $daysLate,
-        ]);
+        ];
+
+        // P1-26 (BE-05): a failed creation keeps next_due, so the next run tries this cycle again.
+        if ($errorCount > 0) {
+            $this->warn("PPM plan id={$plan->id} keeps next_due={$dueDate}: {$errorCount} work order(s) failed and will be retried.");
+            Log::warning('ppm.generate.next_due_held', array_merge([
+                'plan_id' => $plan->id,
+                'plan_number' => $plan->plan_number,
+                'due_date' => $dueDate,
+                'reason' => 'creation_failed',
+            ], $context));
+
+            return 'held';
+        }
+
+        $this->advanceNextDue($plan, $asOfDate, 'processed', $context);
 
         return $createdCount > 0 ? 'created' : 'skipped';
+    }
+
+    private function findCycleWorkOrder(PpmPlan $plan, Asset $asset, string $dueDate): ?WorkOrder
+    {
+        return WorkOrder::withTrashed()
+            ->where('ppm_plan_id', $plan->id)
+            ->where('asset_id', $asset->id)
+            ->where('ppm_due_date', $dueDate)
+            ->first();
+    }
+
+    /**
+     * The cycle already has its work order: fill in any missing checklist tasks and log the skip.
+     *
+     * @param  array<int, array<string, mixed>>  $maintenanceTaskSyncData
+     */
+    private function skipExistingCycle(WorkOrder $existingWo, PpmPlan $plan, Asset $asset, string $dueDate, array $maintenanceTaskSyncData): void
+    {
+        $tasksLinked = $existingWo->trashed() ? 0 : $this->attachMissingMaintenanceTasksToWorkOrder($existingWo, $maintenanceTaskSyncData);
+        if ($tasksLinked > 0) {
+            $this->info("  → Backfilled {$tasksLinked} maintenance task(s) to existing work order {$existingWo->id}");
+        }
+
+        $this->warn("Work order already exists: WO ID={$existingWo->id}, Plan={$plan->id}, Asset={$asset->id}, Due={$dueDate}");
+        Log::info('ppm.generate.asset_skipped', [
+            'plan_id' => $plan->id,
+            'asset_id' => $asset->id,
+            'due_date' => $dueDate,
+            'reason' => 'already_exists',
+            'work_order_id' => $existingWo->id,
+            'tasks_backfilled' => $tasksLinked,
+        ]);
+    }
+
+    private function isPpmCycleClash(UniqueConstraintViolationException $e): bool
+    {
+        return str_contains($e->getMessage(), 'uq_work_orders_ppm_asset_cycle');
     }
 
     /**
@@ -329,9 +382,13 @@ class GeneratePpmWorkOrders extends Command
         ];
     }
 
+    /**
+     * P1-26 (BE-05): generated orders are created by the hidden System account, never by
+     * whichever user row happens to come first (which could belong to another company).
+     */
     private function resolveCreatedBy(): ?int
     {
-        return User::query()->value('id');
+        return User::systemAccountId();
     }
 
     /**

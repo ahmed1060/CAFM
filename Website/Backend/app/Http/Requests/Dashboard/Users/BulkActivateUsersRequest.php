@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Dashboard\Users;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class BulkActivateUsersRequest extends FormRequest
 {
@@ -18,7 +19,7 @@ class BulkActivateUsersRequest extends FormRequest
     {
         return [
             'user_ids' => ['required', 'array', 'min:1', 'max:100'],
-            'user_ids.*' => ['integer', 'exists:users,id'],
+            'user_ids.*' => ['integer', Rule::exists('users', 'id')->where('is_system', false)],
         ];
     }
 }

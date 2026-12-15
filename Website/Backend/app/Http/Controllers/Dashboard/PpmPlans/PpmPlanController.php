@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Dashboard\PpmPlans;
 
+use App\Enums\FrequencyEnum;
 use App\Enums\ImportBatchType;
 use App\Enums\PermissionEnum;
 use App\Enums\PpmPlanStatusEnum;
-use App\Enums\FrequencyEnum;
 use App\Enums\UserRoleEnum;
 use App\Exports\PpmPlanDataExport;
 use App\Exports\PpmPlanTemplateExport;
@@ -19,10 +19,10 @@ use App\Models\Checklist;
 use App\Models\PpmPlan;
 use App\Models\User;
 use App\Services\PpmPlanService;
-use App\Support\AssetCategoryHierarchy;
-use App\Support\TranslatableSearch;
 use App\Services\QueuedImportService;
+use App\Support\AssetCategoryHierarchy;
 use App\Support\PublicErrorMessage;
+use App\Support\TranslatableSearch;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -56,7 +56,7 @@ class PpmPlanController extends Controller
     public function index(Request $request)
     {
         $plans = $this->ppmPlanService->list(
-            withRelations: ['assets', 'site'],
+            withRelations: ['assets', 'site', 'creator', 'editor'],
             orderBy: 'created_at',
             orderType: 'desc',
             callback: $this->ppmPlansIndexScopeCallback($request)
@@ -192,7 +192,7 @@ class PpmPlanController extends Controller
         }
 
         return $this->responseResource(
-            PpmPlanResource::make($plan->load(['assets', 'site'])),
+            PpmPlanResource::make($plan->load(['assets', 'site', 'creator', 'editor'])),
             ['message' => 'PPM plan created successfully'],
             201
         );
@@ -215,6 +215,8 @@ class PpmPlanController extends Controller
 
         $this->ppmPlanService->loadRelations($plan, [
             'site',
+            'creator',
+            'editor',
             'assets',
             'assets.site',
             'assets.category',
@@ -277,7 +279,7 @@ class PpmPlanController extends Controller
         }
 
         return $this->responseResource(
-            PpmPlanResource::make($plan->load(['assets', 'site'])),
+            PpmPlanResource::make($plan->load(['assets', 'site', 'creator', 'editor'])),
             ['message' => 'PPM plan updated successfully']
         );
     }
@@ -329,7 +331,7 @@ class PpmPlanController extends Controller
         ]);
 
         return $this->responseResource(
-            PpmPlanResource::make($plan->load(['assets', 'site'])),
+            PpmPlanResource::make($plan->load(['assets', 'site', 'creator', 'editor'])),
             ['message' => 'PPM plan renewed successfully']
         );
     }

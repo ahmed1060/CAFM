@@ -10,6 +10,7 @@ use App\Models\Site;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Repositories\AssetRepository;
+use App\Support\NumberSequence;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -431,29 +432,18 @@ class AssetService extends BaseService
      */
     private function getNextSequence(string $categoryCode, string $siteCode, string $year): int
     {
-        // Build pattern to match existing serial numbers
         $pattern = sprintf('%s-%s-%s-', $categoryCode, $siteCode, $year);
 
-        // Include soft-deleted rows: unique(serial_number) still applies to them,
-        // so skipping them would regenerate a taken sequence and fail the insert.
-        $existingAssets = Asset::withTrashed()
-            ->where('serial_number', 'like', $pattern . '%')
-            ->get();
-
-        $maxSequence = 0;
-
-        foreach ($existingAssets as $asset) {
-            // Extract sequence number from serial number
-            // Format: Category-Site-Year-Sequence
-            $parts = explode('-', $asset->serial_number);
-            if (count($parts) >= 4) {
-                $sequence = (int) end($parts);
-                $maxSequence = max($maxSequence, $sequence);
-            }
-        }
-
-        // Return next sequence number
-        return $maxSequence + 1;
+        // P1-26 (PERF-04): one counter per category, site and year, taken under a lock, in place
+        // of loading every matching asset on each create. The floor includes soft-deleted rows:
+        // unique(serial_number) still applies to them.
+        return NumberSequence::next(
+            'assets:' . $pattern,
+            fn (): int => (int) Asset::withTrashed()
+                ->where('serial_number', 'like', $pattern . '%')
+                ->selectRaw('MAX(CAST(SUBSTRING_INDEX(serial_number, "-", -1) AS UNSIGNED)) as max_seq')
+                ->value('max_seq')
+        );
     }
 
     /**
