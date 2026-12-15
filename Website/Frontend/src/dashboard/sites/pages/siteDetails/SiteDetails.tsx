@@ -22,43 +22,43 @@ const links = [
   {
     to: "",
     label: "overview",
-    permission: "companies.view_list",
+    permission: "companies.view_list" as const,
   },
   {
     to: "assets",
     label: "assets",
-    permission: "assets.view_list",
+    permission: "assets.view_list" as const,
   },
   {
     to: "buildings-floors",
     label: "buildings_floors",
-    permission: "sites.view_list",
+    permission: "sites.view_list" as const,
   },
   {
     to: "personal",
     label: "personal",
-    permission: "users.view_list",
+    permission: "users.view_list" as const,
   },
   {
     to: "open-ppms",
     label: "open_ppms",
-    permission: "work_orders.view",
+    permission: "work_orders.view" as const,
   },
   {
     to: "ppm-plans",
     label: "ppm_plans",
-    permission: "ppm.view_list",
+    permission: "ppm.view_list" as const,
   },
   {
     to: "safety",
     label: "safety",
     minW: "200px",
-    permission: "work_permits.view",
+    permission: "work_permits.view_list" as const,
   },
   {
     to: "settings",
     label: "settings",
-    permission: "companies.configure_settings",
+    permission: "companies.configure_settings" as const,
   },
 ];
 

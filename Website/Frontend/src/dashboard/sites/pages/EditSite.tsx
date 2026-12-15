@@ -6,6 +6,7 @@ import {
   type FieldValues,
   type Resolver,
 } from "react-hook-form";
+import { applyServerErrors } from "@/core/api/serverErrors";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import {
@@ -140,6 +141,7 @@ export default function EditSite() {
     handleSubmit,
     control,
     reset,
+    setError,
     formState: { errors },
   } = useForm<EditSiteFormValues>({
     resolver: zodResolver(
@@ -174,6 +176,7 @@ export default function EditSite() {
       onSuccess: () => {
         navigate("/sites");
       },
+      onError: (error) => applyServerErrors(error, setError),
     });
   };
 

@@ -30,7 +30,6 @@
     "draft": "Draft",
     "under_maintenance": "Under Maintenance"
   },
-
   "notfound": {
     "title": "Page Not Found",
     "description": "The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.",
@@ -53,7 +52,14 @@
   },
   "errors": {
     "failed_to_load": "Failed to load data. Please try again.",
-    "something_went_wrong": "Something went wrong"
+    "something_went_wrong": "Something went wrong",
+    "network": "Can't reach the server. Check your connection and try again.",
+    "timeout": "The server took too long to answer. Try again.",
+    "page_failed": "This page couldn't be shown.",
+    "new_version": "A new version of the app is available. Reload the page to continue.",
+    "reload": "Reload",
+    "retry": "Try again",
+    "go_home": "Back to the start"
   },
   "units": {
     "hours": "hours",
@@ -241,5 +247,9 @@
       "this_month": "This Month",
       "this_year": "This Year"
     }
+  },
+  "toast": {
+    "success": "Done",
+    "error": "Error"
   }
 }

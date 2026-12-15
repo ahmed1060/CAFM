@@ -12,6 +12,7 @@ import {
 } from "@chakra-ui/react";
 import { useSlotRecipe } from "@chakra-ui/react";
 import { NavLink, type NavLinkProps } from "react-router";
+import type { Permission } from "@/core/permissions/permissions.generated";
 import LanguageSwitcher from "../../ui/LanguageSwitcher";
 import useSidebarItems from "@/core/hooks/useSidebarItems";
 import { UserInfo } from "../UserInfo/userInfo";
@@ -33,7 +34,7 @@ export interface NavItem {
   icon: React.ReactNode;
   active?: boolean;
   linkProps?: Omit<NavLinkProps, "to" | "mask">;
-  permission?: string;
+  permission?: Permission;
 }
 
 interface SidebarProps {

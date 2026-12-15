@@ -36,7 +36,7 @@ export default function Sites() {
     per_page: 10,
   });
 
-  const { data, isFetching } = useGetSites(params, {
+  const { data, isFetching, isError, refetch } = useGetSites(params, {
     enabled: checkPermission("sites.view_list"),
   });
 
@@ -264,6 +264,8 @@ export default function Sites() {
 
         <BaseTable
           isLoading={isFetching}
+          isError={isError}
+          onRetry={() => refetch()}
           columns={columns as any}
           items={sites}
           hideSearch={true}

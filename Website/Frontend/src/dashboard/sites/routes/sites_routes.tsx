@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+import { lazyWithReload as lazy } from "@/core/routes/lazyWithReload";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 
 const Assets = lazy(() => import("@/dashboard/assets/pages/Assets"));
@@ -119,7 +120,7 @@ export const sitesRoutes = [
                 <WorkPermit />
               </Suspense>
             ),
-            permission: "work_permits.view",
+            permission: "work_permits.view_list",
           },
           {
             path: "incidents",
@@ -128,7 +129,7 @@ export const sitesRoutes = [
                 <Incidents />
               </Suspense>
             ),
-            permission: "incidents.view",
+            permission: "incidents.view_list",
           },
           {
             path: "settings",

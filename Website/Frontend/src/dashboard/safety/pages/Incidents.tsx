@@ -107,13 +107,13 @@ export default function Incidents() {
       label: t("work_permit.header.title"),
       to: "/safety",
       icon: LuShield,
-      permission: "work_permits.view_list",
+      permission: "work_permits.view_list" as const,
     },
     {
       label: t("work_permit.header.incidents"),
       to: "/safety/incidents",
       icon: LuTriangleAlert,
-      permission: "incidents.view_list",
+      permission: "incidents.view_list" as const,
     },
   ].filter((item) => !item.permission || checkPermission(item.permission));
 

@@ -84,6 +84,8 @@ jobs:
           cache: npm
           cache-dependency-path: Website/Frontend/package-lock.json
       - run: npm ci
+      - name: Permission names match the backend (P1-22)
+        run: npm run permissions:check
       - run: npx tsc -b
       - run: npm run build
       - name: ESLint (report only)
