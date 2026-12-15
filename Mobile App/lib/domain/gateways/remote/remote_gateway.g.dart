@@ -647,7 +647,7 @@ class _RemoteGateway implements RemoteGateway {
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/api/v1/departments',
+            '/api/v1/departments/options',
             queryParameters: queryParameters,
             data: _data,
           )

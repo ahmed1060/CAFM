@@ -139,7 +139,9 @@ abstract class RemoteGateway {
     @Path("buildingId") int buildingId,
   );
 
-  @GET("${AppConstants.prefix}/departments")
+  // The departments a request can go to, for every role that can create one (P1-19,
+  // contract C2). `/departments` needs departments.view_list, which clients don't have.
+  @GET("${AppConstants.prefix}/departments/options")
   Future<HttpResponse<DepartmentResponse>> getDepartments();
 
   @POST("${AppConstants.prefix}/media/upload")

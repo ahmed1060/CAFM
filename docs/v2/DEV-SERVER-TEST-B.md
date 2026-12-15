@@ -10,6 +10,7 @@ Manual checks and deploy notes for Track B work on `phase1-moez`, under the same
 
 ### Checks
 
+- P1-19 (after the end merge), client user on web and on mobile. Open the new request form: the department list shows the departments offered at the user's site (it was empty for clients on web). Submit a request with a department: the department's staff see it.
 - P1-18 (after the end merge), supervisor on web. Open a corrective assigned to a technician and start or complete it: a dialog asks for the reason; Cancel leaves the work order as it was; with a reason the action goes through and the reason shows in the work order's history. On a work order assigned to the supervisor themself, no dialog.
 - P1-18 (after the end merge), super admin on web. Roles → a role: the work-order group lists "Execute ... own work orders" and "Act on behalf of the assignee".
 - P1-16, technician on a phone with the new mobile build, on the development API. Sign in and open the work list: it loads (the server's certificate is valid). Then join a Wi-Fi that intercepts HTTPS with its own certificate (for example a test proxy such as mitmproxy without its certificate installed on the phone): the app can't reach the server and shows the connection error, instead of working through the proxy.
