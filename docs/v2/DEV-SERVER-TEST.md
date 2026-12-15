@@ -66,6 +66,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 
 - P1-14 needs the API, the web build and a new mobile build. Optional: set `SANCTUM_DEFAULT_EXPIRATION` (minutes, default 10080 = 7 days) and `SANCTUM_EXPIRATION` (minutes, the "remember me" length, default 43200 = 30 days). The scheduler runs `sanctum:prune-expired` daily, so check `schedule:run` is in cron. After the deploy, every token older than the set time stops working, so testers sign in again once. Users of the updated mobile app stay signed in through the update: the app moves their token into secure storage on first start.
 - P1-17 needs only the API deploy. No migration. Set `CORS_ALLOWED_ORIGINS` to the web app's origin or origins, comma-separated, for example `https://cafm-dev.example.com` (default: `FRONTEND_URL`, then `APP_URL`). Set `REVERB_ALLOWED_ORIGINS` to the web app's host name without `https://` (default: the host of `FRONTEND_URL`, then `APP_URL`). Set `REVERB_APP_MAX_CONNECTIONS` to a sensible ceiling, for example 1000. Restart Reverb after changing it. Queued emails with passwords, codes or reset links are now encrypted in the queue, so let the queue empty before the deploy or restart the workers right after it. Login limits count per IP and per account; per-IP limits only work once the server sees the real client IP (P1-38).
+- P1-17 follow-up needs only the API deploy. No migration. Leave `API_DOCS_ENABLED` unset (off) on the dev server and production unless the owner wants the docs there; then set it to `true`. The old `public/api-docs` folder is deleted by the deploy; if the server copies files instead of syncing, delete `public/api-docs` by hand. Mobile builds that still show "Sign up" will get a not-found error on that screen until the sign-up screens are removed after the `phase1-moez` merge.
 
 ### Checks
 
@@ -105,6 +106,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-17, super admin on web. Activate a pending test user. Open the email: it has no password, only a sign-in button and a "Set a new password" link. The link works once and for 3 days. The user can still sign in with the password they chose when they registered.
 - P1-17, any user on web. Open the app normally and expect it to work (no CORS errors in the browser console) and live updates to arrive. From another site's origin (for example a local HTML page calling the API), expect the browser to block the call. Mobile keeps working because it sends no origin.
 - P1-17, any user on web. Open a long list with `per_page=1000` in the request and expect at most 100 rows a page.
+- P1-17 follow-up, no sign-in. Open `/api-docs/` and `/api-docs/openapi.json` on the dev server and expect not found. Call `GET /api/v1/auth/sites` and `POST /api/v1/auth/register` and expect not found. A super admin can still create users and activate existing pending users.
 - P1-17, mobile signup. The site picker lists sites without a manager's name.
 
 ### P1-11 app flows
