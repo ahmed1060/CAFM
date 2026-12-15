@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Website\General\Media;
 
 use App\Http\Controllers\Controller;
 use App\Services\MediaService;
+use App\Support\Uploads\UploadKind;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -19,8 +20,8 @@ class MediaController extends Controller
         MediaService::ensureTmpDiskReady();
 
         $request->validate([
-            // Laravel file max is in KB (20 MB = 20480 KB)
-            'file' => ['required', 'file', 'max:20480'],
+            // Images or PDFs, checked by content, up to 20 MB (SEC-04).
+            'file' => UploadKind::rules(UploadKind::MEDIA),
         ]);
 
         $path = MediaService::uploadTempFile($request, 'file', 'tmp');
@@ -35,8 +36,8 @@ class MediaController extends Controller
     {
         $request->validate([
             'files' => ['required', 'array'],
-            // Apply 20 MB per file
-            'files.*' => ['required', 'file', 'max:20480'],
+            // Images or PDFs, checked by content, up to 20 MB each (SEC-04).
+            'files.*' => UploadKind::rules(UploadKind::MEDIA),
         ]);
 
         $paths = MediaService::uploadTempFiles($request, 'files', 'tmp');

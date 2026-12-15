@@ -61,6 +61,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-10 needs the updated API, import workers and web build. If an older queued import fails because it has no site, resubmit it with an authorized site. Site-less checklists and their tasks are accessible to super admins until P1-33 settles how global checklists work.
 - P1-11 needs the API, import workers and updated web build. Use the usual worker restart to load the import authorization changes. No permission reseed or migration is required. Review failed development imports after deployment, since batches are checked against the submitting user's current permissions.
 - P1-12 needs the API, updated web build and updated internal mobile build together. Verify that the email worker delivers codes. Accounts subject to 2FA need to sign in again with the updated clients when their existing session next contacts the API. Clients that lack the code-entry step need the updated build before those accounts can sign in. Codes expire after 10 minutes and pending sessions expire after 15 minutes. No migration is required.
+- P1-13 needs only the API deploy. No migration. Files already stored keep their URLs. New uploads get random names. Asset documents now accept images and PDF only, so tell testers who attached other file types.
 
 ### Checks
 
@@ -84,6 +85,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-11, super admin on web. In System Configuration, create and edit a test asset category and checklist task group. In Sites, add a test building, floor, unit and SLA. Expect changes to persist on reload. A site manager should still see the categories in the mobile asset list filter.
 - P1-12, super admin on web. Enable 2FA for a development company with a test supervisor and restore the original setting after testing. On web and mobile, sign in as that supervisor. Expect an emailed code and the verification screen. Enter an incorrect code and confirm the app stays on the verification screen. Enter the correct code and confirm the dashboard and assigned-site data load. Sign out and confirm the next sign-in requires a new verification.
 - P1-12, supervisor on web or mobile. Request a new code after one minute and verify with the new email. In a separate sign-in, enter five incorrect codes and confirm the sixth submission is throttled. Go back to sign-in and confirm the verification screen is cleared. A technician and a client user at the same site should still sign in directly.
+- P1-13, any signed-in user on web. Attach a `.php` file, and a PHP file renamed `.jpg`, to an asset or work order. Expect a file-type error and no stored file. Attach a JPG, a PNG and a PDF and confirm each opens and its link ends in a random name with the right extension. On mobile, attach a camera photo (HEIC on iPhone) to a work order and an incident and confirm it shows. Open an older record with photos and confirm its existing images still load.
 
 ### P1-11 app flows
 

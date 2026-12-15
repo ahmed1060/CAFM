@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\WorkOrder;
 use App\Models\WorkOrderMedia;
+use App\Support\Uploads\UploadKind;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -42,7 +43,7 @@ class WorkOrderPhotoAttachmentService
 
         foreach ($paths as $path) {
             try {
-                $movedPath = MediaService::move('tmp', 'public', $path, $folder);
+                $movedPath = MediaService::move('tmp', 'public', $path, $folder, UploadKind::IMAGE);
                 WorkOrderMedia::create([
                     'work_order_id' => $workOrder->id,
                     'file_url' => asset('storage/'.$movedPath),
