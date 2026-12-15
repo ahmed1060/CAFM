@@ -177,6 +177,11 @@ class CompanyController extends Controller
             }
         }
 
+        // SEC-12: the licence limits are set by the platform, not by the company's own admins.
+        if (! $request->user()?->isSuperAdmin()) {
+            unset($data['max_sites'], $data['max_assets'], $data['max_users']);
+        }
+
         $company = $this->companyService->update($company, $data);
 
         return $this->responseResource(
