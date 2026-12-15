@@ -124,7 +124,9 @@
     "all_assets": "Spare Parts",
     "with_spare_part": "With Spare Part",
     "without_spare_part": "Without Spare Part",
-    "search_open_ppms": "Search by WO-Number, Assets, Location Name..."
+    "search_open_ppms": "Search by WO-Number, Assets, Location Name...",
+    "department": "Department",
+    "all_departments": "All departments"
   },
   "frequencies": {
     "daily": "Daily",
@@ -162,7 +164,8 @@
     "location": "Location",
     "completion": "Completion",
     "tasks": "tasks",
-    "unassigned": "Unassigned"
+    "unassigned": "Unassigned",
+    "department": "Department"
   },
   "checklist_table": {
     "checklist_name": "Checklist Name",
@@ -272,8 +275,13 @@
       "assign_due_days_integer": "Assign due days must be a whole number",
       "frequency_required": "Frequency is required",
       "category_required": "Category is required select category or asset",
-      "tasks_count": "{{count}} tasks"
-    }
+      "tasks_count": "{{count}} tasks",
+      "department_required": "Department is required"
+    },
+    "department": "Department",
+    "department_placeholder": "Select department",
+    "category": "Category",
+    "category_placeholder": "Select category (optional)"
   },
   "ppm_plans": {
     "actions": {

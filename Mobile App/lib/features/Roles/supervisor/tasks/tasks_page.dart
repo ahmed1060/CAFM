@@ -224,7 +224,8 @@ class _TaskCard extends StatelessWidget {
 
             // Task ID + site
             Text(
-              '${task.code} • ${task.site?.name?.getName(context)}',
+              '${task.code} • ${task.site?.name?.getName(context)}'
+              '${task.department?.name == null ? '' : ' • ${task.department!.name!.getName(context)}'}',
               style: TextStyle(fontSize: 11.sp, color: AppColors.textSecondary),
             ),
 

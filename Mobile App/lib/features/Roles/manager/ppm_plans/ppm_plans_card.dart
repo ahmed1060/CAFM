@@ -55,7 +55,8 @@ class PPMCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${ppmPlan.planNumber} - ${ppmPlan.site?.name?.getName(context)}',
+                      '${ppmPlan.planNumber} - ${ppmPlan.site?.name?.getName(context)}'
+                      '${ppmPlan.department?.name == null ? '' : ' • ${ppmPlan.department!.name!.getName(context)}'}',
                       style: TextStyle(
                         fontSize: 13.sp,
                         color: AppColors.textSecondary,

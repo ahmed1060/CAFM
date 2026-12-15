@@ -113,7 +113,7 @@
     "all_status": "جميع الحالات",
     "all_frequencies": "جميع التكرارات",
     "all_sites": "جميع المواقع",
-    "search_checklists":"البحث حسب اسم قائمة المراجعة",
+    "search_checklists": "البحث حسب اسم قائمة المراجعة",
     "category": "تصفية حسب الفئة",
     "all_categories": "جميع الفئات",
     "service_type": "اختر نوع الخدمة",
@@ -124,7 +124,9 @@
     "all_assets": "قطع الغيار",
     "with_spare_part": "مع قطع غيار",
     "without_spare_part": "بدون قطع غيار",
-    "search_open_ppms": "البحث برقم أمر العمل، الأصول، اسم الموقع..."
+    "search_open_ppms": "البحث برقم أمر العمل، الأصول، اسم الموقع...",
+    "department": "القسم",
+    "all_departments": "كل الأقسام"
   },
   "frequencies": {
     "daily": "يومي",
@@ -162,7 +164,8 @@
     "location": "الموقع",
     "completion": "الإنجاز",
     "tasks": "مهام",
-    "unassigned": "غير معين"
+    "unassigned": "غير معين",
+    "department": "القسم"
   },
   "checklist_table": {
     "checklist_name": "اسم قائمة الفحص",
@@ -272,8 +275,13 @@
       "assign_due_days_integer": "مهلة التعيين يجب أن تكون رقماً صحيحاً",
       "frequency_required": "التكرار مطلوب",
       "category_required": "الفئة مطلوبة اختر فئة أو أصلاً",
-      "tasks_count": "{{count}} مهام"
-    }
+      "tasks_count": "{{count}} مهام",
+      "department_required": "القسم مطلوب"
+    },
+    "department": "القسم",
+    "department_placeholder": "اختر القسم",
+    "category": "الفئة",
+    "category_placeholder": "اختر الفئة (اختياري)"
   },
   "ppm_plans": {
     "actions": {
