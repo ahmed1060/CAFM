@@ -88,6 +88,34 @@ jobs:
         continue-on-error: true
         run: npm run lint
 
+  deploy-config:
+    name: Server config (deploy/)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell scripts parse
+        run: |
+          bash -n deploy/update-cloudflare-ips.sh
+          bash -n deploy/firewall/cloudflare-only.sh
+      - name: nginx real-IP config lists every Cloudflare range in the firewall lists
+        run: |
+          for range in $(cat deploy/firewall/cloudflare-ips-v4.txt deploy/firewall/cloudflare-ips-v6.txt); do
+            grep -qx "set_real_ip_from $range;" deploy/nginx/cloudflare-realip.conf || { echo "missing $range"; exit 1; }
+          done
+          test "$(grep -c '^set_real_ip_from ' deploy/nginx/cloudflare-realip.conf)" = "$(cat deploy/firewall/cloudflare-ips-v4.txt deploy/firewall/cloudflare-ips-v6.txt | wc -l)"
+      - name: nginx -t with the deploy/nginx files
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q nginx
+          sudo rm -f /etc/nginx/sites-enabled/default
+          sudo mkdir -p /etc/ssl/cloudflare
+          sudo openssl req -x509 -nodes -newkey rsa:2048 -days 1 -subj '/CN=ci.invalid' \
+            -keyout /etc/ssl/cloudflare/origin.key -out /etc/ssl/cloudflare/origin.pem
+          sudo cp deploy/nginx/*.conf /etc/nginx/conf.d/
+          sudo nginx -t
+      - name: MySQL accepts deploy/mysql/cafm.cnf
+        run: sudo mysqld --defaults-file="$PWD/deploy/mysql/cafm.cnf" --user=mysql --validate-config
+
   mobile:
     name: Mobile (report only)
     runs-on: ubuntu-latest
