@@ -124,11 +124,6 @@ class WorkPermitTaskTemplateImport
         $required = $this->toRequired($row[5]);
         $order = $this->toInt($row[6]);
 
-        $parentRule = Rule::exists('work_permits', 'id')->whereNull('deleted_at');
-        if ($allowedSiteIds !== null) {
-            $parentRule->whereIn('site_id', $allowedSiteIds);
-        }
-
         return [
             'work_permit_id' => $workPermitId,
             'work_type' => $workType,
@@ -176,6 +171,11 @@ class WorkPermitTaskTemplateImport
 
     private function validationRules(?array $allowedSiteIds): array
     {
+        $parentRule = Rule::exists('work_permits', 'id')->whereNull('deleted_at');
+        if ($allowedSiteIds !== null) {
+            $parentRule->whereIn('site_id', $allowedSiteIds);
+        }
+
         return [
             'work_permit_id' => ['required', 'integer', $parentRule],
             'work_type' => ['nullable', 'integer', Rule::in(WorkPermitWorkTypeEnum::all())],

@@ -218,6 +218,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Closes:** SEC-12, SEC-13, SEC-14, SEC-15, SEC-17, SEC-18, SEC-19 (SEC-11 is in P1-37).
 - **Do:**
   - Per-account login and reset throttling.
+  - **Owner decision (15 Dec 2026):** 2FA for company admins doesn't depend on a current site. Today `TwoFactorAuthentication::isRequiredFor` skips 2FA when `current_site_id` is null, so a company admin of a company that requires 2FA can sign in without a code. Decide the rule from the admin's company (or any of their sites' companies) and add a regression test.
   - No unauthenticated tenant or user enumeration.
   - Companies can't edit their own quota or licence.
   - Formula injection: prefix `= + - @` export cells with `'`.
