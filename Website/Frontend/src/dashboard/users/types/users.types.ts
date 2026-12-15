@@ -96,6 +96,13 @@ export interface DepartmentsTypes {
   id: number;
   name: LocalizedText;
   users_count?: number;
+  // Department settings (P1-31, contract C3).
+  code?: string;
+  class?: "soft" | "hard";
+  is_active?: boolean;
+  categories?: { id: number; name: LocalizedText | string }[];
+  site_ids?: number[];
+  sites?: { id: number }[];
 }
 export interface LocalizedText {
   ar: string;

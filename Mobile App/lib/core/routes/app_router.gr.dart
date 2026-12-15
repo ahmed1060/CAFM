@@ -15,7 +15,7 @@ part of 'app_router.dart';
 class AddRequestRoute extends PageRouteInfo<AddRequestRouteArgs> {
   AddRequestRoute({
     Key? key,
-    required Category category,
+    Category? category,
     List<PageRouteInfo>? children,
   }) : super(
          AddRequestRoute.name,
@@ -28,18 +28,20 @@ class AddRequestRoute extends PageRouteInfo<AddRequestRouteArgs> {
   static PageInfo page = PageInfo(
     name,
     builder: (data) {
-      final args = data.argsAs<AddRequestRouteArgs>();
+      final args = data.argsAs<AddRequestRouteArgs>(
+        orElse: () => const AddRequestRouteArgs(),
+      );
       return AddRequestPage(key: args.key, category: args.category);
     },
   );
 }
 
 class AddRequestRouteArgs {
-  const AddRequestRouteArgs({this.key, required this.category});
+  const AddRequestRouteArgs({this.key, this.category});
 
   final Key? key;
 
-  final Category category;
+  final Category? category;
 
   @override
   String toString() {

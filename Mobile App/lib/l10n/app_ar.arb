@@ -383,5 +383,6 @@
   "offlineChangesFailed": "تعديلات تمت بدون إنترنت ولم يمكن إرسالها",
   "offlineChangesFailedHint": "رفضها الخادم. اضغط لمعرفة السبب، ثم أعد تنفيذها وأنت متصل.",
   "offlineChangesDismiss": "إخفاء",
-  "fieldRequired": "هذا الحقل مطلوب"
+  "fieldRequired": "هذا الحقل مطلوب",
+  "departmentCategory": "الفئة (اختياري)"
 }

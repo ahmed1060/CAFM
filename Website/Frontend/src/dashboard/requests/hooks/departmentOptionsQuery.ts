@@ -7,7 +7,16 @@ type LocalizedName = string | { en?: string; ar?: string };
 export interface DepartmentOption {
   id: number;
   name: LocalizedName;
+  code?: string;
+  /** "hard" departments work on assets (contract C3). */
+  class?: "soft" | "hard";
   categories?: { id: number; name: LocalizedName }[];
+}
+
+export function localizedName(name: LocalizedName | undefined, language: string): string {
+  if (!name) return "";
+  if (typeof name === "string") return name;
+  return name[language as "en" | "ar"] || name.en || name.ar || "";
 }
 
 /**

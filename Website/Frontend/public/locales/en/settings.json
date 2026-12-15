@@ -41,7 +41,20 @@
     "name_en": "Department Name English",
     "name_ar": "Department Name Arabic",
     "placeholder_en": "Enter Department Name",
-    "placeholder_ar": "Enter Department Name in Arabic"
+    "placeholder_ar": "Enter Department Name in Arabic",
+    "form": {
+      "code": "Code",
+      "code_required": "The department code is required",
+      "class": "Service class",
+      "class_hard": "Hard (works on assets)",
+      "class_soft": "Soft (services)",
+      "active": "Active",
+      "sites": "Sites that offer this department",
+      "sites_placeholder": "Select sites...",
+      "categories": "Categories",
+      "add_category": "Add category",
+      "remove_category": "Remove category"
+    }
   },
   "task_groups": {
     "title": "Checklist Task Groups",

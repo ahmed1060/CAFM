@@ -204,9 +204,9 @@ export default function Filters({
               </GridItem>
             </PermissionGuard>
             {/* Department  filter */}
-            {/* Hidden for everyone until P1-31 adds the department filter: it was guarded by
-                an empty permission name, which no user has. */}
-            <PermissionGuard permission={[]}>
+            {/* Department filter (P1-31, contract C3): the analytics query already takes
+                department_id; it was hidden behind an empty permission name. */}
+            <PermissionGuard permission="analytics.view">
               <GridItem>
                 <BaseSelect
                   loading={isFetching || isFetchingDepartments}
