@@ -10,6 +10,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hive_flutter/adapters.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tameer_client/core/services/firebase/fcm_service.dart';
+import 'package:tameer_client/domain/respositories/auth_repo.dart';
 import 'package:tameer_client/core/services/technician_offline_sync_coordinator.dart';
 import 'package:tameer_client/domain/gateways/local/local_gateway.dart';
 import 'package:tameer_client/domain/gateways/local/technician_offline_constants.dart';
@@ -27,13 +28,12 @@ import 'l10n/app_localizations.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  if (message.data.isNotEmpty) {
+  // In the background the system already shows a message that has a `notification` part;
+  // showing it again from `data` was the duplicate (P1-21, MOB-09). Only data-only messages
+  // need the app to show them.
+  if (message.notification == null && message.data.isNotEmpty) {
     AppNotifications().showNotificationData(message.data, null);
-  }else if (message.notification != null) {
-    AppNotifications().showNotification(
-        message.notification?.title ?? "", message.notification?.body ?? "");
   }
-
 }
 
 
@@ -60,6 +60,7 @@ void main() async {
     await getIt<SharedPreferences>().remove('api_responses');
   }
   getIt<TechnicianOfflineSyncCoordinator>().initialize();
+  _keepDeviceTokenRegistered();
 
   // Set system UI overlay style
   SystemChrome.setSystemUIOverlayStyle(
@@ -70,6 +71,23 @@ void main() async {
   );
 
   runApp(MyApp());
+}
+
+/// Registers the push token on every start while signed in, and again whenever Firebase
+/// renews it (P1-21, MOB-08, API-18). Best effort: never blocks the start.
+void _keepDeviceTokenRegistered() {
+  if (Firebase.apps.isEmpty) return;
+  final auth = getIt<AuthRepository>();
+  Future<void> register(String token) async {
+    try {
+      if (token.isEmpty) return;
+      await auth.saveFCMToken(token);
+      await auth.registerDeviceToken();
+    } catch (_) {}
+  }
+
+  FirebaseMessaging.instance.onTokenRefresh.listen(register);
+  FcmService().getFcmToken().then(register);
 }
 
 class MyApp extends StatelessWidget {

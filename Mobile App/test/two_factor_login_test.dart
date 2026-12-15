@@ -54,6 +54,16 @@ void main() {
 
 class _AuthRepository implements AuthRepository {
   final storedTokens = <String>[];
+  int registeredDeviceTokens = 0;
+
+  @override
+  Future<void> registerDeviceToken() async {
+    registeredDeviceTokens++;
+  }
+
+  @override
+  Future<void> removeDeviceToken() async {}
+
   final verifiedChallenges = <(String, String)>[];
   final rememberChoices = <bool>[];
   final _user = User(id: 42, statusId: UserStatusEnum.active.id);

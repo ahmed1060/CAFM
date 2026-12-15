@@ -71,6 +71,18 @@ abstract class RemoteGateway {
   @POST("${AppConstants.prefix}/auth/logout")
   Future<HttpResponse<GeneralResponse>> logoutUser();
 
+  // Push-notification device token: registered after sign-in and when Firebase renews it,
+  // removed at sign-out (P1-21, MOB-08, API-18).
+  @POST("${AppConstants.prefix}/auth/device-tokens")
+  Future<HttpResponse<GeneralResponse>> registerDeviceToken(
+    @Body() Map<String, dynamic> dto,
+  );
+
+  @DELETE("${AppConstants.prefix}/auth/device-tokens")
+  Future<HttpResponse<GeneralResponse>> removeDeviceToken(
+    @Body() Map<String, dynamic> dto,
+  );
+
   // The backend only has DELETE for this route; POST got 405 (P1-20, MOB-04, API-03).
   @DELETE("${AppConstants.prefix}/auth/delete-account")
   Future<HttpResponse<GeneralResponse>> deleteAccount();

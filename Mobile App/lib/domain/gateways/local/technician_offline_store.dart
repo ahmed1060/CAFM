@@ -122,6 +122,41 @@ class TechnicianOfflineStore {
     await overwritePendingOperations(ops);
   }
 
+  /// Removes one queued change by its id, reading the queue fresh, so a change queued while a
+  /// sync runs is never lost (P1-21, MOB-06: the sync used to overwrite the whole queue).
+  Future<void> removePendingOperation(String id) async {
+    final ops = readPendingOperations()..removeWhere((op) => op['id'] == id);
+    await overwritePendingOperations(ops);
+  }
+
+  /// Moves a queued change the server refused for good to the failed list, with the reason.
+  Future<void> markOperationFailed(Map<String, dynamic> operation, String reason) async {
+    final failed = readFailedOperations()
+      ..add({
+        ...operation,
+        'failedReason': reason,
+        'failedAtMs': DateTime.now().millisecondsSinceEpoch,
+      });
+    await _box.put(TechnicianOfflineConstants.failedOperationsKey, jsonEncode(failed));
+    final id = operation['id'];
+    if (id is String) await removePendingOperation(id);
+  }
+
+  List<Map<String, dynamic>> readFailedOperations() {
+    final raw = _box.get(TechnicianOfflineConstants.failedOperationsKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> dismissFailedOperations() async {
+    await _box.delete(TechnicianOfflineConstants.failedOperationsKey);
+  }
+
   /// Used when patching checklist without an explicit detail cache hit.
   Order? findOrderInCachedSnapshots(int orderId) {
     for (final keyDyn in _box.keys) {
@@ -146,5 +181,20 @@ class TechnicianOfflineStore {
       return;
     }
     await _box.clear();
+  }
+
+  /// Clears the cached work orders and stats but keeps the queued changes and the failed list
+  /// (P1-21, MOB-06): signing out, or a session that ended, no longer throws away work done
+  /// offline. Each queued change carries its user's id and only syncs for that user.
+  Future<void> clearCachedData() async {
+    if (!Hive.isBoxOpen(TechnicianOfflineConstants.hiveBoxName)) {
+      return;
+    }
+    const keep = {
+      TechnicianOfflineConstants.pendingOperationsKey,
+      TechnicianOfflineConstants.failedOperationsKey,
+    };
+    final keys = _box.keys.where((key) => !keep.contains(key.toString())).toList();
+    await _box.deleteAll(keys);
   }
 }

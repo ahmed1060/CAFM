@@ -1,11 +1,15 @@
 import 'dart:math';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide ModalBottomSheetRoute;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../../domain/entities/notification/notification_content.dart';
+import '../../di/injection_container.dart';
+import '../../routes/app_router.dart';
+import '../../../domain/gateways/local/local_gateway.dart';
 import '../../utils/app_constants.dart';
 
 class AppNotifications {
@@ -121,16 +125,35 @@ class AppNotifications {
     await flutterLocalNotificationsPlugin.cancelAll();
   }
 
+  /// At sign-out: stop the "general" topic and remove the notifications already shown
+  /// (P1-21, MOB-07).
+  Future<void> signOut() async {
+    if (Firebase.apps.isNotEmpty) {
+      await FirebaseMessaging.instance.unsubscribeFromTopic(_GENERAL);
+    }
+    await flutterLocalNotificationsPlugin.cancelAll();
+  }
+
+  /// A tapped notification opens the notifications list, when someone is signed in
+  /// (P1-21, MOB-09). The backend's push carries only a title and a body, no record to
+  /// open; P1-35 adds per-kind screens.
+  static void openFromNotification() {
+    try {
+      if (getIt<LocalGateway>().getToken().isEmpty) return;
+      getIt<AppRouter>().push(const NotificationsRoute());
+    } catch (_) {}
+  }
+
   AppNotificationContent? getNotificationContent(Map<String, dynamic> data) {
     try {
-      String title = data["title"];
-      String body = data["body"];
-      String? type = data.containsKey("type") ? data["type"] : "";
-      String? deepLink = data.containsKey("deepLink") ? data["deepLink"] : "";
-      String? image = data.containsKey("image") ? data["image"] : "";
+      // The title is the title (it used to be `type`, which the backend never sends, so
+      // every notification shown by the app had an empty title: P1-21, MOB-09).
+      final title = data["title"]?.toString() ?? "";
+      final body = data["body"]?.toString() ?? "";
+      final deepLink = (data["deepLink"] ?? data["type"])?.toString() ?? "";
+      final image = data["image"]?.toString() ?? "";
 
-      return AppNotificationContent(
-          type ?? title, body, type ?? "", image ?? "");
+      return AppNotificationContent(title, body, deepLink, image);
     } on Exception catch (e) {
       if (kDebugMode) {
         debugPrint('Notification failed: $e');
@@ -140,6 +163,7 @@ class AppNotifications {
   }
 
   void notificationTap(NotificationResponse notificationResponse) async {
+    openFromNotification();
     try {
       // final context = AppState.mainAppKey.currentContext;
       // if (context != null) {
