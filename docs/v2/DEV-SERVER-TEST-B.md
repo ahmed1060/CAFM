@@ -42,7 +42,12 @@ Manual checks and deploy notes for Track B work on `phase1-moez`, under the same
 
 ### Deploy notes
 
+- P1-38 adds the V2 server configuration under `deploy/` (nginx, firewalld, sshd, MySQL). Apply it once to the development server as `deploy/README.md` describes ("Before you start" in Cloudflare, then "Install"), with the development host names in place of `api.cafm.example`, `ws.cafm.example` and `app.cafm.example`. Keep an SSH session open while the firewall and SSH changes are applied.
+- P1-38 adds `TRUSTED_PROXIES` to `.env.example`. On the development and V2 servers set `TRUSTED_PROXIES=127.0.0.1` (the owner's choice, 2026-12-15). Install `web.conf` too: the web dashboard is served from the same server as the API.
+
 ### Checks
+
+- P1-38, administrator at the server and a desktop browser. Run the 16 checks in `deploy/README.md` ("Verify") and record each result. They cover: no PHP but `index.php` runs (a `.php` under `/storage` returns 404), no phpMyAdmin, MySQL on 127.0.0.1 only and closed from outside, the app's database user limited to its own database, the real client IP in the nginx log, in System Logs and in the guest rate limit, the bare IP and unknown host names refused, the API and the mobile app working through Cloudflare, websockets over `wss://`, the firewall rules and key-only SSH.
 
 ## Stage 7
 
