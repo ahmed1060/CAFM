@@ -18,7 +18,13 @@ Manual checks and deploy notes for Track B work on `phase1-moez`, under the same
 
 ### Deploy notes
 
+- P1-24 changes `fallback_locale` to `en` in `config/app.php`. Rebuild the config cache (`php artisan config:cache`, part of "Every deploy"). No migration, no new environment variable.
+
 ### Checks
+
+- P1-24, any staff role on web, with the dashboard in Arabic. Open a create form (for example a new user) and save it with a required field empty and an invalid email. Expect Arabic messages such as «حقل البريد الإلكتروني مطلوب.» or «يجب أن يكون حقل البريد الإلكتروني بريدًا إلكترونيًا صحيحًا.», never `validation.required`. Switch the dashboard to English and repeat: expect English messages.
+- P1-24, technician on mobile with the phone in Arabic. Submit a form with a required field empty (for example a request without a description). Expect an Arabic message.
+- P1-24, signed-out tester on web, in a browser whose language is neither English nor Arabic (for example French). Open the sign-in page and sign in with a wrong password. Expect the page and the server's message in English.
 
 ## Stage 3
 
