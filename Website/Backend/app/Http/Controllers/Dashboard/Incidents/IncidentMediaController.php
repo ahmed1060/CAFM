@@ -35,16 +35,7 @@ class IncidentMediaController extends Controller
 
         $this->authorizeSiteAccessFor($incidentModel);
 
-        $created = [];
-
-        foreach ($request->validated()['media'] as $fileUrl) {
-            $created[] = $this->incidentMediaService->create([
-                'incident_id' => $incidentModel->id,
-                'file_url' => $fileUrl,
-                'uploaded_by' => Auth::id(),
-                'uploaded_at' => now(),
-            ]);
-        }
+        $created = $this->incidentMediaService->attach($incidentModel, $request->validated()['media'], Auth::id());
 
         return $this->responseResource(
             IncidentMediaResource::collection($created),

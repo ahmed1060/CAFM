@@ -7,13 +7,12 @@ use App\Models\WorkOrderMedia;
 use App\Support\Uploads\UploadKind;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class WorkOrderPhotoAttachmentService
 {
     /**
-     * Move files from the tmp disk into public storage and create work_order_media rows.
+     * Move files from the tmp disk onto the private disk and create work_order_media rows.
      * All tmp paths must exist before any move runs; failures surface as validation errors (no silent skips).
      *
      * @param  array<int, mixed>  $photos
@@ -26,7 +25,16 @@ class WorkOrderPhotoAttachmentService
         }
 
         $folder = 'work-orders/'.$workOrder->id;
-        Storage::disk('public')->makeDirectory($folder);
+
+        // A photo already attached to this work order (sent back as its signed link)
+        // needs no move and no second row.
+        $paths = array_values(array_filter(
+            $paths,
+            fn (string $path) => ! str_starts_with((string) MediaService::privatePath($path), $folder.'/')
+        ));
+        if ($paths === []) {
+            return 0;
+        }
 
         foreach ($paths as $path) {
             if (! MediaService::checkFileExistence('tmp', $path)) {
@@ -43,10 +51,11 @@ class WorkOrderPhotoAttachmentService
 
         foreach ($paths as $path) {
             try {
-                $movedPath = MediaService::move('tmp', 'public', $path, $folder, UploadKind::IMAGE);
+                $movedPath = MediaService::move('tmp', MediaService::PRIVATE_DISK, $path, $folder, UploadKind::IMAGE);
                 WorkOrderMedia::create([
                     'work_order_id' => $workOrder->id,
-                    'file_url' => asset('storage/'.$movedPath),
+                    // The private-disk path; responses turn it into a signed link.
+                    'file_url' => $movedPath,
                     'uploaded_by' => $uploadedBy,
                 ]);
                 $count++;
@@ -79,6 +88,12 @@ class WorkOrderPhotoAttachmentService
             }
             $p = str_replace('\\', '/', trim($p));
             if ($p === '') {
+                continue;
+            }
+            $own = MediaService::privatePath($p);
+            if ($own !== null) {
+                $out[] = $own;
+
                 continue;
             }
             if (preg_match('#^https?://#i', $p)) {

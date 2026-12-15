@@ -45,7 +45,7 @@ class AssetResource extends JsonResource
             // Backward-compatible alias to match corrective requests photo shape.
             'photos' => $this->whenLoaded('media', fn () => $this->media->map(fn ($m) => [
                 'id' => $m->id,
-                'file_url' => \App\Services\MediaService::publicUrl($m->file_url),
+                'file_url' => \App\Services\MediaService::fileUrl($m->file_url),
                 'uploaded_by' => $m->uploaded_by,
             ])),
             'ppm_plans' => PpmPlanResource::collection($this->whenLoaded('ppmPlans')),

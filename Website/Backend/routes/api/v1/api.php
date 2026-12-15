@@ -41,6 +41,7 @@ use App\Http\Controllers\Mobile\Dashboard\MobileDashboardController;
 use App\Http\Controllers\Mobile\Reports\MobileReportsController;
 use App\Http\Controllers\Website\Auth\AuthController;
 use App\Http\Controllers\Website\General\Media\MediaController;
+use App\Http\Controllers\Website\General\Media\MediaFileController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -52,6 +53,14 @@ Route::prefix('auth')->group(function () {
     Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 });
 
+
+// Private attachments (P1-13). Image tags can't send a token, so access rests on the
+// signed, short-lived link, which is only issued inside responses the user may read.
+// Not rate-limited: one page can show many images.
+Route::get('media/file', [MediaFileController::class, 'show'])
+    ->middleware('signed:relative')
+    ->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class.':api')
+    ->name('media.file');
 
 // Routes that require auth but NOT a selected/authorized current site (e.g., set current site, upload temp media).
 Route::middleware(['auth:sanctum', 'license'])->prefix('auth')->group(function () {

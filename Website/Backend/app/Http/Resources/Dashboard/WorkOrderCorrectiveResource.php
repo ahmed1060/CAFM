@@ -32,7 +32,7 @@ class WorkOrderCorrectiveResource extends JsonResource
             'external_source' => $this->external_source,
             'photos' => $this->whenLoaded('media', fn () => $this->media->map(fn ($m) => [
                 'id' => $m->id,
-                'file_url' => MediaService::publicUrl($m->file_url),
+                'file_url' => MediaService::fileUrl($m->file_url),
                 'uploaded_by' => $m->uploaded_by,
             ])),
         ];

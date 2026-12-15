@@ -19,7 +19,7 @@ class AssetMediaResource extends JsonResource
             'id' => $this->id,
             'asset_id' => $this->asset_id,
             'media_type' => $this->media_type,
-            'file_url' => MediaService::publicUrl($this->file_url),
+            'file_url' => MediaService::fileUrl($this->file_url),
             'file_name' => $this->file_name,
             'file_size' => $this->file_size,
             'uploaded_by' => $this->uploaded_by,

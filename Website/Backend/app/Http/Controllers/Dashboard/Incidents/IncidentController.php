@@ -17,16 +17,13 @@ use App\Http\Requests\Dashboard\Incidents\UpdateIncidentRequest;
 use App\Http\Requests\Mobile\Incidents\StoreMobileIncidentRequest;
 use App\Http\Resources\Dashboard\IncidentResource;
 use App\Models\Incident;
+use App\Services\IncidentMediaService;
 use App\Services\IncidentService;
-use App\Services\MediaService;
 use App\Services\QueuedImportService;
-use App\Support\Uploads\UploadKind;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class IncidentController extends Controller
@@ -43,7 +40,8 @@ class IncidentController extends Controller
         private IncidentService $incidentService,
         private IncidentTemplateExport $incidentTemplateExport,
         private IncidentDataExport $incidentDataExport,
-        private QueuedImportService $queuedImportService
+        private QueuedImportService $queuedImportService,
+        private IncidentMediaService $incidentMediaService
     ) {
         $this->middleware('permission:'.PermissionEnum::INCIDENTS_VIEW_LIST)->only(['index', 'contributingFactors', 'stats', 'export']);
         $this->middleware('permission:'.PermissionEnum::INCIDENTS_VIEW_DETAILS)->only(['show']);
@@ -114,7 +112,7 @@ class IncidentController extends Controller
         $incident = $this->incidentService->create($data);
 
         if (! empty($mediaPayload)) {
-            $this->attachIncidentMedia($incident, $mediaPayload, $request->user()?->id);
+            $this->incidentMediaService->attach($incident, $mediaPayload, $request->user()?->id);
         }
 
         return $this->responseResource(
@@ -227,7 +225,7 @@ class IncidentController extends Controller
         $incident = $this->incidentService->update($incident, $data);
 
         if (! empty($mediaPayload)) {
-            $this->attachIncidentMedia($incident, $mediaPayload, $request->user()?->id);
+            $this->incidentMediaService->attach($incident, $mediaPayload, $request->user()?->id);
         }
 
         return $this->responseResource(
@@ -348,67 +346,5 @@ class IncidentController extends Controller
             'resolved' => $resolved,
             'this_month' => $thisMonth,
         ]);
-    }
-
-    /**
-     * Move uploaded tmp files to permanent public storage and attach them as incident media rows.
-     *
-     * Expects tmp paths returned by POST /api/v1/media/upload-multiple.
-     * Already-persisted full URLs (https://...) are also accepted and stored as-is
-     * (they skip the tmp-move step).
-     *
-     * @param  Incident  $incident
-     * @param  string[]  $paths    Raw values from the media[] request field
-     * @param  int|null  $uploadedBy
-     */
-    private function attachIncidentMedia(Incident $incident, array $paths, ?int $uploadedBy): void
-    {
-        $folder = 'incidents/' . $incident->id;
-        Storage::disk('public')->makeDirectory($folder);
-
-        foreach ($paths as $raw) {
-            if (! is_string($raw) || trim($raw) === '') {
-                continue;
-            }
-
-            $raw = trim($raw);
-
-            // Already a public URL — persist as-is without touching tmp disk
-            if (preg_match('#^https?://#i', $raw)) {
-                $incident->media()->create([
-                    'file_url' => $raw,
-                    'uploaded_by' => $uploadedBy,
-                    'uploaded_at' => now(),
-                ]);
-
-                continue;
-            }
-
-            // Normalize tmp path: strip leading "storage/" or "tmp/" prefixes
-            $normalized = ltrim(str_replace('\\', '/', $raw), '/');
-            if (str_starts_with($normalized, 'storage/')) {
-                $normalized = substr($normalized, strlen('storage/'));
-            }
-            if (str_starts_with($normalized, 'tmp/')) {
-                $normalized = substr($normalized, strlen('tmp/'));
-            }
-
-            if (! MediaService::checkFileExistence('tmp', $normalized)) {
-                throw ValidationException::withMessages([
-                    'media' => [
-                        "Temporary file not found or expired: {$raw}. "
-                        . 'Upload your files first via POST /api/v1/media/upload-multiple and pass the returned paths in the media array.',
-                    ],
-                ]);
-            }
-
-            $movedPath = MediaService::move('tmp', 'public', $normalized, $folder, UploadKind::IMAGE);
-
-            $incident->media()->create([
-                'file_url' => asset('storage/' . $movedPath),
-                'uploaded_by' => $uploadedBy,
-                'uploaded_at' => now(),
-            ]);
-        }
     }
 }

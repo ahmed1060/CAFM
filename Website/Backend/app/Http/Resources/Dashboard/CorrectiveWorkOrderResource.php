@@ -70,7 +70,7 @@ class CorrectiveWorkOrderResource extends JsonResource
             'system_logs' => SystemLogResource::collection($this->filteredSystemLogs()),
             'media' => $this->whenLoaded('media', fn () => $this->media->map(fn ($m) => [
                 'id' => $m->id,
-                'file_url' => MediaService::publicUrl($m->file_url),
+                'file_url' => MediaService::fileUrl($m->file_url),
             ])),
             'created_at' => $this->created_at?->toDateTimeString(),
             'updated_at' => $this->updated_at?->toDateTimeString(),

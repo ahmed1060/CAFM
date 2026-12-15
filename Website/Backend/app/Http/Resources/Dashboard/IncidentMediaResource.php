@@ -18,7 +18,7 @@ class IncidentMediaResource extends JsonResource
         return [
             'id' => $this->id,
             'incident_id' => $this->incident_id,
-            'file_url' => MediaService::publicUrl($this->file_url),
+            'file_url' => MediaService::fileUrl($this->file_url),
             'uploaded_by' => $this->uploaded_by,
             'uploaded_at' => $this->uploaded_at?->toDateTimeString(),
             'uploader' => UserResource::make($this->whenLoaded('uploader')),
