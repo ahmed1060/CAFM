@@ -69,7 +69,7 @@ class SafeUploadTest extends TestCase
 
         $path = $this->postJson('/api/v1/media/upload', [
             'file' => UploadedFile::fake()->image('holiday photo.jpg', 20, 20),
-        ])->assertOk()->json('data.path');
+        ])->assertOk()->json('path');
 
         $this->assertMatchesRegularExpression(sprintf(self::GENERATED_PATH, 'jpg'), $path);
         Storage::disk('tmp')->assertExists($path);
@@ -85,7 +85,7 @@ class SafeUploadTest extends TestCase
                 UploadedFile::fake()->createWithContent('IMG_0001.HEIC', $this->heicBytes()),
                 UploadedFile::fake()->image('screen.png', 20, 20),
             ],
-        ])->assertOk()->json('data.paths');
+        ])->assertOk()->json('paths');
 
         $this->assertCount(3, $paths);
         $this->assertMatchesRegularExpression(sprintf(self::GENERATED_PATH, 'pdf'), $paths[0]);
@@ -137,7 +137,10 @@ class SafeUploadTest extends TestCase
 
     private function pngBytes(): string
     {
-        return (string) file_get_contents(UploadedFile::fake()->image('p.png', 4, 4)->getRealPath());
+        // Keep the fake file in a variable: its temp file is deleted once the object goes away.
+        $image = UploadedFile::fake()->image('p.png', 4, 4);
+
+        return (string) file_get_contents($image->getRealPath());
     }
 
     private function pdfBytes(): string
