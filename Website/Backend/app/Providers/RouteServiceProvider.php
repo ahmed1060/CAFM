@@ -49,6 +49,12 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute($guestPerMinute)->by('ip:' . $request->ip());
         });
 
+        // SEC-14: the sign-in, sign-up and password-reset routes get a tighter limit per IP,
+        // on top of the per-account limits in AuthAttemptLimiter.
+        RateLimiter::for('auth', function (Request $request) {
+            return Limit::perMinute(20)->by('auth-ip:'.$request->ip());
+        });
+
         $this->routes(function () {
             Route::middleware(['api', 'locale'])
                 ->prefix('api')

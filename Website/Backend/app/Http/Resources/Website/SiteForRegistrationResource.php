@@ -22,7 +22,6 @@ class SiteForRegistrationResource extends JsonResource
             'name' => $name,
             'city' => $this->city,
             'address' => $address,
-            'admin_name' => $this->whenLoaded('manager', fn () => $this->manager?->full_name),
         ];
     }
 }

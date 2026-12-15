@@ -44,7 +44,7 @@ use App\Http\Controllers\Website\General\Media\MediaController;
 use App\Http\Controllers\Website\General\Media\MediaFileController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('auth')->group(function () {
+Route::prefix('auth')->middleware('throttle:auth')->group(function () {
     Route::get('/sites', [AuthController::class, 'sitesForRegistration']);
     Route::post('/login', [AuthController::class, 'login'])->middleware('license');
     Route::post('/register', [AuthController::class, 'register']);

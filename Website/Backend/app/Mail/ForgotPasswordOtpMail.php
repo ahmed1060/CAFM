@@ -4,10 +4,14 @@ namespace App\Mail;
 
 use App\Models\User;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
-class ForgotPasswordOtpMail extends Mailable
+/**
+ * Carries a secret, so its queued copy is encrypted (SEC-17).
+ */
+class ForgotPasswordOtpMail extends Mailable implements ShouldBeEncrypted
 {
     use Queueable;
     use SerializesModels;
