@@ -45,6 +45,7 @@ class AuthService extends BaseService
 
         /** @var User|null $user */
         $user = $this->userRepository->findByColumnName('email', $email);
+        $user = $user?->is_system ? null : $user; // P1-26: the System account can never sign in or reset
 
         if (! $user || ! Hash::check($password, $user->password)) {
             $this->attempts->loginFailed($email);
@@ -124,6 +125,7 @@ class AuthService extends BaseService
 
         /** @var User|null $user */
         $user = $this->userRepository->findByColumnName('email', $email);
+        $user = $user?->is_system ? null : $user; // P1-26: the System account can never sign in or reset
 
         if (! $user) {
             return;
@@ -151,6 +153,7 @@ class AuthService extends BaseService
 
         /** @var User|null $user */
         $user = $this->userRepository->findByColumnName('email', $email);
+        $user = $user?->is_system ? null : $user; // P1-26: the System account can never sign in or reset
 
         if (! $user) {
             return;
@@ -171,6 +174,7 @@ class AuthService extends BaseService
 
         /** @var User|null $user */
         $user = $this->userRepository->findByColumnName('email', $email);
+        $user = $user?->is_system ? null : $user; // P1-26: the System account can never sign in or reset
 
         if (! $user
             || ! $user->password_reset_otp
@@ -204,6 +208,7 @@ class AuthService extends BaseService
     {
         /** @var User|null $user */
         $user = $this->userRepository->findByColumnName('email', $email);
+        $user = $user?->is_system ? null : $user; // P1-26: the System account can never sign in or reset
 
         if (! $user) {
             return false;

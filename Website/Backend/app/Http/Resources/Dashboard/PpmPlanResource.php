@@ -77,8 +77,28 @@ class PpmPlanResource extends JsonResource
             'assets' => AssetResource::collection($this->whenLoaded('assets')),
             'checklists' => ChecklistResource::collection($this->whenLoaded('checklists')),
             'checklists_count' => $this->whenLoaded('checklists', fn () => $this->checklists->count()),
+            // P1-26: who created the plan and who last edited it (null for older plans).
+            'created_by' => $this->personSummary('creator', $this->created_by),
+            'updated_by' => $this->personSummary('editor', $this->updated_by),
             'created_at' => $this->created_at?->toDateTimeString(),
             'updated_at' => $this->updated_at?->toDateTimeString(),
+        ];
+    }
+
+    /**
+     * @return array{id: int, name: string|null}|null
+     */
+    private function personSummary(string $relation, mixed $userId): ?array
+    {
+        if ($userId === null) {
+            return null;
+        }
+
+        $user = $this->relationLoaded($relation) ? $this->{$relation} : null;
+
+        return [
+            'id' => (int) $userId,
+            'name' => $user?->full_name,
         ];
     }
 }

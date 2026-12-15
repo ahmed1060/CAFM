@@ -2,15 +2,17 @@
 
 namespace App\Services;
 
-use App\Enums\WorkOrderTypeEnum;
 use App\Enums\FrequencyEnum;
 use App\Enums\PpmPlanStatusEnum;
+use App\Enums\WorkOrderTypeEnum;
 use App\Models\PpmPlan;
 use App\Models\WorkOrder;
 use App\Repositories\PpmPlanRepository;
+use App\Support\NumberSequence;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class PpmPlanService extends BaseService
@@ -55,6 +57,10 @@ class PpmPlanService extends BaseService
     {
         $data = $this->normalizeScheduleDates($data);
 
+        // P1-26: record who created the plan. The creator is also its first editor.
+        $data['created_by'] = $data['created_by'] ?? Auth::id();
+        $data['updated_by'] = $data['created_by'];
+
         $autoGenerate = empty($data['plan_number']);
 
         // Retry when parallel imports race on the same next sequence.
@@ -63,7 +69,7 @@ class PpmPlanService extends BaseService
 
         for ($i = 0; $i < $attempts; $i++) {
             if ($autoGenerate) {
-                $data['plan_number'] = $this->generatePlanNumber();
+                $data['plan_number'] = $this->generatePlanNumber($i > 0);
             }
 
             try {
@@ -77,6 +83,22 @@ class PpmPlanService extends BaseService
         }
 
         throw $lastException;
+    }
+
+    /**
+     * P1-26: every edit through the service records who made it. The PPM generator moves
+     * next_due on its own and does not come through here, so it never shows as an editor.
+     *
+     * @param  \App\Models\PpmPlan  $model
+     * @param  array<string, mixed>  $data
+     */
+    public function update($model, array $data)
+    {
+        if (Auth::id() !== null) {
+            $data['updated_by'] = Auth::id();
+        }
+
+        return parent::update($model, $data);
     }
 
     /**
@@ -147,24 +169,24 @@ class PpmPlanService extends BaseService
      *
      * @return string
      */
-    private function generatePlanNumber(): string
+    private function generatePlanNumber(bool $catchUp = false): string
     {
         $year = date('Y');
         $prefix = "PPM-{$year}-";
 
-        // DB::table bypasses SoftDeletes; MAX only over active-format numbers
-        // (ignore released soft-deleted values like PPM-2026-001__del__12).
-        $maxSequence = (int) (DB::table('ppm_plans')
-            ->where('plan_number', 'like', $prefix . '%')
-            ->where('plan_number', 'not like', '%__del__%')
-            ->max(DB::raw('CAST(SUBSTRING_INDEX(plan_number, "-", -1) AS UNSIGNED)')) ?? 0);
+        // P1-26 (PERF-04): taken from a per-year counter under a lock. The floor is read with
+        // DB::table so soft-deleted plans count too; released numbers (PPM-2026-001__del__12)
+        // are left out of the floor.
+        $sequence = NumberSequence::next(
+            "ppm_plans:{$year}",
+            fn (): int => (int) (DB::table('ppm_plans')
+                ->where('plan_number', 'like', $prefix . '%')
+                ->where('plan_number', 'not like', '%__del__%')
+                ->max(DB::raw('CAST(SUBSTRING_INDEX(plan_number, "-", -1) AS UNSIGNED)')) ?? 0),
+            $catchUp
+        );
 
-        do {
-            $maxSequence++;
-            $candidate = sprintf('PPM-%s-%03d', $year, $maxSequence);
-        } while (DB::table('ppm_plans')->where('plan_number', $candidate)->exists());
-
-        return $candidate;
+        return sprintf('PPM-%s-%03d', $year, $sequence);
     }
 
     private function isDuplicatePlanNumberException(\Illuminate\Database\QueryException $exception): bool

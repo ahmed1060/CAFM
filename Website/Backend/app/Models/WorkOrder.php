@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\SystemLogAction;
 use App\Enums\WorkOrderTypeEnum;
+use App\Support\NumberSequence;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -225,20 +226,28 @@ class WorkOrder extends Model
 
     /**
      * Generate next WO number: WO-{year}-{sequence}, e.g. WO-2026-001.
-     * Includes soft-deleted rows so numbers are never reused while the unique index still applies.
+     *
+     * P1-26 (PERF-04): the sequence comes from a per-year counter row taken under a lock,
+     * so two orders created at the same moment never get the same number. The counter
+     * starts from the highest number in use (soft-deleted rows included, since the unique
+     * index still covers them). Pass $catchUp after a clash so it skips past numbers that
+     * were set by hand or imported.
      */
-    public static function generateNextWoNumber(): string
+    public static function generateNextWoNumber(bool $catchUp = false): string
     {
         $year = now()->format('Y');
         $prefix = "WO-{$year}-";
 
-        // Avoid loading every WO number into memory (OOM during bulk PPM generation).
-        $maxSequence = (int) static::withTrashed()
-            ->where('wo_number', 'like', $prefix . '%')
-            ->selectRaw('MAX(CAST(SUBSTRING_INDEX(wo_number, "-", -1) AS UNSIGNED)) as max_seq')
-            ->value('max_seq');
+        $sequence = NumberSequence::next(
+            "work_orders:{$year}",
+            fn (): int => (int) static::withTrashed()
+                ->where('wo_number', 'like', $prefix . '%')
+                ->selectRaw('MAX(CAST(SUBSTRING_INDEX(wo_number, "-", -1) AS UNSIGNED)) as max_seq')
+                ->value('max_seq'),
+            $catchUp
+        );
 
-        return $prefix . str_pad((string) ($maxSequence + 1), 3, '0', STR_PAD_LEFT);
+        return $prefix . str_pad((string) $sequence, 3, '0', STR_PAD_LEFT);
     }
 
     public static function isDuplicateWoNumberQueryException(\Illuminate\Database\QueryException $exception): bool
@@ -247,9 +256,9 @@ class WorkOrder extends Model
             return false;
         }
 
-        return str_contains($exception->getMessage(), 'wo_number')
-            || str_contains($exception->getMessage(), 'work_orders_wo_number_unique')
-            || str_contains($exception->getMessage(), 'Duplicate entry');
+        // P1-26 (BE-05): only the wo_number index counts. A clash on the PPM cycle index
+        // (uq_work_orders_ppm_asset_cycle) is a real duplicate, not a number to retry.
+        return str_contains($exception->getMessage(), 'work_orders_wo_number_unique');
     }
 
     public function assignment(): HasOne

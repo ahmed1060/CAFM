@@ -18,9 +18,9 @@ use App\Models\WorkOrderStatusHistory;
 use App\Repositories\WorkOrderRepository;
 use App\Support\WorkOrderTransitions;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Database\QueryException;
 
 class CorrectiveWorkOrderService extends BaseService
 {
@@ -49,7 +49,7 @@ class CorrectiveWorkOrderService extends BaseService
         $attempts = 5;
 
         for ($attempt = 1; $attempt <= $attempts; $attempt++) {
-            $data['wo_number'] = WorkOrder::generateNextWoNumber();
+            $data['wo_number'] = WorkOrder::generateNextWoNumber($attempt > 1);
 
             try {
                 /** @var WorkOrder $workOrder */

@@ -157,7 +157,15 @@ Use a development site with a supervisor, an assigned technician, a client user,
 
 ### Deploy notes
 
+- P1-26 has three migrations: `2026_12_15_120000_create_number_sequences_table` (number counters), `2026_12_15_120100_add_is_system_to_users_table` and `2026_12_15_120200_add_created_by_and_updated_by_to_ppm_plans_table`. Run `php artisan migrate`, then restart the queue workers (Horizon). The counters start from the highest number already in use the first time each one is needed, so no backfill is run. The System account (`system@cafm.invalid`, inactive, no role) is made the first time the PPM generator creates an order.
+
 ### Checks
+
+- P1-26, server. Run `php artisan ppm:generate-work-orders` for a plan that is due: the orders are created with new numbers that carry on from the last one, each shows "System" as creator and has a status-history line and an "order created" log line; the plan's next due date moves on.
+- P1-26, server. Run the generator a second time for the same cycle (set next due back by hand): no second order is made, the log says it was skipped as already there, and next due moves on.
+- P1-26, admin on the web. Open Users: the System account isn't listed and isn't counted. Try to sign in as `system@cafm.invalid` or ask for its password reset: treated like an unknown email.
+- P1-26, admin on the web. Create a PPM plan, then have another user edit it: the plan's API response shows the creator and the last editor. Plans made before this deploy show both empty. (Showing them on the plan page is a Track B item.)
+- P1-26, admin. Create a few corrective requests, incidents and assets one after another: every number is new and none repeats.
 
 ## Stage 4
 

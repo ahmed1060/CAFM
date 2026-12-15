@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\UserRoleEnum;
+use App\Enums\UserStatusEnum;
 use App\Services\ApiTokenRevocation;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -130,6 +134,7 @@ class User extends Authenticatable
      * @var array<string, string>
      */
     protected $casts = [
+        'is_system' => 'boolean',
         'email_verified_at' => 'datetime',
         'two_factor_verified_at' => 'datetime',
         'two_factor_otp_expires_at' => 'datetime',
@@ -139,6 +144,48 @@ class User extends Authenticatable
         'status' => 'integer',
         'fcm_token_last_used_at' => 'datetime',
     ];
+
+    /**
+     * P1-26 (BE-05): e-mail of the hidden System account. The .invalid domain can never
+     * receive mail, so no message can reach anyone through it.
+     */
+    public const SYSTEM_ACCOUNT_EMAIL = 'system@cafm.invalid';
+
+    /**
+     * P1-26 (BE-05): id of the hidden System account shown as the creator of work orders the
+     * PPM generator makes. It is made on first use, inactive, with a random password nobody
+     * holds, no role, no site and no company. Sign-in and password reset refuse it, and the
+     * user screens leave it out.
+     */
+    public static function systemAccountId(): int
+    {
+        $id = static::withTrashed()->where('is_system', true)->value('id');
+
+        if ($id !== null) {
+            return (int) $id;
+        }
+
+        DB::table('users')->insertOrIgnore([
+            'first_name' => 'System',
+            'last_name' => null,
+            'email' => self::SYSTEM_ACCOUNT_EMAIL,
+            'password' => Hash::make(Str::random(64)),
+            'status' => UserStatusEnum::INACTIVE,
+            'is_system' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return (int) static::withTrashed()->where('is_system', true)->value('id');
+    }
+
+    /**
+     * P1-26: leave the hidden System account out of user lists and counts.
+     */
+    public function scopeWithoutSystemAccount($query)
+    {
+        return $query->where($query->getModel()->getTable() . '.is_system', false);
+    }
 
     /**
      * Generate the next available employee ID in format EMP-001, EMP-002, ...
