@@ -41,7 +41,20 @@
     "name_en": "اسم القسم بالانجليزية",
     "name_ar": "اسم القسم بالعربية",
     "placeholder_en": "ادخل اسم القسم بالانجليزية",
-    "placeholder_ar": "ادخل اسم القسم بالعربية"
+    "placeholder_ar": "ادخل اسم القسم بالعربية",
+    "form": {
+      "code": "الرمز",
+      "code_required": "رمز القسم مطلوب",
+      "class": "نوع الخدمة",
+      "class_hard": "صلبة (تعمل على الأصول)",
+      "class_soft": "ناعمة (خدمات)",
+      "active": "مفعّل",
+      "sites": "المواقع التي تقدم هذا القسم",
+      "sites_placeholder": "اختر المواقع...",
+      "categories": "الفئات",
+      "add_category": "إضافة فئة",
+      "remove_category": "حذف الفئة"
+    }
   },
   "task_groups": {
     "title": "مجموعات مهام قوائم الفحص",

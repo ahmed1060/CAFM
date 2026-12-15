@@ -383,5 +383,6 @@
   "offlineChangesFailed": "Changes made offline that couldn't be sent",
   "offlineChangesFailedHint": "The server refused them. Tap to see why, then redo them online.",
   "offlineChangesDismiss": "Dismiss",
-  "fieldRequired": "This field is required"
+  "fieldRequired": "This field is required",
+  "departmentCategory": "Category (optional)"
 }

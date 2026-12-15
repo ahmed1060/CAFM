@@ -84,6 +84,9 @@ export interface CorrectiveRequestType {
   wo_number: string;
   service_type: number;
   maintenance_category: number | null;
+  // Contract C3 (P1-31): the department is the type, with an optional category.
+  department?: { id: number; name: string | { en?: string; ar?: string }; code?: string; class?: "soft" | "hard" } | null;
+  department_category?: { id: number; name: string | { en?: string; ar?: string } } | null;
   priority: number;
   status: number;
   description: string;
@@ -176,11 +179,12 @@ export type CreateWorkOrderInputs = {
   floor_id: number | undefined;
   unit_id?: number | undefined;
   sub_location: string;
-  service_type: number;
-  department_id?: number | undefined;
+  // The department is the request's type, its category optional (P1-31, contract C3): the
+  // fixed Soft/Hard type and maintenance-category lists are gone.
+  department_id: number;
+  department_category_id?: number | null;
   priority: number;
   description: string;
-  maintenance_category: number;
   asset_id: number | null;
   external_request_id: number | string | null;
   external_source: string | null;

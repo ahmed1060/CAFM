@@ -12,6 +12,7 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
+import { localizedName } from "../hooks/departmentOptionsQuery";
 import { LuEye } from "react-icons/lu";
 import { useNavigate } from "react-router";
 import type { CorrectiveRequestType } from "../types/requests.types";
@@ -111,16 +112,19 @@ export default function CorrectiveRequestTable({
     },
     {
       id: "type",
-      name: t("corrective.table.type"),
+      name: t("corrective.create.form.department"),
       render: (item) => (
         <Text textTransform="capitalize">
-          {item.service_type
-            ? t(
-                `corrective.create.types.${workOrderTypesMap[item.service_type]
-                  ?.toLowerCase()
-                  .replace(" ", "_")}`,
-              )
-            : "- - -"}
+          {/* The department is the type (P1-31, contract C3); older records show their type. */}
+          {item.department
+            ? localizedName(item.department.name, i18n.language)
+            : item.service_type
+              ? t(
+                  `corrective.create.types.${workOrderTypesMap[item.service_type]
+                    ?.toLowerCase()
+                    .replace(" ", "_")}`,
+                )
+              : "- - -"}
         </Text>
       ),
     },

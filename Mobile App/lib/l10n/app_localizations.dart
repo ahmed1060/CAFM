@@ -2326,6 +2326,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This field is required'**
   String get fieldRequired;
+
+  /// No description provided for @departmentCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category (optional)'**
+  String get departmentCategory;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
