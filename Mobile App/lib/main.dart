@@ -28,25 +28,14 @@ import 'l10n/app_localizations.dart';
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   if (message.data.isNotEmpty) {
-    print('Message data background: ${message.data}');
     AppNotifications().showNotificationData(message.data, null);
   }else if (message.notification != null) {
-    print('Message notification background: ${message.notification}');
     AppNotifications().showNotification(
         message.notification?.title ?? "", message.notification?.body ?? "");
   }
 
 }
 
-
-class MyHttpOverrides extends HttpOverrides {
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    return super.createHttpClient(context)
-      ..badCertificateCallback =
-          (X509Certificate cert, String host, int port) => true;
-  }
-}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -71,7 +60,6 @@ void main() async {
     await getIt<SharedPreferences>().remove('api_responses');
   }
   getIt<TechnicianOfflineSyncCoordinator>().initialize();
-  HttpOverrides.global = MyHttpOverrides();
 
   // Set system UI overlay style
   SystemChrome.setSystemUIOverlayStyle(
@@ -96,7 +84,7 @@ class MyApp extends StatelessWidget {
       if (Firebase.apps.isNotEmpty) FcmService().getFcmToken();
     }catch(e){
       if (kDebugMode) {
-        print(e);
+        debugPrint('FCM setup failed: $e');
       }
     }
     return ScreenUtilInit(

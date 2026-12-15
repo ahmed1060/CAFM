@@ -7,7 +7,6 @@ import 'app_logger.dart';
 extension ResponseOrError<T> on Future<HttpResponse<T>> {
   Future<T> getDateOrThrowException() async {
     return then((value) => value.data).catchError((Object obj) {
-      print("HHHHHHHHHHHHHHHh $obj");
       if (obj is DioException) {
         getIt<AppLogger>().error((obj));
         if (obj.type == DioExceptionType.connectionTimeout ||

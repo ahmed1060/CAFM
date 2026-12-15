@@ -96,9 +96,7 @@ class TimeDateHelper {
   static String formatDateTime12(String? time, bool isUtc, String localeName) {
     if (time == null || time.isEmpty) return "--:--";
     try {
-      print("HHHHHHHHHHHHHHH time: $time");
       final parsed = safeParseDate(time, isUtc);
-      print("HHHHHHHHHHHHHHH parsed: $parsed");
       return DateFormat("hh:mm a", localeName).format(parsed!);
     } catch (e) {
       return "--:--"; // fallback

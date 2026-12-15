@@ -74,8 +74,6 @@ class RequestBloc extends Bloc<RequestEvent, RequestState> {
       emit(RequestFailedWithException(e));
       return;
     } catch (e) {
-      print(e);
-      print("HHHHHHHHHHHHHHHHH $e");
       emit(RequestFailedWithException(Exception()));
     }
   }

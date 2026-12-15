@@ -72,7 +72,6 @@ class AppNotifications {
     final platformChannelSpecifics = NotificationDetails(
         android: androidNotificationDetails, iOS: iOSNotificationDetails);
 
-    print("HHHHHHHNotificaiton : $notificationId");
     await flutterLocalNotificationsPlugin.show(
       id: notificationId,
       title: title,
@@ -134,7 +133,7 @@ class AppNotifications {
           type ?? title, body, type ?? "", image ?? "");
     } on Exception catch (e) {
       if (kDebugMode) {
-        print(e);
+        debugPrint('Notification failed: $e');
       }
       return null;
     }

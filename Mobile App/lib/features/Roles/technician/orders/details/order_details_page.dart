@@ -374,8 +374,6 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
             ),
             ElevatedButton(
               onPressed: () {
-                print("Reason: $selectedReason");
-                print("Remark: ${remarkController.text}");
                 ordersBloc.add(
                   HoldOrderEvent(
                     order.id ?? 0,
