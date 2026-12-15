@@ -35,6 +35,7 @@ class _LoginBodyState extends State<LoginBody> {
 
   final usernameController = TextEditingController();
   final passwordController = TextEditingController();
+  bool _rememberMe = false;
 
   final _formKey = GlobalKey<FormState>();
 
@@ -126,7 +127,18 @@ class _LoginBodyState extends State<LoginBody> {
 
           // Password Input
           PasswordWidget(controller: passwordController),
-          const SizedBox(height: 12),
+          const SizedBox(height: 4),
+          // Remember me: 30 days instead of 7 (P1-14)
+          CheckboxListTile(
+            key: const Key('remember_me'),
+            value: _rememberMe,
+            onChanged: (value) => setState(() => _rememberMe = value ?? false),
+            title: Text(AppLocalizations.of(context)!.rememberMe),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+          ),
+          const SizedBox(height: 4),
           // Forgot Password Link
           Align(
             alignment: Alignment.centerLeft,
@@ -172,7 +184,9 @@ class _LoginBodyState extends State<LoginBody> {
   void _login(String username, String password) {
     //context.router.replaceAll([const MainRoute()]);
 
-    context.read<AuthBloc>().add(LoginUserEvent(username, password));
+    context.read<AuthBloc>().add(
+      LoginUserEvent(username, password, remember: _rememberMe),
+    );
   }
   // Email validation
   String? _validateEmail(String? value) {

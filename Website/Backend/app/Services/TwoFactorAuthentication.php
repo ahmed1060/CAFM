@@ -23,6 +23,9 @@ class TwoFactorAuthentication
 
     private const PENDING_TOKEN = 'two-factor-challenge';
 
+    /** The sign-in token after the code is checked keeps "remember me" (P1-14). */
+    private const REMEMBER_PENDING_TOKEN = 'two-factor-challenge-remember';
+
     private const CODE_LIFETIME_MINUTES = 10;
 
     public function isRequiredFor(User $user): bool
@@ -36,17 +39,19 @@ class TwoFactorAuthentication
         return (bool) $site?->company?->two_factor_required;
     }
 
-    public function begin(User $user): string
+    public function begin(User $user, bool $remember = false): string
     {
-        return DB::transaction(function () use ($user) {
+        return DB::transaction(function () use ($user, $remember) {
             $locked = User::query()->lockForUpdate()->findOrFail($user->id);
-            $locked->tokens()->where('name', self::PENDING_TOKEN)->delete();
+            $locked->tokens()->whereIn('name', [self::PENDING_TOKEN, self::REMEMBER_PENDING_TOKEN])->delete();
             $locked->forceFill(['two_factor_verified_at' => null])->save();
             if (! $locked->two_factor_otp_code || ! $locked->two_factor_otp_expires_at?->isFuture()) {
                 $this->issueCode($locked);
             }
 
-            return $locked->createToken(self::PENDING_TOKEN, [self::PENDING_ABILITY], now()->addMinutes(15))->plainTextToken;
+            $name = $remember ? self::REMEMBER_PENDING_TOKEN : self::PENDING_TOKEN;
+
+            return $locked->createToken($name, [self::PENDING_ABILITY], now()->addMinutes(15))->plainTextToken;
         });
     }
 
@@ -83,8 +88,9 @@ class TwoFactorAuthentication
                 'two_factor_otp_code' => null,
                 'two_factor_otp_expires_at' => null,
             ])->save();
+            $remember = $user->currentAccessToken()->name === self::REMEMBER_PENDING_TOKEN;
             $locked->tokens()->whereKey($user->currentAccessToken()->getKey())->delete();
-            $token = $locked->createToken('auth-token', [ValidateLicenseKey::LICENSED_ABILITY, self::VERIFIED_ABILITY])->plainTextToken;
+            $token = $locked->createToken('auth-token', [ValidateLicenseKey::LICENSED_ABILITY, self::VERIFIED_ABILITY], ApiTokenLifetime::expiresAt($remember))->plainTextToken;
             DB::afterCommit(fn () => RateLimiter::clear($attempts));
 
             return $token;

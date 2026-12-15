@@ -2296,6 +2296,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This sign-in request has expired. Sign in again.'**
   String get loginCodeExpired;
+
+  /// No description provided for @rememberMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember me for 30 days'**
+  String get rememberMe;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

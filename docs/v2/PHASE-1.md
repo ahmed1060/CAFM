@@ -189,10 +189,11 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - An allowed image is stored with a generated name.
 - **Effort:** M.
 
-### [ ] P1-14 Tokens expire and are revoked
+### [x] P1-14 Tokens expire and are revoked
 - **Closes:** SEC-07, MOB-02, FE-13.
 - **Do:**
   - Set `sanctum.expiration`. Revoke all of a user's tokens on suspend, deactivate, password change and password reset.
+  - Owner's choice (2026-12-15): a sign-in lasts 7 days, or 30 days with "Remember me" on the web and mobile login.
   - Mobile: store the token in `flutter_secure_storage` and set `android:allowBackup="false"`.
   - Web: stop exposing the query cache on `window`.
 - **Test:** after a password change, the old token gets 401. After suspension, every token gets 401.

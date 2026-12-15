@@ -24,6 +24,8 @@ export interface UserResponse {
 export interface LoginVariables {
   email: string;
   password: string;
+  /** Keep this sign-in for 30 days instead of 7. */
+  remember?: boolean;
 }
 
 export interface LoginResponse {

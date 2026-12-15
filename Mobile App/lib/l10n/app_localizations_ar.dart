@@ -1112,4 +1112,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get loginCodeExpired => 'انتهت صلاحية طلب تسجيل الدخول. سجّل الدخول مرة أخرى.';
+
+  @override
+  String get rememberMe => 'تذكرني لمدة 30 يومًا';
 }

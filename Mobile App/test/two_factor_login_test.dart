@@ -29,22 +29,49 @@ void main() {
     expect(repository.verifiedChallenges, [('pending-token', '123456')]);
     expect(repository.storedTokens, ['verified-token']);
     expect(bloc.isLoggedIn(), isTrue);
+    expect(repository.rememberChoices, [false]);
+  });
+
+  test('remember me is sent with the sign-in request', () async {
+    final repository = _AuthRepository();
+    final bloc = AuthBloc(repository, _LocationRepository());
+    addTearDown(bloc.close);
+    final challenge = bloc.stream.firstWhere(
+      (state) => state is LoginCodeRequired,
+    );
+
+    bloc.add(
+      const LoginUserEvent(
+        'supervisor@example.test',
+        'test password',
+        remember: true,
+      ),
+    );
+    await challenge;
+    expect(repository.rememberChoices, [true]);
   });
 }
 
 class _AuthRepository implements AuthRepository {
   final storedTokens = <String>[];
   final verifiedChallenges = <(String, String)>[];
+  final rememberChoices = <bool>[];
   final _user = User(id: 42, statusId: UserStatusEnum.active.id);
   User? _storedUser;
 
   @override
-  Future<LoginResponse> loginUser(String key, String value) async =>
-      LoginResponse(
+  Future<LoginResponse> loginUser(
+    String key,
+    String value, {
+    bool remember = false,
+  }) async {
+    rememberChoices.add(remember);
+    return LoginResponse(
         user: _user,
         token: 'pending-token',
         twoFactorRequired: true,
       );
+  }
 
   @override
   Future<LoginResponse> verifyLoginCode(

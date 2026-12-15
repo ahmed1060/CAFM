@@ -17,6 +17,9 @@ class Kernel extends ConsoleKernel
 
         $schedule->command('ppm:generate-work-orders')->dailyAt('01:00');
 
+        // P1-14: remove API tokens that expired more than a day ago.
+        $schedule->command('sanctum:prune-expired --hours=24')->dailyAt('02:00');
+
         $schedule->job(new SendDailySummaryNotifications())->dailyAt('08:00');
         $schedule->job(new SendWeeklyReportNotifications())->weeklyOn(1, '09:00'); // Monday
     }

@@ -11,6 +11,7 @@ import 'package:hive_flutter/adapters.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tameer_client/core/services/firebase/fcm_service.dart';
 import 'package:tameer_client/core/services/technician_offline_sync_coordinator.dart';
+import 'package:tameer_client/domain/gateways/local/local_gateway.dart';
 import 'package:tameer_client/domain/gateways/local/technician_offline_constants.dart';
 import 'core/di/injection_container.dart';
 import 'core/routes/app_router.dart';
@@ -63,6 +64,8 @@ void main() async {
 
   // Setup dependency injection
   await configureDependencies();
+  // P1-14: the sign-in tokens live in secure storage; load them before any request.
+  await getIt<LocalGateway>().loadSecureValues();
   if (AppConstants.isInternalBuild && Platform.isAndroid) {
     // Remove request dumps saved by older internal builds.
     await getIt<SharedPreferences>().remove('api_responses');

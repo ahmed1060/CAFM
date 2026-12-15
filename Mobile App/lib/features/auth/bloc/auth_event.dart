@@ -8,10 +8,13 @@ class LoginUserEvent extends AuthEvent {
   final String key;
   final String value;
 
-  const LoginUserEvent(this.key, this.value);
+  /// Keep this sign-in for 30 days instead of 7 (P1-14).
+  final bool remember;
+
+  const LoginUserEvent(this.key, this.value, {this.remember = false});
 
   @override
-  List<Object?> get props => [key, value];
+  List<Object?> get props => [key, value, remember];
 }
 
 class VerifyLoginCode extends AuthEvent {
