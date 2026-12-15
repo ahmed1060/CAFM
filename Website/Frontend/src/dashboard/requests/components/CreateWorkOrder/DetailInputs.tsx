@@ -26,7 +26,7 @@ import {
 } from "../../utils/requests.constants";
 import type { CreateWorkOrderInputs } from "../../types/requests.types";
 import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
-import { useGetDepartments } from "@/dashboard/users/hooks/departmentsQueries";
+import { useGetDepartmentOptions } from "../../hooks/departmentOptionsQuery";
 import { usePermissions } from "@/core/hooks/usePermissions";
 
 export default function DetailInputs() {
@@ -39,16 +39,14 @@ export default function DetailInputs() {
   >(null);
 
   const { data: departments, isLoading: loadingDepartments } =
-    useGetDepartments();
+    useGetDepartmentOptions();
 
   const departmentOptions =
     departments?.map((dep) => ({
       label:
         typeof dep.name === "string"
           ? dep.name
-          : (dep.name as Record<"ar" | "en", string>)[
-              i18n.language as "ar" | "en"
-            ] || dep.name?.en,
+          : dep.name?.[i18n.language as "ar" | "en"] || dep.name?.en || "",
       value: String(dep.id),
     })) || [];
 
