@@ -132,6 +132,8 @@ jobs:
 
       - name: Upload and activate the release
         run: |
+          # The paths and the release id are meant to expand here, on the runner.
+          # shellcheck disable=SC2029
           maintenance_flag=""
           if [ "$MAINTENANCE" = "true" ]; then maintenance_flag="--maintenance"; fi
           ssh cafm-target "mkdir -p '$DEPLOY_PATH/incoming' '$DEPLOY_PATH/releases/$RELEASE_ID'"
@@ -195,7 +197,10 @@ jobs:
           chmod 600 ~/.ssh/config
 
       - name: Switch back to the previous release
-        run: ssh cafm-target "CAFM_ROOT='$DEPLOY_PATH' bash '$DEPLOY_PATH/current/deploy/rollback.sh'"
+        run: |
+          # The path is meant to expand here, on the runner.
+          # shellcheck disable=SC2029
+          ssh cafm-target "CAFM_ROOT='$DEPLOY_PATH' bash '$DEPLOY_PATH/current/deploy/rollback.sh'"
 
       - name: Remove the SSH key
         if: always()

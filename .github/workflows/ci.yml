@@ -46,7 +46,8 @@ jobs:
           DB_USERNAME: cafm
           DB_PASSWORD: ci-test-password
         run: |
-          export APP_KEY="base64:$(php -r 'echo base64_encode(random_bytes(32));')"
+          APP_KEY="base64:$(php -r 'echo base64_encode(random_bytes(32));')"
+          export APP_KEY
           phpunit_status=0
           php vendor/bin/phpunit --log-junit phpunit.junit.xml || phpunit_status=$?
           php ../../scripts/ci/compare-baseline.php phpunit.junit.xml "$phpunit_status"
@@ -96,7 +97,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Shell scripts pass shellcheck
-        run: shellcheck --severity=warning $(git ls-files 'deploy/*.sh' 'deploy/**/*.sh')
+        run: git ls-files -z 'deploy/*.sh' 'deploy/**/*.sh' | xargs -0 shellcheck --severity=warning
       - name: Release and rollback scripts (stub php)
         run: bash deploy/tests/release-test.sh
       - name: Workflows pass actionlint
@@ -105,7 +106,7 @@ jobs:
           ./actionlint -color
       - name: nginx real-IP config lists every Cloudflare range in the firewall lists
         run: |
-          for range in $(cat deploy/firewall/cloudflare-ips-v4.txt deploy/firewall/cloudflare-ips-v6.txt); do
+          cat deploy/firewall/cloudflare-ips-v4.txt deploy/firewall/cloudflare-ips-v6.txt | while read -r range; do
             grep -qx "set_real_ip_from $range;" deploy/nginx/cloudflare-realip.conf || { echo "missing $range"; exit 1; }
           done
           test "$(grep -c '^set_real_ip_from ' deploy/nginx/cloudflare-realip.conf)" = "$(cat deploy/firewall/cloudflare-ips-v4.txt deploy/firewall/cloudflare-ips-v6.txt | wc -l)"
