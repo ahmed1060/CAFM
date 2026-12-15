@@ -134,6 +134,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 ### Deploy notes
 
 - P1-21 (backend half) needs only the API deploy. No migration. Make sure the scheduler runs: the new `device-tokens:prune` runs daily at 02:15. On its first run it also removes old soft-deleted device-token rows.
+- P1-23 (backend half) has one migration: `2026_12_15_110000_add_notes_to_assets_table` adds a nullable `notes` column to `assets`. Run `php artisan migrate`.
 
 ### Checks
 
@@ -141,6 +142,11 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-21, two users on one phone. Sign in as technician A, sign out, sign in as technician B on the same phone. Assign work to A: the phone gets no push. Assign work to B: it does.
 - P1-21, admin. Suspend a signed-in technician, then reactivate them and assign them work before they sign in again: their phone gets no push.
 - P1-21, server. Run `php artisan device-tokens:prune`: it prints how many tokens it removed and finishes without errors.
+- P1-23, admin on the web. Edit an incident and an asset that have photos, add one photo and save: each old photo shows once and the new one is added. Remove a photo and save: only that photo goes (needs the Track B form change).
+- P1-23, admin. Type notes on an asset, save, open it again: the notes are there.
+- P1-23, supervisor with two sites. Create an asset and pick the site that isn't your current one: it's created there.
+- P1-23, technician on mobile. Add notes to a PPM task on the web, then tick the task on mobile: the notes stay.
+- P1-23, any user. Try a 7-character new password: refused with a message on web and mobile; an 8-character one works.
 
 ## Stage 3
 

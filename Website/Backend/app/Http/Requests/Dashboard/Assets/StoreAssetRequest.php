@@ -48,6 +48,7 @@ class StoreAssetRequest extends FormRequest
             'last_maintenance_date' => ['nullable', 'date'],
             'next_maintenance_date' => ['nullable', 'date'],
             'specifications' => ['nullable', 'array'],
+            'notes' => ['nullable', 'string', 'max:65535'],
             'status' => ['nullable', 'integer', 'in:' . implode(',', \App\Enums\AssetStatusEnum::all())],
             // Optional media to create together with the asset
             'media' => ['sometimes', 'array', 'min:1'],

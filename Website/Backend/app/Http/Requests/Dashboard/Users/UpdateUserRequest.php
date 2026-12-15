@@ -8,6 +8,7 @@ use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class UpdateUserRequest extends FormRequest
 {
@@ -37,12 +38,13 @@ class UpdateUserRequest extends FormRequest
             'department_id' => ['sometimes', 'nullable', 'integer', ActiveExists::department()],
             'department_ids' => ['sometimes', 'nullable', 'array'],
             'department_ids.*' => ['integer', ActiveExists::department()],
-            'first_name' => ['sometimes', 'nullable', 'string', 'max:255'],
+            // FRM-11: these can be changed but not blanked.
+            'first_name' => ['sometimes', 'required', 'string', 'max:255'],
             'middle_name' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'last_name' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'email' => ['sometimes', 'nullable', 'email', Rule::unique('users')->ignore($userId)],
+            'last_name' => ['sometimes', 'required', 'string', 'max:255'],
+            'email' => ['sometimes', 'required', 'email', Rule::unique('users')->ignore($userId)],
             'phone' => ['sometimes', 'nullable', 'string', 'max:20'],
-            'password' => ['sometimes', 'nullable', 'string', 'min:8'],
+            'password' => ['sometimes', 'nullable', 'string', Password::defaults()],
             'role' => ['sometimes', 'nullable', 'string', 'in:' . implode(',', UserRoleEnum::all())],
             'status' => ['sometimes', 'nullable', 'integer', 'in:' . implode(',', UserStatusEnum::all())],
         ];

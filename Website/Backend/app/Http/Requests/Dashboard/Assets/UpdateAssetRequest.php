@@ -45,12 +45,16 @@ class UpdateAssetRequest extends FormRequest
             'last_maintenance_date' => ['nullable', 'date'],
             'next_maintenance_date' => ['nullable', 'date'],
             'specifications' => ['nullable', 'array'],
+            'notes' => ['nullable', 'string', 'max:65535'],
             'status' => ['nullable', 'integer', 'in:' . implode(',', \App\Enums\AssetStatusEnum::all())],
-            // Optional media to append while editing the asset
-            'media' => ['sometimes', 'array', 'min:1'],
+            // Optional media to add while editing the asset. Photos the asset already
+            // has may be sent back and are not added again (FRM-05).
+            'media' => ['sometimes', 'array'],
             'media.*.media_type' => ['nullable', 'integer', 'in:' . implode(',', MediaTypeEnum::all())],
             'media.*.file_url' => ['required_with:media', 'string', 'max:2048'],
             'media.*.uploaded_at' => ['nullable', 'date'],
+            'removed_media_ids' => ['sometimes', 'array'],
+            'removed_media_ids.*' => ['integer'],
         ];
     }
 }

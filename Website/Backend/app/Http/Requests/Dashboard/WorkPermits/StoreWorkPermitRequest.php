@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Dashboard\WorkPermits;
 
 use App\Enums\SafetyCategoryEnum;
+use App\Enums\WorkPermitWorkTypeEnum;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -38,7 +39,7 @@ class StoreWorkPermitRequest extends FormRequest
             'mandatory' => ['sometimes', 'boolean'],
             'last_updated' => ['nullable', 'date'],
             'tasks' => ['sometimes', 'array'],
-            'tasks.*.work_type' => ['nullable', 'integer'],
+            'tasks.*.work_type' => ['nullable', 'integer', Rule::in(WorkPermitWorkTypeEnum::all())],
             'tasks.*.name' => ['required_with:tasks', 'array'],
             'tasks.*.name.en' => ['required_with:tasks.*.name', 'string', 'max:255'],
             'tasks.*.name.ar' => ['required_with:tasks.*.name', 'string', 'max:255'],

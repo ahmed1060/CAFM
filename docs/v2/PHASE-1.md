@@ -321,6 +321,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - **Excel only on imports (X1):** `BaseImportDialog` default and 6 forms → `".xlsx,.xls"`.
 - **Test:** for each renamed field, a test asserts the value is **saved**, not only that the response is 200.
 - **Effort:** M.
+- **Status (15 Dec 2026):** backend half done in the P1-23 PR (FRM-05 photo sync with `removed_media_ids`, FRM-07 one password rule, FRM-08 asset notes, FRM-10 picked site on create, FRM-11, FRM-12, FRM-13; saved-value tests for FRM-03/04). FRM-20 and FRM-25 were already done. Still open: the web and mobile changes (Track B), including FRM-09, FRM-21 and FRM-24.
 
 ### [ ] P1-24 Arabic validation messages and language choice
 - **Closes:** BE-06, API-07.
