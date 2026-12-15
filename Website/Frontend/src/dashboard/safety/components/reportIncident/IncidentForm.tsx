@@ -247,6 +247,22 @@ export default function IncidentForm({
     };
 
     if (isEdit) {
+      // Photos already attached aren't sent again (each save duplicated them): only new
+      // uploads, plus the ids of the photos removed here (P1-23, FRM-05).
+      const original = (incidentData?.data?.data?.media ?? []).map((m: any) => ({
+        id: typeof m === "object" && m ? m.id : undefined,
+        value: typeof m === "string" ? m : m.path || m.file_url || m,
+      }));
+      const current = data.media ?? [];
+      Object.assign(payload, {
+        media: current.filter((v) => !original.some((o: any) => o.value === v)),
+        removed_media_ids: original
+          .filter((o: any) => o.id != null && !current.includes(o.value))
+          .map((o: any) => o.id),
+      });
+    }
+
+    if (isEdit) {
       updateIncident(payload, {
         onSuccess: () => {
           onSuccess?.();

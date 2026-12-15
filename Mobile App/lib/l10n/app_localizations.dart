@@ -242,7 +242,7 @@ abstract class AppLocalizations {
   /// No description provided for @password_error_msg.
   ///
   /// In en, this message translates to:
-  /// **'Password must be at least 6 characters'**
+  /// **'Password must be at least 8 characters'**
   String get password_error_msg;
 
   /// No description provided for @forbidden_exception.
@@ -1448,7 +1448,7 @@ abstract class AppLocalizations {
   /// No description provided for @password_min_length.
   ///
   /// In en, this message translates to:
-  /// **'Password must be at least 6 characters'**
+  /// **'Password must be at least 8 characters'**
   String get password_min_length;
 
   /// No description provided for @password_not_match.
@@ -2320,6 +2320,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dismiss'**
   String get offlineChangesDismiss;
+
+  /// No description provided for @fieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required'**
+  String get fieldRequired;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

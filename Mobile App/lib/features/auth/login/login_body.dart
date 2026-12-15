@@ -126,7 +126,7 @@ class _LoginBodyState extends State<LoginBody> {
           const SizedBox(height: 8),
 
           // Password Input
-          PasswordWidget(controller: passwordController),
+          PasswordWidget(controller: passwordController, checkLength: false),
           const SizedBox(height: 4),
           // Remember me: 30 days instead of 7 (P1-14)
           CheckboxListTile(

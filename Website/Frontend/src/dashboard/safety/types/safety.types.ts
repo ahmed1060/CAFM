@@ -148,6 +148,13 @@ export interface TaskValue {
   description: string;
   required: boolean;
   order: number;
+  /**
+   * An existing task's id and work type, carried through the form so a save updates the task
+   * instead of recreating it without its work type (P1-23, FRM-12). `task_id`, not `id`:
+   * useFieldArray uses `id` for its own keys.
+   */
+  task_id?: number;
+  work_type?: number;
 }
 
 export interface WorkPermitFormValues {

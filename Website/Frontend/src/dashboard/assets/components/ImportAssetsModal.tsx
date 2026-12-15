@@ -170,7 +170,7 @@ export default function ImportAssetsModal({ params }: ImportAssetsModalProps) {
                 )}
               </PermissionGuard>
               <BaseFileUpload
-                accept={".xlsx,.xls,.csv"}
+                accept={".xlsx,.xls"}
                 maxFiles={1}
                 onFileChange={(e) => setFile(e.acceptedFiles[0] || null)}
                 label={t("modals.import_assets.upload_label")}

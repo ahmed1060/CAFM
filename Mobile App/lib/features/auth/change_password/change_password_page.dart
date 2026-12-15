@@ -103,7 +103,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                       ),
                     ),
                     validator: (value) {
-                      if (value!.length < 6) {
+                      if (value!.length < 8) {
                         return AppLocalizations.of(context)!
                             .password_min_length;
                       }

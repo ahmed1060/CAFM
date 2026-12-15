@@ -23,7 +23,7 @@
   "sign_up": "انشاء حساب",
   "forget_password": "نسيت كلمة المرور؟",
   "email_error_msg": "البريد الالكتروني غير صحيح",
-  "password_error_msg": "يجب أن تكون كلمة المرور 6 أحرف على الأقل",
+  "password_error_msg": "يجب أن تكون كلمة المرور 8 أحرف على الأقل",
   "forbidden_exception": "برجاء المحاولة",
   "unknown_exception": "خطأ",
   "no_found_exception": "غير موجود!",
@@ -224,7 +224,7 @@
   "enter_current_password": "أدخل كلمة المرور الحالية",
   "enter_new_password": "أدخل كلمة المرور الجديدة",
   "enter_confirm_password": "قم بتأكيد كلمة المرور",
-  "password_min_length": "يجب أن تكون كلمة المرور 6 أحرف على الأقل",
+  "password_min_length": "يجب أن تكون كلمة المرور 8 أحرف على الأقل",
   "password_not_match": "كلمتا المرور غير متطابقتين",
   "password_changed_success": "تم تغيير كلمة المرور بنجاح",
   "operationsOverview": "نظرة عامة على العمليات",
@@ -382,5 +382,6 @@
   "rememberMe": "تذكرني لمدة 30 يومًا",
   "offlineChangesFailed": "تعديلات تمت بدون إنترنت ولم يمكن إرسالها",
   "offlineChangesFailedHint": "رفضها الخادم. اضغط لمعرفة السبب، ثم أعد تنفيذها وأنت متصل.",
-  "offlineChangesDismiss": "إخفاء"
+  "offlineChangesDismiss": "إخفاء",
+  "fieldRequired": "هذا الحقل مطلوب"
 }

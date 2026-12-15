@@ -81,7 +81,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get email_error_msg => 'البريد الالكتروني غير صحيح';
 
   @override
-  String get password_error_msg => 'يجب أن تكون كلمة المرور 6 أحرف على الأقل';
+  String get password_error_msg => 'يجب أن تكون كلمة المرور 8 أحرف على الأقل';
 
   @override
   String get forbidden_exception => 'برجاء المحاولة';
@@ -686,7 +686,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get enter_confirm_password => 'قم بتأكيد كلمة المرور';
 
   @override
-  String get password_min_length => 'يجب أن تكون كلمة المرور 6 أحرف على الأقل';
+  String get password_min_length => 'يجب أن تكون كلمة المرور 8 أحرف على الأقل';
 
   @override
   String get password_not_match => 'كلمتا المرور غير متطابقتين';
@@ -1124,4 +1124,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get offlineChangesDismiss => 'إخفاء';
+
+  @override
+  String get fieldRequired => 'هذا الحقل مطلوب';
 }
