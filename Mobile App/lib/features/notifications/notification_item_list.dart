@@ -7,7 +7,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
-import '../../core/routes/app_router.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
 import 'notification_target.dart';
 
