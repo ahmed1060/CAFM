@@ -97,7 +97,8 @@
     "hour_ago_two": "منذ ساعتين",
     "hour_ago_few": "منذ {{count}} ساعات",
     "hour_ago_many": "منذ {{count}} ساعة",
-    "hour_ago_other": "منذ {{count}} ساعة"
+    "hour_ago_other": "منذ {{count}} ساعة",
+    "open": "فتح"
   },
   "reports_dashboard": {
     "title": "لوحة التحكم",

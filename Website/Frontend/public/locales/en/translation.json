@@ -91,7 +91,8 @@
     "time_ago_one": "1 min ago",
     "time_ago_other": "{{count}} mins ago",
     "hour_ago_one": "1 hour ago",
-    "hour_ago_other": "{{count}} hours ago"
+    "hour_ago_other": "{{count}} hours ago",
+    "open": "Open"
   },
   "reports_dashboard": {
     "title": "Dashboard",

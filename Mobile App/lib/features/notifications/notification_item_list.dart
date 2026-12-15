@@ -9,7 +9,7 @@ import 'package:tameer_client/l10n/app_localizations.dart';
 
 import '../../core/routes/app_router.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
-import '../../core/utils/enums.dart';
+import 'notification_target.dart';
 
 class NotificationCard extends StatelessWidget {
   final Notification notification;
@@ -100,17 +100,11 @@ class NotificationCard extends StatelessWidget {
 
   static void goToScreen(Notification notification,  BuildContext context) {
     final user = context.read<AuthBloc>().user;
-    if(notification.referenceKind?.contains("corrective_work_order")== true){
-      if(user?.role == UserRoleEnum.clientUser){
-        context.router.push( RequestDetailsRoute(requestId: notification.referenceId??0));
-      }else{
-        context.router.push( OrderDetailsRoute(orderId:  notification.referenceId??0, workType: 2));
-      }
-    }else if(notification.referenceKind?.contains("work_order")== true){
-      if(notification.referenceId != null) {
-       // context.router.push( OrderDetailsRoute(orderId:  notification.referenceId??0, workType: 1));
-        context.router.push( const ScanSplashRoute());
-      }
-    }
+    final target = notificationTarget(
+      kind: notification.referenceKind,
+      referenceId: notification.referenceId,
+      role: user?.role,
+    );
+    if (target != null) context.router.push(target);
   }
 }
