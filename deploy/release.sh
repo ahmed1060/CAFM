@@ -66,7 +66,14 @@ bring_up() {
         down=false
     fi
 }
-trap 'status=$?; if [ $status -ne 0 ]; then bring_up; echo "[release $id] FAILED (exit $status). The live release is unchanged unless the symlink was switched; see deploy/README.md, Rollback." >&2; fi' EXIT
+on_exit() {
+    local status=$?
+    if [ "$status" -ne 0 ]; then
+        bring_up
+        echo "[release $id] FAILED (exit $status). The live release is unchanged unless the symlink was switched; see deploy/README.md, Rollback." >&2
+    fi
+}
+trap on_exit EXIT
 
 if artisan migrate --force --pretend 2>&1 | grep -q 'Nothing to migrate'; then
     log "no pending migrations"
