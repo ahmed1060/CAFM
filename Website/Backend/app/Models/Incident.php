@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\HideArchivedSites;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -83,7 +84,8 @@ class Incident extends Model
 
     public function site(): BelongsTo
     {
-        return $this->belongsTo(Site::class);
+        // P1-27: history keeps pointing at its site after the site is archived.
+        return $this->belongsTo(Site::class)->withoutGlobalScope(HideArchivedSites::class);
     }
 
     public function reportedBy(): BelongsTo

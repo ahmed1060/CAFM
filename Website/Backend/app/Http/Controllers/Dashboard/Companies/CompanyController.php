@@ -204,6 +204,12 @@ class CompanyController extends Controller
         /** @var Company $company */
         $this->authorizeCompanyAccess($company);
 
+        // P1-27 (BE-20, owner decision 15 Dec): a company is deleted only after every
+        // site under it is archived or deleted. Archived sites are hidden by default.
+        if ($company->sites()->exists()) {
+            return $this->showMessage('Archive or delete every site of this company before deleting it.', 422);
+        }
+
         $this->companyService->delete($company);
 
         return $this->showMessage('Company deleted successfully');

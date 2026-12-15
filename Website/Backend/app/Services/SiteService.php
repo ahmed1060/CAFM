@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\Site;
 use App\Models\User;
 use App\Repositories\SiteRepository;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class SiteService extends BaseService
@@ -97,10 +98,12 @@ class SiteService extends BaseService
     }
 
     /**
-     * Delete a site.
-     * When a site is deleted:
-     * - All users' site_id will be set to null (handled by database foreign key constraint)
-     * - The site_manager_id will remain as is (it's a reference to users table, not sites)
+     * Delete a site (P1-27, DB-04).
+     *
+     * A normal delete archives the site: it is frozen and hidden, and only the
+     * super admin can restore it or delete it for good (see SiteArchiveService).
+     * A forced delete is a real database delete and is refused by the database
+     * while work orders, assets or buildings still point at the site.
      *
      * @param \App\Models\Site $site
      * @param bool $force_delete
@@ -108,9 +111,12 @@ class SiteService extends BaseService
      */
     public function delete($site, bool $force_delete = false)
     {
-        // Note: Users' site_id will automatically be set to null due to nullOnDelete()
-        // in the migration. No need to manually update users.
+        if ($force_delete) {
+            parent::delete($site, true);
 
-        parent::delete($site, $force_delete);
+            return;
+        }
+
+        app(SiteArchiveService::class)->archive($site, Auth::user());
     }
 }

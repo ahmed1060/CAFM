@@ -373,6 +373,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - History-bearing foreign keys change from `cascade` to `restrict` in new migrations.
 - **Test:** a deleted site's plans generate nothing. A hard delete of a site with work orders is refused.
 - **Effort:** M.
+- **Status (15 Dec 2026):** done in the P1-27 PR, following the owner's decisions D1–D5 (DECISIONS, "Deleting sites and companies"). Deleting a site archives it (`archived_at`, hidden from everyone by the `HideArchivedSites` scope): active PPM plans pause, open work orders freeze with the SLA on hold, users whose current site it was move to another of their sites. Only the super admin sees the archive (`/sites/archived`), restores (plans and orders the archive stopped carry on, frozen time added to the SLA) or deletes it for good (assets, buildings, floors, zones, units, plans and memberships go; work orders, incidents and permits stay). The generator serves only sites that are Active or Under maintenance. Ten history foreign keys now `restrict` instead of `cascade`. A company with live sites can't be deleted. Category delete runs in one transaction.
 
 ### [ ] P1-28 Remaining data-integrity items
 - **Closes:** DB-05, DB-07, DB-08, DB-09, DB-11.

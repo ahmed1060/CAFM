@@ -61,6 +61,9 @@ class SiteResource extends JsonResource
             'open_requests_count' => $this->when(isset($this->open_requests_count), fn () => $this->open_requests_count),
             'overdue_ppm_count' => $this->when(isset($this->overdue_ppm_count), fn () => $this->overdue_ppm_count),
 
+            // P1-27: set only on archived sites (super admin archive list).
+            'archived_at' => $this->archived_at?->toDateTimeString(),
+            'archived_by' => $this->archived_by,
             'created_at' => $this->created_at?->toDateTimeString(),
             'updated_at' => $this->updated_at?->toDateTimeString(),
         ];

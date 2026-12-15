@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\HideArchivedSites;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -69,6 +70,7 @@ class Site extends Model
         'contract_type' => 'integer',
         'working_hours_type' => 'integer',
         'notification_settings' => 'array',
+        'archived_at' => 'datetime',
     ];
 
     /**
@@ -200,6 +202,8 @@ class Site extends Model
      */
     protected static function booted(): void
     {
+        static::addGlobalScope(new HideArchivedSites());
+
         static::creating(function (Site $site) {
             if ($site->site_code) {
                 return;
