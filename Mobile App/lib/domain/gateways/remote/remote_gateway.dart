@@ -71,7 +71,8 @@ abstract class RemoteGateway {
   @POST("${AppConstants.prefix}/auth/logout")
   Future<HttpResponse<GeneralResponse>> logoutUser();
 
-  @POST("${AppConstants.prefix}/auth/delete-account")
+  // The backend only has DELETE for this route; POST got 405 (P1-20, MOB-04, API-03).
+  @DELETE("${AppConstants.prefix}/auth/delete-account")
   Future<HttpResponse<GeneralResponse>> deleteAccount();
 
   @GET("${AppConstants.prefix}/auth/sites")
@@ -232,6 +233,14 @@ abstract class RemoteGateway {
 
   @POST("${AppConstants.prefix}/work-orders/{id}/assign")
   Future<HttpResponse<GeneralResponse>> assignTask(
+    @Path("id") int id,
+    @Body() Map<String, dynamic> dto,
+  );
+
+  // Corrective work orders are assigned here; work-orders/{id}/assign takes PPMs only
+  // (P1-20, API-01).
+  @POST("${AppConstants.prefix}/corrective-work-orders/{id}/assign")
+  Future<HttpResponse<GeneralResponse>> assignCorrectiveTask(
     @Path("id") int id,
     @Body() Map<String, dynamic> dto,
   );

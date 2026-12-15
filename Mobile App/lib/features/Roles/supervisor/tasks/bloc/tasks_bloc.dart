@@ -122,7 +122,11 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
   ) async {
     try {
       emit(TasksLoadingState());
-      final results = await repository.assignTask(event.id, event.assignTo);
+      await repository.assignTask(
+        event.id,
+        event.assignTo,
+        workOrderType: event.workOrderType,
+      );
       emit(AssignTaskLoadedState());
     } on Exception catch (e) {
       emit(TasksFailedWithException(e));

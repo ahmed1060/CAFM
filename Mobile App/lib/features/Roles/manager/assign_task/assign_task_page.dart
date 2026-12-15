@@ -109,7 +109,11 @@ class _AssignTaskPageState extends State<AssignTaskPage> {
                       .id ??
                   0;
               // Handle assign
-              tasksBloc.add(AssignTaskEvent(widget.taskId, technicianId));
+              tasksBloc.add(AssignTaskEvent(
+                widget.taskId,
+                technicianId,
+                workOrderType: taskResponse.task?.workOrderType,
+              ));
             },
           ),
 
