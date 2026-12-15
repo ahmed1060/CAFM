@@ -106,7 +106,6 @@ class _AddRequestPageState extends State<AddRequestPage> {
                       MaintenanceCategoryWidget(
                         onSelect: (value) {
                           _selectedMainCat = value;
-                          print('Selected: $value');
                         },
                         category: widget.category,
                       ),

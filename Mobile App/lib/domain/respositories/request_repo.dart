@@ -139,9 +139,6 @@ class RequestRepositoryImpl extends RequestRepository {
       multipartFiles.add(multipartFile);
     }
 
-    print("HHHHHHHHHH ${multipartFiles.first.filename}");
-    print("HHHHHHHHHH ${multipartFiles.first.contentType?.type}");
-
     return await _remoteGateway
         .uploadFiles(multipartFiles)
         .getDateOrThrowException();
@@ -155,9 +152,6 @@ class RequestRepositoryImpl extends RequestRepository {
       filename: file.path.split('/').last,
       // contentType: MediaTyp('application', 'octet-stream'),
     );
-    print("HHHHHHHHHH ${multipartFile.filename}");
-    print("HHHHHHHHHH ${multipartFile.contentType?.type}");
-
     return await _remoteGateway
         .uploadFile(multipartFile)
         .getDateOrThrowException();

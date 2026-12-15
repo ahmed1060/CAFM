@@ -10,6 +10,8 @@ Manual checks and deploy notes for Track B work on `phase1-moez`, under the same
 
 ### Checks
 
+- P1-16, technician on a phone with the new mobile build, on the development API. Sign in and open the work list: it loads (the server's certificate is valid). Then join a Wi-Fi that intercepts HTTPS with its own certificate (for example a test proxy such as mitmproxy without its certificate installed on the phone): the app can't reach the server and shows the connection error, instead of working through the proxy.
+- P1-16, technician with an Android release build connected to a computer. Run `adb logcat` while signing in, receiving a push notification, changing the password and putting a work order on hold. Expect no token, password, notification payload or response body in the log.
 - P1-15, super admin on web. Sign in, open the dashboard and move through the sidebar items. Expect every link to open its page. Open a list with an export (for example Open PPMs), export it and expect the Excel file to download and open.
 - P1-15, admin on web. Import one filled template (for example the asset template with two test rows). Expect the import to finish with the same result as before the deploy. This exercises the updated PhpSpreadsheet.
 - P1-15, any role on web. Edit and save a record (for example a test asset). Expect the success message and the saved values on reopening, and an error message when a required field is left empty. This exercises the updated axios.

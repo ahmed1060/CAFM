@@ -13,10 +13,8 @@ class FcmService {
     await AppNotifications().init(messaging);
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       if (message.data.isNotEmpty) {
-        print('Message data : ${message.data}');
         AppNotifications().showNotificationData(message.data, context);
       }else if (message.notification != null) {
-        print('Message notification : ${message.notification}');
         AppNotifications().showNotification(
           message.notification?.title ?? "",
           message.notification?.body ?? "",
@@ -41,7 +39,6 @@ class FcmService {
           badge: true,
           sound: true,
         );
-    print('User granted permission: ${settings.authorizationStatus}');
   }
 
   Future<String> getFcmToken() async {
@@ -51,7 +48,7 @@ class FcmService {
       fcmToken = await messaging.getToken();
     } catch (e) {
       if (kDebugMode) {
-        print(e);
+        debugPrint('FCM token unavailable: $e');
       }
     }
     return fcmToken ?? "";
