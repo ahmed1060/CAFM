@@ -81,4 +81,18 @@ class Department extends Model
     {
         return $this->belongsToMany(User::class, 'department_user')->withTimestamps();
     }
+
+    /**
+     * P1-19 (D5): the Maintenance department, where a request with no department lands.
+     * Departments are still shared across companies until P1-30 adds the company owner,
+     * so this is the oldest active department named "Maintenance" in English.
+     */
+    public static function maintenance(): ?self
+    {
+        return static::query()
+            ->where('active', true)
+            ->where('name->en', 'Maintenance')
+            ->orderBy('id')
+            ->first();
+    }
 }

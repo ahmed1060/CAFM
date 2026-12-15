@@ -7,7 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\Departments\StoreDepartmentRequest;
 use App\Http\Requests\Dashboard\Departments\UpdateDepartmentRequest;
 use App\Http\Resources\Dashboard\DepartmentResource;
+use App\Models\Department;
 use App\Services\DepartmentService;
+use Illuminate\Http\JsonResponse;
 
 class DepartmentController extends Controller
 {
@@ -20,6 +22,7 @@ class DepartmentController extends Controller
         private DepartmentService $departmentService
     ) {
         $this->middleware('permission:'.PermissionEnum::DEPARTMENTS_VIEW_LIST)->only(['index']);
+        $this->middleware('permission:'.PermissionEnum::CORRECTIVE_CREATE)->only(['options']);
         $this->middleware('permission:'.PermissionEnum::DEPARTMENTS_VIEW_DETAILS)->only(['show']);
         $this->middleware('permission:'.PermissionEnum::DEPARTMENTS_CREATE)->only(['store']);
         $this->middleware('permission:'.PermissionEnum::DEPARTMENTS_EDIT)->only(['update']);
@@ -38,6 +41,28 @@ class DepartmentController extends Controller
         );
 
         return DepartmentResource::collection($departments);
+    }
+
+    /**
+     * P1-19 (contract C2): the departments a request form may offer. Allowed for every
+     * role that can create a request, so client users no longer need departments.view_list.
+     * Until P1-30/P1-31/P1-32 add company owners, site offerings and categories, this is
+     * every active department and categories is empty.
+     */
+    public function options(): JsonResponse
+    {
+        $departments = Department::query()
+            ->where('active', true)
+            ->orderBy('id')
+            ->get(['id', 'name']);
+
+        return response()->json([
+            'data' => $departments->map(fn (Department $department): array => [
+                'id' => $department->id,
+                'name' => $department->getTranslations('name'),
+                'categories' => [],
+            ])->values(),
+        ]);
     }
 
     /**

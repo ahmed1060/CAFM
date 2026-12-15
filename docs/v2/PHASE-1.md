@@ -253,6 +253,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Effort:** M–L.
 
 ### [ ] P1-19 Client users can submit requests on mobile
+- **Status (15 Dec 2026):** backend half done in the P1-19 PR (`GET /departments/options`, Maintenance by default). Still open: the web and mobile request forms (Track B, contract C2).
 - **Closes:** WO-03, FRM-02; plan 1.A step 2.
 - **Do:**
   - Add `GET /departments/options`: id, name and categories of active departments of the user's company, offered at the user's site (D1a, once P1-31/P1-32 exist; until then, all active departments). Allow it for every role that can create a request.
@@ -272,7 +273,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Each role sees only its own company's, site's and department's records. Try opening another company's record by changing the ID in the URL; it must fail.
   - Uploading a `.php` file (or one renamed to `.jpg`) is rejected.
   - Two-factor authentication can't be skipped, and tokens expire and are revoked on logout.
-  - Technicians can act only on work assigned to them. A supervisor acting on their behalf must give a reason, and the history shows it (D6).
+  - Technicians can act only on work assigned to them. A supervisor can act on their behalf without a reason, and the history shows "by X on behalf of Y" (D6, owner decision 15 Dec).
   - A client user can submit a request from the mobile app (P1-19).
 
 ---

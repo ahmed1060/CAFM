@@ -148,6 +148,7 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'current.site'])->
     Route::apiResource('units', UnitController::class);
 
     // Departments routes
+    Route::get('departments/options', [DepartmentController::class, 'options']);
     Route::apiResource('departments', DepartmentController::class);
 
     // Users routes
