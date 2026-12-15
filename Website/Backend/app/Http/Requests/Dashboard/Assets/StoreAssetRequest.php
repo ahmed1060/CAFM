@@ -25,7 +25,7 @@ class StoreAssetRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'serial_number' => ['nullable', 'string', 'max:255', 'unique:assets,serial_number'],
+            'serial_number' => ['nullable', 'string', 'max:255', Rule::unique('assets', 'serial_number')->whereNull('deleted_at')],
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
             'name.ar' => ['required', 'string', 'max:255'],

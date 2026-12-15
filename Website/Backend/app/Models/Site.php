@@ -230,7 +230,8 @@ class Site extends Model
             // Check for uniqueness and append suffix if duplicate exists
             $siteCode = $baseCode;
             $counter = 1;
-            while (self::where('site_code', $siteCode)->exists()) {
+            // P1-28 (DB-05): codes of deleted and archived sites stay taken; a unique index backs this.
+            while (self::withTrashed()->withoutGlobalScope(HideArchivedSites::class)->where('site_code', $siteCode)->exists()) {
                 // Append counter to ensure uniqueness (e.g., SITE1, SITE2)
                 $suffix = (string) $counter;
                 $siteCode = substr($baseCode, 0, 5 - strlen($suffix)) . $suffix;

@@ -42,7 +42,7 @@ class UpdateUserRequest extends FormRequest
             'first_name' => ['sometimes', 'required', 'string', 'max:255'],
             'middle_name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'last_name' => ['sometimes', 'required', 'string', 'max:255'],
-            'email' => ['sometimes', 'required', 'email', Rule::unique('users')->ignore($userId)],
+            'email' => ['sometimes', 'required', 'email', Rule::unique('users', 'email')->ignore($userId)->whereNull('deleted_at')],
             'phone' => ['sometimes', 'nullable', 'string', 'max:20'],
             'password' => ['sometimes', 'nullable', 'string', Password::defaults()],
             'role' => ['sometimes', 'nullable', 'string', 'in:' . implode(',', UserRoleEnum::all())],
@@ -57,13 +57,13 @@ class UpdateUserRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
-            // employee_id uniqueness checked against the raw table so soft-deleted
-            // records are included (the DB unique index covers all rows).
+            // P1-28 (DB-05): a deleted user's employee ID can be used again.
             $employeeId = $this->input('employee_id');
             $userId = $this->route('user') ?? $this->route('id');
             if ($employeeId !== null && $employeeId !== '') {
                 $exists = DB::table('users')
                     ->where('employee_id', $employeeId)
+                    ->whereNull('deleted_at')
                     ->when($userId, fn ($q) => $q->where('id', '!=', $userId))
                     ->exists();
                 if ($exists) {

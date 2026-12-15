@@ -31,10 +31,11 @@ class OpenPpmDetailResource extends JsonResource
             : collect();
 
         $totalTasks = $workOrderTasks->count();
-        $requiredTasks = $workOrderTasks->where('required', true)->count();
+        // P1-28 (DB-07): "required" as it was when the task was put on this order.
+        $requiredTasks = $workOrderTasks->filter(fn ($task) => (bool) $task->onWorkOrder('required'))->count();
         $completedTasks = $workOrderTasks->where('pivot.completed', true)->count();
         $requiredCompletedTasks = $workOrderTasks
-            ->where('required', true)
+            ->filter(fn ($task) => (bool) $task->onWorkOrder('required'))
             ->where('pivot.completed', true)
             ->count();
 
@@ -105,22 +106,25 @@ class OpenPpmDetailResource extends JsonResource
             ->groupBy('task_group_id');
 
         return $grouped->map(function ($tasks) {
-            $group = $tasks->first()?->relationLoaded('taskGroup')
-                ? $tasks->first()->taskGroup
-                : null;
+            $first = $tasks->first();
+            // P1-28 (DB-07): the group as it was when its tasks were put on this order,
+            // so a group renamed or removed later still shows here.
+            $groupName = $first?->onWorkOrder('group_name');
 
-            if (! $group) {
+            if ($groupName === null) {
                 return null;
             }
 
+            $group = $first->relationLoaded('taskGroup') ? $first->taskGroup : null;
+
             return [
-                'id' => $group->id,
-                'name' => $group->getTranslations('name'),
-                'order' => $group->order,
+                'id' => $first->task_group_id,
+                'name' => $groupName,
+                'order' => $first->onWorkOrder('group_order'),
                 'maintenance_tasks' => WorkOrderMaintenanceTaskResource::collection($tasks->values()),
                 'maintenance_tasks_count' => $tasks->count(),
-                'created_at' => $group->created_at?->toDateTimeString(),
-                'updated_at' => $group->updated_at?->toDateTimeString(),
+                'created_at' => $group?->created_at?->toDateTimeString(),
+                'updated_at' => $group?->updated_at?->toDateTimeString(),
             ];
         })
             ->filter()

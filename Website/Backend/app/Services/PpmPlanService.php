@@ -2,13 +2,13 @@
 
 namespace App\Services;
 
-use App\Enums\FrequencyEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
 use App\Models\PpmPlan;
 use App\Models\WorkOrder;
 use App\Repositories\PpmPlanRepository;
 use App\Support\NumberSequence;
+use App\Support\PpmSchedule;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -137,26 +137,8 @@ class PpmPlanService extends BaseService
      */
     public function calculateNextDueFromStartDate(string $startDate, int $frequency): string
     {
-        $due = Carbon::parse($startDate)->startOfDay();
-        $today = Carbon::today()->startOfDay();
-
-        while ($due->lt($today)) {
-            $due = $this->addFrequencyOnce($due, $frequency);
-        }
-
-        return $due->toDateString();
-    }
-
-    private function addFrequencyOnce(Carbon $date, int $frequency): Carbon
-    {
-        return match ($frequency) {
-            FrequencyEnum::DAILY => $date->copy()->addDay(),
-            FrequencyEnum::WEEKLY => $date->copy()->addWeek(),
-            FrequencyEnum::MONTHLY => $date->copy()->addMonth(),
-            FrequencyEnum::QUARTERLY => $date->copy()->addMonths(3),
-            FrequencyEnum::YEARLY => $date->copy()->addYear(),
-            default => $date->copy()->addMonth(),
-        };
+        // P1-28 (DB-08): counted from start_date without month overflow (31 Jan -> 28/29 Feb -> 31 Mar).
+        return PpmSchedule::firstOnOrAfter(Carbon::parse($startDate), $frequency, Carbon::today())->toDateString();
     }
 
     /**

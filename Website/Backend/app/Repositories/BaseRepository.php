@@ -418,6 +418,17 @@ abstract class BaseRepository
     }
 
     /**
+     * Replace a relation's links with exactly these ids, clearing them all when the list is empty.
+     * P1-28 (DB-09): syncRelations() skips an empty list, so a cleared list kept the old links.
+     */
+    public function replaceRelations($model, $relation, array $ids)
+    {
+        $this->flushTableCache();
+
+        $model->$relation()->sync($ids);
+    }
+
+    /**
      * Detach relations.
      *
      * @param       $model
