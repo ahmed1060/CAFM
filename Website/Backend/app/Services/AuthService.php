@@ -45,7 +45,7 @@ class AuthService extends BaseService
      * @return array
      * @throws ValidationException
      */
-    public function login(string $email, string $password): array
+    public function login(string $email, string $password, bool $remember = false): array
     {
         /** @var User|null $user */
         $user = $this->userRepository->findByColumnName('email', $email);
@@ -91,7 +91,7 @@ class AuthService extends BaseService
         if ($this->twoFactor->isRequiredFor($user)) {
             return [
                 'user' => $user,
-                'token' => $this->twoFactor->begin($user),
+                'token' => $this->twoFactor->begin($user, $remember),
                 'two_factor_required' => true,
             ];
         }
@@ -104,7 +104,7 @@ class AuthService extends BaseService
 
         return [
             'user' => $user,
-            'token' => $user->createToken('auth-token', [ValidateLicenseKey::LICENSED_ABILITY])->plainTextToken,
+            'token' => $user->createToken('auth-token', [ValidateLicenseKey::LICENSED_ABILITY], ApiTokenLifetime::expiresAt($remember))->plainTextToken,
             'two_factor_required' => false,
         ];
     }

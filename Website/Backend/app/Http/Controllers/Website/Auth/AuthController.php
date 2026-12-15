@@ -20,6 +20,7 @@ use App\Http\Resources\Website\SiteForRegistrationResource;
 use App\Http\Resources\Website\UserResource;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Services\ApiTokenLifetime;
 use App\Services\AuthService;
 use App\Services\DeviceTokenService;
 use App\Services\SiteService;
@@ -63,7 +64,7 @@ class AuthController extends Controller
     public function login(LoginRequest $request): JsonResponse
     {
         $credentials = $request->validated();
-        $result = $this->authService->login($credentials['email'], $credentials['password']);
+        $result = $this->authService->login($credentials['email'], $credentials['password'], $request->boolean('remember'));
 
         if (($result['token'] ?? null) === null) {
             $reason = $result['login_reason'] ?? null;
@@ -243,7 +244,9 @@ class AuthController extends Controller
             ->when($expiration > 0, fn ($query) => $query->where('created_at', '>', now()->subMinutes($expiration)))
             ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
             ->orderByRaw('COALESCE(last_used_at, created_at) DESC')
-            ->get(['id', 'name', 'last_used_at', 'created_at'])
+            ->get(['id', 'name', 'last_used_at', 'created_at', 'expires_at'])
+            ->filter(fn ($token) => ApiTokenLifetime::withinLifetime($token))
+            ->values()
             ->map(function ($token) use ($currentTokenId) {
                 return [
                     'token_id' => $token->id,

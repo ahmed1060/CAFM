@@ -1112,4 +1112,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginCodeExpired => 'This sign-in request has expired. Sign in again.';
+
+  @override
+  String get rememberMe => 'Remember me for 30 days';
 }

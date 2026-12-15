@@ -378,5 +378,6 @@
   "loginCodeInvalid": "The code is incorrect or expired. Try again or request a new code.",
   "loginCodeLimited": "Too many requests. Wait before trying again.",
   "loginCodeSent": "A new code was sent to your email address.",
-  "loginCodeExpired": "This sign-in request has expired. Sign in again."
+  "loginCodeExpired": "This sign-in request has expired. Sign in again.",
+  "rememberMe": "Remember me for 30 days"
 }

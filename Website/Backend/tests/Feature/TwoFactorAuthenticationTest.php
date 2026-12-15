@@ -96,6 +96,23 @@ class TwoFactorAuthenticationTest extends TestCase
         Mail::assertNothingQueued();
     }
 
+    public function test_remember_me_survives_the_code_step(): void
+    {
+        $user = $this->makeUser();
+        Mail::fake();
+
+        $pending = $this->login($user, [], remember: true)->assertJsonPath('two_factor_required', true)->json('token');
+        $verified = $this->requestWithToken('POST', '/api/v1/auth/2fa/verify', $pending, ['code' => $this->code()])
+            ->assertOk()->json('token');
+        $plain = $this->login($user)->json('token');
+        $normal = $this->requestWithToken('POST', '/api/v1/auth/2fa/verify', $plain, ['code' => $this->code()])
+            ->assertOk()->json('token');
+
+        $this->travel(8)->days();
+        $this->requestWithToken('GET', '/api/v1/auth/profile', $verified)->assertOk();
+        $this->requestWithToken('GET', '/api/v1/auth/profile', $normal)->assertUnauthorized();
+    }
+
     private function makeUser(): User
     {
         $this->seed(RolePermissionSeeder::class);
@@ -119,12 +136,12 @@ class TwoFactorAuthenticationTest extends TestCase
         return $user;
     }
 
-    private function login(User $user, array $headers = []): TestResponse
+    private function login(User $user, array $headers = [], bool $remember = false): TestResponse
     {
         Auth::forgetGuards();
         Auth::shouldUse('web');
 
-        return $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => self::PASSWORD], $headers)->assertOk();
+        return $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => self::PASSWORD, 'remember' => $remember], $headers)->assertOk();
     }
 
     private function requestWithToken(string $method, string $path, string $token, array $body = [], array $headers = []): TestResponse

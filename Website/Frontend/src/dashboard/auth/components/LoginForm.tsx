@@ -1,7 +1,8 @@
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
 import { Box, Button, Input, Stack } from "@chakra-ui/react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import type { LoginVariables } from "@/dashboard/auth/types/auth.types";
+import BaseCheckbox from "@/core/components/ui/form/BaseCheckbox";
 import BaseField from "@/core/components/ui/form/BaseField";
 import { PasswordInput } from "@/core/components/ui/form/password-input";
 import { useNavigate } from "react-router";
@@ -14,9 +15,10 @@ const LoginForm = () => {
   const navigate = useNavigate();
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
-  } = useForm<LoginVariables>();
+  } = useForm<LoginVariables>({ defaultValues: { remember: false } });
 
   const onSubmit = (data: LoginVariables) => {
     loginMutate(data, {
@@ -64,6 +66,18 @@ const LoginForm = () => {
               {...register("password", { required: "Password is required" })}
             />
           </BaseField>
+
+          <Controller
+            name="remember"
+            control={control}
+            render={({ field }) => (
+              <BaseCheckbox
+                label="Remember me for 30 days"
+                checked={!!field.value}
+                onCheckedChange={(e) => field.onChange(e.checked === true)}
+              />
+            )}
+          />
 
           <Button
             type="submit"

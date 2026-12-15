@@ -44,12 +44,16 @@ return [
     | considered expired. This will override any values set in the token's
     | "expires_at" attribute, but first-party sessions are not affected.
     |
-    | P1-14 (SEC-07): tokens expire. After this many minutes from sign-in the
-    | user signs in again. `sanctum:prune-expired` (scheduled) removes them.
+    | P1-14 (SEC-07): tokens expire. `expiration` is the longest a sign-in can
+    | last: the "remember me" length (30 days). `default_expiration` is the
+    | normal length (7 days). Each sign-in token gets its own expires_at from
+    | ApiTokenLifetime. `sanctum:prune-expired` (scheduled) removes old tokens.
     |
     */
 
-    'expiration' => (int) env('SANCTUM_EXPIRATION', 60 * 24 * 7),
+    'expiration' => (int) env('SANCTUM_EXPIRATION', 60 * 24 * 30),
+
+    'default_expiration' => (int) env('SANCTUM_DEFAULT_EXPIRATION', 60 * 24 * 7),
 
     /*
     |--------------------------------------------------------------------------

@@ -64,7 +64,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
       String fcmToken = await FcmService().getFcmToken();
       await _authRepository.saveFCMToken(fcmToken);
-      final loginData = await _authRepository.loginUser(event.key, event.value);
+      final loginData = await _authRepository.loginUser(
+        event.key,
+        event.value,
+        remember: event.remember,
+      );
 
       if (loginData.token != null &&
           loginData.user != null &&

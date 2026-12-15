@@ -39,7 +39,7 @@ class ApiTokenRevocation
      */
     public static function tokenIsAllowed(PersonalAccessToken $token, bool $isValid): bool
     {
-        if (! $isValid) {
+        if (! $isValid || ! ApiTokenLifetime::withinLifetime($token)) {
             return false;
         }
 

@@ -15,7 +15,7 @@ import '../gateways/local/technician_offline_store.dart';
 import '../gateways/remote/remote_gateway.dart';
 
 abstract class AuthRepository {
-  Future<LoginResponse> loginUser(String key, String value);
+  Future<LoginResponse> loginUser(String key, String value, {bool remember = false});
 
   Future<LoginResponse> verifyLoginCode(String pendingToken, String code);
 
@@ -70,10 +70,11 @@ class AuthRepositoryImpl extends AuthRepository {
   );
 
   @override
-  Future<LoginResponse> loginUser(String key, String value) async {
+  Future<LoginResponse> loginUser(String key, String value, {bool remember = false}) async {
     return await _remoteGateway.loginUser({
       "email": key,
       "password": value,
+      "remember": remember,
     }).getDateOrThrowException();
   }
 

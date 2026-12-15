@@ -128,10 +128,10 @@ class ApiTokenLifetimeTest extends TestCase
         $this->requestWithToken('GET', '/api/v1/auth/profile', $token)->assertUnauthorized();
     }
 
-    public function test_tokens_expire_after_the_configured_lifetime(): void
+    public function test_a_normal_sign_in_lasts_seven_days(): void
     {
-        $minutes = (int) config('sanctum.expiration');
-        $this->assertGreaterThan(0, $minutes);
+        $minutes = (int) config('sanctum.default_expiration');
+        $this->assertSame(60 * 24 * 7, $minutes);
         $user = $this->makeTechnician();
         $token = $this->login($user);
 
@@ -142,17 +142,80 @@ class ApiTokenLifetimeTest extends TestCase
         $this->requestWithToken('GET', '/api/v1/auth/profile', $token)->assertUnauthorized();
     }
 
+    public function test_remember_me_keeps_the_sign_in_for_thirty_days(): void
+    {
+        $minutes = (int) config('sanctum.expiration');
+        $this->assertSame(60 * 24 * 30, $minutes);
+        $user = $this->makeTechnician();
+        $token = $this->login($user, remember: true);
+
+        $this->travel(8)->days();
+        $this->requestWithToken('GET', '/api/v1/auth/profile', $token)->assertOk();
+
+        $this->travel($minutes - 1 - 8 * 24 * 60)->minutes();
+        $this->requestWithToken('GET', '/api/v1/auth/profile', $token)->assertOk();
+
+        $this->travel(2)->minutes();
+        $this->requestWithToken('GET', '/api/v1/auth/profile', $token)->assertUnauthorized();
+    }
+
+    public function test_remember_must_be_true_or_false(): void
+    {
+        $user = $this->makeTechnician();
+
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => self::PASSWORD, 'remember' => 'forever'])
+            ->assertUnprocessable();
+    }
+
+    public function test_remembered_sign_ins_are_still_signed_out_by_suspension_and_password_change(): void
+    {
+        $user = $this->makeTechnician();
+        $phone = $this->login($user, remember: true);
+        $laptop = $this->login($user, remember: true);
+
+        $this->requestWithToken('POST', '/api/v1/auth/change-password', $laptop, [
+            'current_password' => self::PASSWORD,
+            'password' => self::NEW_PASSWORD,
+            'password_confirmation' => self::NEW_PASSWORD,
+        ])->assertOk();
+        $this->requestWithToken('GET', '/api/v1/auth/profile', $phone)->assertUnauthorized();
+        $this->requestWithToken('GET', '/api/v1/auth/profile', $laptop)->assertOk();
+
+        $user->refresh()->update(['status' => UserStatusEnum::SUSPENDED]);
+        $this->assertSame(0, PersonalAccessToken::query()->where('tokenable_id', $user->id)->count());
+    }
+
+    public function test_a_token_made_before_remember_me_gets_the_normal_length(): void
+    {
+        $user = $this->makeTechnician();
+        $token = $user->createToken('Old phone', ['licensed']);
+        $this->assertNull($token->accessToken->expires_at);
+
+        $this->travel((int) config('sanctum.default_expiration') - 1)->minutes();
+        $this->requestWithToken('GET', '/api/v1/auth/profile', $token->plainTextToken)->assertOk();
+
+        $this->travel(2)->minutes();
+        $this->requestWithToken('GET', '/api/v1/auth/profile', $token->plainTextToken)->assertUnauthorized();
+    }
+
     public function test_security_overview_lists_only_sessions_that_still_work(): void
     {
         $user = $this->makeTechnician();
         $old = $user->createToken('Old phone', ['licensed']);
-        $old->accessToken->forceFill(['created_at' => now()->subMinutes((int) config('sanctum.expiration') + 1)])->save();
+        $old->accessToken->forceFill(['created_at' => now()->subMinutes((int) config('sanctum.default_expiration') + 1)])->save();
+        $remembered = $this->login($user, remember: true);
+        $this->login($user);
+        $this->travel(8)->days();
         $current = $this->login($user);
 
         $sessions = $this->requestWithToken('GET', '/api/v1/auth/security-overview', $current)->assertOk()->json('active_sessions');
 
-        $this->assertCount(1, $sessions);
-        $this->assertTrue($sessions[0]['is_current']);
+        // Left: this device and the 30-day sign-in. Gone: the old token and the 7-day sign-in.
+        $this->assertCount(2, $sessions);
+        $this->assertSame(
+            collect([PersonalAccessToken::findToken($current)->id, PersonalAccessToken::findToken($remembered)->id])->sort()->values()->all(),
+            collect($sessions)->pluck('token_id')->sort()->values()->all(),
+        );
     }
 
     private function makeTechnician(): User
@@ -185,12 +248,12 @@ class ApiTokenLifetimeTest extends TestCase
         return $admin;
     }
 
-    private function login(User $user): string
+    private function login(User $user, bool $remember = false): string
     {
         Auth::forgetGuards();
         Auth::shouldUse('web');
 
-        return $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => self::PASSWORD])
+        return $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => self::PASSWORD, 'remember' => $remember])
             ->assertOk()
             ->assertJsonPath('two_factor_required', false)
             ->json('token');

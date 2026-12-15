@@ -24,6 +24,8 @@ class LoginRequest extends FormRequest
         return [
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
+            // P1-14: "remember me" keeps this sign-in for 30 days instead of 7.
+            'remember' => ['sometimes', 'boolean'],
         ];
     }
 }
