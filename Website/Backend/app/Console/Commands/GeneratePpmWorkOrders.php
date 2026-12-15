@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\FrequencyEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Enums\ServiceTypeEnum;
+use App\Enums\SiteStatusEnum;
 use App\Enums\WorkOrderPriorityEnum;
 use App\Models\Asset;
 use App\Models\Building;
@@ -65,6 +66,11 @@ class GeneratePpmWorkOrders extends Command
 
             $query = PpmPlan::query()
                 ->where('status', PpmPlanStatusEnum::ACTIVE)
+                // P1-27 (DB-04, owner decision 15 Dec): only Active and Under maintenance
+                // sites get PPM work orders; archived or deleted sites never do.
+                ->whereHas('site', fn ($site) => $site
+                    ->whereNull('archived_at')
+                    ->whereIn('status', [SiteStatusEnum::ACTIVE, SiteStatusEnum::UNDER_MAINTENANCE]))
                 ->whereNotNull('next_due')
                 ->where('next_due', '<=', $todayString)
                 ->orderBy('id');

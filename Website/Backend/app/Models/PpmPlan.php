@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\HideArchivedSites;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -119,7 +120,8 @@ class PpmPlan extends Model
      */
     public function site(): BelongsTo
     {
-        return $this->belongsTo(Site::class, 'site_id');
+        // P1-27: a paused plan keeps pointing at its archived site.
+        return $this->belongsTo(Site::class, 'site_id')->withoutGlobalScope(HideArchivedSites::class);
     }
 
     /**

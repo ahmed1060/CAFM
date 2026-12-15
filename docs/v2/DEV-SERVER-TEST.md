@@ -157,10 +157,16 @@ Use a development site with a supervisor, an assigned technician, a client user,
 
 ### Deploy notes
 
+- P1-27 has two migrations: `2026_12_15_130000_add_site_archive_columns` (archive fields on sites, plans and work orders) and `2026_12_15_130100_restrict_history_foreign_keys` (ten foreign keys from cascade to restrict). Run `php artisan migrate`.
 - P1-26 has three migrations: `2026_12_15_120000_create_number_sequences_table` (number counters), `2026_12_15_120100_add_is_system_to_users_table` and `2026_12_15_120200_add_created_by_and_updated_by_to_ppm_plans_table`. Run `php artisan migrate`, then restart the queue workers (Horizon). The counters start from the highest number already in use the first time each one is needed, so no backfill is run. The System account (`system@cafm.invalid`, inactive, no role) is made the first time the PPM generator creates an order.
 
 ### Checks
 
+- P1-27, super admin on the web. Delete a site that has an active PPM plan and an open work order: the site is gone from every list (also for its company admin), the plan shows Paused, the order's SLA stops counting. A user whose current site it was signs in on another of their sites; a user with only that site can't sign in.
+- P1-27, super admin. Restore it from the archive: the site, its users and its plan are back, a plan you paused by hand before stays paused, and the order's SLA targets moved later by the time it was archived.
+- P1-27, super admin. Archive it again and delete it from the archive: its assets, buildings and plans are gone, its old work orders still open with their history.
+- P1-27, admin. Try to delete a company that still has a live site: refused with a message. Archive its sites first: the delete works.
+- P1-27, server. Set a site to Inactive and run `php artisan ppm:generate-work-orders` with a plan due there: no order is made. Set it to Under maintenance: the order is made.
 - P1-26, server. Run `php artisan ppm:generate-work-orders` for a plan that is due: the orders are created with new numbers that carry on from the last one, each shows "System" as creator and has a status-history line and an "order created" log line; the plan's next due date moves on.
 - P1-26, server. Run the generator a second time for the same cycle (set next due back by hand): no second order is made, the log says it was skipped as already there, and next due moves on.
 - P1-26, admin on the web. Open Users: the System account isn't listed and isn't counted. Try to sign in as `system@cafm.invalid` or ask for its password reset: treated like an unknown email.
