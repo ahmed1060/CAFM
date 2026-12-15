@@ -7,6 +7,7 @@ use App\Events\ImportBatchStatusUpdated;
 use App\Models\ImportBatch;
 use App\Services\ChunkedImportDispatcher;
 use App\Services\ImportBatchCompletionService;
+use App\Support\PublicErrorMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -56,7 +57,7 @@ class ProcessImportBatchJob implements ShouldQueue
         try {
             $chunkedImportDispatcher->dispatch($batch);
         } catch (Throwable $e) {
-            $completionService->fail($batch->fresh(), $e->getMessage());
+            $completionService->fail($batch->fresh(), PublicErrorMessage::for($e, 'Import failed.'));
         }
     }
 
@@ -71,7 +72,7 @@ class ProcessImportBatchJob implements ShouldQueue
         if ($batch->status === ImportBatchStatus::PROCESSING || $batch->status === ImportBatchStatus::PENDING) {
             app(ImportBatchCompletionService::class)->fail(
                 $batch,
-                $exception?->getMessage() ?? 'Import job failed.'
+                $exception ? PublicErrorMessage::for($exception, 'Import job failed.') : 'Import job failed.'
             );
 
             return;

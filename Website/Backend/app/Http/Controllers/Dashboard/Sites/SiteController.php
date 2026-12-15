@@ -26,6 +26,7 @@ use App\Models\Site;
 use App\Models\User;
 use App\Services\QueuedImportService;
 use App\Services\SiteService;
+use App\Support\PublicErrorMessage;
 use App\Support\SiteExportScope;
 use App\Support\TranslatableSearch;
 use App\Traits\HandlesSiteScoping;
@@ -159,9 +160,7 @@ class SiteController extends Controller
             $result = $this->siteScopedFullDataExport->build($siteIds);
             StreamingXlsxXml::assertValidXlsxFile($result['path']);
         } catch (\Throwable $e) {
-            report($e);
-
-            return $this->showMessage('Export failed: ' . $e->getMessage(), 500);
+            return $this->showMessage(PublicErrorMessage::for($e, 'Export failed.'), 500);
         }
 
         $filename = 'sites_export_full_' . date('Y-m-d_His') . '.xlsx';

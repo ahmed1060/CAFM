@@ -6,6 +6,7 @@ use App\Enums\ExportBatchStatus;
 use App\Exports\SiteScopedFullDataExport;
 use App\Models\ExportBatch;
 use App\Models\User;
+use App\Support\PublicErrorMessage;
 use App\Support\SiteExportScope;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -93,7 +94,7 @@ class GenerateSiteFullExportJob implements ShouldQueue
 
             $batch->update([
                 'status' => ExportBatchStatus::FAILED,
-                'error_message' => $e->getMessage(),
+                'error_message' => PublicErrorMessage::for($e, 'Export failed.'),
                 'finished_at' => now(),
             ]);
 
@@ -110,7 +111,7 @@ class GenerateSiteFullExportJob implements ShouldQueue
 
         $batch->update([
             'status' => ExportBatchStatus::FAILED,
-            'error_message' => $e?->getMessage() ?: 'Export job failed.',
+            'error_message' => $e ? PublicErrorMessage::for($e, 'Export job failed.') : 'Export job failed.',
             'finished_at' => now(),
         ]);
     }

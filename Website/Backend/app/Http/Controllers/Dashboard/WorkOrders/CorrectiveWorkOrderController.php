@@ -27,6 +27,7 @@ use App\Support\CorrectiveAssignableTechnicians;
 use App\Support\CorrectiveWorkOrderDepartmentScope;
 use App\Support\DashboardDateRange;
 use App\Support\LocationHierarchy;
+use App\Support\PublicErrorMessage;
 use App\Support\WorkOrderLocationSearch;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\JsonResponse;
@@ -645,7 +646,7 @@ class CorrectiveWorkOrderController extends Controller
                 ['message' => 'Spare parts request created successfully']
             );
         } catch (\Exception $e) {
-            return $this->showMessage($e->getMessage(), 400);
+            return $this->showMessage(PublicErrorMessage::for($e, 'Could not create the spare parts request.'), 400);
         }
     }
 

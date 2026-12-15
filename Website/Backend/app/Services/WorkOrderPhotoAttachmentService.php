@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\WorkOrder;
 use App\Models\WorkOrderMedia;
+use App\Support\PublicErrorMessage;
 use App\Support\Uploads\UploadKind;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -67,7 +68,7 @@ class WorkOrderPhotoAttachmentService
                 ]);
 
                 throw ValidationException::withMessages([
-                    'photos' => ['Could not attach photo for path: '.$path.'. '.$e->getMessage()],
+                    'photos' => [PublicErrorMessage::for($e, 'Could not attach photo for path: '.$path.'.')],
                 ]);
             }
         }
