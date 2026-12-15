@@ -45,8 +45,16 @@ Manual checks and deploy notes for Track B work on `phase1-moez`, under the same
 - P1-38 adds the V2 server configuration under `deploy/` (nginx, firewalld, sshd, MySQL). Apply it once to the development server as `deploy/README.md` describes ("Before you start" in Cloudflare, then "Install"), with the development host names in place of `api.cafm.example`, `ws.cafm.example` and `app.cafm.example`. Keep an SSH session open while the firewall and SSH changes are applied.
 - P1-38 adds `TRUSTED_PROXIES` to `.env.example`. On the development and V2 servers set `TRUSTED_PROXIES=127.0.0.1` (the owner's choice, 2026-12-15). Install `web.conf` too: the web dashboard is served from the same server as the API.
 
+- P1-37 changes how releases reach the server: from this stage on, deploy with the **Deploy** workflow (Actions), not by hand. Before the first run, set up the server and the `development` GitHub environment as `deploy/README.md` describes ("Deploys": the `deploy` user, `/var/www/cafm` with `releases/` and `shared/`, the one sudo rule, SELinux labels, the secrets and variables), move the current `.env` to `shared/.env` and the uploads to `shared/storage`, and install the Supervisor programs and the scheduler timer ("Processes"), removing any older `queue:work` program or scheduler cron entry. Then install the backups ("Backups").
+- P1-37 adds `LOG_STACK`, `LOG_DAILY_DAYS` and the `SENTRY_*` keys to `.env.example`. On the development server: `LOG_LEVEL=warning`, and `SENTRY_LARAVEL_DSN` once the error-tracking service is chosen (nothing is sent until Track A's `Handler.php` line is merged too).
+
 ### Checks
 
+- P1-37, administrator in GitHub and at the server. Run the Deploy workflow on `development` with action `deploy`. Expect the CI part to pass, the deploy step to end with `[release <id>] done`, `/var/www/cafm/current` to point at the new release, `sudo supervisorctl status` to show `cafm-horizon` and `cafm-reverb` running since the deploy, and the web app and the mobile app to work.
+- P1-37, administrator. Deploy a branch with a new migration and maintenance on. Expect a `predeploy/` backup in the off-server storage from just before it, the web app showing the maintenance page during the migration only, and the app back up afterwards.
+- P1-37, administrator. Run the workflow with action `rollback`. Expect `current` to point at the previous release and the app to work. Deploy again to return.
+- P1-37, administrator at the server. Run the backup and restore checks in `deploy/README.md` ("Backups" → "Check"), including the alert test.
+- P1-37, administrator at the server. `ls /var/www/cafm/shared/storage/logs` shows `laravel-YYYY-MM-DD.log` files, not one `laravel.log`.
 - P1-38, administrator at the server and a desktop browser. Run the 16 checks in `deploy/README.md` ("Verify") and record each result. They cover: no PHP but `index.php` runs (a `.php` under `/storage` returns 404), no phpMyAdmin, MySQL on 127.0.0.1 only and closed from outside, the app's database user limited to its own database, the real client IP in the nginx log, in System Logs and in the guest rate limit, the bare IP and unknown host names refused, the API and the mobile app working through Cloudflare, websockets over `wss://`, the firewall rules and key-only SSH.
 
 ## Stage 7
