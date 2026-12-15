@@ -32,7 +32,7 @@
     <div id="swagger-ui"></div>
     <script src="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
     <script>
-        fetch('openapi.json')
+        fetch(window.location.pathname.replace(/\/?$/, '/') + 'openapi.json')
             .then(function (response) {
                 if (!response.ok) {
                     throw new Error('Failed to load openapi.json');
@@ -40,7 +40,7 @@
                 return response.json();
             })
             .then(function (spec) {
-                var base = window.location.pathname.replace(/\/api-docs\/.*$/, '');
+                var base = window.location.pathname.replace(/\/api-docs\/?.*$/, '');
                 spec.servers = [{
                     url: window.location.origin + base + '/api',
                     description: 'This application'

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\ApiDocsController;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
 use Illuminate\Http\Request;
@@ -49,7 +50,7 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute($guestPerMinute)->by('ip:' . $request->ip());
         });
 
-        // SEC-14: the sign-in, sign-up and password-reset routes get a tighter limit per IP,
+        // SEC-14: the sign-in and password-reset routes get a tighter limit per IP,
         // on top of the per-account limits in AuthAttemptLimiter.
         RateLimiter::for('auth', function (Request $request) {
             return Limit::perMinute(20)->by('auth-ip:'.$request->ip());
@@ -59,6 +60,10 @@ class RouteServiceProvider extends ServiceProvider
             Route::middleware(['api', 'locale'])
                 ->prefix('api')
                 ->group(base_path('routes/api.php'));
+
+            // SEC-19: the API reference is no longer a public file; see config/api-docs.php.
+            Route::get('api-docs', [ApiDocsController::class, 'index']);
+            Route::get('api-docs/openapi.json', [ApiDocsController::class, 'spec']);
 
             Route::middleware('web')
                 ->group(base_path('routes/web.php'));
