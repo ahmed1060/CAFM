@@ -35,7 +35,7 @@ Source: the review conversation and documents of 23 Nov – 10 Dec 2026 (`PROJEC
 |---|---|---|
 | D6 | **One `work_orders.execute` permission for correctives and PPMs** (respond, start, hold, resume, complete, tick tasks, log parts) and **`work_orders.act_on_behalf`**. | 26 Nov |
 | D6a | **Technicians act only on work assigned to them.** No self-claiming of unassigned work. | 26 Nov |
-| D6b | **Supervisors, site managers and admins may act on behalf** of the assignee. A **reason is mandatory** and is written to the status history and system log as "by X on behalf of Y". | 26 Nov |
+| D6b | **Supervisors, site managers and admins may act on behalf** of the assignee. The action is written to the status history and system log as "by X on behalf of Y". No reason is asked for (owner, 15 Dec: was "a reason is mandatory"). | 26 Nov, changed 15 Dec |
 | D6c | **Clients close or reopen only requests they reported.** (In production, client users currently have no close or reopen permission; the rule applies whenever they're given it.) | 26 Nov |
 
 ## Roles and permissions

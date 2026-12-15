@@ -104,7 +104,7 @@ class WorkOrderExecutionTest extends TestCase
 
         Sanctum::actingAs($tech);
 
-        $this->postJson("/api/v1/corrective-work-orders/{$corrective->id}/start", ['reason' => 'x'])->assertForbidden();
+        $this->postJson("/api/v1/corrective-work-orders/{$corrective->id}/start")->assertForbidden();
         $this->postJson("/api/v1/corrective-work-orders/{$unassigned->id}/start")->assertForbidden();
         $this->putJson("/api/v1/work-orders/{$ppm->id}/tasks/{$task->id}")->assertForbidden();
         $this->postJson("/api/v1/open-ppms/{$ppm->id}/set-on-hold", ['reason' => 'x', 'remarks' => 'y'])->assertForbidden();
@@ -113,7 +113,7 @@ class WorkOrderExecutionTest extends TestCase
         $this->assertSame(WorkOrderStatusEnum::ASSIGNED, (int) $corrective->fresh()->status);
     }
 
-    public function test_supervisor_acting_on_behalf_needs_a_reason_and_is_logged(): void
+    public function test_supervisor_acts_on_behalf_without_a_reason_and_is_logged(): void
     {
         $tech = $this->makeUser(UserRoleEnum::TECHNICIAN);
         $supervisor = $this->makeUser(UserRoleEnum::SUPERVISOR);
@@ -122,15 +122,7 @@ class WorkOrderExecutionTest extends TestCase
 
         Sanctum::actingAs($supervisor);
 
-        $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/start")
-            ->assertStatus(422)
-            ->assertJsonValidationErrors('reason');
-        $this->putJson("/api/v1/work-orders/{$ppm->id}/tasks/{$task->id}")
-            ->assertStatus(422)
-            ->assertJsonValidationErrors('reason');
-        $this->assertSame(WorkOrderStatusEnum::ASSIGNED, (int) $wo->fresh()->status);
-
-        $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/start", ['reason' => 'Technician phone is broken'])->assertOk();
+        $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/start")->assertOk();
 
         $history = WorkOrderStatusHistory::query()
             ->where('work_order_id', $wo->id)
@@ -138,7 +130,7 @@ class WorkOrderExecutionTest extends TestCase
             ->latest('id')
             ->firstOrFail();
         $this->assertSame((int) $supervisor->id, (int) $history->changed_by);
-        $this->assertStringContainsString("By {$supervisor->full_name} on behalf of {$tech->full_name}: Technician phone is broken", (string) $history->comments);
+        $this->assertStringContainsString("By {$supervisor->full_name} on behalf of {$tech->full_name}", (string) $history->comments);
 
         $log = SystemLog::query()
             ->where('action', SystemLogAction::WORK_ORDER_STARTED)
@@ -146,9 +138,10 @@ class WorkOrderExecutionTest extends TestCase
             ->firstOrFail();
         $this->assertSame((int) $supervisor->id, (int) $log->actor_id);
         $this->assertSame((int) $tech->id, (int) $log->metadata['on_behalf_of']);
-        $this->assertSame('Technician phone is broken', $log->metadata['on_behalf_reason']);
+        $this->assertSame($tech->full_name, $log->metadata['on_behalf_of_name']);
 
-        $this->putJson("/api/v1/work-orders/{$ppm->id}/tasks/{$task->id}", ['reason' => 'Done together on site'])->assertOk();
+        $this->putJson("/api/v1/work-orders/{$ppm->id}/tasks/{$task->id}")->assertOk();
+        $this->postJson("/api/v1/work-orders/{$ppm->id}/spare-parts", ['part_name' => 'Filter', 'quantity' => 1])->assertSuccessful();
     }
 
     public function test_supervisor_cannot_act_outside_their_department(): void
@@ -160,7 +153,7 @@ class WorkOrderExecutionTest extends TestCase
 
         Sanctum::actingAs($supervisor);
 
-        $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/start", ['reason' => 'x'])->assertForbidden();
+        $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/start")->assertForbidden();
     }
 
     public function test_a_client_closes_only_requests_they_reported(): void
