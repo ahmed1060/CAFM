@@ -359,7 +359,9 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse
     {
-        $this->authService->logout($request->user());
+        $deviceToken = $request->input('device_token') ?? $request->header('X-FCM-Token');
+
+        $this->authService->logout($request->user(), is_string($deviceToken) ? $deviceToken : null);
 
         return $this->showMessage('Logout successful');
     }

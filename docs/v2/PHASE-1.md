@@ -5,7 +5,7 @@
 **Branch:** `v2-phase1`.
 **Rules:** `AGENTS.md`. **Decisions:** `DECISIONS.md` (don't re-decide).
 
-**How to use this list.** Work top to bottom; a stage's tasks can run in any order once their dependencies are done. **Each stage ends with a gate:** the owner deploys `v2-phase1` to the development server and tests it, and the next stage starts only after the owner signs the stage off (decision P7). Each task lists:
+**How to use this list.** Work top to bottom; a stage's tasks can run in any order once their dependencies are done. **Owner decision 15 Dec 2026: one dev-server test after all of Phase 1; the stage gates below no longer stop the work, and their checks run together after P1-43 (see `DECISIONS.md` P7).** Originally, **each stage ended with a gate:** the owner deploys `v2-phase1` to the development server and tests it, and the next stage starts only after the owner signs the stage off (decision P7). Each task lists:
 
 | Field | Meaning |
 |---|---|
@@ -299,6 +299,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Logout works offline, clears state and unregisters the FCM token.
   - Token refresh is handled. Notifications have titles, no duplicates, and taps that open the right screen.
 - **Effort:** M.
+- **Status (15 Dec 2026):** backend half done in the P1-21 PR (API-18: logout removes this device's push token, revoked sessions remove push tokens, removed tokens can register again, `device-tokens:prune` daily). Still open: all mobile parts (Track B).
 
 ### [ ] P1-22 Web app fixes
 - **Closes:** FE-03, FE-04, API-08, FE-05, FE-06, FE-07, FE-09, API-12, FE-11.
