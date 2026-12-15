@@ -7,6 +7,7 @@ import CompanyAndSiteAssignment from "../components/CompanyAndSiteAssignment";
 import UserStatusSection from "../components/UserStatusSection";
 import { useNavigate, useParams } from "react-router";
 import { useForm } from "react-hook-form";
+import { applyServerErrors } from "@/core/api/serverErrors";
 import type { UpdateUserPayload } from "../types/users.types";
 import { useGetUser } from "../hooks/usersQueries";
 import { FiEdit } from "react-icons/fi";
@@ -27,6 +28,7 @@ export default function EditUser() {
     register,
     control,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm<UpdateUserPayload>({
     values: {
@@ -65,6 +67,7 @@ export default function EditUser() {
       onSuccess: () => {
         navigate(-1);
       },
+      onError: (error) => applyServerErrors(error, setError),
     });
   };
   if (isLoadingUser)

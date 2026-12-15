@@ -24,6 +24,11 @@ Manual checks and deploy notes for Track B work on `phase1-moez`, under the same
 
 - P1-24, any staff role on web, with the dashboard in Arabic. Open a create form (for example a new user) and save it with a required field empty and an invalid email. Expect Arabic messages such as «حقل البريد الإلكتروني مطلوب.» or «يجب أن يكون حقل البريد الإلكتروني بريدًا إلكترونيًا صحيحًا.», never `validation.required`. Switch the dashboard to English and repeat: expect English messages.
 - P1-24, technician on mobile with the phone in Arabic. Submit a form with a required field empty (for example a request without a description). Expect an Arabic message.
+- P1-22, two staff users on web (A and B, different sites), one browser tab. Sign in as A and open Sites and Users. Sign out (no page reload happens) and sign in as B. Expect B's own lists only, never A's for a moment. Then have someone assign B a work order: expect B's notification toast to arrive without reloading the page.
+- P1-22, super admin on web. Open a site, then its Safety and Incidents tabs (`/sites/<id>/safety`, `/sites/<id>/incidents`): both open (they showed 404 before). Settings → General: the Company Information card shows. Open `/`: you land on the first menu page.
+- P1-22, admin on web. Add a user with an email that already exists: the message shows under the Email field (and in a toast). Sign-in with a wrong password shows the server's message.
+- P1-22, any user on web. With the dashboard open from before a deploy, open a page you haven't visited yet after the deploy: the page reloads once and opens (no "Unexpected Application Error"). Stop the API (or go offline) and open Sites: "Failed to load data" with Try again, and one "Can't reach the server" toast, not two.
+- P1-22, any user on web. Open the notifications, click an unread one: it shows read at once, and the unread count goes down.
 - P1-24, signed-out tester on web, in a browser whose language is neither English nor Arabic (for example French). Open the sign-in page and sign in with a wrong password. Expect the page and the server's message in English.
 
 ## Stage 3

@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "permissions:generate": "node scripts/generate-permissions.mjs",
+    "permissions:check": "node scripts/generate-permissions.mjs --check"
   },
   "dependencies": {
     "@chakra-ui/charts": "^3.34.0",

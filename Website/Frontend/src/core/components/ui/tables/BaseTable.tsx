@@ -33,6 +33,9 @@ export interface BaseTableProps<T> {
   columns: ColumnProps<T>[];
   items: T[];
   isLoading?: boolean;
+  /** The list query failed: show an error with a Retry button instead of "no data" (P1-22, FE-06). */
+  isError?: boolean;
+  onRetry?: () => void;
   props?: TableRootProps;
   searchProps?: InputProps;
   tableHeadingSlot?: React.ReactNode;
@@ -182,6 +185,8 @@ export default function BaseTable<T extends { id: string | number }>({
   columns,
   items,
   isLoading,
+  isError = false,
+  onRetry,
   props,
   tableHeadingSlot,
   length,
@@ -480,7 +485,17 @@ export default function BaseTable<T extends { id: string | number }>({
               </Table.Root>
             </Table.ScrollArea>
           )}
-          {items.length === 0 && !isLoading && <BaseEmptyState />}
+          {isError && !isLoading && (
+            <VStack py="10" gap="3" role="alert">
+              <Text color="fg.error">{t("errors.failed_to_load")}</Text>
+              {onRetry && (
+                <Button size="sm" variant="outline" onClick={onRetry}>
+                  {t("errors.retry")}
+                </Button>
+              )}
+            </VStack>
+          )}
+          {items.length === 0 && !isLoading && !isError && <BaseEmptyState />}
         </Box>
 
         {(!isLoading && !hidePagination) && (

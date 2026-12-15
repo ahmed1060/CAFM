@@ -1,8 +1,9 @@
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
+import type { Permission } from "@/core/permissions/permissions.generated";
 
 export const hasPermission = (
   permissions: string[] = [],
-  required: string | string[],
+  required: Permission | Permission[],
 ) => {
   if (Array.isArray(required)) {
     return required.some((perm) => permissions.includes(perm));
@@ -11,7 +12,7 @@ export const hasPermission = (
 };
 
 type PermissionGuardProps = {
-  permission: string | string[];
+  permission: Permission | Permission[];
   children: React.ReactNode;
 };
 

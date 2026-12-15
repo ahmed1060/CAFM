@@ -40,7 +40,7 @@ export default function Companies() {
   const { t } = useTranslation("companies");
   const { t: t2 } = useTranslation();
   const [params, setParams] = useState({ page: 1, per_page: 10 });
-  const { data, isFetching } = useGetCompanies(params);
+  const { data, isFetching, isError, refetch } = useGetCompanies(params);
   const items = data?.data?.data || [];
   const meta = data?.data?.meta;
   const { mutate: deleteCompanyMutation, isPending } = useDeleteCompany();
@@ -240,6 +240,8 @@ export default function Companies() {
         />
         <BaseTable
           isLoading={isFetching}
+          isError={isError}
+          onRetry={() => refetch()}
           columns={columns}
           items={items}
           searchProps={{

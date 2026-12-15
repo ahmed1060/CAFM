@@ -6,6 +6,7 @@ import { useNavigate } from "react-router";
 import AccountSettings from "../components/AccountSettings";
 import CompanyAndSiteAssignment from "../components/CompanyAndSiteAssignment";
 import { useForm } from "react-hook-form";
+import { applyServerErrors } from "@/core/api/serverErrors";
 import type {
   CreateUserPayload,
   UpdateUserPayload,
@@ -24,6 +25,7 @@ export default function AddUser() {
     register,
     control,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm<UpdateUserPayload>({
     defaultValues: {
@@ -42,6 +44,7 @@ export default function AddUser() {
       onSuccess: () => {
         navigate(-1);
       },
+      onError: (error) => applyServerErrors(error, setError),
     });
   };
 
