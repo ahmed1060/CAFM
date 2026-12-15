@@ -20,6 +20,7 @@ use App\Models\Incident;
 use App\Services\IncidentService;
 use App\Services\MediaService;
 use App\Services\QueuedImportService;
+use App\Support\Uploads\UploadKind;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -401,7 +402,7 @@ class IncidentController extends Controller
                 ]);
             }
 
-            $movedPath = MediaService::move('tmp', 'public', $normalized, $folder);
+            $movedPath = MediaService::move('tmp', 'public', $normalized, $folder, UploadKind::IMAGE);
 
             $incident->media()->create([
                 'file_url' => asset('storage/' . $movedPath),

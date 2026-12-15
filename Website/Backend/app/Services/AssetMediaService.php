@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Repositories\AssetMediaRepository;
+use App\Support\Uploads\UploadKind;
 use Illuminate\Validation\ValidationException;
 
 class AssetMediaService extends BaseService
@@ -60,7 +61,7 @@ class AssetMediaService extends BaseService
 
         if (MediaService::checkFileExistence('tmp', $normalized)) {
             $folder = 'assets/' . ($assetId ?: 'general');
-            $movedPath = MediaService::move('tmp', 'public', $normalized, $folder);
+            $movedPath = MediaService::move('tmp', 'public', $normalized, $folder, UploadKind::MEDIA);
 
             return $movedPath;
         }

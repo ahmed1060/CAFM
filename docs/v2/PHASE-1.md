@@ -177,11 +177,12 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - The 6th wrong code is throttled.
 - **Effort:** M.
 
-### [ ] P1-13 Uploads can't carry code
+### [x] P1-13 Uploads can't carry code
 - **Closes:** SEC-04 (the V2 code side of PROD-02).
 - **Do:**
   - **Must:** an allow-list of extensions and MIME types per upload kind (images: jpg, jpeg, png, webp, heic; documents: pdf; imports: xlsx, xls), checked by content, not by name. Store under a server-generated name with an extension chosen from the detected type. Set size limits per kind.
   - **Should:** new files go to a private disk, served through an authorized route or temporary signed URLs. Existing stored URLs keep working; moving old files happens at release (plan 7.4).
+    - *Not done in P1-13 (15 Dec 2026):* uploads still land on the public disk. The owner decides whether this becomes its own task.
   - The nginx side is P1-38.
 - **Test:**
   - Uploading `x.php`, or a PHP file renamed `x.jpg`, is refused (422).

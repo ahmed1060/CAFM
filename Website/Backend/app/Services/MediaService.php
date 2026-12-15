@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\Uploads\UploadKind;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -23,20 +24,23 @@ class MediaService
     }
 
     /**
-     * Upload a temporary file to the tmp disk (no ffmpeg conversions here).
+     * Upload a temporary file to the tmp disk under a server-generated name.
+     * The extension comes from the detected content type, never from the client's file name (SEC-04).
      */
-    public static function uploadTempFile(Request $request, string $key, string $disk = 'tmp'): string
+    public static function uploadTempFile(Request $request, string $key, string $disk = 'tmp', string $kind = UploadKind::MEDIA): string
     {
+        if (! $request->hasFile($key)) {
+            throw ValidationException::withMessages(['message' => __('common.file_not_found')]);
+        }
+
+        $file = $request->file($key);
+        $extension = UploadKind::allowedUploadExtension($file, $kind);
+        if ($extension === null) {
+            throw self::unsupportedFileException($key);
+        }
+
         try {
-            if (! $request->hasFile($key)) {
-                throw ValidationException::withMessages(['message' => __('common.file_not_found')]);
-            }
-
-            $file = $request->file($key);
-            $randomString = Str::random(40);
-            $originalName = self::cleanFileName($file->getClientOriginalName());
-
-            return $file->storeAs('/'.$randomString, $originalName, ['disk' => $disk]);
+            return $file->storeAs('/'.Str::random(40), self::generatedFileName($extension), ['disk' => $disk]);
         } catch (\Throwable $e) {
             Log::error('Error uploading file: '.$e->getMessage());
 
@@ -51,21 +55,27 @@ class MediaService
      *
      * @return array<int, string>
      */
-    public static function uploadTempFiles(Request $request, string $key, string $disk = 'tmp'): array
+    public static function uploadTempFiles(Request $request, string $key, string $disk = 'tmp', string $kind = UploadKind::MEDIA): array
     {
-        try {
-            if (! $request->hasFile($key)) {
-                throw ValidationException::withMessages(['message' => __('common.file_not_found')]);
+        if (! $request->hasFile($key)) {
+            throw ValidationException::withMessages(['message' => __('common.file_not_found')]);
+        }
+
+        $files = $request->file($key);
+        $files = is_array($files) ? $files : [$files];
+        $extensions = [];
+        foreach ($files as $index => $file) {
+            $extension = UploadKind::allowedUploadExtension($file, $kind);
+            if ($extension === null) {
+                throw self::unsupportedFileException($key.'.'.$index);
             }
+            $extensions[$index] = $extension;
+        }
 
-            $files = $request->file($key);
-            $files = is_array($files) ? $files : [$files];
+        try {
             $paths = [];
-
-            foreach ($files as $file) {
-                $randomString = Str::random(40);
-                $originalName = self::cleanFileName($file->getClientOriginalName());
-                $paths[] = $file->storeAs('/'.$randomString, $originalName, ['disk' => $disk]);
+            foreach ($files as $index => $file) {
+                $paths[] = $file->storeAs('/'.Str::random(40), self::generatedFileName($extensions[$index]), ['disk' => $disk]);
             }
 
             return $paths;
@@ -76,6 +86,21 @@ class MediaService
                 'message' => __('common.file_upload_error'),
             ]);
         }
+    }
+
+    public static function generatedFileName(string $extension): string
+    {
+        return Str::random(40).'.'.$extension;
+    }
+
+    private static function unsupportedFileException(string $attribute, string $kind = UploadKind::MEDIA): ValidationException
+    {
+        return ValidationException::withMessages([
+            $attribute => [__('validation.mimes', [
+                'attribute' => str_replace('_', ' ', $attribute),
+                'values' => implode(', ', UploadKind::extensions($kind)),
+            ])],
+        ]);
     }
 
     public static function cleanFileName(string $string): string
@@ -97,18 +122,33 @@ class MediaService
 
     /**
      * Check if file exists and move it.
+     *
+     * With a kind, the file's content must match one of the kind's allowed types, and the destination
+     * gets a server-generated name with the detected extension. This also covers temporary files that
+     * were uploaded before type checks existed (SEC-04).
      */
-    public static function move(string $fromDisk = 'tmp', string $toDisk = 'public', string $name = '', ?string $folder = null): string
+    public static function move(string $fromDisk = 'tmp', string $toDisk = 'public', string $name = '', ?string $folder = null, ?string $kind = null): string
     {
         if (! self::checkFileExistence($fromDisk, $name)) {
             throw ValidationException::withMessages(['message' => __('common.file_not_found')]);
         }
 
         $sourceName = $name;
-        $contents = Storage::disk($fromDisk)->get($name);
+        $baseName = basename($name);
+
+        if ($kind !== null) {
+            $extension = UploadKind::allowedExtension(Storage::disk($fromDisk)->path($name), $kind);
+            if ($extension === null) {
+                throw self::unsupportedFileException('file', $kind);
+            }
+            $baseName = self::generatedFileName($extension);
+            $name = $baseName;
+        }
+
+        $contents = Storage::disk($fromDisk)->get($sourceName);
 
         if ($folder) {
-            $name = $folder.'/'.basename($name);
+            $name = $folder.'/'.$baseName;
         }
 
         Storage::disk($toDisk)->put($name, $contents);

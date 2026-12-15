@@ -20,7 +20,12 @@ class QueuedImportService
     {
         $uuid = (string) Str::uuid();
 
-        $ext = strtolower($file->getClientOriginalExtension() ?: 'xlsx');
+        // The request's `mimes:xlsx,xls` rule checks the content. Prefer the detected type for the
+        // stored extension, so a client's file name never chooses it (SEC-04).
+        $ext = strtolower((string) $file->guessExtension());
+        if (! in_array($ext, ['xlsx', 'xls'], true)) {
+            $ext = strtolower($file->getClientOriginalExtension());
+        }
         if (! in_array($ext, ['xlsx', 'xls'], true)) {
             $ext = 'xlsx';
         }
