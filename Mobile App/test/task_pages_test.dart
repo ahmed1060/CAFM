@@ -32,7 +32,7 @@ void main() {
   });
 
   test('a response without pagination is one page', () {
-    final pages = const TaskPages().add(TasksResponse(data: [Task(id: 1)]));
+    final pages = const TaskPages().add(const TasksResponse(data: [Task(id: 1)]));
 
     expect(pages.tasks.length, 1);
     expect(pages.hasMore, isFalse);
