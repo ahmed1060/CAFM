@@ -74,7 +74,9 @@
       "ontime_completion": "الإكمال في الوقت المحدد",
       "delayed": "المتأخرة",
       "average_duration": "متوسط المدة"
-    }
+    },
+    "created_by": "أنشأها",
+    "updated_by": "آخر تعديل بواسطة"
   },
   "checklist_header": {
     "title": "قوائم الفحص",

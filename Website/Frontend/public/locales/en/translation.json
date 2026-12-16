@@ -253,13 +253,6 @@
     "success": "Done",
     "error": "Error"
   },
-  "on_behalf": {
-    "title": "Acting for the assignee",
-    "description": "This work order is assigned to someone else. Say why you are doing this on their behalf; it is recorded in the work order's history.",
-    "label": "Reason",
-    "confirm": "Continue",
-    "cancel": "Cancel"
-  },
   "a11y": {
     "view": "View",
     "edit": "Edit",

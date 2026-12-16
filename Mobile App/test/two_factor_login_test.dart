@@ -61,8 +61,6 @@ class _AuthRepository implements AuthRepository {
     registeredDeviceTokens++;
   }
 
-  @override
-  Future<void> removeDeviceToken() async {}
 
   final verifiedChallenges = <(String, String)>[];
   final rememberChoices = <bool>[];

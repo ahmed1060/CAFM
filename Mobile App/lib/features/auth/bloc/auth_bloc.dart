@@ -205,9 +205,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   // so no network or an ended session no longer leaves the user signed in.
   _logoutUser(LogoutEvent event, Emitter<AuthState> emit) async {
     emit(AuthLoadingState());
-    try {
-      await _authRepository.removeDeviceToken();
-    } catch (_) {}
+    // The logout call carries this device's push token, so the server removes it too.
     try {
       await _authRepository.logoutUser();
     } catch (_) {}

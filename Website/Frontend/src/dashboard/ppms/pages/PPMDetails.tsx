@@ -235,6 +235,14 @@ export default function PPMDetails() {
                       value={ppm.start_date || ppm.created_at.split(" ")[0]}
                     />
                     <DetailItem
+                      label={t("details.created_by")}
+                      value={ppm.created_by?.name || "- - -"}
+                    />
+                    <DetailItem
+                      label={t("details.updated_by")}
+                      value={ppm.updated_by?.name || "- - -"}
+                    />
+                    <DetailItem
                       label={t("form.estimated_duration")}
                       value={
                         primaryChecklist?.duration ||

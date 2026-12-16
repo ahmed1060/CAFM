@@ -142,7 +142,7 @@ void main() {
     await bloc.stream.firstWhere((state) => state is LogoutLoadedState);
     await bloc.close();
 
-    expect(auth.removedDeviceToken, isTrue);
+    expect(auth.loggedOut, isTrue);
     expect(auth.cleared, isTrue);
     expect(bloc.user, isNull);
   });
@@ -182,16 +182,14 @@ class _Remote implements RequestRepository {
 }
 
 class _SignOutRepository implements AuthRepository {
-  bool removedDeviceToken = false;
+  bool loggedOut = false;
   bool cleared = false;
 
   @override
-  Future<void> removeDeviceToken() async {
-    removedDeviceToken = true;
+  Future<GeneralResponse> logoutUser() async {
+    loggedOut = true;
+    throw app.CantReachServerException();
   }
-
-  @override
-  Future<GeneralResponse> logoutUser() async => throw app.CantReachServerException();
 
   @override
   Future<void> clearCache() async {

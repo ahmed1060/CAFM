@@ -146,11 +146,14 @@ class _RemoteGateway implements RemoteGateway {
   }
 
   @override
-  Future<HttpResponse<GeneralResponse>> logoutUser() async {
+  Future<HttpResponse<GeneralResponse>> logoutUser(
+    Map<String, dynamic> body,
+  ) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
-    const Map<String, dynamic>? _data = null;
+    final _data = <String, dynamic>{};
+    _data.addAll(body);
     final _options = _setStreamType<HttpResponse<GeneralResponse>>(
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
@@ -182,35 +185,6 @@ class _RemoteGateway implements RemoteGateway {
     _data.addAll(dto);
     final _options = _setStreamType<HttpResponse<GeneralResponse>>(
       Options(method: 'POST', headers: _headers, extra: _extra)
-          .compose(
-            _dio.options,
-            '/api/v1/auth/device-tokens',
-            queryParameters: queryParameters,
-            data: _data,
-          )
-          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
-    );
-    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
-    late GeneralResponse _value;
-    try {
-      _value = GeneralResponse.fromJson(_result.data!);
-    } on Object catch (e, s) {
-      errorLogger?.logError(e, s, _options, response: _result);
-      rethrow;
-    }
-    final httpResponse = HttpResponse(_value, _result);
-    return httpResponse;
-  }
-
-  @override
-  Future<HttpResponse<GeneralResponse>> removeDeviceToken(Map<String, dynamic> dto) async {
-    final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
-    final _headers = <String, dynamic>{};
-    final _data = <String, dynamic>{};
-    _data.addAll(dto);
-    final _options = _setStreamType<HttpResponse<GeneralResponse>>(
-      Options(method: 'DELETE', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
             '/api/v1/auth/device-tokens',
