@@ -1,5 +1,5 @@
 import { Box, VStack, HStack, Text, Icon } from "@chakra-ui/react";
-import bg_layer from "../../../../assets/BG_Card_layer.png";
+import bg_layer from "../../../../assets/BG_Card_layer.webp";
 import { formatNumber } from "@/core/utils/main.constants";
 import { GoArrowRight } from "react-icons/go";
 import { useNavigate } from "react-router";

@@ -65,6 +65,8 @@ Manual checks and deploy notes for Track B work on `phase1-moez`, under the same
 - P1-32 (after the end merge), manager and supervisor on mobile. The PPM plan cards and the supervisor's task lists show the department after the site; a task's assign page shows a Department row.
 - P1-35 (after the end merge), technician on mobile. Assign them an open PPM; in the app's notification list tap "Work order assigned": the PPM's details open, not the camera. An admin taps a "pending approval" notification: user management opens.
 - P1-35 (after the end merge), supervisor on web. Report an incident from the app; open the bell, click the incident notification, then Open: the incident's page opens. Do the same for a corrective and an open PPM notification.
+- P1-40, web. Open the login page with the browser's network panel: the hero is the `.webp` and about 85 KB. After sign-in, the dashboard loads `vendor-react`, `vendor-chakra` and `index` but not `chart-*` until a report page opens. Site → Buildings & Floors: one request for the buildings, none per building. The bell: scroll to the end, and only the next page is asked for.
+- P1-40, mobile. Raise a request with a camera photo: the upload is a few hundred KB, not several MB. Supervisor → Tasks with more than 30 tasks: scrolling down loads more.
 - P1-31 (after the end merge), client user on mobile. "New request" opens the form directly (no Soft/Hard step); pick a department and a category, submit: on the web the request shows that department and category.
 
 ## Stage 5

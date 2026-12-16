@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { lazyWithReload as lazy } from "@/core/routes/lazyWithReload";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
-import AddPPMChecklist from "../pages/AddPPMChecklist";
+const AddPPMChecklist = lazy(() => import("../pages/AddPPMChecklist"));
 
 const Checklist = lazy(() => import("../pages/PPMChecklist"));
 const OpenPPMS = lazy(() => import("../pages/OpenPPMS"));

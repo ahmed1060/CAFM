@@ -67,7 +67,7 @@ const OTPPage = () => {
         flex="1"
         display={{ base: "none", md: "block" }}
         position="relative"
-        bgImage="url('/images/auth/login-hero-building.jpg')"
+        bgImage="image-set(url('/images/auth/login-hero-building.webp') type('image/webp'), url('/images/auth/login-hero-building.jpg') type('image/jpeg'))"
         bgSize="cover"
         bgPos="center"
         overflow="hidden"
