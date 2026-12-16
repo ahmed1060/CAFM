@@ -186,7 +186,8 @@ export default function Companies() {
                 variant="outline"
                 colorPalette="red"
                 onClick={() => {
-                  (setIsOpen(true), setSelectedId(item.id));
+                  setIsOpen(true);
+                  setSelectedId(item.id);
                 }}>
                 <FiTrash2 />
               </Button>

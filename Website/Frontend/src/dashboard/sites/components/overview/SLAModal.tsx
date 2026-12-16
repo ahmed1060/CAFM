@@ -11,6 +11,7 @@ import {
 } from "@chakra-ui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 import { useAddSiteSLA, useUpdateSiteSLA } from "../../hooks/sitesMutations";
@@ -54,6 +55,7 @@ export default function SLAModal({
   selectedSLA,
   defaultServiceType,
 }: SLAModalProps) {
+  const { t } = useTranslation("sites");
   const { mutate: addSLA, isPending: isAddPending } = useAddSiteSLA();
   const { mutate: updateSLA, isPending: isUpdatePending } = useUpdateSiteSLA(
     selectedSLA?.id || "",
@@ -141,13 +143,13 @@ export default function SLAModal({
               name="service_type"
               render={({ field }) => (
                 <BaseField
-                  label="Service Type"
+                  label={t("overview.service_type", { defaultValue: "Service Type" })}
                   error={errors.service_type?.message}
                   invalid={!!errors.service_type}
                 >
                   <BaseSelect
                     options={serviceTypeOptions}
-                    placeholder="Select Service"
+                    placeholder={t("overview.select_service_type")}
                     value={field.value ? [String(field.value)] : []}
                     onValueChange={(e) => field.onChange(parseInt(e.value[0]))}
                   />
@@ -159,13 +161,13 @@ export default function SLAModal({
               name="priority"
               render={({ field }) => (
                 <BaseField
-                  label="Priority"
+                  label={t("overview.priority")}
                   error={errors.priority?.message}
                   invalid={!!errors.priority}
                 >
                   <BaseSelect
                     options={slaPriorityOptions}
-                    placeholder="Select Priority"
+                    placeholder={t("overview.select_priority", { defaultValue: "Select Priority" })}
                     value={field.value ? [String(field.value)] : []}
                     onValueChange={(e) => field.onChange(parseInt(e.value[0]))}
                   />

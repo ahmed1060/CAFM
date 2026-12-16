@@ -3,18 +3,14 @@ import 'dart:io';
 
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
-import 'package:flutter/material.dart';
 import 'package:injectable/injectable.dart';
 import 'package:tameer_client/core/network/network_info.dart';
-import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/domain/entities/requests/request_dto.dart';
 import 'package:tameer_client/domain/entities/requests/department_response.dart';
 import 'package:tameer_client/domain/entities/requests/request_order.dart';
 import 'package:tameer_client/domain/entities/requests/request_stats.dart';
 import 'package:tameer_client/domain/respositories/request_repo.dart';
 
-import '../category_page.dart';
-import 'package:tameer_client/core/theme/app_colors.dart';
 
 part 'request_event.dart';
 
@@ -27,7 +23,6 @@ class RequestBloc extends Bloc<RequestEvent, RequestState> {
   Future<void>? _statsRead;
 
   RequestBloc(this.requestRepo, this.networkInfo) : super(RequestInitial()) {
-    on<GetRequestCategoryEvent>(_getRequestCategory);
     on<GetRequestEvent>(_getRequestDetails);
     on<GetRequestListEvent>(_getRequestList);
     on<GetRequestStatsEvent>(_getRequestStats);
@@ -126,63 +121,6 @@ class RequestBloc extends Bloc<RequestEvent, RequestState> {
       } else {
         emit(RequestErrorState(results.message ?? "Something went wrong!"));
       }
-    } on Exception catch (e) {
-      emit(RequestFailedWithException(e));
-      return;
-    } catch (e) {
-      emit(RequestFailedWithException(Exception()));
-    }
-  }
-
-  FutureOr<void> _getRequestCategory(
-    GetRequestCategoryEvent event,
-    Emitter<RequestState> emit,
-  ) async {
-    try {
-      emit(RequestLoadingState());
-      //final results = await requestRepo.getAllCategory();
-
-      final List<Category> categories = [
-        Category(
-          ServiceTypeEnum.maintenance,
-          Icons.build_outlined,
-          AppColors.secondarySurface,
-          AppColors.secondary,
-          list: MaintenanceCategoryEnum.list,
-        ),
-        Category(
-          ServiceTypeEnum.cleaning,
-          Icons.water,
-          AppColors.primarySurface,
-          AppColors.primary,
-        ),
-        Category(
-          ServiceTypeEnum.pestControl,
-          Icons.shield_outlined,
-          AppColors.priorityEmergencyBg,
-          AppColors.error,
-        ),
-        Category(
-          ServiceTypeEnum.landscape,
-          Icons.grass,
-          AppColors.successLight,
-          AppColors.success,
-        ),
-        Category(
-          ServiceTypeEnum.security,
-
-          Icons.security,
-          AppColors.priorityHighBg,
-          AppColors.error,
-        ),
-        Category(
-          ServiceTypeEnum.transportation,
-          Icons.emoji_transportation_outlined,
-          AppColors.maintenanceInspectionBg,
-          AppColors.maintenanceInspectionText,
-        ),
-      ];
-      emit(RequestCategoryLoaded(categories));
     } on Exception catch (e) {
       emit(RequestFailedWithException(e));
       return;

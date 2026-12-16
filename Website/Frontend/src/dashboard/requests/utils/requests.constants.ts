@@ -35,16 +35,6 @@ export const workOrderTypes = [
   { label: "Transportation", value: "6" },
 ];
 
-export const maintenanceCategories = [
-  { label: "CIVIL", value: "1" },
-  { label: "Electrical", value: "2" },
-  { label: "Mechanical", value: "3" },
-  { label: "Plumbing", value: "4" },
-  { label: "Fire Fighting", value: "5" },
-  { label: "Fire Alarm", value: "6" },
-  { label: "HVAC", value: "7" },
-];
-
 export const getPriorityColor: Record<number, string> = {
   1: "red",
   2: "orange",

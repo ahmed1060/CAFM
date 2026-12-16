@@ -1130,4 +1130,166 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get departmentCategory => 'الفئة (اختياري)';
+
+  @override
+  String get enumAssetStatusOperational => 'تشغيلي';
+
+  @override
+  String get enumAssetStatusUnderMaintenance => 'تحت الصيانة';
+
+  @override
+  String get enumAssetStatusOffline => 'خارج الخدمة';
+
+  @override
+  String get enumAssetStatusCritical => 'حالة حرجة';
+
+  @override
+  String get enumPpmPlanStatusActive => 'نشط';
+
+  @override
+  String get enumPpmPlanStatusPaused => 'متوقف مؤقتًا';
+
+  @override
+  String get enumPpmPlanStatusCompleted => 'مكتمل';
+
+  @override
+  String get enumPpmPlanStatusDraft => 'مسودة';
+
+  @override
+  String get enumIncidentSeverityMinor => 'طفيف';
+
+  @override
+  String get enumIncidentSeverityModerate => 'متوسط';
+
+  @override
+  String get enumIncidentSeveritySerious => 'خطير';
+
+  @override
+  String get enumIncidentSeverityCritical => 'حرج';
+
+  @override
+  String get enumIncidentClassificationPersonnel => 'الأفراد';
+
+  @override
+  String get enumIncidentClassificationEquipmentAsset => 'المعدات / الأصول';
+
+  @override
+  String get enumIncidentClassificationEnvironment => 'البيئة';
+
+  @override
+  String get enumIncidentClassificationProcessDeviation => 'انحراف في العملية';
+
+  @override
+  String get enumIncidentClassificationPropertyDamage => 'تلف الممتلكات';
+
+  @override
+  String get enumIncidentClassificationSecurity => 'الأمن';
+
+  @override
+  String get enumIncidentClassificationNearMiss => 'حادث كاد أن يقع';
+
+  @override
+  String get enumUserRoleAdmin => 'مدير النظام';
+
+  @override
+  String get enumUserRoleSiteManager => 'مدير الموقع';
+
+  @override
+  String get enumUserRoleSupervisor => 'مشرف';
+
+  @override
+  String get enumUserRoleTechnician => 'فني';
+
+  @override
+  String get enumUserRoleClientUser => 'مستخدم عميل';
+
+  @override
+  String get enumUserStatusActive => 'نشط';
+
+  @override
+  String get enumUserStatusInactive => 'غير نشط';
+
+  @override
+  String get enumUserStatusSuspended => 'موقوف';
+
+  @override
+  String get enumWorkOrderStatusSubmitted => 'تم الإرسال';
+
+  @override
+  String get enumWorkOrderStatusAssigned => 'تم التعيين';
+
+  @override
+  String get enumWorkOrderStatusResponding => 'قيد الاستجابة';
+
+  @override
+  String get enumWorkOrderStatusInProgress => 'قيد التنفيذ';
+
+  @override
+  String get enumWorkOrderStatusOnHold => 'معلق';
+
+  @override
+  String get enumWorkOrderStatusPendingReview => 'قيد المراجعة';
+
+  @override
+  String get enumWorkOrderStatusReassigned => 'أعيد التعيين';
+
+  @override
+  String get enumWorkOrderStatusClosed => 'مغلق';
+
+  @override
+  String get enumWorkOrderPriorityEmergency => 'طارئ';
+
+  @override
+  String get enumWorkOrderPriorityHigh => 'عالي';
+
+  @override
+  String get enumWorkOrderPriorityMedium => 'متوسط';
+
+  @override
+  String get enumWorkOrderPriorityLow => 'منخفض';
+
+  @override
+  String get enumWorkOrderTypePpm => 'صيانة دورية';
+
+  @override
+  String get enumWorkOrderTypeCorrective => 'صيانة تصحيحية';
+
+  @override
+  String get enumServiceTypeMaintenance => 'صيانة';
+
+  @override
+  String get enumServiceTypeCleaning => 'نظافة';
+
+  @override
+  String get enumServiceTypePestControl => 'مكافحة آفات';
+
+  @override
+  String get enumServiceTypeLandscape => 'تنسيق حدائق';
+
+  @override
+  String get enumServiceTypeSecurity => 'أمن';
+
+  @override
+  String get enumServiceTypeTransportation => 'نقل';
+
+  @override
+  String get enumMaintenanceCategoryCivil => 'مدني';
+
+  @override
+  String get enumMaintenanceCategoryElectrical => 'كهرباء';
+
+  @override
+  String get enumMaintenanceCategoryMechanical => 'ميكانيكا';
+
+  @override
+  String get enumMaintenanceCategoryPlumbing => 'سباكة';
+
+  @override
+  String get enumMaintenanceCategoryFireFighting => 'مكافحة الحرائق';
+
+  @override
+  String get enumMaintenanceCategoryFireAlarm => 'إنذار الحريق';
+
+  @override
+  String get enumMaintenanceCategoryHvac => 'تكييف وتهوية';
 }

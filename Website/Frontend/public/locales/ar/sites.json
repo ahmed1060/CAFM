@@ -198,7 +198,9 @@
     "working_hours_paren": "(ساعات العمل)",
     "resolution_time": "وقت الحل",
     "after_hours_paren": "(خارج أوقات العمل)",
-    "min": "دقيقة"
+    "min": "دقيقة",
+    "service_type": "نوع الخدمة",
+    "select_priority": "اختر الأولوية"
   },
   "settings": {
     "header": {

@@ -198,7 +198,9 @@
     "working_hours_paren": "(Working Hours)",
     "resolution_time": "Resolution Time",
     "after_hours_paren": "(After Hours)",
-    "min": "min"
+    "min": "min",
+    "service_type": "Service Type",
+    "select_priority": "Select Priority"
   },
   "settings": {
     "header": {

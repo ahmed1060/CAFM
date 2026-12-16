@@ -32,7 +32,7 @@ import type {
   WorkPermitFormProps,
   WorkPermitFormValues,
 } from "../../types/safety.types";
-import { workTypeOptions } from "../../utils/saftey.constants";
+import { safetyCategoryOptions } from "../../utils/saftey.constants";
 import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { usePermissions } from "@/core/hooks/usePermissions";
 
@@ -269,7 +269,7 @@ export default function WorkPermitForm({
                     error={errors.category?.message}>
                     <BaseSelect
                       placeholder={t("work_permit.filters.category")}
-                      options={workTypeOptions.map((option) => ({
+                      options={safetyCategoryOptions.map((option) => ({
                         ...option,
                         label: t(
                           `work_permit.filters.categories.${option.label}`,

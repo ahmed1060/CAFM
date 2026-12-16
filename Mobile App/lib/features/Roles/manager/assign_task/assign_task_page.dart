@@ -1,3 +1,4 @@
+import 'package:tameer_client/domain/entities/orders/order.dart' show specialtyText;
 import 'package:auto_route/annotations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -358,7 +359,7 @@ class _TechnicianTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${technician.specialty?.getName(context)} • ${technician.activeTasksCount} ${AppLocalizations.of(context)!.open_tasks}',
+                    '${specialtyText(context, departments: technician.departments, fallback: technician.specialty?.getName(context))} • ${technician.activeTasksCount} ${AppLocalizations.of(context)!.open_tasks}',
                     style: TextStyle(
                       fontSize: 11.sp,
                       color: _isAvailable

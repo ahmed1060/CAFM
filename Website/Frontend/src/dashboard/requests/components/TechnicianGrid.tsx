@@ -85,9 +85,14 @@ function TechnicianCard({
             </Text>
             <HStack fontSize="xs" color="gray.500" gap="1">
               <FiTool />
-              {typeof technician.department_name === "string"
-                ? technician.department_name
-                : technician?.department_name?.en || "- - -"}
+              {technician.departments?.length
+                ? technician.departments
+                    .map((d) => (typeof d.name === "string" ? d.name : d.name?.en))
+                    .filter(Boolean)
+                    .join(" · ")
+                : typeof technician.department_name === "string"
+                  ? technician.department_name
+                  : technician?.department_name?.en || "- - -"}
             </HStack>
             <HStack fontSize="xs" color="gray.500" gap="1">
               <LuMapPin />
