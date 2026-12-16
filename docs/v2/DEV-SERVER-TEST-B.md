@@ -63,6 +63,8 @@ Manual checks and deploy notes for Track B work on `phase1-moez`, under the same
 - P1-31 (after the end merge), super admin on web. Settings → add a department with a code, class Soft, two categories and two sites; edit it and change the class and the categories: the changes stay. Analytics: filter by a department.
 - P1-32 (after the end merge), supervisor on web. New PPM plan: Department is required; pick one and a category, save, open it again: both are kept. Open PPMs: the Department column is filled; filter by a department. Assign one open PPM: only that department's technicians are offered, with no department filter.
 - P1-32 (after the end merge), manager and supervisor on mobile. The PPM plan cards and the supervisor's task lists show the department after the site; a task's assign page shows a Department row.
+- P1-35 (after the end merge), technician on mobile. Assign them an open PPM; in the app's notification list tap "Work order assigned": the PPM's details open, not the camera. An admin taps a "pending approval" notification: user management opens.
+- P1-35 (after the end merge), supervisor on web. Report an incident from the app; open the bell, click the incident notification, then Open: the incident's page opens. Do the same for a corrective and an open PPM notification.
 - P1-31 (after the end merge), client user on mobile. "New request" opens the form directly (no Soft/Hard step); pick a department and a category, submit: on the web the request shows that department and category.
 
 ## Stage 5
