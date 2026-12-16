@@ -5,6 +5,8 @@ import type { SiteType } from "@/dashboard/sites/types/sites.types";
 export interface BuildingType {
   id: number;
   site_id: number;
+  /** From the building list (withCount): no per-row floors query is needed (PERF-FE-03). */
+  floors_count?: number;
   name: {
     ar: string;
     en: string;

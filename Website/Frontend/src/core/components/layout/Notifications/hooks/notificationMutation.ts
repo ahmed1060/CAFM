@@ -7,6 +7,7 @@ import type { AxiosError } from "axios";
 import type { NotificationType } from "../types/notification.type";
 
 type NotificationsPage = GeneralResponseType<{ data: NotificationType[] }>;
+type InfinitePages = { pages: NotificationsPage[]; pageParams: unknown[] };
 
 export function useMarkAllAsRead() {
   const queryClient = useQueryClient();
@@ -31,27 +32,35 @@ export function useMarkAsRead() {
     GeneralResponseType<{ data: NotificationType[] }>,
     AxiosError,
     string,
-    { previous: [QueryKey, NotificationsPage | undefined][] }
+    { previous: [QueryKey, NotificationsPage | InfinitePages | undefined][] }
   >({
     mutationFn: (id) => notificationsApi.get(`/${id}`),
 
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: ["notifications"] });
 
-      const previous = queryClient.getQueriesData<NotificationsPage>({ queryKey: ["notifications"] });
+      const previous = queryClient.getQueriesData<NotificationsPage | InfinitePages>({ queryKey: ["notifications"] });
       const readAt = new Date().toISOString();
 
-      queryClient.setQueriesData<NotificationsPage>({ queryKey: ["notifications"] }, (old) => {
-        if (!old?.data?.data) return old;
+      const markRead = (page: NotificationsPage): NotificationsPage => {
+        if (!page?.data?.data) return page;
         return {
-          ...old,
+          ...page,
           data: {
-            ...old.data,
-            data: old.data.data.map((n) =>
+            ...page.data,
+            data: page.data.data.map((n) =>
               n.id == +id && n.read_at === null ? { ...n, read_at: readAt } : n,
             ),
           },
         };
+      };
+
+      // Both shapes are cached under "notifications": single pages, and the bell's pages
+      // (useInfiniteNotifications, P1-40).
+      queryClient.setQueriesData<NotificationsPage | InfinitePages>({ queryKey: ["notifications"] }, (old) => {
+        if (!old) return old;
+        if ("pages" in old) return { ...old, pages: old.pages.map(markRead) };
+        return markRead(old);
       });
 
       return { previous };

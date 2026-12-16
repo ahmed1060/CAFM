@@ -129,14 +129,11 @@ class RequestRepositoryImpl extends RequestRepository {
   @override
   Future<UploadResponse> uploadFiles(List<File> files) async {
     List<MultipartFile> multipartFiles = [];
+    // Streamed from disk, not read whole into memory on the UI isolate (MOB-20).
     for (var file in files) {
-      final fileBytes = await file.readAsBytes();
-      final multipartFile = MultipartFile.fromBytes(
-        fileBytes,
-        filename: file.path.split('/').last,
-        // contentType: MediaTyp('application', 'octet-stream'),
+      multipartFiles.add(
+        await MultipartFile.fromFile(file.path, filename: file.path.split('/').last),
       );
-      multipartFiles.add(multipartFile);
     }
 
     return await _remoteGateway
@@ -146,11 +143,9 @@ class RequestRepositoryImpl extends RequestRepository {
 
   @override
   Future<UploadResponse> uploadFile(File file) async {
-    final fileBytes = await file.readAsBytes();
-    final multipartFile = MultipartFile.fromBytes(
-      fileBytes,
+    final multipartFile = await MultipartFile.fromFile(
+      file.path,
       filename: file.path.split('/').last,
-      // contentType: MediaTyp('application', 'octet-stream'),
     );
     return await _remoteGateway
         .uploadFile(multipartFile)

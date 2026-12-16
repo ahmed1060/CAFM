@@ -24,15 +24,19 @@ export default function BuildingRow({
   const { i18n } = useTranslation("sites");
   const lang = i18n.language as Lang;
 
-  const isDeleting =
-    useIsMutating({ mutationKey: ["delete-building", building.id] }) > 0 ||
-    useIsMutating({ mutationKey: ["delete-building", building.id.toString()] }) > 0;
+  // Both hooks run on every render (rules of hooks), then the results are combined.
+  const deletingById = useIsMutating({ mutationKey: ["delete-building", building.id] });
+  const deletingByKey = useIsMutating({ mutationKey: ["delete-building", building.id.toString()] });
+  const isDeleting = deletingById > 0 || deletingByKey > 0;
 
-  // Fetch floors to get the floor count
+  // The building list carries floors_count; fetch the floors only if it is missing (PERF-FE-03).
+  const hasCount = typeof building.floors_count === "number";
   const { data: floorsResponse } = useGetFloors(building.id, {
-    enabled: !isDeleting,
+    enabled: !isDeleting && !hasCount,
   });
-  const floors = floorsResponse?.data?.data || [];
+  const floorCount = hasCount
+    ? building.floors_count!
+    : (floorsResponse?.data?.data || []).length;
 
   return (
     <Box
@@ -71,9 +75,7 @@ export default function BuildingRow({
             borderRadius="full"
             bg={isSelected ? "brand.700" : "gray.100"}
             color={isSelected ? "white" : "gray.700"}>
-            {floors.length > 1
-              ? `${floors.length} Floors`
-              : `${floors.length} Floor`}
+            {floorCount === 1 ? `${floorCount} Floor` : `${floorCount} Floors`}
           </Badge>
         </HStack>
       </HStack>

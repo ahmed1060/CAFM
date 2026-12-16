@@ -346,7 +346,8 @@ export function useAsyncExport<TParams = any>({
 
       return pollIntervalMs;
     },
-    refetchIntervalInBackground: true,
+    // Not while the tab is hidden: it picks up again when the user comes back (PERF-FE-06).
+    refetchIntervalInBackground: false,
   });
 
   // Watch status query results

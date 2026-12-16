@@ -16,7 +16,7 @@ const SiteSettings = lazy(() => import("../pages/siteDetails/SiteSettings"));
 const SLAPage = lazy(() => import("../pages/siteDetails/SLAPage"));
 const EditSite = lazy(() => import("../pages/EditSite"));
 import { onboardingRoutes } from "../onboarding/routes/onboarding_routes";
-import Buildings_Floors from "../pages/Buildings_Floors";
+const Buildings_Floors = lazy(() => import("../pages/Buildings_Floors"));
 
 export const sitesRoutes = [
   {

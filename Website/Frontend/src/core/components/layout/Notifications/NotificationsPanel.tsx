@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMarkAllAsRead, useMarkAsRead } from "./hooks/notificationMutation";
 import {
-  useGetNotifications,
+  useInfiniteNotifications,
   useGetUnreadNotificationsCount,
 } from "./hooks/notificationQueries";
 import type { NotificationType } from "./types/notification.type";
@@ -27,21 +27,31 @@ export const NotificationsPanel = () => {
   const contentRef = useRef<HTMLDivElement>(null);
   const currentLanguage = i18n.language as keyof NotificationType["title"];
 
-  const [visibleCount, setVisibleCount] = useState(10);
   const [isReadFilter, setIsReadFilter] = useState<number | undefined>(
     undefined,
   );
 
+  const {
+    data: notificationPages,
+    isLoading: isNotificationListLoading,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useInfiniteNotifications(10, isReadFilter);
+
+  // Near the bottom: ask for the next page only (PERF-FE-06).
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const target = e.currentTarget;
-    if (target.scrollHeight - target.scrollTop <= target.clientHeight + 1) {
-      setVisibleCount((prev) => prev + 5);
+    if (
+      target.scrollHeight - target.scrollTop <= target.clientHeight + 1 &&
+      hasNextPage &&
+      !isFetchingNextPage
+    ) {
+      fetchNextPage();
     }
   };
-  const { data: notificationData, isLoading: isNotificationListLoading } =
-    useGetNotifications(1, visibleCount, isReadFilter);
 
-  const notificationList = notificationData?.data;
+  const notificationList = notificationPages?.pages.flatMap((page) => page.data?.data ?? []);
 
   const { mutate: markAllAsRead, isPending } = useMarkAllAsRead();
 
@@ -241,7 +251,7 @@ export const NotificationsPanel = () => {
             </VStack>
           </Popover.Body>
 
-          {isNotificationListLoading && <BaseLoader size="md" />}
+          {(isNotificationListLoading || isFetchingNextPage) && <BaseLoader size="md" />}
 
           <Popover.Footer
             px={4}
