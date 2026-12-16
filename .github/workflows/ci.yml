@@ -72,10 +72,10 @@ jobs:
 
   backend-php83:
     # P1-41 (DEP-01): the V2 server runs PHP 8.3 (8.2's security support ends 31 Dec 2026).
-    # Report only until Track A fixes what 8.3 breaks; then it replaces the 8.2 job.
-    name: Backend on PHP 8.3 (report only)
+    # On 2026-12-16 it gave the same results as 8.2 (247 tests, the same 22 baseline rows),
+    # so it blocks like the 8.2 job. The 8.2 job can go once production is on 8.3.
+    name: Backend on PHP 8.3
     runs-on: ubuntu-latest
-    continue-on-error: true
     defaults:
       run:
         working-directory: Website/Backend
