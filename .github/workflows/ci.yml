@@ -138,6 +138,8 @@ jobs:
         run: npm run permissions:check
       - run: npx tsc -b
       - run: npm run build
+      - name: Unit and component tests (Vitest, P1-36)
+        run: npm test
       - name: ESLint (errors fail; warnings are reported)
         # P1-42: blocking since the last errors were fixed (2026-12-16).
         if: ${{ !cancelled() }}
@@ -180,9 +182,10 @@ jobs:
           sudo mysqld --defaults-file=/etc/mysql/cafm-ci.cnf --user=mysql --validate-config
 
   mobile:
-    name: Mobile (report only)
+    # Blocking since P1-36 (2026-12-16): analyzer errors and failing tests fail the job;
+    # infos and warnings are reported (401 on 2026-12-16, all from before Phase 1).
+    name: Mobile
     runs-on: ubuntu-latest
-    continue-on-error: true
     defaults:
       run:
         working-directory: Mobile App
@@ -193,6 +196,5 @@ jobs:
           channel: stable
           flutter-version: '3.35.7'
       - run: flutter pub get
-      - run: flutter analyze
-        continue-on-error: true
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test

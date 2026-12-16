@@ -1,0 +1,18 @@
+import { describe, expect, it } from "vitest";
+import { notificationPath } from "./notificationLink";
+
+// P1-35 (FRM-22, FRM-23): a notification opens the record it is about.
+describe("notificationPath", () => {
+  it("opens each kind's page", () => {
+    expect(notificationPath({ reference_kind: "corrective_work_order", reference_id: 4 })).toBe("/corrective-requests/4");
+    expect(notificationPath({ reference_kind: "open_ppm_work_order", reference_id: 5 })).toBe("/open-ppms/5");
+    expect(notificationPath({ reference_kind: "incident", reference_id: 6 })).toBe("/safety/incidents/6");
+    expect(notificationPath({ reference_kind: "user", reference_id: 7 })).toBe("/users/7");
+  });
+
+  it("opens nothing for kinds without a page, or without an id", () => {
+    expect(notificationPath({ reference_kind: "other", reference_id: 1 })).toBeNull();
+    expect(notificationPath({ reference_kind: "work_order", reference_id: 1 })).toBeNull();
+    expect(notificationPath({ reference_kind: "incident", reference_id: 0 })).toBeNull();
+  });
+});
