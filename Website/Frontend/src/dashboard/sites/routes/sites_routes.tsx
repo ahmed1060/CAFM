@@ -17,12 +17,23 @@ const SLAPage = lazy(() => import("../pages/siteDetails/SLAPage"));
 const EditSite = lazy(() => import("../pages/EditSite"));
 import { onboardingRoutes } from "../onboarding/routes/onboarding_routes";
 const Buildings_Floors = lazy(() => import("../pages/Buildings_Floors"));
+const ArchivedSites = lazy(() => import("../pages/ArchivedSites"));
 
 export const sitesRoutes = [
   {
     path: "sites",
     children: [
       ...onboardingRoutes,
+      {
+        // Deleted (archived) sites, super admin only (P1-27); the page checks the role too.
+        path: "archived",
+        element: (
+          <Suspense fallback={<BaseLoader h="100vh" size="lg" />}>
+            <ArchivedSites />
+          </Suspense>
+        ),
+        permission: "sites.delete",
+      },
       {
         path: ":id/edit",
         element: (

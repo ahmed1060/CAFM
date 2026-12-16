@@ -24,6 +24,7 @@ import ExportButton from "@/core/components/ui/buttons/ExportButton";
 import CreateSiteModal from "../components/createSite/CreateSiteModal";
 import { useDeleteSite, useExportSites } from "../hooks/sitesMutations";
 import DeleteSiteConfirmation from "../components/DeleteSiteConfirmation";
+import { useIsSuperAdmin } from "../hooks/archivedSites";
 
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { FiSettings } from "react-icons/fi";
@@ -31,6 +32,7 @@ import { a11yLabel } from "@/core/utils/a11y";
 
 export default function Sites() {
   const { checkPermission } = usePermissions();
+  const isSuperAdmin = useIsSuperAdmin();
   const { t, i18n } = useTranslation("sites");
   const [params, setParams] = useState<SitesFiltersType>({
     page: 1,
@@ -281,7 +283,14 @@ export default function Sites() {
                   />
                 )}
               </HStack>
-              {checkPermission("sites.create") && <CreateSiteModal />}
+              <HStack>
+                {isSuperAdmin && (
+                  <Button asChild variant="outline" size="sm"><Link to="/sites/archived">
+                    {t("archive.title")}
+                  </Link></Button>
+                )}
+                {checkPermission("sites.create") && <CreateSiteModal />}
+              </HStack>
             </HStack>
           }
           onSearch={handleSearch}
