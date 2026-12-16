@@ -29,6 +29,7 @@ import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { Tooltip } from "@/core/components/ui/tooltip";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { useDeleteAsset, useExportAssets } from "../hooks/assetsMutations";
+import { a11yLabel, keyboardClick } from "@/core/utils/a11y";
 
 interface AssetsTableProps {
   items: AssetsType[];
@@ -132,7 +133,7 @@ export default function AssetsTable({
                 <Icon
                   color="brand.500"
                   _hover={{ cursor: "pointer" }}
-                  onClick={() => {}}
+                  {...keyboardClick} onClick={() => {}}
                   size="md">
                   <LuQrCode />
                 </Icon>
@@ -238,21 +239,17 @@ export default function AssetsTable({
       render: (item) => (
         <HStack justify="center">
           {checkPermission("assets.view_details") && (
-            <Link to={`/assets/${item.id}`}>
-              <Button variant="outline" size="sm">
+            <Button aria-label={a11yLabel("view")} asChild variant="outline" size="sm"><Link to={`/assets/${item.id}`}>
                 <LuEye />
-              </Button>
-            </Link>
+              </Link></Button>
           )}
           {checkPermission("assets.edit") && (
-            <Link to={`/assets/${item.id}/edit`}>
-              <Button variant="outline" size="sm" colorPalette="blue">
+            <Button aria-label={a11yLabel("edit")} asChild variant="outline" size="sm" colorPalette="blue"><Link to={`/assets/${item.id}/edit`}>
                 <Icon as={LuPencil} />
-              </Button>
-            </Link>
+              </Link></Button>
           )}
           {checkPermission("assets.delete") && (
-            <Button
+            <Button aria-label={a11yLabel("delete")}
               variant="outline"
               size="sm"
               onClick={() => {

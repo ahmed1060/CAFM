@@ -7,6 +7,7 @@ import EditBuildingDialog from "./EditBuildingDialog";
 import type { BuildingType } from "@/dashboard/requests/types/requests.types";
 import { useGetFloors } from "@/dashboard/requests/hooks/requestsQueries";
 import { useIsMutating } from "@tanstack/react-query";
+import { keyboardClick } from "@/core/utils/a11y";
 
 type Lang = "en" | "ar";
 
@@ -40,7 +41,7 @@ export default function BuildingRow({
 
   return (
     <Box
-      onClick={onClick}
+      {...keyboardClick} onClick={onClick}
       cursor="pointer"
       mx="-12px"
       my="-8px"

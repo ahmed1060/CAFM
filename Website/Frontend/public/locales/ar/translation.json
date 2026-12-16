@@ -265,5 +265,24 @@
     "label": "السبب",
     "confirm": "متابعة",
     "cancel": "إلغاء"
+  },
+  "a11y": {
+    "view": "عرض",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "download": "تنزيل",
+    "upload": "رفع",
+    "add": "إضافة",
+    "back": "رجوع",
+    "open_menu": "فتح القائمة",
+    "close": "إغلاق",
+    "enlarge": "تكبير",
+    "refresh": "تحديث",
+    "search": "بحث",
+    "previous": "السابق",
+    "next": "التالي",
+    "remove": "إزالة",
+    "notifications": "الإشعارات",
+    "settings": "الإعدادات"
   }
 }

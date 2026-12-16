@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import type { CorrectiveRequestType } from "../../types/requests.types";
 import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
+import { a11yLabel, keyboardClick } from "@/core/utils/a11y";
 
 interface AfterImagesSectionProps {
   request?: CorrectiveRequestType;
@@ -155,7 +156,7 @@ export const AfterImagesSection = ({
 
             {media.length > 1 && (
               <>
-                <Button
+                <Button aria-label={a11yLabel("previous")}
                   position="absolute"
                   left={3}
                   top="50%"
@@ -172,7 +173,7 @@ export const AfterImagesSection = ({
                 >
                   <Icon as={LuChevronLeft} boxSize={5} />
                 </Button>
-                <Button
+                <Button aria-label={a11yLabel("next")}
                   position="absolute"
                   right={3}
                   top="50%"
@@ -204,7 +205,7 @@ export const AfterImagesSection = ({
                 {media.map((item, index) => (
                   <Box
                     key={item.id}
-                    onClick={() => setSelectedIndex(index)}
+                    {...keyboardClick} onClick={() => setSelectedIndex(index)}
                     cursor="pointer"
                     rounded="md"
                     overflow="hidden"

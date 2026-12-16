@@ -10,6 +10,7 @@ import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { useTranslation } from "react-i18next";
 import DeleteCategoryDialog from "./DeleteCategoryDialog";
 import EditCategoryDialog from "./EditCategoryDialog";
+import { keyboardClick } from "@/core/utils/a11y";
 
 export default function SubcategoryRow({ sub }: { sub: SubCategory }) {
   const { t } = useTranslation("settings");
@@ -31,7 +32,7 @@ export default function SubcategoryRow({ sub }: { sub: SubCategory }) {
       overflow="hidden"
     >
       <HStack justify="space-between" px="5" py="3">
-        <HStack gap="2" cursor="pointer" onClick={() => setOpen(!open)}>
+        <HStack gap="2" cursor="pointer" {...keyboardClick} onClick={() => setOpen(!open)}>
           {open ? <FiChevronDown size={16} /> : <FiChevronRight size={16} />}
           <Text fontWeight="semibold" fontSize="sm" color="gray.800">
             {sub.name[lang]}

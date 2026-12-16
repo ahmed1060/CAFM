@@ -26,6 +26,7 @@ import { FaArrowRight } from "react-icons/fa";
 import { useEffect, useState } from "react";
 import { IoClose } from "react-icons/io5";
 import logo from "@/assets/logo.png";
+import { a11yLabel } from "@/core/utils/a11y";
 
 export interface NavItem {
   id: string;
@@ -73,7 +74,7 @@ function Sidebar({ title = "Tameer", theme = "light" }: SidebarProps) {
 
   return (
     <>
-      <Button
+      <Button aria-label={a11yLabel("open_menu")}
         display={{ base: "flex", lg: "none" }}
         pos="fixed"
         top="50%"
@@ -111,7 +112,7 @@ function Sidebar({ title = "Tameer", theme = "light" }: SidebarProps) {
             </VStack>
           </HStack>
 
-          <Button
+          <Button aria-label={a11yLabel("close")}
             display={{ base: "flex", lg: "none" }}
             variant="subtle"
             colorPalette="red"

@@ -7,6 +7,7 @@ import { LuClock, LuPencil, LuTrash2, LuCircleAlert } from "react-icons/lu";
 import type { PPMPlanType } from "@/dashboard/ppms/types/ppms.types";
 import { ppmsStatusOptions } from "@/dashboard/ppms/utils/ppms.constants";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { a11yLabel } from "@/core/utils/a11y";
 
 interface OnboardingPlansTableProps {
   items: PPMPlanType[];
@@ -107,7 +108,7 @@ export default function OnboardingPlansTable({
       render: (item) => (
         <HStack justify="center">
           {checkPermission("ppm.create_plan") && (
-            <Button
+            <Button aria-label={a11yLabel("edit")}
               size="sm"
               variant="outline"
               title={t("actions.edit")}
@@ -117,7 +118,7 @@ export default function OnboardingPlansTable({
             </Button>
           )}
           {checkPermission("ppm.create_plan") && (
-            <Button
+            <Button aria-label={a11yLabel("delete")}
               size="sm"
               variant="outline"
               colorPalette="red"

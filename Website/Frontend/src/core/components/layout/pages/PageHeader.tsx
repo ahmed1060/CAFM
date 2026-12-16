@@ -28,11 +28,9 @@ export default function PageHeader({
       <HStack wrap="wrap" justifyContent="space-between">
         <VStack alignItems="stretch" gap="3">
           <Box>
-            <Link to={backButtonTo}>
-              <Button variant="ghost">
+            <Button asChild variant="ghost"><Link to={backButtonTo}>
                 <LuArrowLeft /> {backButtonLabel}
-              </Button>
-            </Link>
+              </Link></Button>
           </Box>
           <Heading fontWeight="bold" fontSize="3xl">
             {title}

@@ -110,12 +110,10 @@ export default function CompanyDetails() {
             title={company?.name ?? "—"}
             description={`${t("header.title")} · ID #${company?.id ?? ""}`}>
             <PermissionGuard permission="companies.edit">
-              <Link to={`/clients/edit/${id}`}>
-                <Button size="sm" variant="outline">
+              <Button asChild size="sm" variant="outline"><Link to={`/clients/edit/${id}`}>
                   <Icon as={GoGear} />
                   {t("actions.edit")}
-                </Button>
-              </Link>
+                </Link></Button>
             </PermissionGuard>
           </TopBar>
         </Skeleton>
@@ -250,11 +248,9 @@ export default function CompanyDetails() {
                       {t("table.sites") || "Sites"} (
                       {company?.sites?.length ?? 0})
                     </Text>
-                    <Link to={`/sites?company_id=${id}`}>
-                      <Button size="xs" variant="outline">
+                    <Button asChild size="xs" variant="outline"><Link to={`/sites?company_id=${id}`}>
                         {t("actions.view_all") || "View All"}
-                      </Button>
-                    </Link>
+                      </Link></Button>
                   </HStack>
                 }>
                 {!company?.sites || company.sites.length === 0 ? (

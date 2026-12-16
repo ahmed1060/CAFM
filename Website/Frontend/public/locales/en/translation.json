@@ -259,5 +259,24 @@
     "label": "Reason",
     "confirm": "Continue",
     "cancel": "Cancel"
+  },
+  "a11y": {
+    "view": "View",
+    "edit": "Edit",
+    "delete": "Delete",
+    "download": "Download",
+    "upload": "Upload",
+    "add": "Add",
+    "back": "Back",
+    "open_menu": "Open menu",
+    "close": "Close",
+    "enlarge": "Enlarge",
+    "refresh": "Refresh",
+    "search": "Search",
+    "previous": "Previous",
+    "next": "Next",
+    "remove": "Remove",
+    "notifications": "Notifications",
+    "settings": "Settings"
   }
 }

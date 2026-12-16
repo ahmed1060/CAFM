@@ -10,6 +10,7 @@ import {
 import { useState } from "react";
 import { LuPlus, LuX } from "react-icons/lu";
 import BaseField from "@/core/components/ui/form/BaseField";
+import { a11yLabel } from "@/core/utils/a11y";
 interface BaseTagInputProps {
   value: string[];
   onChange: (value: string[]) => void;
@@ -56,7 +57,7 @@ export default function BaseTagInput({
               }
             }}
           />
-          <Button onClick={addItem} variant="outline" height="full">
+          <Button aria-label={a11yLabel("add")} onClick={addItem} variant="outline" height="full">
             <LuPlus size={18} />
           </Button>
         </HStack>

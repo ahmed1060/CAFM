@@ -27,6 +27,7 @@ import DeleteSiteConfirmation from "../components/DeleteSiteConfirmation";
 
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { FiSettings } from "react-icons/fi";
+import { a11yLabel } from "@/core/utils/a11y";
 
 export default function Sites() {
   const { checkPermission } = usePermissions();
@@ -155,14 +156,12 @@ export default function Sites() {
           {(item.status === 4 && (
             <HStack>
               {checkPermission("onboarding") && (
-                <Link to={`/sites/${item.id}/onboarding`}>
-                  <Button variant="solid" colorPalette="blue" size="sm">
+                <Button asChild variant="solid" colorPalette="blue" size="sm"><Link to={`/sites/${item.id}/onboarding`}>
                     {t("actions.start_onboarding")}
-                  </Button>
-                </Link>
+                  </Link></Button>
               )}
               {checkPermission("sites.delete") && (
-                <Button
+                <Button aria-label={a11yLabel("delete")}
                   variant="outline"
                   size="sm"
                   colorPalette="red"
@@ -177,23 +176,19 @@ export default function Sites() {
           )) || (
             <HStack>
               {checkPermission("sites.view_details") && (
-                <Link to={`/sites/${item.id}`}>
-                  <Button variant="outline" size="sm">
+                <Button aria-label={a11yLabel("view")} asChild variant="outline" size="sm"><Link to={`/sites/${item.id}`}>
                     <LuEye />
-                  </Button>
-                </Link>
+                  </Link></Button>
               )}
 
               {checkPermission("sites.edit") && (
-                <Link to={`/sites/${item.id}/settings`}>
-                  <Button variant="outline" size="sm" colorPalette="blue">
+                <Button aria-label={a11yLabel("settings")} asChild variant="outline" size="sm" colorPalette="blue"><Link to={`/sites/${item.id}/settings`}>
                     <FiSettings />
-                  </Button>
-                </Link>
+                  </Link></Button>
               )}
 
               {checkPermission("sites.delete") && (
-                <Button
+                <Button aria-label={a11yLabel("delete")}
                   variant="outline"
                   size="sm"
                   colorPalette="red"

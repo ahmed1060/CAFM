@@ -15,6 +15,7 @@ import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { Tooltip } from "@/core/components/ui/tooltip";
+import { a11yLabel } from "@/core/utils/a11y";
 
 export default function WorkPermitTable({
   items,
@@ -152,23 +153,19 @@ export default function WorkPermitTable({
       render: (item) => (
         <HStack justify="center">
           {checkPermission("work_permits.view_details") && (
-            <Link to={`/safety/work-permits/${item.id}`}>
-              <Button size="sm" variant="outline">
+            <Button aria-label={a11yLabel("view")} asChild size="sm" variant="outline"><Link to={`/safety/work-permits/${item.id}`}>
                 <LuEye />
-              </Button>
-            </Link>
+              </Link></Button>
           )}
 
           {checkPermission("work_permits.edit") && (
-            <Link to={`/safety/work-permits/edit/${item.id}`}>
-              <Button size="sm" variant="outline" colorPalette="blue">
+            <Button aria-label={a11yLabel("edit")} asChild size="sm" variant="outline" colorPalette="blue"><Link to={`/safety/work-permits/edit/${item.id}`}>
                 <LuPencil />
-              </Button>
-            </Link>
+              </Link></Button>
           )}
 
           {checkPermission("work_permits.delete") && (
-            <Button
+            <Button aria-label={a11yLabel("delete")}
               size="sm"
               variant="outline"
               colorPalette="red"

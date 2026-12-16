@@ -7,6 +7,7 @@ import { LuQrCode, LuTrash2, LuPencil } from "react-icons/lu";
 import type { AssetsType } from "@/dashboard/assets/types/assets.types";
 import AssetsStatus from "@/dashboard/assets/components/AssetsStatus";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { a11yLabel } from "@/core/utils/a11y";
 
 interface OnboardingAssetsTableProps {
   items: AssetsType[];
@@ -98,7 +99,7 @@ export default function OnboardingAssetsTable({
       render: (item) => (
         <HStack justify="center">
           {checkPermission("assets.edit") && (
-            <Button
+            <Button aria-label={a11yLabel("edit")}
               variant="outline"
               size="sm"
               onClick={() => onEdit(item)}
@@ -108,7 +109,7 @@ export default function OnboardingAssetsTable({
             </Button>
           )}
           {checkPermission("assets.delete") && (
-            <Button
+            <Button aria-label={a11yLabel("delete")}
               variant="outline"
               size="sm"
               colorPalette="red"

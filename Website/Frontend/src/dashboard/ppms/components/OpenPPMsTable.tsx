@@ -19,6 +19,7 @@ import moment from "moment";
 import { useState } from "react";
 import { BsPersonPlusFill, BsFillTrash3Fill } from "react-icons/bs";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
+import { a11yLabel } from "@/core/utils/a11y";
 
 interface OpenPPMsTableProps {
   items: OpenPPMType[];
@@ -232,7 +233,7 @@ export default function OpenPPMsTable({
       render: (item) => (
         <HStack justify="end">
           {checkPermission("work_orders.view") && (
-            <Button
+            <Button aria-label={a11yLabel("view")}
               size="sm"
               variant="outline"
               onClick={() => navigate(`/open-ppms/${item.id}`)}>

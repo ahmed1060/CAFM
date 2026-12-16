@@ -20,6 +20,7 @@ import type { RecentMaintenanceHistoryType } from "../../types/assets.types";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { VirtualizedList } from "@/core/utils/VirtualizedList";
+import { keyboardClick } from "@/core/utils/a11y";
 
 export default function RecentMaintenanceHistory({
   history,
@@ -70,7 +71,7 @@ export default function RecentMaintenanceHistory({
                 borderColor: "gray.300",
                 bg: "gray.50",
               }}
-              onClick={() => handleCardClick(h)}>
+              {...keyboardClick} onClick={() => handleCardClick(h)}>
               <VStack alignItems="stretch" gap="3">
                 <HStack>
                   <Icon color="gray.500">

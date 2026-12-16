@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuGlobe } from "react-icons/lu";
 import { Box, HStack, Text } from "@chakra-ui/react";
+import { keyboardClick } from "@/core/utils/a11y";
 
 const languages = {
   en: { label: "English", code: "EN" },
@@ -113,7 +114,7 @@ export default function LanguageSwitcher() {
               cursor="pointer"
               bg={i18n.language === lang ? "gray.50" : "white"}
               _hover={{ bg: "gray.50" }}
-              onClick={() => changeLanguage(lang)}
+              {...keyboardClick} onClick={() => changeLanguage(lang)}
               borderTopWidth={i > 0 ? "1px" : 0}
             >
               <Text fontSize="sm">{label}</Text>

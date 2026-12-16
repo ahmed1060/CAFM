@@ -30,6 +30,7 @@ import UnitRow, { UnitActions } from "./UnitRow";
 // Types
 import type { BuildingType } from "@/dashboard/requests/types/requests.types";
 import type { VirtualUnitType, FloorType } from "../../types/sites.types";
+import { keyboardClick } from "@/core/utils/a11y";
 
 type Lang = "en" | "ar";
 
@@ -275,7 +276,7 @@ export default function SiteHierarchy() {
         if (floor.id === "none") {
           return (
             <Box
-              onClick={() => handleFloorSelect("none")}
+              {...keyboardClick} onClick={() => handleFloorSelect("none")}
               cursor="pointer"
               mx="-12px"
               my="-8px"

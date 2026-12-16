@@ -9,6 +9,7 @@ import { statusColorMap, statusMap, UserRole } from "@/dashboard/users/utils/use
 import type { MetaType } from "@/core/types/types";
 import { useTranslation } from "react-i18next";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { a11yLabel } from "@/core/utils/a11y";
 
 interface OnboardingUsersTableProps {
   users: UsersType[];
@@ -88,7 +89,7 @@ export default function OnboardingUsersTable({
       render: (user) => (
         <Flex justify={"center"} gap={2}>
           {checkPermission("users.edit") && (
-            <Button
+            <Button aria-label={a11yLabel("edit")}
               variant="outline"
               size="sm"
               onClick={() => onEdit(user)}
@@ -98,7 +99,7 @@ export default function OnboardingUsersTable({
             </Button>
           )}
           {checkPermission("users.delete") && (
-            <Button
+            <Button aria-label={a11yLabel("delete")}
               variant="outline"
               colorPalette="red"
               size="sm"
