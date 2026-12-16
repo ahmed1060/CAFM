@@ -52,7 +52,6 @@ abstract class AuthRepository {
   Future<void> registerDeviceToken();
 
   /// Removes this device's push token at sign-out (best effort).
-  Future<void> removeDeviceToken();
 
   Future<GeneralResponse> changePassword(
       String currentPassword, String newPassword, String confirmPassword);
@@ -139,7 +138,10 @@ class AuthRepositoryImpl extends AuthRepository {
 
   @override
   Future<GeneralResponse> logoutUser() async {
-    return _remoteGateway.logoutUser().getDateOrThrowException();
+    final token = _localGateway.getFCMToken();
+    return _remoteGateway
+        .logoutUser({if (token.isNotEmpty) 'device_token': token})
+        .getDateOrThrowException();
   }
 
   @override
@@ -176,13 +178,6 @@ class AuthRepositoryImpl extends AuthRepository {
     final body = _deviceTokenBody();
     if (body == null || _localGateway.getToken().isEmpty) return;
     await _remoteGateway.registerDeviceToken(body).getDateOrThrowException();
-  }
-
-  @override
-  Future<void> removeDeviceToken() async {
-    final body = _deviceTokenBody();
-    if (body == null || _localGateway.getToken().isEmpty) return;
-    await _remoteGateway.removeDeviceToken(body).getDateOrThrowException();
   }
 
   @override

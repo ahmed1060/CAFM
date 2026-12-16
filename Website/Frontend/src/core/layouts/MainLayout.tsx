@@ -3,7 +3,6 @@ import MainContent from "../components/layout/MainContent";
 import Sidebar from "../components/layout/Sidebar/Sidebar";
 import { useEffect } from "react";
 import { useLocation } from "react-router";
-import OnBehalfReasonDialog from "../workOrders/OnBehalfReasonDialog";
 
 const titles: Record<string, string> = {
   "/": "Dashboard",
@@ -53,7 +52,6 @@ export default function MainLayout() {
     <HStack alignItems="flex-start" gap={0}>
       <Sidebar />
       <MainContent />
-      <OnBehalfReasonDialog />
     </HStack>
   );
 }

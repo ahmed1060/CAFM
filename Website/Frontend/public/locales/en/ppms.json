@@ -74,7 +74,9 @@
       "ontime_completion": "On-time Completion",
       "delayed": "Delayed",
       "average_duration": "Average Duration"
-    }
+    },
+    "created_by": "Created by",
+    "updated_by": "Last edited by"
   },
   "checklist_header": {
     "title": "PPM Checklists",

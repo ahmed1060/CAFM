@@ -68,18 +68,17 @@ abstract class RemoteGateway {
     @Header('Authorization') String authorization,
   );
 
+  // Sign-out sends this device's push token as `device_token`, and the server removes it
+  // (P1-21, API-18; Track A's contract of 2026-12-15).
   @POST("${AppConstants.prefix}/auth/logout")
-  Future<HttpResponse<GeneralResponse>> logoutUser();
-
-  // Push-notification device token: registered after sign-in and when Firebase renews it,
-  // removed at sign-out (P1-21, MOB-08, API-18).
-  @POST("${AppConstants.prefix}/auth/device-tokens")
-  Future<HttpResponse<GeneralResponse>> registerDeviceToken(
-    @Body() Map<String, dynamic> dto,
+  Future<HttpResponse<GeneralResponse>> logoutUser(
+    @Body() Map<String, dynamic> body,
   );
 
-  @DELETE("${AppConstants.prefix}/auth/device-tokens")
-  Future<HttpResponse<GeneralResponse>> removeDeviceToken(
+  // Push-notification device token: registered at every start while signed in and when
+  // Firebase renews it (P1-21, MOB-08, API-18).
+  @POST("${AppConstants.prefix}/auth/device-tokens")
+  Future<HttpResponse<GeneralResponse>> registerDeviceToken(
     @Body() Map<String, dynamic> dto,
   );
 

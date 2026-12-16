@@ -73,6 +73,17 @@ export default function AssetInformation({ asset }: { asset: AssetsType }) {
             <Text>{asset?.model || "- - -"}</Text>
           </GridItem>
         </SimpleGrid>
+        {asset?.notes && (
+          <>
+            <hr />
+            <VStack align="stretch" gap={1}>
+              <Text fontSize="xs" color="gray.500" fontWeight="bold">
+                {t("modals.form.notes")}
+              </Text>
+              <Text whiteSpace="pre-wrap">{asset.notes}</Text>
+            </VStack>
+          </>
+        )}
       </VStack>
     </BaseCard>
   );

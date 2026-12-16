@@ -57,6 +57,9 @@ export interface PPMPlanType {
   };
   created_at: string;
   updated_at: string;
+  /** Who made the plan and who last changed it (Track A P1-26); null on older plans. */
+  created_by?: { id: number; name: string } | null;
+  updated_by?: { id: number; name: string } | null;
 }
 
 export interface PPMsStatsType {

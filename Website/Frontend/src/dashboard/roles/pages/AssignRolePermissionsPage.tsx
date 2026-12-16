@@ -54,7 +54,7 @@ function formatGroupHeading(group: string) {
 /** Labels for permissions whose name alone doesn't say enough (P1-18, contract C1). */
 const PERMISSION_LABELS: Record<string, string> = {
   "work_orders.execute": "Execute (start, hold, resume, complete) own work orders",
-  "work_orders.act_on_behalf": "Act on behalf of the assignee (a reason is required)",
+  "work_orders.act_on_behalf": "Act on behalf of the assignee",
 };
 
 /** Shorter row label when permissions are already under a group card (drops `group.` prefix). */
