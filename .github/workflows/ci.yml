@@ -183,7 +183,7 @@ jobs:
 
   mobile:
     # Blocking since P1-36 (2026-12-16): analyzer errors and failing tests fail the job;
-    # infos and warnings are reported (about 480 left from before Phase 1).
+    # infos and warnings are reported (401 on 2026-12-16, all from before Phase 1).
     name: Mobile
     runs-on: ubuntu-latest
     defaults:
