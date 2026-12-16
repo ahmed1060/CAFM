@@ -38,7 +38,7 @@ Log for Track B on branch `phase1-moez` (the rules are in `docs/v2/PHASE-1-TRACK
 
 | Date | Task | Question | Answer |
 |---|---|---|---|
-| 2026-12-16 | P1-23 | FRM-08: the asset forms collect "Notes" but the backend has no field for it, so they are lost. Add a notes column (Track A, a migration) or remove the field from the forms? | |
+| 2026-12-16 | P1-23 | FRM-08: the asset forms collect "Notes" but the backend has no field for it, so they are lost. Add a notes column (Track A, a migration) or remove the field from the forms? | Answered by Track A's P1-23 (2026-12-15): assets have a `notes` column, saved on create and edit and returned; the web forms already send it and the asset page now shows it (contract follow-ups (1)). |
 | 2026-12-15 | P1-37 | How will GitHub reach the server over SSH? The firewall admits SSH only from the admin addresses, and GitHub's hosted runners use changing addresses. Options: a self-hosted runner inside the company network (recommended), or a jump host. | |
 | 2026-12-15 | P1-37 | Where do the off-server backups go (object storage or another provider, reached with rclone), and where should alerts arrive (`ALERT_URL`, a chat webhook for example)? | |
 | 2026-12-15 | P1-37 | Which error-tracking service: Sentry's hosted service, or a self-hosted GlitchTip (same SDK)? It needs an account in the company's name; the DSN goes in `.env`. No personal data is sent by default. | |
