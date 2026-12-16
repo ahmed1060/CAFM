@@ -21,6 +21,7 @@ import { useGetPpmPlan, useRenewPpmPlan } from "../hooks/ppmsQueries";
 import type { AssetsType } from "@/dashboard/assets/types/assets.types";
 import type { PPMPlanType } from "../types/ppms.types";
 import { LuArrowLeft } from "react-icons/lu";
+import { keyboardClick } from "@/core/utils/a11y";
 
 const DetailItem = ({
   label,
@@ -207,7 +208,7 @@ export default function PPMDetails() {
                                 color: "blue.50",
                                 cursor: "pointer",
                               }}
-                              onClick={() => {
+                              {...keyboardClick} onClick={() => {
                                 navigate(`/assets/${a.id}`);
                               }}>
                               <Text fontSize="sm">

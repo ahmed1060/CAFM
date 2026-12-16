@@ -20,6 +20,7 @@ import { usePermissions } from "@/core/hooks/usePermissions";
 import { Tooltip } from "@/core/components/ui/tooltip";
 
 import moment from "moment";
+import { a11yLabel } from "@/core/utils/a11y";
 
 export default function IncidentTable({
   items,
@@ -174,23 +175,19 @@ export default function IncidentTable({
       render: (item) => (
         <HStack justify="end">
           {checkPermission("incidents.view_details") && (
-            <Link to={`${item.id}`}>
-              <Button size="sm" variant="outline">
+            <Button aria-label={a11yLabel("view")} asChild size="sm" variant="outline"><Link to={`${item.id}`}>
                 <LuEye />
-              </Button>
-            </Link>
+              </Link></Button>
           )}
 
           {checkPermission("incidents.edit") && (
-            <Link to={`/safety/incidents/edit/${item.id}`}>
-              <Button size="sm" variant="outline" colorPalette="blue">
+            <Button aria-label={a11yLabel("edit")} asChild size="sm" variant="outline" colorPalette="blue"><Link to={`/safety/incidents/edit/${item.id}`}>
                 <LuPencil />
-              </Button>
-            </Link>
+              </Link></Button>
           )}
 
           {checkPermission("incidents.delete") && (
-            <Button
+            <Button aria-label={a11yLabel("delete")}
               size="sm"
               variant="outline"
               colorPalette="red"

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { LuPencil, LuTrash2 } from "react-icons/lu";
 import type { WorkPermitType } from "@/dashboard/safety/types/safety.types";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { a11yLabel } from "@/core/utils/a11y";
 
 interface OnboardingWorkPermitsTableProps {
   items: WorkPermitType[];
@@ -94,7 +95,7 @@ export default function OnboardingWorkPermitsTable({
       render: (item) => (
         <HStack justify="end">
           {checkPermission("work_permits.edit") && (
-            <Button
+            <Button aria-label={a11yLabel("edit")}
               size="sm"
               variant="outline"
               title={tCore("actions.edit")}
@@ -104,7 +105,7 @@ export default function OnboardingWorkPermitsTable({
             </Button>
           )}
           {checkPermission("work_permits.delete") && (
-            <Button
+            <Button aria-label={a11yLabel("delete")}
               size="sm"
               variant="outline"
               colorPalette="red"

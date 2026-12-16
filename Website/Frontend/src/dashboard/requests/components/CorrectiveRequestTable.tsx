@@ -31,6 +31,7 @@ import { useState } from "react";
 import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import { Controller, useForm } from "react-hook-form";
 import BaseField from "@/core/components/ui/form/BaseField";
+import { a11yLabel } from "@/core/utils/a11y";
 
 interface CorrectiveRequestTableProps {
   items: CorrectiveRequestType[];
@@ -224,7 +225,7 @@ export default function CorrectiveRequestTable({
       render: (item) => (
         <HStack justify="end">
           <PermissionGuard permission="corrective_requests.view_details">
-            <Button
+            <Button aria-label={a11yLabel("view")}
               size="sm"
               variant="outline"
               onClick={() => navigate(`/corrective-requests/${item.id}`)}>

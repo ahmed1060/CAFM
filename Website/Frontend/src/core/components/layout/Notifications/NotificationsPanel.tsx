@@ -21,6 +21,7 @@ import {
 import { LuBell, LuInfo, LuCircleCheck, LuTriangleAlert } from "react-icons/lu";
 import BaseLoader from "../../ui/loaders/BaseLoader";
 import moment from "moment";
+import { keyboardClick } from "@/core/utils/a11y";
 
 export const NotificationsPanel = () => {
   const { t, i18n } = useTranslation();
@@ -86,7 +87,17 @@ export const NotificationsPanel = () => {
       <Popover.Root positioning={{ placement: "bottom-end" }}>
         <Popover.Trigger asChild>
           <Box position="relative">
-            <Button variant="ghost" rounded="full" p={0} minW="10" h="10">
+            <Button
+              variant="ghost"
+              rounded="full"
+              p={0}
+              minW="10"
+              h="10"
+              aria-label={
+                unreadCount > 0
+                  ? `${t("notifications.title")} (${unreadCount})`
+                  : t("notifications.title")
+              }>
               <Icon as={LuBell} boxSize={5} />
               {/* unread notifications count */}
               {unreadCount > 0 && (
@@ -185,7 +196,7 @@ export const NotificationsPanel = () => {
                         boxShadow: "sm",
                       }}
                       transition="all 0.2s cubic-bezier(0.4, 0, 0.2, 1)"
-                      onClick={() => handleShowNotification(notification)}>
+                      {...keyboardClick} onClick={() => handleShowNotification(notification)}>
                       {/* handle notification icons  */}
                       <HStack align="start" gap={3}>
                         <Icon

@@ -144,12 +144,10 @@ export const MainInfoSection = ({
         {request?.status === 1 &&
           checkPermission("corrective_requests.assign") && (
             <GridItem colSpan={{ base: 1, md: 2 }}>
-              <Link to={`/corrective-requests/${id}/assign`}>
-                <Button w="full" size="lg" colorPalette="brand">
+              <Button asChild w="full" size="lg" colorPalette="brand"><Link to={`/corrective-requests/${id}/assign`}>
                   {t("corrective.assign.assign_button")}
                   <Icon as={LuArrowRight} size="xs" />
-                </Button>
-              </Link>
+                </Link></Button>
             </GridItem>
           )}
       </SimpleGrid>

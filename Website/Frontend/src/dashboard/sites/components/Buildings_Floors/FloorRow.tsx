@@ -7,6 +7,7 @@ import EditFloorDialog from "./EditFloorDialog";
 import type { FloorType } from "../../types/sites.types";
 import { useGetUnitsByFloor } from "../../hooks/sitesQueries";
 import { useIsMutating } from "@tanstack/react-query";
+import { keyboardClick } from "@/core/utils/a11y";
 
 type Lang = "en" | "ar";
 
@@ -40,7 +41,7 @@ export default function FloorRow({
 
   return (
     <Box
-      onClick={onClick}
+      {...keyboardClick} onClick={onClick}
       cursor="pointer"
       mx="-12px"
       my="-8px"
