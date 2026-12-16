@@ -219,9 +219,9 @@
     "activate": "Activate",
     "deactivate": "Deactivate",
     "next": "Next",
-    "delete_site": "Delete Site",
-    "delete_description": "Permanently delete this site and all associated data. This action cannot be undone.",
-    "delete_confirm": "Are you sure you want to delete this site? This action cannot be undone.",
+    "delete_site": "Archive site",
+    "delete_description": "Deleting a site archives it: it leaves every list, its plans pause and its open orders are put on hold. The super admin can restore it from Archived sites.",
+    "delete_confirm": "Are you sure you want to archive this site?",
     "save_settings": "Save All Settings",
     "manage_sla": "Manage Service Level Agreements",
     "latitude": "Latitude",
@@ -244,5 +244,18 @@
     "site_deleted_error": "Failed to delete site",
     "site_deactivated_success": "Site deactivated successfully",
     "site_deactivated_error": "Failed to deactivate site"
+  },
+  "archive": {
+    "title": "Archived sites",
+    "description": "Sites that were deleted. Restore one, or delete it for good.",
+    "archived_at": "Archived on",
+    "archived_by": "Archived by",
+    "restore": "Restore",
+    "delete_forever": "Delete permanently",
+    "restore_title": "Restore this site?",
+    "restore_description": "The site returns to every list. Plans and orders paused by the archive are resumed.",
+    "delete_title": "Delete this site permanently?",
+    "delete_description": "Its assets, buildings, plans and memberships are deleted. Work orders, incidents and permits stay. This cannot be undone.",
+    "super_admin_only": "Only the super admin can see archived sites."
   }
 }
