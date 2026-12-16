@@ -43,7 +43,7 @@ class _CreateIncidentPageState extends State<CreateIncidentPage> {
   final List<IncidentSeverityEnum> severities = [
     IncidentSeverityEnum.minor,
     IncidentSeverityEnum.moderate,
-    // IncidentSeverityEnum.serious,
+    IncidentSeverityEnum.serious,
     IncidentSeverityEnum.critical,
   ];
 

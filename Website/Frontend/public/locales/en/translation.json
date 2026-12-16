@@ -278,5 +278,54 @@
     "remove": "Remove",
     "notifications": "Notifications",
     "settings": "Settings"
+  },
+  "enums": {
+    "site_status": {
+      "1": "Active",
+      "2": "Inactive",
+      "3": "Under Maintenance",
+      "4": "Pending Onboarding"
+    },
+    "site_type": {
+      "1": "Mall",
+      "2": "Hospital",
+      "3": "Residential",
+      "4": "Commercial",
+      "5": "Industrial",
+      "6": "Educational",
+      "7": "Office"
+    },
+    "service_type": {
+      "1": "Maintenance",
+      "2": "Cleaning",
+      "3": "Pest Control",
+      "4": "Landscape",
+      "5": "Security",
+      "6": "Transportation"
+    },
+    "sla_priority": {
+      "1": "Emergency",
+      "2": "High",
+      "3": "Medium",
+      "4": "Low"
+    },
+    "ppm_frequency": {
+      "1": "Daily",
+      "2": "Weekly",
+      "3": "Monthly",
+      "4": "Quarterly",
+      "5": "Yearly"
+    },
+    "work_order_status": {
+      "1": "Pending Assignment",
+      "2": "Assigned",
+      "3": "Responding",
+      "4": "In Progress",
+      "5": "On Hold",
+      "6": "Pending Review",
+      "7": "Reassigned",
+      "8": "Closed",
+      "9": "Overdue"
+    }
   }
 }

@@ -166,12 +166,14 @@ export default function CompanyDetails() {
                   </DetailRow>
                   <DetailRow label={t("table.type") || "Type"}>
                     <Badge colorPalette="blue">
-                      {typeLabelKey ? t(`${typeLabelKey}`) : "—"}
+                      {typeLabelKey ? t(`types.${company?.type}`, { defaultValue: typeLabelKey }) : "—"}
                     </Badge>
                   </DetailRow>
                   <DetailRow label={t("table.industry") || "Industry"}>
                     <Badge colorPalette="gray">
-                      {industryLabelKey ? t(`${industryLabelKey}`) : "—"}
+                      {industryLabelKey
+                        ? t(`industries.${company?.industry}`, { defaultValue: industryLabelKey })
+                        : "—"}
                     </Badge>
                   </DetailRow>
                   <DetailRow label={t("table.headquarters") || "Headquarters"}>

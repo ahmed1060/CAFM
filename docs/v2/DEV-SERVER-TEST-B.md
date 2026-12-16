@@ -68,6 +68,8 @@ Manual checks and deploy notes for Track B work on `phase1-moez`, under the same
 - P1-40, web. Open the login page with the browser's network panel: the hero is the `.webp` and about 85 KB. After sign-in, the dashboard loads `vendor-react`, `vendor-chakra` and `index` but not `chart-*` until a report page opens. Site → Buildings & Floors: one request for the buildings, none per building. The bell: scroll to the end, and only the next page is asked for.
 - P1-40, mobile. Raise a request with a camera photo: the upload is a few hundred KB, not several MB. Supervisor → Tasks with more than 30 tasks: scrolling down loads more.
 - P1-41, web, keyboard only (no mouse). Assign a corrective request: Tab reaches the technician cards, Enter picks one, Tab reaches Assign. Site → Buildings & Floors: Tab and Enter open a building, then a floor. Open the bell with Enter and a notification with Enter. Change the language from the keyboard. In any list, each row action is one Tab stop, and a screen reader says "View", "Edit" or "Delete".
+- P1-42, web in Arabic. Sites list and a site's page: type and status badges in Arabic. Open PPMs: status and frequency in Arabic ("سنوي"); in English the frequency reads "Yearly". A company's page shows its type and industry, not a raw key. The SLA dialog's labels are in Arabic.
+- P1-42, mobile in English. An asset under maintenance reads "Under Maintenance". Report an incident: four severities, Moderate and Serious among them. The client's New request opens the form directly.
 - P1-31 (after the end merge), client user on mobile. "New request" opens the form directly (no Soft/Hard step); pick a department and a category, submit: on the web the request shows that department and category.
 
 ## Stage 5

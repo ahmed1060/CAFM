@@ -29,7 +29,7 @@ export default function EditCompany() {
       <PageHeader
         backButtonLabel={t("back_to_companies")}
         backButtonTo="/clients"
-        title={company?.name!}
+        title={company?.name ?? ""}
         description={t("edit_header.description")}
       >
         {type && (

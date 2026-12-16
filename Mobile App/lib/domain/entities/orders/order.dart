@@ -144,3 +144,21 @@ class WorkOrderDepartment {
   static WorkOrderDepartment? fromJsonOrNull(Object? json) =>
       json is Map<String, dynamic> ? WorkOrderDepartment.fromJson(json) : null;
 }
+
+/// A technician's "specialty": all their departments when the API lists them
+/// (WO-10, P1-42), otherwise the single label it sent before.
+String specialtyText(
+  BuildContext context, {
+  List<WorkOrderDepartment>? departments,
+  String? fallback,
+}) {
+  final names = (departments ?? const <WorkOrderDepartment>[])
+      .map((d) => d.name?.getName(context) ?? '')
+      .where((n) => n.isNotEmpty)
+      .toList();
+  return names.isNotEmpty ? names.join(' · ') : (fallback ?? '');
+}
+
+List<WorkOrderDepartment>? departmentsFromJson(Object? json) => json is List
+    ? json.whereType<Map<String, dynamic>>().map(WorkOrderDepartment.fromJson).toList()
+    : null;

@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- hasPermission is shared with hooks; a full reload on edit is fine */
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
 import type { Permission } from "@/core/permissions/permissions.generated";
 

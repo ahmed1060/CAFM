@@ -12,7 +12,7 @@ export interface BaseAssetCategory {
   types_count?: number;
 }
 
-export interface TypeItem extends BaseAssetCategory {}
+export type TypeItem = BaseAssetCategory;
 
 export interface SubCategory extends BaseAssetCategory {
   types?: TypeItem[];

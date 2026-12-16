@@ -138,9 +138,9 @@ jobs:
         run: npm run permissions:check
       - run: npx tsc -b
       - run: npm run build
-      - name: ESLint (report only)
+      - name: ESLint (errors fail; warnings are reported)
+        # P1-42: blocking since the last errors were fixed (2026-12-16).
         if: ${{ !cancelled() }}
-        continue-on-error: true
         run: npm run lint
 
   deploy-config:

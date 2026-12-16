@@ -6,6 +6,7 @@ import BaseTable, {
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import type { ServiceTypePerformanceItem } from "../types/analytics.types";
 import { useTranslation } from "react-i18next";
+import { enumLabel } from "@/core/utils/enumLabels";
 
 interface ServicePerformanceRow {
   id: number;
@@ -74,7 +75,7 @@ export default function ServiceTable({
   const items: ServicePerformanceRow[] =
     serviceTypePerformance?.map((item) => ({
       id: item.service_type,
-      serviceType: item.label,
+      serviceType: enumLabel("service_type", item.service_type, item.label),
       total: item.total_requests,
       completed: item.completed_count,
       avg_time: formatMinutes(item.avg_resolution_minutes),

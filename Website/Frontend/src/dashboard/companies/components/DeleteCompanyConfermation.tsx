@@ -148,7 +148,7 @@ export default function DeleteCompanyConfermation({
                 size="sm"
                 onClick={() => {
                   handleDelete();
-                  isPending && setStep(0);
+                  if (isPending) setStep(0);
                 }}
                 loading={isPending}
                 disabled={verifiedString != `${companyName}-${randomString}`}

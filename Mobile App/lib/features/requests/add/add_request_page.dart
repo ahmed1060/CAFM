@@ -19,15 +19,12 @@ import 'package:tameer_client/features/requests/bloc/request_bloc.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
 import '../../../domain/entities/requests/request_order.dart';
 import '../../../l10n/app_localizations.dart';
-import '../category_page.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 @RoutePage()
 class AddRequestPage extends StatefulWidget {
-  // No longer chosen first: the department is the request's type (P1-31, contract C3).
-  final Category? category;
-
-  const AddRequestPage({super.key, this.category});
+  // The department is the request's type (P1-31, contract C3): no category step before it.
+  const AddRequestPage({super.key});
 
   @override
   State<AddRequestPage> createState() => _AddRequestPageState();
