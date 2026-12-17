@@ -57,6 +57,8 @@ describe("useAsyncExport over Reverb", () => {
     await waitFor(() => expect(socket.echo.private).toHaveBeenCalledWith("export-batches.u1"));
     await waitFor(() => expect(api.getStatus).toHaveBeenCalled());
     act(() => socket.callbacks.subscribed?.());
+    // Subscribing checks the status once, to catch an update sent before it.
+    await waitFor(() => expect(api.getStatus).toHaveBeenCalledTimes(2));
 
     act(() =>
       socket.handlers[".ExportBatchUpdated"]({

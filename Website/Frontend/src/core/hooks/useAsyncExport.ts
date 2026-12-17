@@ -384,6 +384,8 @@ export function useAsyncExport<TParams = any>({
     });
     channel.error(() => setLiveUpdates(false));
     channel.listen(".ExportBatchUpdated", (payload: unknown) => {
+      // A status request still on its way would land after this update and undo it.
+      void queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, payload);
     });
 
