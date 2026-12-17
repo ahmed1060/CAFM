@@ -4,7 +4,7 @@ This manual is for releasing `v2-phase1` to a V2 server by hand: first to the de
 
 Later these steps run automatically through a GitHub runner on the server (see the last section). Until then, this is the way.
 
-**Placeholders.** `<api-host>`, `<web-host>` and `<server>` are the server's host names, `<admin-user>` is your own SSH user, `<release-id>` is a name for the release (see step 4). Never write real host names, IPs or passwords into this repository.
+**Placeholders.** `<api-host>`, `<web-host>` and `<server>` are the server's host names, `<admin-user>` is your own SSH user, `<release-id>` is a name for the release (see step 5). Never write real host names, IPs or passwords into this repository.
 
 **Commands for the app** run from the live backend folder as the `nginx` user, so files they write keep the right owner:
 
@@ -60,7 +60,7 @@ mysql -u cafm_admin -p cafm_v2 -e "SELECT site_code, COUNT(*) FROM sites GROUP B
 
 ### 3. Take a full backup
 
-**What:** the database and the uploads, before anything changes. Several Phase 1 migrations change existing data, and step 8 moves files, so this backup is how you go back.
+**What:** the database and the uploads, before anything changes. Several Phase 1 migrations change existing data, and step 9 moves files, so this backup is how you go back.
 
 ```sh
 sudo systemctl start cafm-backup
@@ -93,7 +93,7 @@ journalctl -u cafm-backup -n 20
 | `API_DOCS_ENABLED` | leave out (off) |
 | `SENTRY_LARAVEL_DSN` | leave empty until GlitchTip is set up after Phase 3 |
 
-**Check:** `sudo grep -E '^(QUEUE_CONNECTION|CACHE_DRIVER|SESSION_SECURE_COOKIE|TRUSTED_PROXIES)=' /var/www/cafm/shared/.env` shows the new values. The app reads them in step 6.
+**Check:** `sudo grep -E '^(QUEUE_CONNECTION|CACHE_DRIVER|SESSION_SECURE_COOKIE|TRUSTED_PROXIES)=' /var/www/cafm/shared/.env` shows the new values. The app reads them in step 7.
 
 **If it fails:** put the old file back with `sudo cp /var/www/cafm/shared/.env.before-phase1 /var/www/cafm/shared/.env`.
 
@@ -265,7 +265,7 @@ Write the date, the release name, the commit and anything that went wrong under 
 Once the GitHub runner is set up on the server:
 
 - The runner runs as its own user, not root, with rights only to deploy: write to `/var/www/cafm/releases`, run `release.sh` and `rollback.sh`, and the one backup command.
-- **Actions → Deploy → Run workflow** builds and checks the release (step 5), then runs `release.sh` on the server (steps 7 and the backup in it). The Deploy workflow still connects over SSH today; it changes to run on the runner when the runner is set up.
+- **Actions → Deploy → Run workflow** builds and checks the release (step 5), then runs `release.sh` on the server (step 7 and the backup in it). The Deploy workflow still connects over SSH today; it changes to run on the runner when the runner is set up.
 - The workflow checks `/health` after the switch (part of step 13).
 - **Actions → Deploy → rollback** does item 1 of "Going back".
 
