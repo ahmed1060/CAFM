@@ -452,6 +452,7 @@ export function useAsyncExport<TParams = any>({
         title: "Error",
         description:
           batch.error ||
+          batch.error_message ||
           batch.message ||
           "Export failed during processing. Please try again.",
         type: "error",

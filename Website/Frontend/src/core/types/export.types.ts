@@ -23,6 +23,8 @@ export interface ExportBatch {
   updated_at?: string;
   message?: string;
   error?: string;
+  /** Why a failed export failed, as the status endpoint sends it (ExportBatch::toStatusPayload). */
+  error_message?: string | null;
 }
 
 export interface ExportInitiateResponse {

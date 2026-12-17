@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import companiesApi from "../api/companies.api";
 import type { CompanyType } from "../types/companies.types";
+import { useListExport } from "@/core/hooks/useListExport";
 
 export function useAddCompany() {
   const queryClient = useQueryClient();
@@ -38,10 +39,9 @@ export function useDeleteCompany() {
   });
 }
 
+// P1-39 (PERF-09): built on the exports queue, then downloaded when ready.
 export function useExportCompanies() {
-  return useMutation({
-    mutationFn: (params: any) => companiesApi.exportCompanies(params),
-  });
+  return useListExport((params) => companiesApi.exportCompanies(params), "companies");
 }
 
 export function useGetCompaniesTemplateMutation() {

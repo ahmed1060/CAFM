@@ -45,7 +45,7 @@ export default function Sites() {
 
   const sites = data?.data?.data || [];
   const meta = data?.data?.meta;
-  const { mutate: exportSites, isPending: isExporting } = useExportSites();
+  const { startExport: exportSites, isExporting } = useExportSites();
 
   const { mutate: deleteSite, isPending: isDeleting } = useDeleteSite();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -220,18 +220,7 @@ export default function Sites() {
     const exportParams = { ...params };
     delete (exportParams as any).page;
     delete (exportParams as any).per_page;
-    exportSites(exportParams, {
-      onSuccess: (response: any) => {
-        const url = window.URL.createObjectURL(new Blob([response.data]));
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", `sites_${new Date().getTime()}.xlsx`);
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.URL.revokeObjectURL(url);
-      },
-    });
+    exportSites(exportParams);
   };
 
   return (

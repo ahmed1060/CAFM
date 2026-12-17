@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { workPermitsApi, incidentsApi } from "../api/safety.api";
+import { useListExport } from "@/core/hooks/useListExport";
 
 export function useAddWorkPermit() {
   const queryClient = useQueryClient();
@@ -66,10 +67,9 @@ export function useUpdateIncident(id: string | number) {
     },
   });
 }
+// P1-39 (PERF-09): built on the exports queue, then downloaded when ready.
 export function useExportWorkPermits() {
-  return useMutation({
-    mutationFn: (params: any) => workPermitsApi.exportWorkPermits(params),
-  });
+  return useListExport((params) => workPermitsApi.exportWorkPermits(params), "work_permits");
 }
 
 export function useGetWorkPermitsTemplateMutation() {
@@ -88,10 +88,9 @@ export function useImportWorkPermits() {
   });
 }
 
+// P1-39 (PERF-09): built on the exports queue, then downloaded when ready.
 export function useExportIncidents() {
-  return useMutation({
-    mutationFn: (params: any) => incidentsApi.exportIncidents(params),
-  });
+  return useListExport((params) => incidentsApi.exportIncidents(params), "incidents");
 }
 
 export function useGetIncidentsTemplateMutation() {
