@@ -154,7 +154,7 @@ In the repository: Settings → Environments → `development` and `production`.
 | Variable | `DEPLOY_HOST`, `DEPLOY_USER` | The server's address (as SSH reaches it) and `deploy` |
 | Variable | `DEPLOY_PORT`, `DEPLOY_PATH` | Only if not `22` and `/var/www/cafm` |
 | Variable | `VITE_BASE_URL`, `VITE_LICENSE_KEY` | The web app's build settings for that environment |
-| Variable | `HEALTH_URLS` | URLs that must answer 200 after a deploy, for example the web app's address (and the API's health URL once Track A adds it) |
+| Variable | `HEALTH_URLS` | URLs that must answer 200 after a deploy, for example the web app's address and the API's `https://<api-host>/health` |
 
 The firewall admits SSH only from the admin addresses (`firewall/cloudflare-only.sh`). GitHub's runners aren't among them: either add the addresses the workflow uses, or run the workflow on a self-hosted runner inside the company network.
 

@@ -65,9 +65,8 @@ jobs:
         if: ${{ !cancelled() }}
         # Listed exceptions, each with its reason, are in composer.json under config.audit.ignore.
         run: composer audit --locked --ignore-severity=low --ignore-severity=medium
-      - name: Pint (report only)
+      - name: Pint (blocking since the Phase 1 end merge, P1-42)
         if: ${{ !cancelled() }}
-        continue-on-error: true
         run: php vendor/bin/pint --test
 
   backend-php83:
