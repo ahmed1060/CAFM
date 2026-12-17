@@ -35,6 +35,13 @@ class OpenPpmFromWorkOrderResource extends JsonResource
             'status' => $this->status,
             'site_id' => $this->site_id,
             'site' => SiteResource::make($this->whenLoaded('site')),
+            // P1-32 (D3): the department (copied from the plan) and its optional category.
+            'department_id' => $this->department_id,
+            'department' => $this->whenLoaded('department', fn () => $this->department ? [
+                'id' => $this->department->id,
+                'name' => $this->department->getTranslations('name'),
+            ] : null),
+            'department_category_id' => $this->department_category_id,
             'assigned_to' => $this->assigned_to,
             'assigned_to_user' => UserResource::make($this->whenLoaded('assignedTo')),
             'asset_id' => $this->asset_id,

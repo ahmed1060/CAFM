@@ -117,6 +117,25 @@ class WorkOrder extends Model
         'on_hold_started_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        // P1-32 (D3): a PPM work order always does its plan's department's work, whichever code
+        // path creates it.
+        static::creating(function (WorkOrder $workOrder): void {
+            if ((int) $workOrder->work_order_type !== WorkOrderTypeEnum::PPM
+                || $workOrder->department_id !== null
+                || $workOrder->ppm_plan_id === null) {
+                return;
+            }
+
+            $plan = PpmPlan::withTrashed()->find($workOrder->ppm_plan_id);
+            if ($plan?->department_id !== null) {
+                $workOrder->department_id = $plan->department_id;
+                $workOrder->department_category_id ??= $plan->department_category_id;
+            }
+        });
+    }
+
     public function site(): BelongsTo
     {
         // P1-27: history keeps pointing at its site after the site is archived.
@@ -209,6 +228,16 @@ class WorkOrder extends Model
     public function ppmPlan(): BelongsTo
     {
         return $this->belongsTo(PpmPlan::class, 'ppm_plan_id');
+    }
+
+    /**
+     * P1-32 (CLS-04): only work orders in the departments the user may see
+     * ({@see \App\Support\WorkOrderVisibility}). Defaults to the signed-in user;
+     * with no user (console, queue) nothing is filtered.
+     */
+    public function scopeDepartmentVisibleTo($query, ?User $user = null)
+    {
+        return \App\Support\WorkOrderVisibility::scopeDepartment($query, $user ?? auth()->user());
     }
 
     /**

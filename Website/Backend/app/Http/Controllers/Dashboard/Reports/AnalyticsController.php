@@ -88,7 +88,7 @@ class AnalyticsController extends Controller
             ]);
         }
 
-        $base = WorkOrder::query()
+        $base = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds);
         $this->applyAnalyticsFilters($base, $departmentIds, $workOrderTypes);
 
@@ -325,7 +325,7 @@ class AnalyticsController extends Controller
             $mStart = $cursor->copy()->startOfMonth()->startOfDay();
             $mEnd = $cursor->copy()->endOfMonth()->endOfDay();
 
-            $base = WorkOrder::query()
+            $base = WorkOrder::query()->departmentVisibleTo()
                 ->whereIn('site_id', $siteIds)
                 ->whereBetween('created_at', [$mStart, $mEnd]);
             $this->applyAnalyticsFilters($base, $departmentIds, $workOrderTypes);
@@ -333,7 +333,7 @@ class AnalyticsController extends Controller
             $ppm = (clone $base)->where('work_order_type', WorkOrderTypeEnum::PPM)->count();
             $cm = (clone $base)->where('work_order_type', WorkOrderTypeEnum::CORRECTIVE)->count();
 
-            $completedQuery = WorkOrder::query()
+            $completedQuery = WorkOrder::query()->departmentVisibleTo()
                 ->whereIn('site_id', $siteIds)
                 ->whereNotNull('completed_at')
                 ->whereBetween('completed_at', [$mStart, $mEnd]);
@@ -360,7 +360,7 @@ class AnalyticsController extends Controller
      */
     private function siteComparison(array $siteIds, array $departmentIds, array $workOrderTypes, Carbon $start, Carbon $end): array
     {
-        $query = WorkOrder::query()
+        $query = WorkOrder::query()->departmentVisibleTo()
             ->selectRaw('site_id, COUNT(*) as total_requests')
             ->selectRaw('SUM(CASE WHEN completed_at IS NOT NULL AND completed_at BETWEEN ? AND ? THEN 1 ELSE 0 END) as completed_count', [
                 $start->toDateTimeString(),
@@ -401,7 +401,7 @@ class AnalyticsController extends Controller
      */
     private function priorityDistribution(array $siteIds, array $departmentIds, array $workOrderTypes, Carbon $start, Carbon $end): array
     {
-        $totalQuery = WorkOrder::query()
+        $totalQuery = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->whereBetween('created_at', [$start, $end]);
         $this->applyAnalyticsFilters($totalQuery, $departmentIds, $workOrderTypes);
@@ -416,7 +416,7 @@ class AnalyticsController extends Controller
             ])->values()->all();
         }
 
-        $countsQuery = WorkOrder::query()
+        $countsQuery = WorkOrder::query()->departmentVisibleTo()
             ->selectRaw('priority, COUNT(*) as c')
             ->whereIn('site_id', $siteIds)
             ->whereBetween('created_at', [$start, $end]);
@@ -461,7 +461,7 @@ class AnalyticsController extends Controller
             ['bucket' => '3d+', 'from' => 4321, 'to' => null],
         ];
 
-        $rowsQuery = WorkOrder::query()
+        $rowsQuery = WorkOrder::query()->departmentVisibleTo()
             ->selectRaw('TIMESTAMPDIFF(MINUTE, created_at, completed_at) as diff_minutes')
             ->whereIn('site_id', $siteIds)
             ->whereNotNull('completed_at')
@@ -562,12 +562,12 @@ class AnalyticsController extends Controller
      */
     private function performanceBy(string $column, array $siteIds, array $departmentIds, array $workOrderTypes, Carbon $start, Carbon $end): array
     {
-        $created = WorkOrder::query()
+        $created = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->whereBetween('created_at', [$start, $end]);
         $this->applyAnalyticsFilters($created, $departmentIds, $workOrderTypes);
 
-        $completedQuery = WorkOrder::query()
+        $completedQuery = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->whereNotNull('completed_at')
             ->whereBetween('completed_at', [$start, $end]);
@@ -622,7 +622,7 @@ class AnalyticsController extends Controller
      */
     private function topTechnicianPerformance(array $siteIds, array $departmentIds, array $workOrderTypes, Carbon $start, Carbon $end): array
     {
-        $query = WorkOrder::query()
+        $query = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->whereNotNull('assigned_to')
             ->whereNotNull('completed_at')

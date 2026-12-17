@@ -36,10 +36,12 @@ use App\Services\UserService;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\UsesMaintenanceDepartment;
 use Tests\TestCase;
 
 class SiteScopingTest extends TestCase
 {
+    use UsesMaintenanceDepartment;
     use RefreshDatabase;
 
     public function test_company_admin_without_sites_sees_empty_site_scoped_lists(): void
@@ -114,6 +116,7 @@ class SiteScopingTest extends TestCase
         $otherSite = $this->createSite();
         $admin = $this->createUser(UserRoleEnum::ADMIN);
         $admin->update(['current_site_id' => $site->id]);
+        $this->putInMaintenance($site, $admin);
         $local = $this->createPlan($site, 'TEST-PLAN-LOCAL');
         $external = $this->createPlan($otherSite, 'TEST-PLAN-EXTERNAL');
 
@@ -129,6 +132,7 @@ class SiteScopingTest extends TestCase
         $second = $this->createSite($first->company);
         $other = $this->createSite();
         $admin = $this->createUser(UserRoleEnum::ADMIN);
+        $this->putInMaintenance($first, $admin);
         $this->createPlan($first, 'TEST-PLAN-1');
         $this->createPlan($second, 'TEST-PLAN-2');
         $this->createPlan($other, 'TEST-PLAN-3');

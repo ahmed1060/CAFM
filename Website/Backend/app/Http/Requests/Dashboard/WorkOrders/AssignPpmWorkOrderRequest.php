@@ -4,7 +4,7 @@ namespace App\Http\Requests\Dashboard\WorkOrders;
 
 use App\Enums\WorkOrderTypeEnum;
 use App\Models\WorkOrder;
-use App\Support\ActiveExists;
+use App\Rules\AssignableTechnicianRule;
 use App\Traits\AuthorizesSiteAccess;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -31,7 +31,7 @@ class AssignPpmWorkOrderRequest extends FormRequest
         $rules = ['required', 'integer'];
         if ($workOrder?->work_order_type === WorkOrderTypeEnum::PPM) {
             $this->authorizeSiteAccessFor($workOrder);
-            $rules[] = ActiveExists::technician($workOrder->site_id);
+            $rules[] = new AssignableTechnicianRule($workOrder);
         }
 
         return ['assigned_to' => $rules];

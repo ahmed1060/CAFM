@@ -22,10 +22,12 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\UsesMaintenanceDepartment;
 use Tests\TestCase;
 
 class OpenPpmBulkActionTest extends TestCase
 {
+    use UsesMaintenanceDepartment;
     use RefreshDatabase;
 
     /**
@@ -51,6 +53,7 @@ class OpenPpmBulkActionTest extends TestCase
             'status' => UserStatusEnum::ACTIVE,
         ]);
         $admin->assignRole(UserRoleEnum::ADMIN);
+        $this->putInMaintenance($site, $admin);
         $admin->assignedSites()->syncWithoutDetaching([
             $site->id => ['is_primary' => true, 'joined_at' => now()],
         ]);
@@ -60,6 +63,7 @@ class OpenPpmBulkActionTest extends TestCase
             'status' => UserStatusEnum::ACTIVE,
         ]);
         $technician->assignRole(UserRoleEnum::TECHNICIAN);
+        $this->putInMaintenance($site, $technician);
         $technician->assignedSites()->syncWithoutDetaching([
             $site->id => ['is_primary' => true, 'joined_at' => now()],
         ]);
@@ -109,7 +113,7 @@ class OpenPpmBulkActionTest extends TestCase
             'status' => SiteStatusEnum::ACTIVE,
         ]);
         $otherPlan = $fixture['plan']->replicate();
-        $otherPlan->fill(['plan_number' => 'OTHER-BULK-PLAN', 'site_id' => $otherSite->id])->save();
+        $otherPlan->fill(['plan_number' => 'OTHER-BULK-PLAN', 'site_id' => $otherSite->id, 'department_id' => null])->save();
 
         $local = $this->createOpenPpm($fixture['site'], $actor, $fixture['plan']);
         $remote = $this->createOpenPpm($otherSite, $actor, $otherPlan);

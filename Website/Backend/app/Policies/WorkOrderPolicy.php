@@ -3,10 +3,9 @@
 namespace App\Policies;
 
 use App\Enums\PermissionEnum;
-use App\Enums\WorkOrderTypeEnum;
 use App\Models\User;
 use App\Models\WorkOrder;
-use App\Support\CorrectiveWorkOrderDepartmentScope;
+use App\Support\WorkOrderVisibility;
 
 /**
  * P1-18 (D6): who may execute a work order (respond, start, hold, resume, complete,
@@ -24,7 +23,7 @@ class WorkOrderPolicy
 
     /**
      * D6b: users with work_orders.act_on_behalf who can see the work order
-     * (its site and, for correctives, its department under D4).
+     * (its site and its department under D4, for both work-order types).
      */
     public function actOnBehalf(User $user, WorkOrder $workOrder): bool
     {
@@ -32,16 +31,8 @@ class WorkOrderPolicy
             return false;
         }
 
-        if ($workOrder->site_id === null || ! $user->hasAccessToSite((int) $workOrder->site_id)) {
-            return false;
-        }
-
-        if ((int) $workOrder->work_order_type === WorkOrderTypeEnum::PPM) {
-            // PPM department scoping arrives with P1-32.
-            return true;
-        }
-
-        return CorrectiveWorkOrderDepartmentScope::canAccess($user, $workOrder);
+        // P1-32: the same site and department rule for corrective and PPM.
+        return WorkOrderVisibility::canSee($user, $workOrder);
     }
 
     public function isAssignee(User $user, WorkOrder $workOrder): bool

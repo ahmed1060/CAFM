@@ -6,7 +6,6 @@ use App\Enums\SystemLogAction;
 use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
 use App\Events\NotificationEvent;
-use App\Events\WorkOrderCreated;
 use App\Models\PpmPlan;
 use App\Models\Site;
 use App\Models\User;
@@ -15,13 +14,13 @@ use App\Models\WorkOrderAssignment;
 use App\Models\WorkOrderMedia;
 use App\Models\WorkOrderStatusHistory;
 use App\Repositories\WorkOrderRepository;
-use App\Support\ActiveExists;
+use App\Rules\AssignableTechnicianRule;
 use App\Support\SlaLookup;
 use App\Support\WorkOrderTransitions;
+use App\Support\WorkOrderVisibility;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 
 class WorkOrderService extends BaseService
 {
@@ -80,8 +79,6 @@ class WorkOrderService extends BaseService
                         ));
                     }
 
-                    event(new WorkOrderCreated($workOrder, $creator));
-
                     $this->systemLogService->recordForSubject(
                         SystemLogAction::WORK_ORDER_CREATED,
                         $workOrder,
@@ -111,7 +108,8 @@ class WorkOrderService extends BaseService
      * retried with a fresh number. A clash on the PPM cycle index (same plan, asset and due
      * date) is thrown to the caller, which treats it as a real duplicate.
      *
-     * No WorkOrderCreated event is fired here: who hears about new PPM orders is P1-32 (FRM-16).
+     * No event per order: P1-32 (FRM-16) sends one digest per site and department after each
+     * generator run instead (PpmGenerationDigest).
      *
      * @param  array<string, mixed>  $data
      * @param  array<int, array<string, mixed>>  $maintenanceTaskSyncData
@@ -236,6 +234,104 @@ class WorkOrderService extends BaseService
         }
 
         return $workOrder->fresh();
+    }
+
+    /**
+     * P1-32 (plan 1.D step B5): a PPM plan moved to another department (or category), so its
+     * open PPM work orders follow it.
+     *
+     * - Every open order takes the plan's department and category.
+     * - The technician stays only if they work in the new department. Otherwise the order goes
+     *   back to unassigned (an order on hold is resumed first, so its SLA freeze is closed) and
+     *   the technician is told.
+     * - Each changed order gets a system log entry.
+     *
+     * @return array{moved: int, unassigned: int}
+     */
+    public function followPlanDepartment(PpmPlan $plan, ?User $actor = null): array
+    {
+        $moved = 0;
+        $unassigned = 0;
+
+        $orders = WorkOrder::query()
+            ->where('ppm_plan_id', $plan->id)
+            ->where('work_order_type', WorkOrderTypeEnum::PPM)
+            ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
+            ->whereNull('completed_at')
+            ->get();
+
+        foreach ($orders as $order) {
+            $departmentId = $plan->department_id !== null ? (int) $plan->department_id : null;
+            $categoryId = $plan->department_category_id !== null ? (int) $plan->department_category_id : null;
+
+            $orderDepartmentId = $order->department_id !== null ? (int) $order->department_id : null;
+            $orderCategoryId = $order->department_category_id !== null ? (int) $order->department_category_id : null;
+            if ($orderDepartmentId === $departmentId && $orderCategoryId === $categoryId) {
+                continue;
+            }
+
+            $technician = $order->assigned_to !== null ? User::query()->find($order->assigned_to) : null;
+            $keepTechnician = $technician === null
+                || $departmentId === null
+                || in_array($departmentId, $technician->getAssignedDepartmentIds(), true);
+
+            DB::transaction(function () use ($order, $departmentId, $categoryId, $keepTechnician, $actor, $technician) {
+                $locked = WorkOrder::query()->lockForUpdate()->find($order->id);
+                if ($locked === null) {
+                    return;
+                }
+                $before = $locked->systemLogSnapshot();
+
+                $updates = ['department_id' => $departmentId, 'department_category_id' => $categoryId];
+
+                if (! $keepTechnician) {
+                    if ($locked->status === WorkOrderStatusEnum::ON_HOLD) {
+                        $this->resumeSlaIfOnHold($locked);
+                        $locked = $locked->fresh();
+                    }
+                    $updates['assigned_to'] = null;
+                    $updates['status'] = WorkOrderStatusEnum::SUBMITTED;
+                    WorkOrderAssignment::query()->where('work_order_id', $locked->id)->delete();
+                    WorkOrderStatusHistory::create([
+                        'work_order_id' => $locked->id,
+                        'status' => WorkOrderStatusEnum::SUBMITTED,
+                        'changed_by' => $actor?->id,
+                        'comments' => 'Unassigned: the PPM plan moved to another department.',
+                        'created_at' => now(),
+                    ]);
+                }
+
+                $this->workOrderRepository->update($locked, $updates);
+                $after = $locked->fresh();
+
+                [$old, $new] = $this->systemLogService->diffAttributeSnapshots($before, $after->systemLogSnapshot());
+                $this->systemLogService->recordForSubject(
+                    SystemLogAction::WORK_ORDER_UPDATED,
+                    $after,
+                    $old,
+                    $new,
+                    ['reason' => 'ppm_plan_department_changed', 'ppm_plan_id' => $after->ppm_plan_id],
+                    $actor?->id,
+                );
+
+                if (! $keepTechnician && $technician !== null && $actor !== null) {
+                    event(new NotificationEvent(
+                        receiver: $technician,
+                        sender: $actor,
+                        title: 'Work order unassigned',
+                        content: 'Work order '.$after->wo_number.' moved to another department and is no longer assigned to you.',
+                        reference: $after
+                    ));
+                }
+            });
+
+            $moved++;
+            if (! $keepTechnician) {
+                $unassigned++;
+            }
+        }
+
+        return ['moved' => $moved, 'unassigned' => $unassigned];
     }
 
     /**
@@ -826,12 +922,12 @@ class WorkOrderService extends BaseService
      *     failed: list<array{id: int, reason: string}>
      * }
      */
-    public function bulkOpenPpm(array $ids, string $action, ?int $assignedTo, int $actorId, ?array $allowedSiteIds): array
+    public function bulkOpenPpm(array $ids, string $action, ?int $assignedTo, int $actorId, ?array $allowedSiteIds, ?User $actor = null): array
     {
         $ids = array_values(array_unique(array_map('intval', $ids)));
         $succeeded = [];
         $failed = [];
-        $validTechnicianBySite = [];
+        $validTechnicianBySiteAndDepartment = [];
 
         $workOrders = WorkOrder::query()
             ->whereIn('id', $ids)
@@ -855,6 +951,12 @@ class WorkOrderService extends BaseService
                 continue;
             }
 
+            if ($actor !== null && ! WorkOrderVisibility::canSeeDepartment($actor, $workOrder)) {
+                $failed[] = ['id' => $id, 'reason' => 'forbidden'];
+
+                continue;
+            }
+
             if ($workOrder->completed_at !== null || (int) $workOrder->status === WorkOrderStatusEnum::CLOSED) {
                 $failed[] = ['id' => $id, 'reason' => 'already_completed'];
 
@@ -868,11 +970,8 @@ class WorkOrderService extends BaseService
             }
 
             if ($action === 'assign') {
-                $siteId = $workOrder->site_id;
-                $validTechnician = $validTechnicianBySite[$siteId ?? 0] ??= Validator::make(
-                    ['assigned_to' => $assignedTo],
-                    ['assigned_to' => ['required', ActiveExists::technician($siteId)]],
-                )->passes();
+                $key = ($workOrder->site_id ?? 0).':'.($workOrder->department_id ?? 0);
+                $validTechnician = $validTechnicianBySiteAndDepartment[$key] ??= AssignableTechnicianRule::passes($assignedTo, $workOrder);
 
                 if (! $validTechnician) {
                     $failed[] = ['id' => $id, 'reason' => 'invalid_technician'];

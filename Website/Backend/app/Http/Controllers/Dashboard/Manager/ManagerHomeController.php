@@ -64,12 +64,12 @@ class ManagerHomeController extends Controller
         $monthStart = now()->startOfMonth()->startOfDay();
         $monthEnd = now()->endOfMonth()->endOfDay();
 
-        $thisMonth = WorkOrder::query()
+        $thisMonth = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->whereBetween('created_at', [$monthStart, $monthEnd])
             ->count();
 
-        $pending = WorkOrder::query()
+        $pending = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->where('status', WorkOrderStatusEnum::PENDING_REVIEW)
             ->count();
@@ -115,7 +115,7 @@ class ManagerHomeController extends Controller
         $ytdStart = now()->startOfYear()->startOfDay();
         $ytdEnd = now()->endOfDay();
 
-        $base = WorkOrder::query()
+        $base = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->whereBetween('created_at', [$ytdStart, $ytdEnd]);
 

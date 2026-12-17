@@ -36,5 +36,16 @@ trait AuthorizesSiteAccess
         }
 
         Gate::authorize('access-site', (int) $modelSiteId);
+
+        // P1-32 (CLS-04): a work order or PPM plan also needs its department to be visible to the user.
+        if ($model instanceof \App\Models\WorkOrder
+            && ! \App\Support\WorkOrderVisibility::canSeeDepartment($user, $model)) {
+            abort(403, 'You do not have access to this work order.');
+        }
+
+        if ($model instanceof \App\Models\PpmPlan
+            && ! \App\Support\WorkOrderVisibility::canSeeDepartment($user, $model)) {
+            abort(403, 'You do not have access to this PPM plan.');
+        }
     }
 }

@@ -51,13 +51,14 @@ class PpmPlanTemplateExport
             'H1' => 'Checklist ID (optional - select from dropdown; see Checklists sheet)',
             'I1' => 'Service (optional)',
             'J1' => 'Assign Due Days (optional - days after open when assign is allowed; e.g. 30)',
+            'K1' => 'Department * (name or code, e.g. Maintenance or MNT)',
         ];
 
         foreach ($headers as $cell => $value) {
             $sheet->setCellValue($cell, $this->sanitizeForExcel($value));
         }
 
-        $sheet->getStyle('A1:J1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:K1')->getFont()->setBold(true);
         $sheet->freezePane('A2');
 
         $this->addFrequencyValidation($sheet);
@@ -208,6 +209,9 @@ class PpmPlanTemplateExport
         $sheet->getStyle('A' . $row)->getFont()->setBold(true);
         $row++;
         $sheet->setCellValue('A' . $row, 'Assign Due Days (column J): optional integer. Days after Open PPM open date during which technician assign is allowed. Empty = no assign expiry.');
+        $sheet->getStyle('A' . $row)->getFont()->setBold(true);
+        $row++;
+        $sheet->setCellValue('A' . $row, 'Department (column K): required. The English or Arabic name, or the code, of a department that the upload site offers.');
         $sheet->getStyle('A' . $row)->getFont()->setBold(true);
         $row++;
         $sheet->setCellValue('A' . $row, 'Assets are auto-linked from selected checklist categories (and all subcategories).');

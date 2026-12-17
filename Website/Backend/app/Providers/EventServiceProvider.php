@@ -4,10 +4,8 @@ namespace App\Providers;
 
 use App\Events\CorrectiveWorkOrderCreated;
 use App\Events\NotificationEvent;
-use App\Events\WorkOrderCreated;
 use App\Listeners\NotificationListener;
 use App\Listeners\SendCorrectiveWorkOrderCreatedNotifications;
-use App\Listeners\SendWorkOrderCreatedSiteNotifications;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
@@ -29,9 +27,6 @@ class EventServiceProvider extends ServiceProvider
         ],
         CorrectiveWorkOrderCreated::class => [
             SendCorrectiveWorkOrderCreatedNotifications::class,
-        ],
-        WorkOrderCreated::class => [
-            SendWorkOrderCreatedSiteNotifications::class,
         ],
     ];
 

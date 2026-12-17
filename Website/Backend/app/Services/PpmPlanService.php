@@ -5,9 +5,11 @@ namespace App\Services;
 use App\Enums\PpmPlanStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
 use App\Models\PpmPlan;
+use App\Models\User;
 use App\Models\WorkOrder;
 use App\Repositories\PpmPlanRepository;
 use App\Support\NumberSequence;
+use App\Support\PpmPlanDepartment;
 use App\Support\PpmSchedule;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -98,7 +100,54 @@ class PpmPlanService extends BaseService
             $data['updated_by'] = Auth::id();
         }
 
-        return parent::update($model, $data);
+        $departmentBefore = [$model->department_id, $model->department_category_id];
+        // An edit that leaves the department alone needs no work order changes.
+        $plan = parent::update($model, $data);
+
+        // P1-32 (B5): open PPM work orders follow the plan to its new department.
+        $plan = $plan->fresh() ?? $plan;
+        if ([$plan->department_id, $plan->department_category_id] !== $departmentBefore) {
+            app(WorkOrderService::class)->followPlanDepartment($plan, Auth::user());
+        }
+
+        return $plan;
+    }
+
+    /**
+     * P1-32 (D3): check the department for an edit, using the plan's current site, department
+     * and category for whatever the edit leaves out. A new department without a category clears
+     * the old category, since categories belong to one department.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function withCheckedDepartment(PpmPlan $plan, array $data, ?User $actor): array
+    {
+        $siteId = array_key_exists('site_id', $data)
+            ? ($data['site_id'] !== null ? (int) $data['site_id'] : null)
+            : $plan->site_id;
+        $departmentId = array_key_exists('department_id', $data)
+            ? (int) $data['department_id']
+            : $plan->department_id;
+
+        $departmentChanged = $departmentId !== $plan->department_id;
+        if (! array_key_exists('department_category_id', $data) && $departmentChanged) {
+            $data['department_category_id'] = null;
+        }
+        $categoryId = array_key_exists('department_category_id', $data)
+            ? ($data['department_category_id'] !== null ? (int) $data['department_category_id'] : null)
+            : $plan->department_category_id;
+
+        $needsCheck = $plan->department_id === null
+            || $departmentChanged
+            || $siteId !== $plan->site_id
+            || $categoryId !== $plan->department_category_id;
+
+        if ($needsCheck) {
+            PpmPlanDepartment::assert($departmentId, $categoryId, $siteId, $actor);
+        }
+
+        return $data;
     }
 
     /**

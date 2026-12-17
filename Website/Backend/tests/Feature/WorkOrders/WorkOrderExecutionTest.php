@@ -242,6 +242,7 @@ class WorkOrderExecutionTest extends TestCase
             'frequency' => FrequencyEnum::MONTHLY,
             'status' => PpmPlanStatusEnum::ACTIVE,
             'site_id' => $this->site->id,
+            'department_id' => $this->department->id,
         ]);
 
         $wo = WorkOrder::query()->create([

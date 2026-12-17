@@ -183,6 +183,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 
 ### Deploy notes
 
+- P1-32 has one migration, and it **changes existing data: back up the database first.** Let the queue empty before deploying (the old per-order "work order created" listener is removed), then restart it (`php artisan horizon:terminate` or `php artisan queue:restart`). `2026_12_17_120000_add_department_to_ppm_plans` gives every PPM plan with a site its company's Maintenance department and copies the plan's department onto its open PPM work orders. Then run `php artisan ppm:departments`: every line should be 0 except "plans with no site", which need a site first. `php artisan ppm:departments --fix` fills anything still missing.
 - P1-31 has two migrations, and the second **changes existing data: back up the database first.** `2026_12_17_110000_add_department_categories_and_sites` adds the new columns and tables; `2026_12_17_110100_move_service_types_to_departments` moves service types, categories, site offerings and SLAs to departments. Run it after P1-30's migrations. Then run `php artisan work-orders:department-mismatches` and send the CSV it writes (under `storage/app/reports/`) to the owner.
 - P1-30 has two migrations, and the second **changes existing data: back up the database first.** `2026_12_17_100000_grant_company_admin_department_permissions` gives company admins department view, add, edit and delete. `2026_12_17_100100_add_company_to_departments` gives every department a company: each company gets its own copy of every live department (a deleted one only where it's still used), and work orders and staff move to their own company's copy. It runs after P1-29's backfill in the same `php artisan migrate`. Running it again does nothing.
 - P1-29 has two migrations: `2026_12_15_150000_backfill_missing_departments` (corrective requests with no department, and admins, supervisors and technicians with no department, get Maintenance; Maintenance is created only if needed) and `2026_12_15_150100_create_company_default_slas_table` (empty).
@@ -207,6 +208,14 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-31, admin. Add a category to a department, switch it off: it no longer shows on the request form. Give a department a code another department already has: refused.
 - P1-31, admin. Set a site SLA for Cleaning: a new Cleaning request there gets those deadlines; a Maintenance request with no Maintenance SLA gets the company default, or No SLA.
 - P1-31, admin. Reports show the department table; the full site export shows the Category column and the SLA department.
+- P1-32, server. Before deploying, count PPM plans and open PPM work orders. After `php artisan migrate`, `php artisan ppm:departments` shows 0 plans with a site and no department, and 0 open PPM work orders outside their plan's department.
+- P1-32, supervisor. Create a PPM plan without a department: refused. Pick a department you're not in: refused. Pick your department and a category: it saves and shows them.
+- P1-32, supervisor. Import the PPM template with column K empty on one row and "Maintenance" or "MNT" on another: the empty row is refused, the other saves in Maintenance.
+- P1-32, admin and supervisor in Cleaning only. The PPM plans list, open PPMs, dashboard cards, analytics and the user page counts show only Cleaning's work. Opening a Maintenance plan or open PPM by its id: refused. As site manager and super admin: everything shows.
+- P1-32, supervisor. Assign a Cleaning open PPM to a Maintenance technician (single and bulk): refused; a Cleaning technician: works. The technician list for a plan shows only its department.
+- P1-32, supervisor in both departments. Move a Maintenance plan with an assigned open PPM to Cleaning: the open PPM moves to Cleaning, goes back to Submitted with no technician, and the technician gets "Work order unassigned"; closed PPMs keep Maintenance.
+- P1-32, server. Run `php artisan ppm:generate-work-orders` with a due plan: each new order has the plan's department and category, and each supervisor of that department at the site gets one "New PPM work orders" notice (not one per order). Supervisors of other departments get nothing.
+- P1-32, client user. Raise a Cleaning request: Cleaning's supervisors and admins and the site managers are notified, Maintenance's are not.
 
 ## Stage 5
 

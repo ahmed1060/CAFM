@@ -49,6 +49,9 @@ class UpdatePpmPlanRequest extends FormRequest
             'description.en' => ['required_with:description', 'string'],
             'description.ar' => ['required_with:description', 'string'],
             'site_id' => ['sometimes', 'nullable', 'integer', 'exists:sites,id'],
+            // P1-32 (D3): checked against the plan's site once it is known (App\Support\PpmPlanDepartment).
+            'department_id' => ['sometimes', 'required', 'integer'],
+            'department_category_id' => ['sometimes', 'nullable', 'integer'],
             'service_class' => ['sometimes', 'nullable', 'integer', Rule::in(ServiceClassEnum::all())],
             'asset_ids' => ['nullable', 'array'],
             'asset_ids.*' => ['integer', 'exists:assets,id'],
