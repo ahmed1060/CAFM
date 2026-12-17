@@ -44,17 +44,30 @@
     "placeholder_ar": "Enter Department Name in Arabic",
     "form": {
       "code": "Code",
-      "code_required": "The department code is required",
       "class": "Service class",
       "class_hard": "Hard (works on assets)",
       "class_soft": "Soft (services)",
       "active": "Active",
-      "sites": "Sites that offer this department",
-      "sites_placeholder": "Select sites...",
       "categories": "Categories",
       "add_category": "Add category",
-      "remove_category": "Remove category"
-    }
+      "remove_category": "Remove category",
+      "class_none": "Not set",
+      "code_hint": "Optional, up to 20 characters, unique in the company.",
+      "company": "Company",
+      "company_required": "Pick the company this department belongs to",
+      "company_placeholder": "Select a company...",
+      "categories_hint": "A request picks one of the active categories after its department.",
+      "category_en": "Category in English",
+      "category_ar": "Category in Arabic",
+      "category_both_names": "Enter the category in both English and Arabic"
+    },
+    "page_title": "Departments",
+    "page_description": "The departments of your company, with their codes and categories.",
+    "add_description": "Add a department to a company. Every site of that company offers it at first; you can untick it in a site's settings.",
+    "edit_title": "Edit department",
+    "edit_description": "Change the department's name, code, class and categories.",
+    "save": "Save department",
+    "inactive": "Inactive"
   },
   "task_groups": {
     "title": "Checklist Task Groups",
@@ -138,5 +151,10 @@
     "min_minutes": "Enter whole minutes, 1 or more.",
     "save": "Save default SLA",
     "read_only": "Only a company admin can change the default SLA."
+  },
+  "tabs": {
+    "general": "General Settings",
+    "configuration": "System Configuration",
+    "departments": "Departments"
   }
 }

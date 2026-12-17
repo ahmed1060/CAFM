@@ -8,14 +8,17 @@ import { usePermissions } from "@/core/hooks/usePermissions";
 const GeneralSettengs = lazy(() => import("../pages/GeneralSettengs"));
 const Settings = lazy(() => import("../pages/Settings"));
 const SystemConfiguration = lazy(() => import("../pages/SystemConfiguration"));
+const DepartmentsSettings = lazy(() => import("../pages/DepartmentsSettings"));
 
 function SettingsIndexRedirect() {
   const { checkPermission } = usePermissions();
 
-  // Dynamically check permission at runtime
+  // The first settings tab this user may open.
   const targetRoute = checkPermission("settings.general")
     ? "general"
-    : "configuration";
+    : checkPermission("settings.configuration")
+      ? "configuration"
+      : "departments";
 
   return <Navigate replace to={targetRoute} />;
 }
@@ -50,6 +53,15 @@ export const settingsRoutes = [
           </Suspense>
         ),
         permission: "settings.configuration",
+      },
+      {
+        path: "departments",
+        element: (
+          <Suspense fallback={<BaseLoader h="100vh" size="lg" />}>
+            <DepartmentsSettings />
+          </Suspense>
+        ),
+        permission: "departments.view_list",
       },
     ],
   },

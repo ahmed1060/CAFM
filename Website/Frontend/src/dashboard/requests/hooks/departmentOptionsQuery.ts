@@ -8,9 +8,14 @@ export interface DepartmentOption {
   id: number;
   name: LocalizedName;
   code?: string;
-  /** "hard" departments work on assets (contract C3). */
-  class?: "soft" | "hard";
+  /** 1 Soft (services), 2 Hard (works on assets), null not set. The API sends a number. */
+  service_class?: 1 | 2 | null;
   categories?: { id: number; name: LocalizedName }[];
+}
+
+/** Whether a request to this department offers the asset picker: any department but a Soft one. */
+export function worksOnAssetsFor(department?: Pick<DepartmentOption, "service_class"> | null): boolean {
+  return !!department && department.service_class !== 1;
 }
 
 export function localizedName(name: LocalizedName | undefined, language: string): string {

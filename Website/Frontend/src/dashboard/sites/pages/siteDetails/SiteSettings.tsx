@@ -45,6 +45,7 @@ import BaseConfirm from "@/core/components/ui/dialogs/BaseConfirm";
 import type { SiteType } from "../../types/sites.types";
 import * as z from "zod";
 import { useGetCompanies } from "@/dashboard/companies/hooks/companiesQueries";
+import SiteDepartmentsCard from "../../components/SiteDepartments/SiteDepartmentsCard";
 
 const siteSchema = z.object({
   name: z.object({
@@ -574,6 +575,10 @@ export default function SiteSettings() {
   return (
     <Container maxW="container.xl" py="8">
       <SiteSettingsForm site={site} />
+      {/* Outside the site form: it saves on its own. */}
+      <Box mt="8">
+        <SiteDepartmentsCard siteId={site.id} />
+      </Box>
     </Container>
   );
 }

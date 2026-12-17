@@ -3,28 +3,59 @@ import sitesApi from "@/dashboard/sites/api/sites.api";
 import departmentApi from "@/dashboard/users/api/departments.api";
 import categoriesApi from "../api/settings.api";
 import { useAsyncExport } from "@/core/hooks/useAsyncExport";
+import type { DepartmentCategoryType, DepartmentsTypes } from "@/dashboard/users/types/users.types";
+import {
+  categoryChanges,
+  type DepartmentCategoryRow,
+  type DepartmentPayload,
+} from "../components/DepartmentSettings/departmentForm";
 
-export function useAddDepartment() {
+/**
+ * Save a department, then its categories through their own endpoints. Only the department
+ * request shows its success message; the category requests stay quiet.
+ */
+export function useSaveDepartment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { name: { en: string; ar: string } }) =>
-      departmentApi.post("", payload),
-    onSuccess: () => {
+    mutationFn: async ({
+      id,
+      payload,
+      originalCategories,
+      categories,
+    }: {
+      id?: number;
+      payload: DepartmentPayload;
+      originalCategories: DepartmentCategoryType[];
+      categories: DepartmentCategoryRow[];
+    }) => {
+      const res = id
+        ? await departmentApi.put<DepartmentPayload, { data: { data: DepartmentsTypes } }>(`/${id}`, payload)
+        : await departmentApi.post<DepartmentPayload, { data: { data: DepartmentsTypes } }>("", payload);
+      const departmentId = id ?? res.data.data.id;
+
+      const changes = categoryChanges(originalCategories, categories);
+      for (const categoryId of changes.remove) {
+        await departmentApi.delete(`/${departmentId}/categories/${categoryId}`, { quiet: true });
+      }
+      for (const { id: categoryId, payload: category } of changes.update) {
+        await departmentApi.put(`/${departmentId}/categories/${categoryId}`, category, { quiet: true });
+      }
+      // New categories go after the existing ones.
+      let sortOrder = Math.max(0, ...originalCategories.map((category) => category.sort_order ?? 0));
+      for (const category of changes.create) {
+        sortOrder += 1;
+        await departmentApi.post(`/${departmentId}/categories`, { ...category, sort_order: sortOrder }, { quiet: true });
+      }
+      return departmentId;
+    },
+    onSettled: (departmentId, _error, variables) => {
       queryClient.invalidateQueries({ queryKey: ["departments"] });
+      const id = departmentId ?? variables.id;
+      if (id) queryClient.invalidateQueries({ queryKey: ["department-categories", id] });
     },
   });
 }
 
-export function useUpdateDepartment(id: string | number) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: { name: { en: string; ar: string } }) =>
-      departmentApi.put(`/${id}`, payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["departments"] });
-    },
-  });
-}
 export function useDeleteDepartment(id: string | number) {
   const queryClient = useQueryClient();
   return useMutation({

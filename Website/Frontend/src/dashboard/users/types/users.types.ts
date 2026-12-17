@@ -92,17 +92,24 @@ export interface UsersFiltersTypes {
   per_page: number;
 }
 
+export interface DepartmentCategoryType {
+  id: number;
+  name: LocalizedText;
+  active?: boolean;
+  sort_order?: number;
+}
+
 export interface DepartmentsTypes {
   id: number;
   name: LocalizedText;
   users_count?: number;
-  // Department settings (P1-31, contract C3).
-  code?: string;
-  class?: "soft" | "hard";
-  is_active?: boolean;
-  categories?: { id: number; name: LocalizedText | string }[];
-  site_ids?: number[];
-  sites?: { id: number }[];
+  // P1-30: the company the department belongs to.
+  company_id?: number;
+  // Department settings (P1-31): code, Soft (1) or Hard (2) service class, active flag.
+  code?: string | null;
+  service_class?: 1 | 2 | null;
+  active?: boolean;
+  categories?: DepartmentCategoryType[];
 }
 export interface LocalizedText {
   ar: string;
