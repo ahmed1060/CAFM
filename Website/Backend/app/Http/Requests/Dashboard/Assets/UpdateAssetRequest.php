@@ -4,11 +4,16 @@ namespace App\Http\Requests\Dashboard\Assets;
 
 use App\Enums\MediaTypeEnum;
 use App\Enums\ServiceClassEnum;
+use App\Http\Requests\Concerns\ChecksCategoryChain;
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateAssetRequest extends FormRequest
 {
+    use ChecksCategoryChain;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -31,13 +36,13 @@ class UpdateAssetRequest extends FormRequest
             'name' => ['sometimes', 'required', 'array'],
             'name.en' => ['required_with:name', 'string', 'max:255'],
             'name.ar' => ['required_with:name', 'string', 'max:255'],
-            'category_id' => ['sometimes', 'nullable', 'integer', 'exists:asset_categories,id'],
+            'category_id' => ['sometimes', 'nullable', 'integer', ActiveExists::live('asset_categories')],
             'service_class' => ['sometimes', 'nullable', 'integer', Rule::in(ServiceClassEnum::all())],
-            'sub_category_id' => ['sometimes', 'nullable', 'integer', 'exists:asset_categories,id'],
-            'type_id' => ['sometimes', 'nullable', 'integer', 'exists:asset_categories,id'],
+            'sub_category_id' => ['sometimes', 'nullable', 'integer', ActiveExists::live('asset_categories')],
+            'type_id' => ['sometimes', 'nullable', 'integer', ActiveExists::live('asset_categories')],
             'manufacturer' => ['nullable', 'string', 'max:255'],
             'model' => ['nullable', 'string', 'max:255'],
-            'site_id' => ['sometimes', 'required', 'integer', 'exists:sites,id'],
+            'site_id' => ['sometimes', 'required', 'integer', ActiveExists::live('sites')],
             'location_details' => ['nullable', 'string', 'max:255'],
             'qr_code_url' => ['nullable', 'string', 'max:255'],
             'installation_date' => ['nullable', 'date'],
@@ -56,5 +61,14 @@ class UpdateAssetRequest extends FormRequest
             'removed_media_ids' => ['sometimes', 'array'],
             'removed_media_ids.*' => ['integer'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            if ($validator->errors()->isEmpty()) {
+                $this->addCategoryChainErrors($validator);
+            }
+        });
     }
 }

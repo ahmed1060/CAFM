@@ -221,7 +221,19 @@ Use a development site with a supervisor, an assigned technician, a client user,
 
 ### Deploy notes
 
+- P1-33 has one migration, `2026_12_17_130000_create_checklist_site_table`: it adds `checklist_site` and gives every checklist that has a site that same site (no other data changes). Checklists with no site get none and show to the super admin only until one is chosen.
+
 ### Checks
+
+- P1-33, server. Before deploying, count checklists with a site. After `php artisan migrate`, `SELECT COUNT(*) FROM checklist_site` is the same number.
+- P1-33, supervisor at two sites. Create a category checklist for both sites: it shows at each site. Try to add a site of another company: refused. Create an asset checklist and pick another site: refused.
+- P1-33, super admin. Give a checklist sites of two companies. A supervisor at one of them sees it and can use it in a plan, but can't change it, delete it or change its tasks. Open an old checklist with no site: only the super admin sees it; give it a site.
+- P1-33, supervisor. Take a site off a checklist that a PPM plan there uses: refused. Create a PPM plan with an asset or checklist of another site: refused.
+- P1-33, admin. Make an asset category its own parent, or put a type straight under a category: refused. Delete a category that has assets: refused, with the counts.
+- P1-33, admin. Create a zone or unit picking another site than the building's: it saves with the building's site. Move a building to another site: its zones and units move with it.
+- P1-33, technician. Tick a PPM task, then send the order for review: ticking or unticking is refused. Try to tick a task that isn't on the order (by id): refused.
+- P1-33, admin. Edit a work permit and save without changing its number: it saves.
+- P1-33, admin. Pick a deleted asset or an archived site in any form (by id): refused.
 
 ## Stage 6
 

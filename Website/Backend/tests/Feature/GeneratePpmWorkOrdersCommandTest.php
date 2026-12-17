@@ -342,6 +342,7 @@ class GeneratePpmWorkOrdersCommandTest extends TestCase
         $plan->assets()->attach($asset->id);
 
         $checklist = Checklist::query()->create([
+            'site_id' => $siteId,
             'category_id' => $categoryId,
             'name' => ['en' => 'Cooling Checklist'],
             'frequency' => FrequencyEnum::MONTHLY,
@@ -461,12 +462,14 @@ class GeneratePpmWorkOrdersCommandTest extends TestCase
         $plan->assets()->attach([$hvacAsset->id, $electricalAsset->id]);
 
         $hvacChecklist = Checklist::query()->create([
+            'site_id' => $siteId,
             'category_id' => $hvacCategoryId,
             'name' => ['en' => 'HVAC Checklist'],
             'frequency' => FrequencyEnum::MONTHLY,
         ]);
 
         $electricalChecklist = Checklist::query()->create([
+            'site_id' => $siteId,
             'category_id' => $electricalCategoryId,
             'name' => ['en' => 'Electrical Checklist'],
             'frequency' => FrequencyEnum::MONTHLY,

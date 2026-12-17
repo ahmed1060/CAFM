@@ -23,6 +23,7 @@ use App\Services\AssetMediaService;
 use App\Services\AssetService;
 use App\Services\MediaService;
 use App\Services\QueuedImportService;
+use App\Support\AssetCategoryHierarchy;
 use App\Support\TranslatableSearch;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -173,24 +174,13 @@ class AssetController extends Controller
     }
 
     /**
-     * Get category ID and all its descendant category IDs (recursive).
+     * Get category ID and all its descendant category IDs (P1-33: loop-safe).
      *
-     * @param int $categoryId
      * @return array<int>
      */
     private function getCategoryWithDescendants(int $categoryId): array
     {
-        $ids = [$categoryId];
-
-        // Get direct children
-        $children = AssetCategory::where('parent_id', $categoryId)->pluck('id')->toArray();
-
-        // Recursively get descendants of each child
-        foreach ($children as $childId) {
-            $ids = array_merge($ids, $this->getCategoryWithDescendants($childId));
-        }
-
-        return $ids;
+        return AssetCategoryHierarchy::categoryIdsWithDescendants($categoryId);
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Models\User;
 use Closure;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
 
@@ -107,9 +108,37 @@ final class ActiveExists
             ->where('department_id', $departmentId ?? 0);
     }
 
+    /**
+     * P1-33 (plan 1.E step 8): a record that is still in use: not deleted and, for a site,
+     * not archived. Used for the write-path ids that have no stricter rule of their own;
+     * tenant and site checks stay in the request or the controller.
+     */
+    public static function live(string $table): Exists
+    {
+        $rule = Rule::exists($table, 'id');
+
+        if (self::hasColumn($table, 'deleted_at')) {
+            $rule->withoutTrashed();
+        }
+
+        if ($table === 'sites') {
+            $rule->whereNull('archived_at');
+        }
+
+        return $rule;
+    }
+
     private static function record(string $table): Exists
     {
         return Rule::exists($table, 'id')->withoutTrashed();
+    }
+
+    /** @var array<string, bool> */
+    private static array $columns = [];
+
+    private static function hasColumn(string $table, string $column): bool
+    {
+        return self::$columns[$table . '.' . $column] ??= Schema::hasColumn($table, $column);
     }
 
     private static function userWithRole(string $role, Closure $scope): Exists

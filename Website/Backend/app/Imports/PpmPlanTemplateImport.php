@@ -11,8 +11,10 @@ use App\Models\Checklist;
 use App\Models\Department;
 use App\Models\User;
 use App\Services\PpmPlanService;
+use App\Support\ActiveExists;
 use App\Support\AssetCategoryHierarchy;
 use App\Support\PpmPlanDepartment;
+use App\Support\PpmPlanSiteLinks;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -139,11 +141,8 @@ class PpmPlanTemplateImport
 
                 $validChecklistIds = [];
                 if (! empty($checklistIds)) {
-                    $validChecklistIds = Checklist::query()
-                        ->whereIn('id', $checklistIds)
-                        ->pluck('id')
-                        ->map(fn ($id) => (int) $id)
-                        ->all();
+                    // P1-33 (INT-02): only checklists for the upload site are linked.
+                    $validChecklistIds = PpmPlanSiteLinks::checklistsAtSite($checklistIds, (int) $data['site_id']);
 
                     $checklists = Checklist::query()
                         ->whereIn('id', $validChecklistIds)
@@ -487,7 +486,7 @@ class PpmPlanTemplateImport
             'next_due' => ['nullable', 'date'],
             'last_completed' => ['nullable', 'date'],
             'assign_due_days' => ['nullable', 'integer', 'min:0', 'max:3660'],
-            'site_id' => ['required', 'integer', 'exists:sites,id'],
+            'site_id' => ['required', 'integer', ActiveExists::live('sites')],
             'service_class' => ['nullable', 'integer', Rule::in(ServiceClassEnum::all())],
         ];
     }

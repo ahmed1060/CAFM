@@ -104,7 +104,7 @@ class MaintenanceTaskTemplateExport
         $sheet->getStyle('A1:H1')->getFont()->setBold(true);
 
         $checklists = Checklist::query()
-            ->when($allowedSiteIds !== null, fn ($query) => $query->whereIn('site_id', $allowedSiteIds))
+            ->when($allowedSiteIds !== null, fn ($query) => $query->whereHas('sites', fn ($sites) => $sites->whereIn('sites.id', $allowedSiteIds)))
             ->with(['asset:id,name,serial_number', 'category:id,name'])
             ->orderBy('id')
             ->get();

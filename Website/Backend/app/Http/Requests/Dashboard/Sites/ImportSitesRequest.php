@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard\Sites;
 
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ImportSitesRequest extends FormRequest
@@ -18,7 +19,7 @@ class ImportSitesRequest extends FormRequest
     {
         return [
             'file' => ['required', 'file', 'mimes:xlsx,xls', 'max:10240'],
-            'company_id' => ['nullable', 'integer', 'exists:companies,id'],
+            'company_id' => ['nullable', 'integer', ActiveExists::live('companies')],
         ];
     }
 

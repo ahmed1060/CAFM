@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Dashboard\Units;
 
 use App\Enums\UnitStatusEnum;
+use App\Support\ActiveExists;
 use App\Support\LocationHierarchy;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -21,14 +22,10 @@ class StoreUnitRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'site_id' => [
-                Rule::requiredIf(fn () => $this->user()?->isSuperAdmin()),
-                'nullable',
-                'integer',
-                'exists:sites,id',
-            ],
-            'building_id' => ['required', 'integer', 'exists:buildings,id'],
-            'floor_id' => ['nullable', 'integer', 'exists:floors,id'],
+            // P1-33 (INT-13): ignored; the unit takes its building's site.
+            'site_id' => ['sometimes', 'nullable', 'integer'],
+            'building_id' => ['required', 'integer', ActiveExists::live('buildings')],
+            'floor_id' => ['nullable', 'integer', ActiveExists::live('floors')],
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
             'name.ar' => ['required', 'string', 'max:255'],

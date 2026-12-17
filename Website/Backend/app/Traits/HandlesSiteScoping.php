@@ -39,6 +39,34 @@ trait HandlesSiteScoping
             : fn (Builder $query) => $query->whereHas($parentRelation, $scope);
     }
 
+    /**
+     * P1-33: the same scope for checklists, which are offered at one or more sites
+     * (checklist_site). A checklist with no site shows to the super admin only.
+     */
+    protected function getChecklistSiteScopeCallback(?string $parentRelation = null): callable
+    {
+        $user = request()->user();
+        $requestSiteId = request('site_id');
+
+        $scope = function (Builder $query) use ($user, $requestSiteId) {
+            if ($requestSiteId !== null && $requestSiteId !== '') {
+                Gate::authorize('access-site', (int) $requestSiteId);
+                $query->whereHas('sites', fn (Builder $sites) => $sites->where('sites.id', (int) $requestSiteId));
+
+                return;
+            }
+
+            if (! $user->isSuperAdmin()) {
+                $allowed = $user->getAllowedSiteIds() ?? [];
+                $query->whereHas('sites', fn (Builder $sites) => $sites->whereIn('sites.id', $allowed));
+            }
+        };
+
+        return $parentRelation === null
+            ? $scope
+            : fn (Builder $query) => $query->whereHas($parentRelation, $scope);
+    }
+
     protected function resolveAuthorizedSiteId(?int $requestedSiteId): ?int
     {
         $user = request()->user();

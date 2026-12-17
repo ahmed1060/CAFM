@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard\Buildings;
 
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreBuildingRequest extends FormRequest
@@ -26,7 +27,7 @@ class StoreBuildingRequest extends FormRequest
                 \Illuminate\Validation\Rule::requiredIf(fn () => $this->user()?->isSuperAdmin()),
                 'nullable',
                 'integer',
-                'exists:sites,id',
+                ActiveExists::live('sites'),
             ],
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
