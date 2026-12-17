@@ -91,7 +91,7 @@ function siteToFormValues(site: SiteType): SiteSettingsValues {
     longitude: site.longitude ?? 0,
     qr_scan_radius_meters: site.qr_scan_radius_meters ?? 100,
     site_manager_id: site.site_manager_id ?? null,
-    company_id: site.company_id || 1,
+    company_id: site.company_id ?? 0,
   };
 }
 
@@ -300,10 +300,12 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
                     render={({ field }) => (
                       <BaseField
                         label={t("form.company")}
+                        helperText={t("form.company_locked")}
                         error={errors.company_id?.message}>
                         <BaseSelect
                           loading={companysLoading}
                           options={companyOptions}
+                          disabled
                           value={field.value ? [String(field.value)] : []}
                           onValueChange={(e) =>
                             field.onChange(parseInt(e.value[0]))

@@ -95,7 +95,8 @@
       "select_site": "اختر الموقع",
       "site_error": "الموقع مطلوب",
       "select_department": "اختر القسم",
-      "department_error": "القسم مطلوب"
+      "department_error": "القسم مطلوب",
+      "one_site_hint": "الفني أو العميل يعمل في موقع واحد فقط."
     },
     "account_settings": {
       "title": "إعدادات الحساب",

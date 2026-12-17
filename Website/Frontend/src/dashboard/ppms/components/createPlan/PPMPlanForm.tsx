@@ -24,6 +24,11 @@ import {
   BaseRadioCardRoot,
 } from "@/core/components/ui/cards/BaseRadioCard";
 import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import {
+  planFormFieldErrors,
+  planNeedsStartDate,
+  type PlanFormErrorField,
+} from "../../utils/planFormErrors";
 import { useGetAssets } from "@/dashboard/assets/hooks/assetsQueries";
 import { useGetTaskGroups } from "@/dashboard/settings/hooks/taskGroupsQueries";
 import {
@@ -97,6 +102,8 @@ export default function PPMPlanForm({
     watch,
     reset,
     setValue,
+    setError,
+    trigger,
     formState: { errors, isSubmitting: isFormSubmitting },
   } = useForm<PPMPlanFormValues>({
     defaultValues: {
@@ -333,17 +340,28 @@ export default function PPMPlanForm({
           : Math.round(Number(data.assign_due_days)),
     };
 
+    // P1-34: show the server's 422 field errors (inactive site, start date,
+    // assets with no covering checklist) under the fields they belong to.
+    const showFieldErrors = (error: unknown) => {
+      const fieldErrors = planFormFieldErrors(error);
+      Object.entries(fieldErrors).forEach(([field, message]) => {
+        setError(field as PlanFormErrorField, { type: "server", message });
+      });
+    };
+
     if (id) {
       updatePPMPlan(formattedData, {
         onSuccess: () => {
           onSuccess?.();
         },
+        onError: showFieldErrors,
       });
     } else {
       addPPMPlan(formattedData, {
         onSuccess: () => {
           onSuccess?.();
         },
+        onError: showFieldErrors,
       });
     }
   };
@@ -654,7 +672,11 @@ export default function PPMPlanForm({
                     <BaseSelect
                       options={statusOptions}
                       value={[String(field.value)]}
-                      onValueChange={(e) => field.onChange(Number(e.value[0]))}
+                      onValueChange={(e) => {
+                        field.onChange(Number(e.value[0]));
+                        // The start date is required only for an Active plan.
+                        void trigger("next_due");
+                      }}
                     />
                   </BaseField>
                 )}
@@ -670,7 +692,10 @@ export default function PPMPlanForm({
                     <Input
                       type="date"
                       {...register("next_due", {
-                        required: t("form.errors.start_date_required"),
+                        validate: (value, values) =>
+                          !planNeedsStartDate(values.status) ||
+                          !!value ||
+                          t("form.errors.start_date_required"),
                       })}
                     />
                   </Box>

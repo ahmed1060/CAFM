@@ -235,26 +235,30 @@ export default function PPMsTable({
     <>
       <BaseDialog
         open={isOpen}
-        title="Delete PPM Plan"
-        description="This action will delete the PPM plan from all PPMs."
+        title={t("delete_plan_dialog.title")}
+        description={t("delete_plan_dialog.description")}
         onOpenChange={() => setIsOpen(false)}>
-        <HStack mb="4" alignItems={"start"}>
-          <Text>Are you sure you want to delete this PPM Plan? </Text>
+        <HStack mb="2" alignItems={"start"}>
+          <Text>{t("delete_plan_dialog.confirmation_text")}</Text>
           <Badge colorPalette="red">{selectedItem?.name[currentLang]}</Badge>
         </HStack>
+        {/* P1-34 (INT-22): what happens to the plan's open work orders. */}
+        <Text mb="4" fontSize="sm" color="fg.muted">
+          {t("delete_plan_dialog.open_orders_note")}
+        </Text>
         <HStack flexDir={"row-reverse"}>
           <Button
             onClick={() => handleDeletePlan(Number(selectedItem?.id))}
             size="sm"
             disabled={isPending}>
-            {isPending ? <BaseLoader /> : "Delete"}
+            {isPending ? <BaseLoader /> : t("actions.delete")}
           </Button>
           <Button
             disabled={isPending}
             onClick={() => setIsOpen(false)}
             size="sm"
             variant={"outline"}>
-            Cancel
+            {t("actions.cancel")}
           </Button>
         </HStack>
       </BaseDialog>

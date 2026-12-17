@@ -90,7 +90,8 @@
       "notes": "Additional Notes",
       "asset_photos": "Asset Photos",
       "asset_documents": "Asset Documents",
-      "uploaded_media": "Uploaded Media"
+      "uploaded_media": "Uploaded Media",
+      "site_locked": "An asset stays at its site. The site can't be changed."
     },
     "import_assets": {
       "title": "Import Assets",

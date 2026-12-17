@@ -255,6 +255,7 @@ export default function EditSite() {
                     render={({ field }) => (
                       <BaseField
                         label={t("form.company")}
+                        helperText={t("form.company_locked")}
                         error={errors.company_id?.message}
                         invalid={!!errors.company_id}
                       >
@@ -262,6 +263,7 @@ export default function EditSite() {
                           options={companyOptions}
                           placeholder={t("form.company")}
                           loading={isLoadingCompanies}
+                          disabled
                           value={field.value ? [String(field.value)] : []}
                           onValueChange={(e) => field.onChange(e.value[0])}
                         />

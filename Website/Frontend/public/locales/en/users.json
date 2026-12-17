@@ -95,7 +95,8 @@
       "select_site": "Select Site",
       "site_error": "Site is required",
       "select_department": "Select Department",
-      "department_error": "Department is required"
+      "department_error": "Department is required",
+      "one_site_hint": "A technician or client works at one site only."
     },
     "account_settings": {
       "title": "Account Settings",
