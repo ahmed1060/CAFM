@@ -639,6 +639,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Then (agent):** fix each recorded problem as its own small commit `P1-43: <fix>` with a test, and the owner re-checks it.
 - **Done when:** every check passes on the development server, or the owner has accepted it in writing in the log, and the owner writes "Stage 7 passed" and "Phase 1 passed" under "Stage sign-off".
 - **Effort:** S for the agent's documents; the owner's test time and the fixes depend on what's found.
+- **Status (17 Dec 2026):** the agent's documents are done: `DEV-SERVER-TEST.md` has the Stage 7 performance checks, the **Full upgrade rehearsal** (restore the Stage 0 backup into `<rehearsal-db-name>`, a separate release copy with mail to the log and no workers, all migrations in one go, the data steps in order, a per-table row-count diff with what may and may not change, the P1-30/31/33 SQL checks, clean-up) and the **Full Phase 1 regression** by role and app. Placeholders only. Waiting on the owner's dev-server run after the `phase1-moez` merge.
 
 ---
 
