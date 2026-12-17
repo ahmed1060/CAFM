@@ -92,6 +92,7 @@ class FloorController extends Controller
 
         $floors = $this->floorService->list(
             withRelations: ['building'],
+            withCountRelations: ['units'],
             orderBy: 'created_at',
             orderType: 'desc',
             callback: function (Builder $query) use ($user) {

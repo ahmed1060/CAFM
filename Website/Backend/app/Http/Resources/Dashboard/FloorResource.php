@@ -19,6 +19,7 @@ class FloorResource extends JsonResource
             'building_id' => $this->building_id,
             'name' => $this->getTranslations('name'),
             'description' => $this->getTranslations('description'),
+            'units_count' => $this->when(isset($this->units_count), fn () => (int) $this->units_count),
             'building' => BuildingResource::make($this->whenLoaded('building')),
             'created_at' => $this->created_at?->toDateTimeString(),
             'updated_at' => $this->updated_at?->toDateTimeString(),
