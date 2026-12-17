@@ -32,7 +32,7 @@ export default function RolesPage() {
   const { t } = useTranslation("roles");
   const navigate = useNavigate();
   const { checkPermission } = usePermissions();
-  const { data, isFetching } = useGetRoles();
+  const { data, isFetching, isError, refetch } = useGetRoles();
   const roles = (data?.data?.data ?? []) as Role[];
 
   // Summary figures come straight from the roles response.
@@ -184,6 +184,8 @@ export default function RolesPage() {
             columns={columns}
             items={roles}
             isLoading={isFetching}
+            isError={isError}
+            onRetry={() => refetch()}
             hideSearch
           />
         </Box>

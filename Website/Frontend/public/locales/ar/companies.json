@@ -21,14 +21,14 @@
   },
   "import_companies": {
     "title": "استيراد العملاء",
-    "description": "استيراد العملاء من ملف CSV أو Excel.",
+    "description": "استيراد العملاء من ملف Excel.",
     "instructions_title": "تعليمات الاستيراد",
     "instruction_1": "قم بتنزيل ملف القالب وتعبئة معلومات العميل",
     "instruction_2": "الحقول المطلوبة: الاسم، النوع، الصناعة",
-    "instruction_3": "قم بتحميل ملف CSV أو Excel المكتمل",
+    "instruction_3": "قم بتحميل ملف Excel المكتمل",
     "instruction_4": "سيقوم النظام بالتحقق واستيراد العملاء تلقائياً",
     "download_template": "تنزيل النموذج",
-    "upload_label": "قم بإسقاط ملف CSV أو Excel هنا أو انقر للتصفح",
+    "upload_label": "قم بإسقاط ملف Excel هنا أو انقر للتصفح",
     "import_button": "استيراد",
     "cancel_button": "إلغاء"
   },

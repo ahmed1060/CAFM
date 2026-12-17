@@ -40,6 +40,7 @@ PpmPlan _$PpmPlanFromJson(Map<String, dynamic> json) => PpmPlan(
   assets: (json['assets'] as List<dynamic>?)
       ?.map((e) => Assets.fromJson(e as Map<String, dynamic>))
       .toList(),
+  department: WorkOrderDepartment.fromJsonOrNull(json['department']),
 );
 
 Map<String, dynamic> _$PpmPlanToJson(PpmPlan instance) => <String, dynamic>{
@@ -55,6 +56,7 @@ Map<String, dynamic> _$PpmPlanToJson(PpmPlan instance) => <String, dynamic>{
   'site_id': instance.siteId,
   'site': instance.site,
   'assets': instance.assets,
+  'department': instance.department?.toJson(),
 };
 
 Completion _$CompletionFromJson(Map<String, dynamic> json) => Completion(

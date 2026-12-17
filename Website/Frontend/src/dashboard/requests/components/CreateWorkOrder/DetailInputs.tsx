@@ -20,13 +20,9 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import { LuRotateCcw } from "react-icons/lu";
-import {
-  maintenanceCategories,
-  workOrderTypes,
-} from "../../utils/requests.constants";
 import type { CreateWorkOrderInputs } from "../../types/requests.types";
 import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
-import { useGetDepartments } from "@/dashboard/users/hooks/departmentsQueries";
+import { localizedName, useGetDepartmentOptions } from "../../hooks/departmentOptionsQuery";
 import { usePermissions } from "@/core/hooks/usePermissions";
 
 export default function DetailInputs() {
@@ -39,33 +35,13 @@ export default function DetailInputs() {
   >(null);
 
   const { data: departments, isLoading: loadingDepartments } =
-    useGetDepartments();
+    useGetDepartmentOptions();
 
   const departmentOptions =
     departments?.map((dep) => ({
-      label:
-        typeof dep.name === "string"
-          ? dep.name
-          : (dep.name as Record<"ar" | "en", string>)[
-              i18n.language as "ar" | "en"
-            ] || dep.name?.en,
+      label: localizedName(dep.name, i18n.language),
       value: String(dep.id),
     })) || [];
-
-  const translatedWorkOrderTypes = workOrderTypes.map((type) => ({
-    ...type,
-    label: t(
-      `corrective.create.types.${type.label.toLowerCase().replace(" ", "_")}`,
-    ),
-  }));
-  const translatedMaintenanceCategories = maintenanceCategories.map(
-    (category) => ({
-      ...category,
-      label: t(
-        `corrective.create.categories.${category.label.toLowerCase().replace(" ", "_")}`,
-      ),
-    }),
-  );
 
   const {
     register,
@@ -87,10 +63,18 @@ export default function DetailInputs() {
     control,
     name: "unit_id",
   });
-  const workOrderType = useWatch({
+  const departmentId = useWatch({
     control,
-    name: "service_type",
+    name: "department_id",
   });
+  const selectedDepartment = departments?.find((dep) => dep.id === departmentId);
+  const categoryOptions =
+    selectedDepartment?.categories?.map((category) => ({
+      label: localizedName(category.name, i18n.language),
+      value: String(category.id),
+    })) || [];
+  // Hard-service departments (maintenance) work on an asset; soft ones don't (contract C3).
+  const worksOnAssets = selectedDepartment?.class === "hard";
 
   const hasLocationSelection = Boolean(building_id || floor_id || unit_id);
 
@@ -183,16 +167,16 @@ export default function DetailInputs() {
     })) || [];
 
   useEffect(() => {
-    if (workOrderType !== 1) {
-      setValue("maintenance_category", 0);
+    // A new department: its own categories, so the old choice goes.
+    setValue("department_category_id", null);
+    if (!worksOnAssets) {
       setValue("asset_id", 0);
-      unregister("maintenance_category");
       unregister("asset_id");
       if (current_site_id && !isSuperAdmin) {
         setValue("site_id", current_site_id);
       }
     }
-  }, [workOrderType, unregister, current_site_id, isSuperAdmin]);
+  }, [departmentId, worksOnAssets, unregister, current_site_id, isSuperAdmin]);
 
   useEffect(() => {
     setValue("building_id", undefined, {
@@ -221,32 +205,11 @@ export default function DetailInputs() {
         />
       )}
 
-      {/* work order type */}
-      <Controller
-        control={control}
-        name="service_type"
-        rules={{ required: t("corrective.create.validation.type_required") }}
-        render={({ field }) => (
-          <BaseField
-            label={t("corrective.create.form.work_order_type")}
-            error={errors.service_type?.message}>
-            <BaseSelect
-              placeholder={t("corrective.create.form.placeholders.select_type")}
-              options={translatedWorkOrderTypes || []}
-              value={field.value ? [String(field.value)] : []}
-              onValueChange={(e) =>
-                field.onChange(e.value[0] ? Number(e.value[0]) : undefined)
-              }
-            />
-          </BaseField>
-        )}
-      />
-
-      {/* department */}
+      {/* department: the request's type (P1-31, contract C3) */}
       <Controller
         control={control}
         name="department_id"
-        // rules={{ required: t("corrective.create.validation.department_required") }}
+        rules={{ required: t("corrective.create.validation.department_required") }}
         render={({ field }) => (
           <BaseField
             label={t("corrective.create.form.department")}
@@ -266,35 +229,31 @@ export default function DetailInputs() {
         )}
       />
 
-      {/*  Maintenance category ( Asset and Serial number ) */}
-      {workOrderType === 1 && (
-        <HStack w="full" alignItems="start">
-          <BaseField
-            label={t("corrective.create.form.maintenance_category")}
-            error={errors.maintenance_category?.message}>
-            <Controller
-              control={control}
-              name="maintenance_category"
-              rules={{
-                required: t(
-                  "corrective.create.validation.maintenance_category_required",
-                ),
-              }}
-              render={({ field }) => (
-                <BaseSelect
-                  placeholder={t(
-                    "corrective.create.form.placeholders.select_maintenance_category",
-                  )}
-                  options={translatedMaintenanceCategories || []}
-                  value={field.value ? [String(field.value)] : []}
-                  onValueChange={(e) =>
-                    field.onChange(e.value[0] ? Number(e.value[0]) : undefined)
-                  }
-                />
-              )}
-            />
-          </BaseField>
+      {/* category of the chosen department, optional (contract C3) */}
+      {categoryOptions.length > 0 && (
+        <Controller
+          control={control}
+          name="department_category_id"
+          render={({ field }) => (
+            <BaseField
+              label={t("corrective.create.form.category")}
+              error={errors.department_category_id?.message}>
+              <BaseSelect
+                placeholder={t("corrective.create.form.placeholders.select_category")}
+                options={categoryOptions}
+                value={field.value ? [String(field.value)] : []}
+                onValueChange={(e) =>
+                  field.onChange(e.value[0] ? Number(e.value[0]) : null)
+                }
+              />
+            </BaseField>
+          )}
+        />
+      )}
 
+      {/*  Asset and serial number, for departments that work on assets */}
+      {worksOnAssets && (
+        <HStack w="full" alignItems="start">
           {/*  Asset itemsand & serial number */}
           <BaseField
             label={t("corrective.create.form.asset")}

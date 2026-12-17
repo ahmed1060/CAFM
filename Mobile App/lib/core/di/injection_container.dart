@@ -34,7 +34,8 @@ abstract class RegisterModule {
       BaseOptions(
         connectTimeout: const Duration(seconds: 30),
         receiveTimeout: const Duration(seconds: 30),
-        sendTimeout: const Duration(seconds: 30),
+        // Photo uploads over a weak mobile connection need longer than 30 s (MOB-20).
+        sendTimeout: const Duration(seconds: 120),
       ),
     );
 

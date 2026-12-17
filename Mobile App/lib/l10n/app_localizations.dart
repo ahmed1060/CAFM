@@ -242,7 +242,7 @@ abstract class AppLocalizations {
   /// No description provided for @password_error_msg.
   ///
   /// In en, this message translates to:
-  /// **'Password must be at least 6 characters'**
+  /// **'Password must be at least 8 characters'**
   String get password_error_msg;
 
   /// No description provided for @forbidden_exception.
@@ -1448,7 +1448,7 @@ abstract class AppLocalizations {
   /// No description provided for @password_min_length.
   ///
   /// In en, this message translates to:
-  /// **'Password must be at least 6 characters'**
+  /// **'Password must be at least 8 characters'**
   String get password_min_length;
 
   /// No description provided for @password_not_match.
@@ -2302,6 +2302,360 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remember me for 30 days'**
   String get rememberMe;
+
+  /// No description provided for @offlineChangesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes made offline that couldn't be sent'**
+  String get offlineChangesFailed;
+
+  /// No description provided for @offlineChangesFailedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused them. Tap to see why, then redo them online.'**
+  String get offlineChangesFailedHint;
+
+  /// No description provided for @offlineChangesDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get offlineChangesDismiss;
+
+  /// No description provided for @fieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required'**
+  String get fieldRequired;
+
+  /// No description provided for @departmentCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category (optional)'**
+  String get departmentCategory;
+
+  /// No description provided for @enumAssetStatusOperational.
+  ///
+  /// In en, this message translates to:
+  /// **'Operational'**
+  String get enumAssetStatusOperational;
+
+  /// No description provided for @enumAssetStatusUnderMaintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Under Maintenance'**
+  String get enumAssetStatusUnderMaintenance;
+
+  /// No description provided for @enumAssetStatusOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get enumAssetStatusOffline;
+
+  /// No description provided for @enumAssetStatusCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get enumAssetStatusCritical;
+
+  /// No description provided for @enumPpmPlanStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get enumPpmPlanStatusActive;
+
+  /// No description provided for @enumPpmPlanStatusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get enumPpmPlanStatusPaused;
+
+  /// No description provided for @enumPpmPlanStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get enumPpmPlanStatusCompleted;
+
+  /// No description provided for @enumPpmPlanStatusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get enumPpmPlanStatusDraft;
+
+  /// No description provided for @enumIncidentSeverityMinor.
+  ///
+  /// In en, this message translates to:
+  /// **'Minor'**
+  String get enumIncidentSeverityMinor;
+
+  /// No description provided for @enumIncidentSeverityModerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate'**
+  String get enumIncidentSeverityModerate;
+
+  /// No description provided for @enumIncidentSeveritySerious.
+  ///
+  /// In en, this message translates to:
+  /// **'Serious'**
+  String get enumIncidentSeveritySerious;
+
+  /// No description provided for @enumIncidentSeverityCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get enumIncidentSeverityCritical;
+
+  /// No description provided for @enumIncidentClassificationPersonnel.
+  ///
+  /// In en, this message translates to:
+  /// **'Personnel'**
+  String get enumIncidentClassificationPersonnel;
+
+  /// No description provided for @enumIncidentClassificationEquipmentAsset.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipment Asset'**
+  String get enumIncidentClassificationEquipmentAsset;
+
+  /// No description provided for @enumIncidentClassificationEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment'**
+  String get enumIncidentClassificationEnvironment;
+
+  /// No description provided for @enumIncidentClassificationProcessDeviation.
+  ///
+  /// In en, this message translates to:
+  /// **'Process Deviation'**
+  String get enumIncidentClassificationProcessDeviation;
+
+  /// No description provided for @enumIncidentClassificationPropertyDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'Property Damage'**
+  String get enumIncidentClassificationPropertyDamage;
+
+  /// No description provided for @enumIncidentClassificationSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get enumIncidentClassificationSecurity;
+
+  /// No description provided for @enumIncidentClassificationNearMiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Near Miss'**
+  String get enumIncidentClassificationNearMiss;
+
+  /// No description provided for @enumUserRoleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get enumUserRoleAdmin;
+
+  /// No description provided for @enumUserRoleSiteManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Site Manager'**
+  String get enumUserRoleSiteManager;
+
+  /// No description provided for @enumUserRoleSupervisor.
+  ///
+  /// In en, this message translates to:
+  /// **'Supervisor'**
+  String get enumUserRoleSupervisor;
+
+  /// No description provided for @enumUserRoleTechnician.
+  ///
+  /// In en, this message translates to:
+  /// **'Technician'**
+  String get enumUserRoleTechnician;
+
+  /// No description provided for @enumUserRoleClientUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Client User'**
+  String get enumUserRoleClientUser;
+
+  /// No description provided for @enumUserStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get enumUserStatusActive;
+
+  /// No description provided for @enumUserStatusInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive'**
+  String get enumUserStatusInactive;
+
+  /// No description provided for @enumUserStatusSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get enumUserStatusSuspended;
+
+  /// No description provided for @enumWorkOrderStatusSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted'**
+  String get enumWorkOrderStatusSubmitted;
+
+  /// No description provided for @enumWorkOrderStatusAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned'**
+  String get enumWorkOrderStatusAssigned;
+
+  /// No description provided for @enumWorkOrderStatusResponding.
+  ///
+  /// In en, this message translates to:
+  /// **'Responding'**
+  String get enumWorkOrderStatusResponding;
+
+  /// No description provided for @enumWorkOrderStatusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In Progress'**
+  String get enumWorkOrderStatusInProgress;
+
+  /// No description provided for @enumWorkOrderStatusOnHold.
+  ///
+  /// In en, this message translates to:
+  /// **'On Hold'**
+  String get enumWorkOrderStatusOnHold;
+
+  /// No description provided for @enumWorkOrderStatusPendingReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending Review'**
+  String get enumWorkOrderStatusPendingReview;
+
+  /// No description provided for @enumWorkOrderStatusReassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Reassigned'**
+  String get enumWorkOrderStatusReassigned;
+
+  /// No description provided for @enumWorkOrderStatusClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get enumWorkOrderStatusClosed;
+
+  /// No description provided for @enumWorkOrderPriorityEmergency.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency'**
+  String get enumWorkOrderPriorityEmergency;
+
+  /// No description provided for @enumWorkOrderPriorityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get enumWorkOrderPriorityHigh;
+
+  /// No description provided for @enumWorkOrderPriorityMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get enumWorkOrderPriorityMedium;
+
+  /// No description provided for @enumWorkOrderPriorityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get enumWorkOrderPriorityLow;
+
+  /// No description provided for @enumWorkOrderTypePpm.
+  ///
+  /// In en, this message translates to:
+  /// **'PPM'**
+  String get enumWorkOrderTypePpm;
+
+  /// No description provided for @enumWorkOrderTypeCorrective.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrective'**
+  String get enumWorkOrderTypeCorrective;
+
+  /// No description provided for @enumServiceTypeMaintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance'**
+  String get enumServiceTypeMaintenance;
+
+  /// No description provided for @enumServiceTypeCleaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleaning'**
+  String get enumServiceTypeCleaning;
+
+  /// No description provided for @enumServiceTypePestControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Pest Control'**
+  String get enumServiceTypePestControl;
+
+  /// No description provided for @enumServiceTypeLandscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape'**
+  String get enumServiceTypeLandscape;
+
+  /// No description provided for @enumServiceTypeSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get enumServiceTypeSecurity;
+
+  /// No description provided for @enumServiceTypeTransportation.
+  ///
+  /// In en, this message translates to:
+  /// **'Transportation'**
+  String get enumServiceTypeTransportation;
+
+  /// No description provided for @enumMaintenanceCategoryCivil.
+  ///
+  /// In en, this message translates to:
+  /// **'Civil'**
+  String get enumMaintenanceCategoryCivil;
+
+  /// No description provided for @enumMaintenanceCategoryElectrical.
+  ///
+  /// In en, this message translates to:
+  /// **'Electrical'**
+  String get enumMaintenanceCategoryElectrical;
+
+  /// No description provided for @enumMaintenanceCategoryMechanical.
+  ///
+  /// In en, this message translates to:
+  /// **'Mechanical'**
+  String get enumMaintenanceCategoryMechanical;
+
+  /// No description provided for @enumMaintenanceCategoryPlumbing.
+  ///
+  /// In en, this message translates to:
+  /// **'Plumbing'**
+  String get enumMaintenanceCategoryPlumbing;
+
+  /// No description provided for @enumMaintenanceCategoryFireFighting.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire Fighting'**
+  String get enumMaintenanceCategoryFireFighting;
+
+  /// No description provided for @enumMaintenanceCategoryFireAlarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire Alarm'**
+  String get enumMaintenanceCategoryFireAlarm;
+
+  /// No description provided for @enumMaintenanceCategoryHvac.
+  ///
+  /// In en, this message translates to:
+  /// **'HVAC'**
+  String get enumMaintenanceCategoryHvac;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

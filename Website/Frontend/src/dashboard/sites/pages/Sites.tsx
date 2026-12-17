@@ -24,19 +24,22 @@ import ExportButton from "@/core/components/ui/buttons/ExportButton";
 import CreateSiteModal from "../components/createSite/CreateSiteModal";
 import { useDeleteSite, useExportSites } from "../hooks/sitesMutations";
 import DeleteSiteConfirmation from "../components/DeleteSiteConfirmation";
+import { useIsSuperAdmin } from "../hooks/archivedSites";
 
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { FiSettings } from "react-icons/fi";
+import { a11yLabel } from "@/core/utils/a11y";
 
 export default function Sites() {
   const { checkPermission } = usePermissions();
+  const isSuperAdmin = useIsSuperAdmin();
   const { t, i18n } = useTranslation("sites");
   const [params, setParams] = useState<SitesFiltersType>({
     page: 1,
     per_page: 10,
   });
 
-  const { data, isFetching } = useGetSites(params, {
+  const { data, isFetching, isError, refetch } = useGetSites(params, {
     enabled: checkPermission("sites.view_list"),
   });
 
@@ -155,14 +158,12 @@ export default function Sites() {
           {(item.status === 4 && (
             <HStack>
               {checkPermission("onboarding") && (
-                <Link to={`/sites/${item.id}/onboarding`}>
-                  <Button variant="solid" colorPalette="blue" size="sm">
+                <Button asChild variant="solid" colorPalette="blue" size="sm"><Link to={`/sites/${item.id}/onboarding`}>
                     {t("actions.start_onboarding")}
-                  </Button>
-                </Link>
+                  </Link></Button>
               )}
               {checkPermission("sites.delete") && (
-                <Button
+                <Button aria-label={a11yLabel("delete")}
                   variant="outline"
                   size="sm"
                   colorPalette="red"
@@ -177,23 +178,19 @@ export default function Sites() {
           )) || (
             <HStack>
               {checkPermission("sites.view_details") && (
-                <Link to={`/sites/${item.id}`}>
-                  <Button variant="outline" size="sm">
+                <Button aria-label={a11yLabel("view")} asChild variant="outline" size="sm"><Link to={`/sites/${item.id}`}>
                     <LuEye />
-                  </Button>
-                </Link>
+                  </Link></Button>
               )}
 
               {checkPermission("sites.edit") && (
-                <Link to={`/sites/${item.id}/settings`}>
-                  <Button variant="outline" size="sm" colorPalette="blue">
+                <Button aria-label={a11yLabel("settings")} asChild variant="outline" size="sm" colorPalette="blue"><Link to={`/sites/${item.id}/settings`}>
                     <FiSettings />
-                  </Button>
-                </Link>
+                  </Link></Button>
               )}
 
               {checkPermission("sites.delete") && (
-                <Button
+                <Button aria-label={a11yLabel("delete")}
                   variant="outline"
                   size="sm"
                   colorPalette="red"
@@ -264,6 +261,8 @@ export default function Sites() {
 
         <BaseTable
           isLoading={isFetching}
+          isError={isError}
+          onRetry={() => refetch()}
           columns={columns as any}
           items={sites}
           hideSearch={true}
@@ -284,7 +283,14 @@ export default function Sites() {
                   />
                 )}
               </HStack>
-              {checkPermission("sites.create") && <CreateSiteModal />}
+              <HStack>
+                {isSuperAdmin && (
+                  <Button asChild variant="outline" size="sm"><Link to="/sites/archived">
+                    {t("archive.title")}
+                  </Link></Button>
+                )}
+                {checkPermission("sites.create") && <CreateSiteModal />}
+              </HStack>
             </HStack>
           }
           onSearch={handleSearch}

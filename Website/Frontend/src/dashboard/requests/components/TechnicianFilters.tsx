@@ -18,6 +18,8 @@ interface TechnicianFiltersProps {
   }) => void;
   count: number;
   total: number;
+  /** The work order's own department: technicians come from it and the filter is hidden (P1-32). */
+  fixedDepartment?: boolean;
 }
 
 export default function TechnicianFilters({
@@ -25,6 +27,7 @@ export default function TechnicianFilters({
   onFiltersChange,
   count,
   total,
+  fixedDepartment = false,
 }: TechnicianFiltersProps) {
   const { t, i18n } = useTranslation("requests");
   const { data: departments, isLoading: isDepartmentsLoading } =
@@ -83,7 +86,7 @@ export default function TechnicianFilters({
               />
             </InputGroup>
           </GridItem>
-          {viewDepartmentFilter && (
+          {viewDepartmentFilter && !fixedDepartment && (
             <GridItem colSpan={{ base: 1, md: 2 }}>
               <BaseSelect
                 options={departmentOptions || []}

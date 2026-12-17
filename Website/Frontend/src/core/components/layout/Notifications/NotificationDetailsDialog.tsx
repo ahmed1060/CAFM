@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { NotificationType } from "./types/notification.type";
 import BaseDialog from "../../ui/dialogs/BaseDialog";
-import { Box, HStack, Icon, Separator, Text, VStack } from "@chakra-ui/react";
+import { Box, Button, HStack, Icon, Separator, Text, VStack } from "@chakra-ui/react";
 import {
   LuBell,
   LuCalendar,
@@ -10,7 +10,10 @@ import {
   LuInfo,
   LuMailOpen,
   LuTriangleAlert,
+  LuExternalLink,
 } from "react-icons/lu";
+import { useNavigate } from "react-router";
+import { notificationPath } from "./notificationLink";
 import moment from "moment";
 import BaseLoader from "../../ui/loaders/BaseLoader";
 
@@ -34,6 +37,8 @@ export const NotificationDetailsDialog = ({
   isMarkAsReadPending,
 }: NotificationDetailsDialogProps) => {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const link = notification ? notificationPath(notification) : null;
   const currentLanguage = i18n.language as keyof NotificationType["title"];
 
   if (!notification) return null;
@@ -148,6 +153,22 @@ export const NotificationDetailsDialog = ({
               </HStack>
             )}
           </VStack>
+
+          {/* Open what the notification is about (P1-35, contract C5) */}
+          {link && (
+            <HStack justify="flex-end">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  onClose();
+                  navigate(link);
+                }}>
+                <Icon as={LuExternalLink} />
+                {t("notifications.open", "Open")}
+              </Button>
+            </HStack>
+          )}
         </VStack>
       )}
     </BaseDialog>

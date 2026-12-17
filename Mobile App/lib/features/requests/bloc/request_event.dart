@@ -4,13 +4,6 @@ abstract class RequestEvent extends Equatable {
   const RequestEvent();
 }
 
-class GetRequestCategoryEvent extends RequestEvent {
-  const GetRequestCategoryEvent();
-
-  @override
-  List<Object?> get props => [];
-}
-
 class GetRequestEvent extends RequestEvent {
   final int id;
 

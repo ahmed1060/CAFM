@@ -45,7 +45,6 @@ import '../../features/onboarding/client/onboarding_screen.dart';
 import '../../features/onboarding/staff/onboarding_screen.dart' show OnboardingStaffPage;
 import '../../features/profile/technician_profile_page.dart';
 import '../../features/requests/add/add_request_page.dart';
-import '../../features/requests/category_page.dart';
 import '../../features/requests/details/request_details_page.dart';
 import '../../features/requests/requests_page.dart';
 import '../../features/splash/pages/splash_page.dart';
@@ -54,7 +53,8 @@ import '../../features/support/support_page.dart';
 part 'app_router.gr.dart';
 
 @AutoRouterConfig(replaceInRouteName: 'Screen|Page,Route')
-@injectable
+// One router for the app, so a notification tap can navigate (P1-21, MOB-09).
+@lazySingleton
 class AppRouter extends RootStackRouter {
   @override
   RouteType get defaultRouteType => const RouteType.adaptive();
@@ -118,7 +118,6 @@ class AppRouter extends RootStackRouter {
     AutoRoute(path: '/ppm_plans', page: PpmPlansRoute.page),
 
     AutoRoute(path: '/requests', page: RequestsRoute.page),
-    AutoRoute(path: '/category', page: CategoryRoute.page),
     AutoRoute(path: '/notifications', page: NotificationsRoute.page),
     AutoRoute(path: '/support', page: SupportRoute.page),
     AutoRoute(path: '/addRequest', page: AddRequestRoute.page),

@@ -18,7 +18,8 @@ class AddRequestCard extends StatelessWidget {
         elevation: 2,
         padding: EdgeInsets.zero,
         onTap: () {
-          context.router.push(const CategoryRoute());
+          // The department is the type now: straight to the form (P1-31, contract C3).
+          context.router.push(const AddRequestRoute());
         },
         backColor: AppColors.primary,
         splashColor: AppColors.white,

@@ -6,6 +6,7 @@ import {
   type FieldValues,
   type Resolver,
 } from "react-hook-form";
+import { applyServerErrors } from "@/core/api/serverErrors";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import {
@@ -144,6 +145,7 @@ export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
     register,
     handleSubmit,
     control,
+    setError,
     formState: { errors },
   } = useForm<CreateSiteFormValues>({
     resolver: zodResolver(
@@ -201,6 +203,7 @@ export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
           onSuccess?.();
         }
       },
+      onError: (error) => applyServerErrors(error, setError),
     });
   };
 

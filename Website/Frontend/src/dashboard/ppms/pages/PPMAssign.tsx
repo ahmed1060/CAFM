@@ -52,10 +52,18 @@ export default function PPMAssign() {
   const { mutate: assignOpenPPMs, isPending: isAssigningBulk } =
     useOpenPPMsBulkActions();
 
+  // One order: technicians come from its department (P1-32, contract C4); bulk keeps the filter.
+  const orderDepartmentId = isSingleAssign
+    ? (requestResponse?.data?.data as { department?: { id?: number } | null } | undefined)
+        ?.department?.id
+    : undefined;
+
   const { data: techniciansResponse, isLoading: isTechniciansLoading } =
     useGetAvailableTechnicians({
       search_key: params.search,
-      department_id: params.department_id || undefined,
+      department_id: orderDepartmentId
+        ? String(orderDepartmentId)
+        : params.department_id || undefined,
       page: params.page,
       per_page: params.per_page,
     });
@@ -138,6 +146,7 @@ export default function PPMAssign() {
           onFiltersChange={handleFiltersChange}
           count={technicians.length}
           total={meta?.total || 0}
+          fixedDepartment={!!orderDepartmentId}
         />
 
         {isTechniciansLoading ? (

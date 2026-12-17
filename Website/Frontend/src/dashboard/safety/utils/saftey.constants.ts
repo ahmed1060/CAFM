@@ -25,7 +25,7 @@ export const classificationMap: Record<
   7: { name: "near_miss", color: "yellow" },
 };
 
-export const workTypeOptions = [
+export const safetyCategoryOptions = [
   { value: 1, label: "pre_work", color: "blue" },
   { value: 2, label: "active_work", color: "green" },
   { value: 3, label: "post_work", color: "orange" },

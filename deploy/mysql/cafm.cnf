@@ -1,0 +1,9 @@
+# MySQL for the V2 server (plan 1.I step 3, PROD-01): reachable from this machine only.
+# Install as /etc/my.cnf.d/cafm.cnf, then `sudo systemctl restart mysqld`.
+# Reach it from your desk through an SSH tunnel (deploy/README.md, "Database"), never phpMyAdmin.
+
+[mysqld]
+bind-address = 127.0.0.1
+mysqlx-bind-address = 127.0.0.1
+# No LOAD DATA LOCAL INFILE: the app never needs it.
+local_infile = 0

@@ -1,6 +1,7 @@
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
 import { Box, Button, Input, Stack } from "@chakra-ui/react";
 import { Controller, useForm } from "react-hook-form";
+import { applyServerErrors } from "@/core/api/serverErrors";
 import type { LoginVariables } from "@/dashboard/auth/types/auth.types";
 import BaseCheckbox from "@/core/components/ui/form/BaseCheckbox";
 import BaseField from "@/core/components/ui/form/BaseField";
@@ -17,6 +18,7 @@ const LoginForm = () => {
     register,
     control,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm<LoginVariables>({ defaultValues: { remember: false } });
 
@@ -29,6 +31,7 @@ const LoginForm = () => {
           navigate("/dashboard", { replace: true });
         }
       },
+      onError: (error) => applyServerErrors(error, setError),
     });
   };
 

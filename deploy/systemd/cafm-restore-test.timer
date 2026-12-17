@@ -1,0 +1,10 @@
+# Install in /etc/systemd/system/, then: systemctl enable --now cafm-restore-test.timer
+[Unit]
+Description=CAFM monthly restore test
+
+[Timer]
+OnCalendar=*-*-01 04:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -40,6 +40,7 @@ interface PPMsTableProps {
 }
 
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { a11yLabel } from "@/core/utils/a11y";
 
 export default function PPMsTable({
   items,
@@ -199,25 +200,21 @@ export default function PPMsTable({
       render: (item) => (
         <HStack justify="center">
           {checkPermission("ppm.view_details") && (
-            <Link to={`/ppms/${item.id}`}>
-              <Button size="sm" variant="outline" title={t("actions.view")}>
+            <Button aria-label={a11yLabel("view")} asChild size="sm" variant="outline" title={t("actions.view")}><Link to={`/ppms/${item.id}`}>
                 <LuEye />
-              </Button>
-            </Link>
+              </Link></Button>
           )}
           {checkPermission("ppm.create_plan") && (
-            <Link to={`/ppms/edit/${item.id}`}>
-              <Button
+            <Button aria-label={a11yLabel("edit")} asChild
                 size="sm"
                 variant="outline"
                 title={t("actions.edit")}
-                colorPalette="blue">
+                colorPalette="blue"><Link to={`/ppms/edit/${item.id}`}>
                 <LuPencil />
-              </Button>
-            </Link>
+              </Link></Button>
           )}
           {checkPermission("ppm.create_plan") && (
-            <Button
+            <Button aria-label={a11yLabel("delete")}
               size="sm"
               variant="outline"
               colorPalette="red"

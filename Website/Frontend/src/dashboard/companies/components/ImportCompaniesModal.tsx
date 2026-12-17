@@ -127,7 +127,7 @@ export default function ImportCompaniesModal({ params }: ImportCompaniesModalPro
               </Button>
 
               <BaseFileUpload
-                accept={".xlsx,.xls,.csv"}
+                accept={".xlsx,.xls"}
                 maxFiles={1}
                 onFileChange={(e) => setFile(e.acceptedFiles[0] || null)}
                 label={t("import_companies.upload_label")}

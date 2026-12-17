@@ -63,11 +63,9 @@ export default function IncidentDetails() {
               {t("report_incident.actions.cancel")}
             </Button>
             {checkPermission("incidents.edit") && (
-              <Link to={`/safety/incidents/edit/${incident.id}`}>
-                <Button colorPalette="blue">
+              <Button asChild colorPalette="blue"><Link to={`/safety/incidents/edit/${incident.id}`}>
                   <LuPencil /> {t("edit_incident.title")}
-                </Button>
-              </Link>
+                </Link></Button>
             )}
           </HStack>
         </TopBar>

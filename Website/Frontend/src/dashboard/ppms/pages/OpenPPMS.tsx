@@ -20,6 +20,7 @@ export default function OpenPPMS() {
     status: filtersParams.get("status") || "",
     frequency: filtersParams.get("frequency") || "",
     site_id: filtersParams.get("site_id") || "",
+    department_id: filtersParams.get("department_id") || "",
     service_class: filtersParams.get("service_class") || "",
     spare_part_class: filtersParams.get("spare_part_class") || "",
     start_date: filtersParams.get("start_date") || "",

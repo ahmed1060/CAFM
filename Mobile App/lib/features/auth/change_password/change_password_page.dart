@@ -1,5 +1,4 @@
 import 'package:auto_route/annotations.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/di/injection_container.dart';
@@ -25,6 +24,14 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   final newPasswordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
 
+  @override
+  void dispose() {
+    currentPasswordController.dispose();
+    newPasswordController.dispose();
+    confirmPasswordController.dispose();
+    super.dispose();
+  }
+
   bool obscure1 = true;
   bool obscure2 = true;
   bool obscure3 = true;
@@ -32,10 +39,6 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   void changePassword() {
     if (_formKey.currentState!.validate()) {
       // Call API here
-      if (kDebugMode) {
-        print('Current: ${currentPasswordController.text}');
-        print('New: ${newPasswordController.text}');
-      }
       authBloc.add(ChangePasswordEvent(
         currentPasswordController.text,
         newPasswordController.text,
@@ -108,7 +111,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                       ),
                     ),
                     validator: (value) {
-                      if (value!.length < 6) {
+                      if (value!.length < 8) {
                         return AppLocalizations.of(context)!
                             .password_min_length;
                       }

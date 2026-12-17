@@ -43,7 +43,7 @@ class _CreateIncidentPageState extends State<CreateIncidentPage> {
   final List<IncidentSeverityEnum> severities = [
     IncidentSeverityEnum.minor,
     IncidentSeverityEnum.moderate,
-    // IncidentSeverityEnum.serious,
+    IncidentSeverityEnum.serious,
     IncidentSeverityEnum.critical,
   ];
 
@@ -394,7 +394,9 @@ class _CreateIncidentPageState extends State<CreateIncidentPage> {
       return;
     }
     final dto = IncidentDto(
-      incidentType: selectedIncidentType?.id.toString(),
+      // The backend takes the English label (it stores it as the title and reads the
+      // classification from it), not the id (P1-20, API-04).
+      incidentType: selectedIncidentType?.name,
       severity: selectedSeverity.id,
       location: _locationController.text,
       description: _descriptionController.text,

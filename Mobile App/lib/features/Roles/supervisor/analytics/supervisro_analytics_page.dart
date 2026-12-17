@@ -1,3 +1,4 @@
+import 'package:tameer_client/domain/entities/orders/order.dart' show specialtyText;
 import 'package:auto_route/annotations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -346,7 +347,7 @@ class _TechnicianRow extends StatelessWidget {
 
         // Role
         Text(
-          tech.specialty?.getName(context) ?? '',
+          specialtyText(context, departments: tech.departments, fallback: tech.specialty?.getName(context)),
           style: TextStyle(fontSize: 11.sp, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 8),

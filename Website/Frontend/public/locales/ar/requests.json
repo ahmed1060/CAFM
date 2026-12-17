@@ -69,7 +69,6 @@
       "3": "متوسط",
       "4": "منخفض"
     },
-
     "assign": {
       "filters": {
         "search_placeholder": "البحث عن فني بالاسم أو البريد الإلكتروني...",
@@ -110,14 +109,16 @@
           "select_maintenance_category": "اختر فئة الصيانة",
           "select_site": "اختر الموقع...",
           "select_asset": "اختر الأصل ⟶ التسلسل...",
-          "sub_location": "مثال: غرفة / منطقة / نطاق"
+          "sub_location": "مثال: غرفة / منطقة / نطاق",
+          "select_category": "اختر الفئة (اختياري)"
         },
         "submit": "إرسال طلب العمل",
         "cancel": "إلغاء",
         "asset": "الأصل",
         "maintenance_category": "فئة الصيانة",
         "all_sites": "جميع المواقع",
-        "clear_location": "مسح التحديد"
+        "clear_location": "مسح التحديد",
+        "category": "الفئة"
       },
       "validation": {
         "priority_required": "الأولوية مطلوبة",

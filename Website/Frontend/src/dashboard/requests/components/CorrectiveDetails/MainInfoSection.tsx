@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { DetailRow } from "./DetailRow";
 import type { CorrectiveRequestType } from "../../types/requests.types";
 import { workOrderTypes } from "../../utils/requests.constants";
+import { localizedName } from "../../hooks/departmentOptionsQuery";
 import { LuArrowRight } from "react-icons/lu";
 import { usePermissions } from "@/core/hooks/usePermissions";
 
@@ -41,17 +42,28 @@ export const MainInfoSection = ({
           <VStack alignItems="stretch" gap="4">
             <Heading size="md">{t("corrective.create.header.title")}</Heading>
             <VStack alignItems="stretch" gap="3">
+              {/* The department is the type, with its category (P1-31, contract C3);
+                  older records show their type. */}
               <DetailRow
-                label={t("corrective.create.form.work_order_type")}
+                label={t("corrective.create.form.department")}
                 value={
-                  typeData
-                    ? t(
-                        `corrective.create.types.${typeData.label.toLowerCase().replace(" ", "_")}`,
-                      )
-                    : "- - -"
+                  request?.department
+                    ? localizedName(request.department.name, currentLang)
+                    : typeData
+                      ? t(
+                          `corrective.create.types.${typeData.label.toLowerCase().replace(" ", "_")}`,
+                        )
+                      : "- - -"
                 }
                 isLoading={isLoading}
               />
+              {request?.department_category && (
+                <DetailRow
+                  label={t("corrective.create.form.category")}
+                  value={localizedName(request.department_category.name, currentLang)}
+                  isLoading={isLoading}
+                />
+              )}
               <DetailRow
                 label={t("corrective.create.form.building")}
                 value={
@@ -132,12 +144,10 @@ export const MainInfoSection = ({
         {request?.status === 1 &&
           checkPermission("corrective_requests.assign") && (
             <GridItem colSpan={{ base: 1, md: 2 }}>
-              <Link to={`/corrective-requests/${id}/assign`}>
-                <Button w="full" size="lg" colorPalette="brand">
+              <Button asChild w="full" size="lg" colorPalette="brand"><Link to={`/corrective-requests/${id}/assign`}>
                   {t("corrective.assign.assign_button")}
                   <Icon as={LuArrowRight} size="xs" />
-                </Button>
-              </Link>
+                </Link></Button>
             </GridItem>
           )}
       </SimpleGrid>

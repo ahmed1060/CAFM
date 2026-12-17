@@ -16,7 +16,6 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { useGetChecklist } from "../hooks/ppmsQueries";
@@ -55,7 +54,8 @@ export default function ChecklistView() {
   const checklist = checklistData?.data?.data;
   const { data: taskGroups } = useGetTaskGroups();
 
-  const groupedTasks = useMemo(() => {
+  // Memoized by the React Compiler (a manual useMemo here made it skip the component).
+  const groupedTasks = (() => {
     if (!checklist?.maintenance_tasks?.length)
       return { groups: [], ungrouped: [] };
 
@@ -104,7 +104,7 @@ export default function ChecklistView() {
       groups: sortedGroups,
       ungrouped,
     };
-  }, [checklist?.maintenance_tasks, taskGroups, currentLang, t]);
+  })();
 
   if (isLoading) {
     return (

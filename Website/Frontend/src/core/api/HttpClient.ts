@@ -12,19 +12,19 @@ class HttpClient {
     return `/${this.version}/${this.resource}${path}`;
   }
   get<R>(path: string = "", params?: AxiosRequestConfig["params"]): Promise<R> {
-    return Axios.get(this.baseUrl(path), { params });
+    return Axios.get(this.baseUrl(path), { params }) as Promise<R>;
   }
   post<T, R>(path: string = "", data?: T): Promise<R> {
-    return Axios.post(this.baseUrl(path), data);
+    return Axios.post(this.baseUrl(path), data) as Promise<R>;
   }
   put<T, R>(path: string = "", data?: T): Promise<R> {
-    return Axios.put(this.baseUrl(path), data);
+    return Axios.put(this.baseUrl(path), data) as Promise<R>;
   }
   patch<T, R>(path: string = "", data?: T): Promise<R> {
-    return Axios.patch(this.baseUrl(path), data);
+    return Axios.patch(this.baseUrl(path), data) as Promise<R>;
   }
   delete<R>(path: string = ""): Promise<R> {
-    return Axios.delete(this.baseUrl(path));
+    return Axios.delete(this.baseUrl(path)) as Promise<R>;
   }
 }
 

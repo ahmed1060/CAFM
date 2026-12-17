@@ -1,13 +1,11 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
 import { useQueryClient } from "@tanstack/react-query";
-import { createEcho } from "../websocket/echoClient";
+import { getEcho } from "../websocket/echoClient";
 import { toaster } from "../components/ui/toaster";
 import BaseDialog from "../components/ui/dialogs/BaseDialog";
 import { Stack, Text, Box, Table, Badge } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-
-const echo = createEcho();
 
 export const useImportStatus = () => {
   const { t, i18n } = useTranslation();
@@ -20,7 +18,9 @@ export const useImportStatus = () => {
   useEffect(() => {
     if (!isAuthenticated || !user) return;
 
-    const channel = echo.private(`import-batches.${user?.data?.id}`);
+    const channelName = `import-batches.${user?.data?.id}`;
+    const echo = getEcho();
+    const channel = echo.private(channelName);
 
     channel.listen(".ImportBatchUpdated", (payload: any) => {
       const toastId = `import-${payload.import_batch.id}`;
@@ -77,6 +77,7 @@ export const useImportStatus = () => {
 
     return () => {
       channel.stopListening(".ImportBatchUpdated");
+      echo.leave(channelName);
     };
   }, [user, isAuthenticated, queryClient, t, i18n]);
 

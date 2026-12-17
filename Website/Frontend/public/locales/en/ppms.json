@@ -74,7 +74,9 @@
       "ontime_completion": "On-time Completion",
       "delayed": "Delayed",
       "average_duration": "Average Duration"
-    }
+    },
+    "created_by": "Created by",
+    "updated_by": "Last edited by"
   },
   "checklist_header": {
     "title": "PPM Checklists",
@@ -124,7 +126,9 @@
     "all_assets": "Spare Parts",
     "with_spare_part": "With Spare Part",
     "without_spare_part": "Without Spare Part",
-    "search_open_ppms": "Search by WO-Number, Assets, Location Name..."
+    "search_open_ppms": "Search by WO-Number, Assets, Location Name...",
+    "department": "Department",
+    "all_departments": "All departments"
   },
   "frequencies": {
     "daily": "Daily",
@@ -162,7 +166,8 @@
     "location": "Location",
     "completion": "Completion",
     "tasks": "tasks",
-    "unassigned": "Unassigned"
+    "unassigned": "Unassigned",
+    "department": "Department"
   },
   "checklist_table": {
     "checklist_name": "Checklist Name",
@@ -272,8 +277,13 @@
       "assign_due_days_integer": "Assign due days must be a whole number",
       "frequency_required": "Frequency is required",
       "category_required": "Category is required select category or asset",
-      "tasks_count": "{{count}} tasks"
-    }
+      "tasks_count": "{{count}} tasks",
+      "department_required": "Department is required"
+    },
+    "department": "Department",
+    "department_placeholder": "Select department",
+    "category": "Category",
+    "category_placeholder": "Select category (optional)"
   },
   "ppm_plans": {
     "actions": {
@@ -282,14 +292,14 @@
     },
     "import_ppm_plans": {
       "title": "Import PPM Plans",
-      "description": "Import preventive maintenance plans from a CSV or Excel file.",
+      "description": "Import preventive maintenance plans from an Excel file.",
       "instructions_title": "Import Instructions",
       "instruction_1": "Download the template file and fill in PPM plan information",
       "instruction_2": "Required fields: Plan Name, Frequency, Site, Start Date, Assets",
-      "instruction_3": "Upload the completed CSV or Excel file",
+      "instruction_3": "Upload the completed Excel file",
       "instruction_4": "System will validate and import PPM plans automatically",
       "download_template": "Download Template",
-      "upload_label": "Drop CSV or Excel file here or click to browse",
+      "upload_label": "Drop an Excel file here or click to browse",
       "import_button": "Import",
       "cancel_button": "Cancel",
       "created_count": "Successfully Created",
@@ -305,14 +315,14 @@
     },
     "import_ppm_checklists": {
       "title": "Import Checklists",
-      "description": "Import preventive maintenance checklists from a CSV or Excel file.",
+      "description": "Import preventive maintenance checklists from an Excel file.",
       "instructions_title": "Import Instructions",
       "instruction_1": "Download the template file and fill in checklist information",
       "instruction_2": "Required fields: Checklist Name, Category, Frequency, Site, Assets",
-      "instruction_3": "Upload the completed CSV or Excel file",
+      "instruction_3": "Upload the completed Excel file",
       "instruction_4": "System will validate and import checklists automatically",
       "download_template": "Download Template",
-      "upload_label": "Drop CSV or Excel file here or click to browse",
+      "upload_label": "Drop an Excel file here or click to browse",
       "import_button": "Import",
       "cancel_button": "Cancel",
       "created_count": "Successfully Created",
@@ -346,14 +356,14 @@
     "no_groups_warning": "No task groups found. Please create at least one task group to add tasks.",
     "import_tasks": {
       "title": "Import Tasks",
-      "description": "Import maintenance tasks from a CSV or Excel file.",
+      "description": "Import maintenance tasks from an Excel file.",
       "instructions_title": "Import Instructions",
       "instruction_1": "Download the template file and fill in task information",
       "instruction_2": "Required fields: Task Name (EN / AR), Task Group, Required flag",
-      "instruction_3": "Upload the completed CSV or Excel file",
+      "instruction_3": "Upload the completed Excel file",
       "instruction_4": "System will validate and import maintenance tasks automatically",
       "download_template": "Export Template",
-      "upload_label": "Drop CSV or Excel file here or click to browse",
+      "upload_label": "Drop an Excel file here or click to browse",
       "import_button": "Import Tasks",
       "cancel_button": "Cancel",
       "done_button": "Done"

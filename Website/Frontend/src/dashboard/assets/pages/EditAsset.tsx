@@ -152,8 +152,15 @@ function EditAssetForm({ asset }: { asset: AssetsType }) {
 
   const { mutate: updateAsset, isPending: isUpdating } = useUpdateAsset(id!);
   const onSubmit = (data: AssetFormValues) => {
+    // Photos already attached aren't sent again (each save duplicated them): only new uploads,
+    // plus the ids of the photos removed here (P1-23, FRM-05).
+    const original = asset.media ?? [];
+    const media = data.media ?? [];
+    const kept = new Set(media.map((m) => m.file_url));
     const payload = {
       ...data,
+      media: media.filter((m) => !original.some((o) => o.file_url === m.file_url)),
+      removed_media_ids: original.filter((o) => !kept.has(o.file_url)).map((o) => o.id),
       media_uploading: undefined,
     };
     updateAsset(payload, {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:injectable/injectable.dart';
 import 'package:tameer_client/core/utils/response_extension.dart';
@@ -46,6 +47,11 @@ abstract class AuthRepository {
   String getToken();
 
   FutureOr saveFCMToken(String fcmToken);
+
+  /// Registers this device's push token for the signed-in user (best effort).
+  Future<void> registerDeviceToken();
+
+  /// Removes this device's push token at sign-out (best effort).
 
   Future<GeneralResponse> changePassword(
       String currentPassword, String newPassword, String confirmPassword);
@@ -109,7 +115,9 @@ class AuthRepositoryImpl extends AuthRepository {
 
   @override
   FutureOr clearCache() async {
-    await _technicianOfflineStore.clearAll();
+    // Cached lists go; changes made offline and not yet sent stay, tagged with their user
+    // (P1-21, MOB-06).
+    await _technicianOfflineStore.clearCachedData();
     await _localGateway.clearCache();
   }
 
@@ -130,7 +138,10 @@ class AuthRepositoryImpl extends AuthRepository {
 
   @override
   Future<GeneralResponse> logoutUser() async {
-    return _remoteGateway.logoutUser().getDateOrThrowException();
+    final token = _localGateway.getFCMToken();
+    return _remoteGateway
+        .logoutUser({if (token.isNotEmpty) 'device_token': token})
+        .getDateOrThrowException();
   }
 
   @override
@@ -151,6 +162,22 @@ class AuthRepositoryImpl extends AuthRepository {
   @override
   FutureOr saveFCMToken(String fcmToken) {
     return _localGateway.saveFCMToken(fcmToken);
+  }
+
+  Map<String, dynamic>? _deviceTokenBody() {
+    final token = _localGateway.getFCMToken();
+    if (token.isEmpty) return null;
+    return {
+      'token': token,
+      'platform': Platform.isIOS ? 'ios' : 'android',
+    };
+  }
+
+  @override
+  Future<void> registerDeviceToken() async {
+    final body = _deviceTokenBody();
+    if (body == null || _localGateway.getToken().isEmpty) return;
+    await _remoteGateway.registerDeviceToken(body).getDateOrThrowException();
   }
 
   @override

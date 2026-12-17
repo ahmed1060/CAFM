@@ -12,6 +12,7 @@ import { LuMapPin } from "react-icons/lu";
 import type { UsersType } from "@/dashboard/users/types/users.types";
 import { FiTool } from "react-icons/fi";
 import { FaRegCircleCheck } from "react-icons/fa6";
+import { keyboardClick } from "@/core/utils/a11y";
 
 interface TechnicianGridProps {
   technicians: UsersType[];
@@ -60,7 +61,7 @@ function TechnicianCard({
       align="stretch"
       gap={0}
       cursor="pointer"
-      onClick={onClick}
+      {...keyboardClick} onClick={onClick}
       transition="all 0.2s"
       borderColor={isSelected ? "brand.600" : "gray.100"}
       borderWidth="2px"
@@ -84,9 +85,14 @@ function TechnicianCard({
             </Text>
             <HStack fontSize="xs" color="gray.500" gap="1">
               <FiTool />
-              {typeof technician.department_name === "string"
-                ? technician.department_name
-                : technician?.department_name?.en || "- - -"}
+              {technician.departments?.length
+                ? technician.departments
+                    .map((d) => (typeof d.name === "string" ? d.name : d.name?.en))
+                    .filter(Boolean)
+                    .join(" · ")
+                : typeof technician.department_name === "string"
+                  ? technician.department_name
+                  : technician?.department_name?.en || "- - -"}
             </HStack>
             <HStack fontSize="xs" color="gray.500" gap="1">
               <LuMapPin />

@@ -75,6 +75,11 @@ abstract class LocalGateway {
 
   String getSavedLanguage();
 
+  /// Whether the user picked a language in the app (P1-20, MOB-11).
+  bool hasSavedLanguage();
+
+  FutureOr saveLanguage(String languageCode);
+
   String getFCMToken();
 
   FutureOr saveFCMToken(String fcmToken);
@@ -216,6 +221,17 @@ class LocalGatewayImpl extends LocalGateway {
   String getSavedLanguage() {
     return _sharedPreferences.getString(AppConstants.LANGUAGE_CODE) ??
         AppConstants.ARABIC;
+  }
+
+  @override
+  bool hasSavedLanguage() {
+    final code = _sharedPreferences.getString(AppConstants.LANGUAGE_CODE);
+    return code != null && code.isNotEmpty;
+  }
+
+  @override
+  FutureOr saveLanguage(String languageCode) async {
+    await _sharedPreferences.setString(AppConstants.LANGUAGE_CODE, languageCode);
   }
 
   @override

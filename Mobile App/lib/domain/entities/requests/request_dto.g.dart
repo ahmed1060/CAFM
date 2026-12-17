@@ -11,11 +11,10 @@ RequestDto _$RequestDtoFromJson(Map<String, dynamic> json) => RequestDto(
   buildingId: (json['building_id'] as num?)?.toInt(),
   floorId: (json['floor_id'] as num?)?.toInt(),
   departmentId: (json['department_id'] as num?)?.toInt(),
-  serviceType: (json['service_type'] as num?)?.toInt(),
+  departmentCategoryId: (json['department_category_id'] as num?)?.toInt(),
   subLocation: json['sub_location'] as String?,
   priority: (json['priority'] as num?)?.toInt(),
   description: json['description'] as String?,
-  maintenanceCategory: (json['maintenance_category'] as num?)?.toInt(),
   photos: (json['photos'] as List<dynamic>?)?.map((e) => e as String).toList(),
 );
 
@@ -25,10 +24,9 @@ Map<String, dynamic> _$RequestDtoToJson(RequestDto instance) =>
       'building_id': instance.buildingId,
       'floor_id': instance.floorId,
       'department_id': instance.departmentId,
-      'service_type': instance.serviceType,
+      'department_category_id': instance.departmentCategoryId,
       'sub_location': instance.subLocation,
       'priority': instance.priority,
       'description': instance.description,
-      'maintenance_category': instance.maintenanceCategory,
       'photos': instance.photos,
     };

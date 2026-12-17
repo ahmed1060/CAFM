@@ -13,6 +13,7 @@ import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { useDeleteUser } from "../hooks/usersMutations";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { useTranslation } from "react-i18next";
+import { a11yLabel } from "@/core/utils/a11y";
 
 interface UsersProfileTableProps {
   users: UsersType[];
@@ -149,7 +150,7 @@ export default function UsersProfileTable({
       render: (user) => (
         <Flex justify={"center"} gap={2}>
           {checkPermission("users.view_details") && (
-            <Button
+            <Button aria-label={a11yLabel("view")}
               onClick={() => navigate(`/users/${user.id}`)}
               variant="outline"
               size="sm"
@@ -159,7 +160,7 @@ export default function UsersProfileTable({
           )}
 
           {checkPermission("users.edit") && (
-            <Button
+            <Button aria-label={a11yLabel("edit")}
               variant="outline"
               colorPalette="blue"
               size="sm"
@@ -172,7 +173,7 @@ export default function UsersProfileTable({
           )}
 
           {checkPermission("users.delete") && (
-            <Button
+            <Button aria-label={a11yLabel("delete")}
               variant="outline"
               colorPalette="red"
               size="sm"

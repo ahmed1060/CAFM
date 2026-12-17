@@ -24,6 +24,7 @@ interface ChecklistTableProps {
 }
 
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { a11yLabel } from "@/core/utils/a11y";
 
 export default function ChecklistTable({
   items,
@@ -114,21 +115,17 @@ export default function ChecklistTable({
       render: (item) => (
         <HStack justify="end">
           {checkPermission("ppm.view_details") && (
-            <Link to={`${item.id}`}>
-              <Button size="sm" variant="outline">
+            <Button aria-label={a11yLabel("view")} asChild size="sm" variant="outline"><Link to={`${item.id}`}>
                 <LuEye />
-              </Button>
-            </Link>
+              </Link></Button>
           )}
           {checkPermission("ppm.create_plan") && (
-            <Link to={`edit/${item.id}`}>
-              <Button size="sm" variant="outline" colorPalette="blue">
+            <Button aria-label={a11yLabel("edit")} asChild size="sm" variant="outline" colorPalette="blue"><Link to={`edit/${item.id}`}>
                 <LuPencil />
-              </Button>
-            </Link>
+              </Link></Button>
           )}
           {checkPermission("ppm.create_plan") && (
-            <Button
+            <Button aria-label={a11yLabel("delete")}
               size="sm"
               variant="outline"
               colorPalette="red"

@@ -81,7 +81,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get email_error_msg => 'Enter a valid email';
 
   @override
-  String get password_error_msg => 'Password must be at least 6 characters';
+  String get password_error_msg => 'Password must be at least 8 characters';
 
   @override
   String get forbidden_exception => 'Forbidden exception';
@@ -686,7 +686,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enter_confirm_password => 'Confirm your password';
 
   @override
-  String get password_min_length => 'Password must be at least 6 characters';
+  String get password_min_length => 'Password must be at least 8 characters';
 
   @override
   String get password_not_match => 'Passwords do not match';
@@ -1115,4 +1115,181 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rememberMe => 'Remember me for 30 days';
+
+  @override
+  String get offlineChangesFailed => 'Changes made offline that couldn\'t be sent';
+
+  @override
+  String get offlineChangesFailedHint => 'The server refused them. Tap to see why, then redo them online.';
+
+  @override
+  String get offlineChangesDismiss => 'Dismiss';
+
+  @override
+  String get fieldRequired => 'This field is required';
+
+  @override
+  String get departmentCategory => 'Category (optional)';
+
+  @override
+  String get enumAssetStatusOperational => 'Operational';
+
+  @override
+  String get enumAssetStatusUnderMaintenance => 'Under Maintenance';
+
+  @override
+  String get enumAssetStatusOffline => 'Offline';
+
+  @override
+  String get enumAssetStatusCritical => 'Critical';
+
+  @override
+  String get enumPpmPlanStatusActive => 'Active';
+
+  @override
+  String get enumPpmPlanStatusPaused => 'Paused';
+
+  @override
+  String get enumPpmPlanStatusCompleted => 'Completed';
+
+  @override
+  String get enumPpmPlanStatusDraft => 'Draft';
+
+  @override
+  String get enumIncidentSeverityMinor => 'Minor';
+
+  @override
+  String get enumIncidentSeverityModerate => 'Moderate';
+
+  @override
+  String get enumIncidentSeveritySerious => 'Serious';
+
+  @override
+  String get enumIncidentSeverityCritical => 'Critical';
+
+  @override
+  String get enumIncidentClassificationPersonnel => 'Personnel';
+
+  @override
+  String get enumIncidentClassificationEquipmentAsset => 'Equipment Asset';
+
+  @override
+  String get enumIncidentClassificationEnvironment => 'Environment';
+
+  @override
+  String get enumIncidentClassificationProcessDeviation => 'Process Deviation';
+
+  @override
+  String get enumIncidentClassificationPropertyDamage => 'Property Damage';
+
+  @override
+  String get enumIncidentClassificationSecurity => 'Security';
+
+  @override
+  String get enumIncidentClassificationNearMiss => 'Near Miss';
+
+  @override
+  String get enumUserRoleAdmin => 'Admin';
+
+  @override
+  String get enumUserRoleSiteManager => 'Site Manager';
+
+  @override
+  String get enumUserRoleSupervisor => 'Supervisor';
+
+  @override
+  String get enumUserRoleTechnician => 'Technician';
+
+  @override
+  String get enumUserRoleClientUser => 'Client User';
+
+  @override
+  String get enumUserStatusActive => 'Active';
+
+  @override
+  String get enumUserStatusInactive => 'Inactive';
+
+  @override
+  String get enumUserStatusSuspended => 'Suspended';
+
+  @override
+  String get enumWorkOrderStatusSubmitted => 'Submitted';
+
+  @override
+  String get enumWorkOrderStatusAssigned => 'Assigned';
+
+  @override
+  String get enumWorkOrderStatusResponding => 'Responding';
+
+  @override
+  String get enumWorkOrderStatusInProgress => 'In Progress';
+
+  @override
+  String get enumWorkOrderStatusOnHold => 'On Hold';
+
+  @override
+  String get enumWorkOrderStatusPendingReview => 'Pending Review';
+
+  @override
+  String get enumWorkOrderStatusReassigned => 'Reassigned';
+
+  @override
+  String get enumWorkOrderStatusClosed => 'Closed';
+
+  @override
+  String get enumWorkOrderPriorityEmergency => 'Emergency';
+
+  @override
+  String get enumWorkOrderPriorityHigh => 'High';
+
+  @override
+  String get enumWorkOrderPriorityMedium => 'Medium';
+
+  @override
+  String get enumWorkOrderPriorityLow => 'Low';
+
+  @override
+  String get enumWorkOrderTypePpm => 'PPM';
+
+  @override
+  String get enumWorkOrderTypeCorrective => 'Corrective';
+
+  @override
+  String get enumServiceTypeMaintenance => 'Maintenance';
+
+  @override
+  String get enumServiceTypeCleaning => 'Cleaning';
+
+  @override
+  String get enumServiceTypePestControl => 'Pest Control';
+
+  @override
+  String get enumServiceTypeLandscape => 'Landscape';
+
+  @override
+  String get enumServiceTypeSecurity => 'Security';
+
+  @override
+  String get enumServiceTypeTransportation => 'Transportation';
+
+  @override
+  String get enumMaintenanceCategoryCivil => 'Civil';
+
+  @override
+  String get enumMaintenanceCategoryElectrical => 'Electrical';
+
+  @override
+  String get enumMaintenanceCategoryMechanical => 'Mechanical';
+
+  @override
+  String get enumMaintenanceCategoryPlumbing => 'Plumbing';
+
+  @override
+  String get enumMaintenanceCategoryFireFighting => 'Fire Fighting';
+
+  @override
+  String get enumMaintenanceCategoryFireAlarm => 'Fire Alarm';
+
+  @override
+  String get enumMaintenanceCategoryHvac => 'HVAC';
 }

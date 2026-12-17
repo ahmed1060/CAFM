@@ -17,6 +17,7 @@ import BaseField from "@/core/components/ui/form/BaseField";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPlus, LuX } from "react-icons/lu";
+import { a11yLabel, keyboardClick } from "@/core/utils/a11y";
 
 interface BaseSelectorProps {
   value: string[];
@@ -80,7 +81,7 @@ export default function BaseSelector({
                 borderWidth="1px"
                 borderRadius="md"
                 cursor="pointer"
-                onClick={() => toggleOption(option)}
+                {...keyboardClick} onClick={() => toggleOption(option)}
                 borderColor={isSelected ? `${colorPalette}.500` : "gray.200"}
                 bg={isSelected ? `${colorPalette}.50` : "transparent"}
                 transition="all 0.2s"
@@ -113,7 +114,7 @@ export default function BaseSelector({
                     }
                   }}
                 />
-                <Button onClick={addCustomItem} variant="outline">
+                <Button aria-label={a11yLabel("add")} onClick={addCustomItem} variant="outline">
                   <LuPlus size={18} />
                 </Button>
               </HStack>

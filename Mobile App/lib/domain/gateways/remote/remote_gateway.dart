@@ -68,10 +68,22 @@ abstract class RemoteGateway {
     @Header('Authorization') String authorization,
   );
 
+  // Sign-out sends this device's push token as `device_token`, and the server removes it
+  // (P1-21, API-18; Track A's contract of 2026-12-15).
   @POST("${AppConstants.prefix}/auth/logout")
-  Future<HttpResponse<GeneralResponse>> logoutUser();
+  Future<HttpResponse<GeneralResponse>> logoutUser(
+    @Body() Map<String, dynamic> body,
+  );
 
-  @POST("${AppConstants.prefix}/auth/delete-account")
+  // Push-notification device token: registered at every start while signed in and when
+  // Firebase renews it (P1-21, MOB-08, API-18).
+  @POST("${AppConstants.prefix}/auth/device-tokens")
+  Future<HttpResponse<GeneralResponse>> registerDeviceToken(
+    @Body() Map<String, dynamic> dto,
+  );
+
+  // The backend only has DELETE for this route; POST got 405 (P1-20, MOB-04, API-03).
+  @DELETE("${AppConstants.prefix}/auth/delete-account")
   Future<HttpResponse<GeneralResponse>> deleteAccount();
 
   @GET("${AppConstants.prefix}/auth/sites")
@@ -126,7 +138,9 @@ abstract class RemoteGateway {
     @Path("buildingId") int buildingId,
   );
 
-  @GET("${AppConstants.prefix}/departments")
+  // The departments a request can go to, for every role that can create one (P1-19,
+  // contract C2). `/departments` needs departments.view_list, which clients don't have.
+  @GET("${AppConstants.prefix}/departments/options")
   Future<HttpResponse<DepartmentResponse>> getDepartments();
 
   @POST("${AppConstants.prefix}/media/upload")
@@ -232,6 +246,14 @@ abstract class RemoteGateway {
 
   @POST("${AppConstants.prefix}/work-orders/{id}/assign")
   Future<HttpResponse<GeneralResponse>> assignTask(
+    @Path("id") int id,
+    @Body() Map<String, dynamic> dto,
+  );
+
+  // Corrective work orders are assigned here; work-orders/{id}/assign takes PPMs only
+  // (P1-20, API-01).
+  @POST("${AppConstants.prefix}/corrective-work-orders/{id}/assign")
+  Future<HttpResponse<GeneralResponse>> assignCorrectiveTask(
     @Path("id") int id,
     @Body() Map<String, dynamic> dto,
   );

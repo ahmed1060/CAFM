@@ -34,13 +34,14 @@ import DeleteCompanyConfermation from "../components/DeleteCompanyConfermation";
 import ExportButton from "@/core/components/ui/buttons/ExportButton";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
+import { a11yLabel } from "@/core/utils/a11y";
 
 export default function Companies() {
   const { checkPermission } = usePermissions();
   const { t } = useTranslation("companies");
   const { t: t2 } = useTranslation();
   const [params, setParams] = useState({ page: 1, per_page: 10 });
-  const { data, isFetching } = useGetCompanies(params);
+  const { data, isFetching, isError, refetch } = useGetCompanies(params);
   const items = data?.data?.data || [];
   const meta = data?.data?.meta;
   const { mutate: deleteCompanyMutation, isPending } = useDeleteCompany();
@@ -167,29 +168,26 @@ export default function Companies() {
         <HStack gap={2} justifyContent={"center"}>
           {/* View  */}
           <PermissionGuard permission="companies.view_details">
-            <Link to={`/clients/${item.id}`}>
-              <Button size="sm" variant="outline">
+            <Button aria-label={a11yLabel("view")} asChild size="sm" variant="outline"><Link to={`/clients/${item.id}`}>
                 <FiEye />
-              </Button>
-            </Link>
+              </Link></Button>
           </PermissionGuard>
           {/* Edit  */}
           <PermissionGuard permission="companies.edit">
-            <Link to={`edit/${item.id}`}>
-              <Button size="sm" variant="outline">
+            <Button aria-label={a11yLabel("settings")} asChild size="sm" variant="outline"><Link to={`edit/${item.id}`}>
                 <GoGear />
-              </Button>
-            </Link>
+              </Link></Button>
           </PermissionGuard>
           {/* Delete button */}
           <PermissionGuard permission="companies.delete">
             <Box>
-              <Button
+              <Button aria-label={a11yLabel("delete")}
                 size="sm"
                 variant="outline"
                 colorPalette="red"
                 onClick={() => {
-                  (setIsOpen(true), setSelectedId(item.id));
+                  setIsOpen(true);
+                  setSelectedId(item.id);
                 }}>
                 <FiTrash2 />
               </Button>
@@ -240,6 +238,8 @@ export default function Companies() {
         />
         <BaseTable
           isLoading={isFetching}
+          isError={isError}
+          onRetry={() => refetch()}
           columns={columns}
           items={items}
           searchProps={{

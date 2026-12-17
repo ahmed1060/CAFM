@@ -73,6 +73,8 @@ interface Building {
 export interface FloorType {
   id: number;
   building_id: number;
+  /** From the floor list once the backend counts it (PERF-FE-03, asked of Track A). */
+  units_count?: number;
   name: Translation;
 
   description: Translation;

@@ -1,4 +1,6 @@
-import { lazy, Suspense } from "react";
+/* eslint-disable react-refresh/only-export-components -- a route table with a small redirect component */
+import { Suspense } from "react";
+import { lazyWithReload as lazy } from "@/core/routes/lazyWithReload";
 import { Navigate } from "react-router";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { usePermissions } from "@/core/hooks/usePermissions";

@@ -126,7 +126,7 @@ class _LoginBodyState extends State<LoginBody> {
           const SizedBox(height: 8),
 
           // Password Input
-          PasswordWidget(controller: passwordController),
+          PasswordWidget(controller: passwordController, checkLength: false),
           const SizedBox(height: 4),
           // Remember me: 30 days instead of 7 (P1-14)
           CheckboxListTile(
@@ -210,7 +210,13 @@ class _LoginBodyState extends State<LoginBody> {
       AlertMessages(context).showErrorMessage(state.error);
       loading.hide();
     } else if (state is AuthFailedWithException) {
-      if (state.exception is UnauthorizedException) {
+      final exception = state.exception;
+      // Wrong email or password comes back as a 422 on the email field: keep the app's own,
+      // translated text for it. Any other refusal (account not active, site inactive or not
+      // set) shows the server's message, as the backend sends it today (P1-20, API-05, MOB-19).
+      if (exception is UnauthorizedException ||
+          (exception is ValidationException &&
+              exception.errors.containsKey('email'))) {
         AlertMessages(
           context,
         ).showErrorMessage(AppLocalizations.of(context)!.auth_enter_failure);
