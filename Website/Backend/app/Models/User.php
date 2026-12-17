@@ -441,6 +441,24 @@ class User extends Authenticatable
     }
 
     /**
+     * P1-42 (WO-10): every department the user works in, as Department models: the
+     * department_user rows first, then the legacy users.department_id if it is not
+     * among them. Load `assignedDepartments` and `department` first on a list.
+     *
+     * @return \Illuminate\Support\Collection<int, Department>
+     */
+    public function allDepartments(): \Illuminate\Support\Collection
+    {
+        $departments = $this->assignedDepartments->values();
+
+        if ($this->department !== null && ! $departments->contains('id', $this->department->id)) {
+            $departments->push($this->department);
+        }
+
+        return $departments;
+    }
+
+    /**
      * Removed the FCM tokens relationship as it is no longer needed.
      */
 

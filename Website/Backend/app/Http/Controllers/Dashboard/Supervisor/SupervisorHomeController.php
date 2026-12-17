@@ -6,6 +6,7 @@ use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Enums\WorkOrderStatusEnum;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Dashboard\DepartmentSummaryResource;
 use App\Http\Resources\Dashboard\SupervisorAvailableTechnicianResource;
 use App\Http\Resources\Dashboard\SupervisorTaskDetailWorkOrderResource;
 use App\Http\Resources\Dashboard\SupervisorTeamMemberResource;
@@ -260,7 +261,7 @@ class SupervisorHomeController extends Controller
         }
 
         $query = $this->techniciansOnSiteQuery($siteId)
-            ->with('department')
+            ->with(['department', 'assignedDepartments'])
             ->withCount([
                 'assignedWorkOrders as active_tasks_count' => function ($q) use ($siteId) {
                     $q->where('site_id', $siteId)
@@ -323,7 +324,7 @@ class SupervisorHomeController extends Controller
             $siteId,
             $forcedDepartmentIds
         )
-            ->with('department')
+            ->with(['department', 'assignedDepartments'])
             ->withCount([
                 'assignedWorkOrders as active_tasks_count' => function ($q) use ($siteId) {
                     $q->where('site_id', $siteId)
@@ -432,7 +433,7 @@ class SupervisorHomeController extends Controller
             ->whereHas('assignedSites', function ($q) use ($siteId) {
                 $q->where('sites.id', $siteId);
             })
-            ->with('department')
+            ->with(['department', 'assignedDepartments'])
             ->orderBy('first_name')
             ->orderBy('last_name')
             ->get();
@@ -449,6 +450,8 @@ class SupervisorHomeController extends Controller
                         'en' => 'Technician',
                         'ar' => 'فني',
                     ],
+                // P1-42 (WO-10): every department of the technician; the single-department field stays for older apps.
+                'departments' => DepartmentSummaryResource::collection($tech->allDepartments())->resolve(),
                 'total_tasks' => (int) ($row->total_tasks ?? 0),
                 'on_time_count' => (int) ($row->on_time_count ?? 0),
                 'delayed_count' => (int) ($row->delayed_count ?? 0),
@@ -597,7 +600,7 @@ class SupervisorHomeController extends Controller
 
         $users = User::query()
             ->whereIn('id', $userIds)
-            ->with('department')
+            ->with(['department', 'assignedDepartments'])
             ->get()
             ->keyBy('id');
 
@@ -617,6 +620,8 @@ class SupervisorHomeController extends Controller
                         'en' => 'Technician',
                         'ar' => 'فني',
                     ],
+                // P1-42 (WO-10): every department of the technician; the single-department field stays for older apps.
+                'departments' => DepartmentSummaryResource::collection($tech->allDepartments())->resolve(),
                 'performance_percent' => $row['performance_percent'],
             ];
         }

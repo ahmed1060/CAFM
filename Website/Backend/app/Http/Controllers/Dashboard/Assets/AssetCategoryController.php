@@ -41,7 +41,7 @@ class AssetCategoryController extends Controller
         $parentId = $request->query('parent_id');
 
         $query = AssetCategory::query();
-        $withCount =  [
+        $withCount = [
             // Number of direct sub categories (level 2) under this category
             'children as sub_categories_count' => fn ($q) => $q->where('level', AssetCategoryLevelEnum::SUB_CATEGORY),
             // Number of direct types (level 3) under this sub category
@@ -147,4 +147,3 @@ class AssetCategoryController extends Controller
         return $this->showMessage('Asset category deleted successfully');
     }
 }
-
