@@ -55,6 +55,13 @@ class SiteServiceSlaController extends Controller
             return $this->showMessage('SLA already exists for this site, service type, and priority', 422);
         }
 
+        // P1-29 (INT-10): a deleted SLA no longer blocks setting the same one again.
+        SiteServiceSla::onlyTrashed()
+            ->where('site_id', $data['site_id'] ?? null)
+            ->where('service_type', $data['service_type'])
+            ->where('priority', $data['priority'])
+            ->forceDelete();
+
         $sla = $this->siteServiceSlaService->create($data);
 
         return $this->responseResource(
@@ -112,6 +119,14 @@ class SiteServiceSlaController extends Controller
         if ($exists) {
             return $this->showMessage('SLA already exists for this site, service type, and priority', 422);
         }
+
+        // P1-29 (INT-10): a deleted SLA with the same keys no longer blocks the change.
+        SiteServiceSla::onlyTrashed()
+            ->where('id', '!=', $sla->id)
+            ->where('site_id', $effectiveSiteId)
+            ->where('service_type', $effectiveServiceType)
+            ->where('priority', $effectivePriority)
+            ->forceDelete();
 
         $sla = $this->siteServiceSlaService->update($sla, $data);
 

@@ -106,14 +106,14 @@ class AnalyticsController extends Controller
             ->value('avg_minutes');
         $avgResponseMinutes = $avgResponseMinutes !== null ? (int) round((float) $avgResponseMinutes) : 0;
 
-        $slaTotal = (clone $completedInPeriod)->count();
+        // P1-29 (INT-10): work with no SLA is not "on time"; it is counted apart as no_sla_count.
+        $slaTotal = (clone $completedInPeriod)->whereNotNull('target_resolution_at')->count();
         $slaCompliant = (clone $completedInPeriod)
-            ->where(function ($q) {
-                $q->whereNull('target_resolution_at')
-                    ->orWhereColumn('completed_at', '<=', 'target_resolution_at');
-            })
+            ->whereNotNull('target_resolution_at')
+            ->whereColumn('completed_at', '<=', 'target_resolution_at')
             ->count();
         $slaCompliancePercent = $slaTotal > 0 ? (int) round(($slaCompliant / $slaTotal) * 100) : 0;
+        $noSlaCount = (clone $completedInPeriod)->whereNull('target_resolution_at')->count();
 
         $trends = $this->monthlyTrends($siteIds, $departmentIds, $workOrderTypes, $start, $end);
 
@@ -154,6 +154,7 @@ class AnalyticsController extends Controller
                 'completion_rate' => $completionRate,
                 'avg_response_time_minutes' => $avgResponseMinutes,
                 'sla_compliance_percent' => $slaCompliancePercent,
+                'no_sla_count' => $noSlaCount,
             ],
             'monthly_performance_trends' => $trends,
             'site_comparison' => $siteComparison,
@@ -522,7 +523,9 @@ class AnalyticsController extends Controller
             ->pluck('avg_minutes', 'service_type')
             ->toArray();
 
+        // P1-29 (INT-10): only work with an SLA counts towards compliance.
         $slaTotalByType = (clone $completedQuery)
+            ->whereNotNull('target_resolution_at')
             ->selectRaw('service_type, COUNT(*) as c')
             ->groupBy('service_type')
             ->pluck('c', 'service_type')
@@ -532,10 +535,8 @@ class AnalyticsController extends Controller
             ->whereIn('site_id', $siteIds)
             ->whereNotNull('completed_at')
             ->whereBetween('completed_at', [$start, $end])
-            ->where(function ($q) {
-                $q->whereNull('target_resolution_at')
-                    ->orWhereColumn('completed_at', '<=', 'target_resolution_at');
-            });
+            ->whereNotNull('target_resolution_at')
+            ->whereColumn('completed_at', '<=', 'target_resolution_at');
         $this->applyAnalyticsFilters($slaOkQuery, $departmentIds, $workOrderTypes);
         $slaOkByType = $slaOkQuery
             ->selectRaw('service_type, COUNT(*) as c')
@@ -584,7 +585,8 @@ class AnalyticsController extends Controller
             ->whereBetween('completed_at', [$start, $end])
             ->selectRaw('assigned_to as technician_id, COUNT(*) as completed_count')
             ->selectRaw('AVG(TIMESTAMPDIFF(MINUTE, created_at, completed_at)) as avg_minutes')
-            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NULL OR completed_at <= target_resolution_at THEN 1 ELSE 0 END) as sla_ok');
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL AND completed_at <= target_resolution_at THEN 1 ELSE 0 END) as sla_ok')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL THEN 1 ELSE 0 END) as sla_measured');
         $this->applyAnalyticsFilters($query, $departmentIds, $workOrderTypes);
 
         $rows = $query
@@ -605,7 +607,8 @@ class AnalyticsController extends Controller
             $completed = (int) $r->completed_count;
             $avg = $r->avg_minutes !== null ? (int) round((float) $r->avg_minutes) : 0;
             $slaOk = (int) ($r->sla_ok ?? 0);
-            $slaPct = $completed > 0 ? (int) round(100 * $slaOk / $completed) : 0;
+            $slaMeasured = (int) ($r->sla_measured ?? 0);
+            $slaPct = $slaMeasured > 0 ? (int) round(100 * $slaOk / $slaMeasured) : 0;
 
             return [
                 'technician_id' => $uid,

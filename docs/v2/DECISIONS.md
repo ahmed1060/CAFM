@@ -25,6 +25,7 @@ Source: the review conversation and documents of 23 Nov – 10 Dec 2026 (`PROJEC
 | D1a | **Each site ticks which departments it offers** (all by default). Request forms and pickers show only departments offered at the site. | 29 Nov |
 | D1b | **No staff-only (hidden) departments.** The system is for internal use and client users exist for transparency, so clients see every department their site offers. | 29 Nov |
 | D1c | Two teams for the same service at **different** sites need no second department: site membership already separates them. | 29 Nov |
+| D5a | **A company has a default SLA per priority** (response and fix times, during and after working hours). It applies when the site has no SLA for that department and priority; the site's own SLA always comes first. With neither, the request has **no SLA**: no deadline, shown as "No SLA" and left out of on-time counts. The default **starts empty**; a super admin or that company's admin fills it in. When SLAs move to departments (P1-31) the same fallback stays. The settings screen is Track B. | 15 Dec |
 | D2 | **Departments belong to a company** (`departments.company_id`). Only that company's admins (and the super admin) manage them. | 26 Nov |
 | D3 | **A PPM plan has a department** (and an optional category). Every work order it generates inherits them. A machine needing two trades gets one plan per trade. | 26 Nov |
 | D4 | **Company admins see only their own departments' work**, like supervisors. Site managers and the super admin keep site-wide or global visibility. | 26 Nov |

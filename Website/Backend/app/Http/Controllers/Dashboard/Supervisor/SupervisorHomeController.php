@@ -418,8 +418,9 @@ class SupervisorHomeController extends Controller
             ->groupBy('assigned_to')
             ->select('assigned_to')
             ->selectRaw('COUNT(*) as total_tasks')
-            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NULL OR completed_at <= target_resolution_at THEN 1 ELSE 0 END) as on_time_count')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL AND completed_at <= target_resolution_at THEN 1 ELSE 0 END) as on_time_count')
             ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL AND completed_at > target_resolution_at THEN 1 ELSE 0 END) as delayed_count')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NULL THEN 1 ELSE 0 END) as no_sla_count')
             ->get()
             ->keyBy(fn ($row) => (int) $row->assigned_to);
 
@@ -451,6 +452,7 @@ class SupervisorHomeController extends Controller
                 'total_tasks' => (int) ($row->total_tasks ?? 0),
                 'on_time_count' => (int) ($row->on_time_count ?? 0),
                 'delayed_count' => (int) ($row->delayed_count ?? 0),
+                'no_sla_count' => (int) ($row->no_sla_count ?? 0),
             ];
         })->values()->all();
 
@@ -555,13 +557,15 @@ class SupervisorHomeController extends Controller
             ->groupBy('assigned_to')
             ->select('assigned_to')
             ->selectRaw('COUNT(*) as total_tasks')
-            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NULL OR completed_at <= target_resolution_at THEN 1 ELSE 0 END) as on_time_count')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL AND completed_at <= target_resolution_at THEN 1 ELSE 0 END) as on_time_count')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL THEN 1 ELSE 0 END) as sla_measured')
             ->get();
 
         $ranked = $rows->map(function ($row) {
             $total = (int) $row->total_tasks;
             $onTime = (int) $row->on_time_count;
-            $pct = $total > 0 ? round(100 * $onTime / $total, 1) : 0.0;
+            $measured = (int) ($row->sla_measured ?? 0);
+            $pct = $measured > 0 ? round(100 * $onTime / $measured, 1) : 0.0;
 
             return [
                 'user_id' => (int) $row->assigned_to,

@@ -38,6 +38,7 @@ class UserPolicyTest extends TestCase
         $this->postJson('/api/v1/users', [
             'first_name' => 'Test', 'last_name' => 'Account', 'email' => 'new@example.test',
             'password' => 'test-password', 'role' => 'admin', 'company_id' => $this->site->company_id,
+            'department_ids' => [$this->department()->id],
         ])->assertForbidden();
     }
 
@@ -102,8 +103,15 @@ class UserPolicyTest extends TestCase
     {
         $user = User::factory()->create(['current_site_id' => $site->id, 'status' => UserStatusEnum::ACTIVE]);
         $user->assignRole($role);
+        // P1-29 (INT-08): staff always have a department.
+        $user->assignedDepartments()->sync([$this->department()->id]);
 
         return $user;
+    }
+
+    private function department(): Department
+    {
+        return Department::query()->firstOrCreate(['name->en' => 'Maintenance'], ['name' => ['en' => 'Maintenance'], 'active' => true]);
     }
 
     private function site(?int $companyId = null): Site

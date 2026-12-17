@@ -108,8 +108,9 @@ class MobileDashboardController extends Controller
             ->get();
 
         $slaRows = WorkOrder::query()
-            ->selectRaw('site_id, COUNT(*) as sla_total')
-            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NULL OR completed_at <= target_resolution_at THEN 1 ELSE 0 END) as sla_ok')
+            ->selectRaw('site_id, COUNT(*) as completed_total')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL THEN 1 ELSE 0 END) as sla_total')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL AND completed_at <= target_resolution_at THEN 1 ELSE 0 END) as sla_ok')
             ->whereIn('site_id', $siteIds)
             ->whereNotNull('completed_at')
             ->whereBetween('completed_at', [$start, $end])
@@ -143,6 +144,7 @@ class MobileDashboardController extends Controller
                 'total' => $total,
                 'completion_rate_percent' => $completionRate,
                 'sla_compliance_percent' => $slaPercent,
+                'no_sla_count' => (int) ($sla->completed_total ?? 0) - $slaTotal,
             ];
         })->values()->all();
     }

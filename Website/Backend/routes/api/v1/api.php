@@ -7,6 +7,7 @@ use App\Http\Controllers\Dashboard\Buildings\BuildingController;
 use App\Http\Controllers\Dashboard\Checklists\ChecklistController;
 use App\Http\Controllers\Dashboard\ChecklistTaskGroups\ChecklistTaskGroupController;
 use App\Http\Controllers\Dashboard\Companies\CompanyController;
+use App\Http\Controllers\Dashboard\Companies\CompanyDefaultSlaController;
 use App\Http\Controllers\Dashboard\Departments\DepartmentController;
 use App\Http\Controllers\Dashboard\Exports\ExportBatchController;
 use App\Http\Controllers\Dashboard\Floors\FloorController;
@@ -112,6 +113,9 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'current.site'])->
     // Companies routes
     Route::get('companies/stats', [CompanyController::class, 'stats']);
     Route::get('companies/export', [CompanyController::class, 'export']);
+    // P1-29: company-wide default SLA per priority (used when a site has no SLA of its own).
+    Route::get('companies/{company}/default-slas', [CompanyDefaultSlaController::class, 'index']);
+    Route::put('companies/{company}/default-slas', [CompanyDefaultSlaController::class, 'update']);
     Route::apiResource('companies', CompanyController::class);
 
     // Settings routes (admin-only sections: client info, notifications, security)

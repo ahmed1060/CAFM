@@ -4,7 +4,9 @@ namespace App\Http\Requests\Dashboard\Users;
 
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
+use App\Models\User;
 use App\Support\ActiveExists;
+use App\Support\StaffDepartments;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -57,6 +59,21 @@ class UpdateUserRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
+            // P1-29 (INT-08): an admin, supervisor or technician can't be left with no department,
+            // whether the departments are cleared or the role changes to one of those.
+            $payloadDepartments = StaffDepartments::fromPayload($this->all());
+            $roleChanging = $this->filled('role');
+            if ($payloadDepartments !== null || $roleChanging) {
+                $target = User::query()->find($this->route('user') ?? $this->route('id'));
+                if ($target) {
+                    $role = $roleChanging ? (string) $this->input('role') : $target->getRoleNames()->first();
+                    $departments = $payloadDepartments ?? StaffDepartments::current((int) $target->id);
+                    if (StaffDepartments::needsDepartment($role) && $departments === []) {
+                        $validator->errors()->add('department_ids', StaffDepartments::MESSAGE);
+                    }
+                }
+            }
+
             // P1-28 (DB-05): a deleted user's employee ID can be used again.
             $employeeId = $this->input('employee_id');
             $userId = $this->route('user') ?? $this->route('id');

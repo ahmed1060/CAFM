@@ -137,20 +137,21 @@ class SendDailySummaryNotifications implements ShouldQueue
             ->value('avg_minutes');
         $avgResponseMinutes = $avgResponseMinutes !== null ? (int) round((float) $avgResponseMinutes) : 0;
 
-        $slaTotal = (clone $completedInPeriod)->count();
+        // P1-29 (INT-10): work with no SLA is not "on time"; it is counted apart as no_sla_count.
+        $slaTotal = (clone $completedInPeriod)->whereNotNull('target_resolution_at')->count();
         $slaCompliant = (clone $completedInPeriod)
-            ->where(function ($q) {
-                $q->whereNull('target_resolution_at')
-                    ->orWhereColumn('completed_at', '<=', 'target_resolution_at');
-            })
+            ->whereNotNull('target_resolution_at')
+            ->whereColumn('completed_at', '<=', 'target_resolution_at')
             ->count();
         $slaCompliancePercent = $slaTotal > 0 ? (int) round(($slaCompliant / $slaTotal) * 100) : 0;
+        $noSlaCount = (clone $completedInPeriod)->whereNull('target_resolution_at')->count();
 
         return [
             'total_requests' => $total,
             'completion_rate' => $completionRate,
             'avg_response_time_minutes' => $avgResponseMinutes,
             'sla_compliance_percent' => $slaCompliancePercent,
+            'no_sla_count' => $noSlaCount,
         ];
     }
 

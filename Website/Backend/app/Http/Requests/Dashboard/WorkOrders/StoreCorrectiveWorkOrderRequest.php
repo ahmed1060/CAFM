@@ -5,6 +5,7 @@ namespace App\Http\Requests\Dashboard\WorkOrders;
 use App\Enums\MaintenanceCategoryEnum;
 use App\Enums\ServiceTypeEnum;
 use App\Enums\UserRoleEnum;
+use App\Enums\WorkOrderPriorityEnum;
 use App\Support\ActiveExists;
 use App\Support\LocationHierarchy;
 use App\Traits\HandlesSiteScoping;
@@ -68,7 +69,8 @@ class StoreCorrectiveWorkOrderRequest extends FormRequest
             'unit_id' => ['nullable', 'integer', 'exists:units,id'],
             'sub_location' => ['nullable', 'string', 'max:255'],
             'service_type' => ['required', 'integer', Rule::in(ServiceTypeEnum::all())],
-            'priority' => ['required', 'integer'],
+            // P1-29 (WO-04e): only real priorities, same rule as update.
+            'priority' => ['required', 'integer', Rule::in(WorkOrderPriorityEnum::all())],
             'description' => ['required', 'string'],
             'asset_id' => ['nullable', 'integer', ActiveExists::asset($siteId)],
             'external_request_id' => ['nullable', 'string', 'max:255'],
