@@ -15,10 +15,11 @@ import {
 } from "@chakra-ui/react";
 import { LuClock, LuPlus, LuPencil, LuTrash2 } from "react-icons/lu";
 import type { SiteType } from "../../types/sites.types";
+import { slaPriorityOptions } from "../../utils/sites.constants";
 import {
-  serviceTypeOptions,
-  slaPriorityOptions,
-} from "../../utils/sites.constants";
+  slaDepartmentOptions,
+  useGetSiteDepartments,
+} from "../../hooks/siteDepartmentsQuery";
 import { useGetSiteSLA } from "../../hooks/siteSLAQueries";
 import type { SLAType } from "../../types/slas.types";
 import { useState } from "react";
@@ -29,16 +30,23 @@ import DeleteSLADialog from "./DeleteSLADialog";
 import { useTranslation } from "react-i18next";
 
 export default function SLAConfiguration({ site }: { site?: SiteType }) {
-  const { t } = useTranslation("sites");
+  const { t, i18n } = useTranslation("sites");
   const { checkPermission } = usePermissions();
   const canEdit = checkPermission("sites.edit");
   const [params, setParams] = useState<AxiosRequestConfig["params"]>({
     page: 1,
     per_page: 10,
     site_id: site?.id,
-    service_type: "1",
   });
-  const { data, isLoading } = useGetSiteSLA(params);
+  const { data: offerings } = useGetSiteDepartments(site?.id);
+  const departmentOptions = slaDepartmentOptions(offerings, i18n.language);
+  // P1-31 (D1): SLAs are listed per department; the first department the site offers is shown first.
+  const departmentId: string | undefined =
+    params.department_id ?? departmentOptions[0]?.value;
+  const { data, isLoading } = useGetSiteSLA(
+    { ...params, department_id: departmentId },
+    { enabled: !!departmentId },
+  );
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -225,17 +233,23 @@ export default function SLAConfiguration({ site }: { site?: SiteType }) {
       >
         <VStack pt="4" alignItems="stretch" gap="4">
           <BaseSelect
-            options={serviceTypeOptions}
-            placeholder={t("overview.select_service")}
-            label={t("overview.select_service_type")}
-            value={[params.service_type]}
+            options={departmentOptions}
+            placeholder={t("overview.select_department")}
+            label={t("overview.department")}
+            value={departmentId ? [departmentId] : []}
             onValueChange={(val) => {
               setParams((prev: AxiosRequestConfig["params"]) => ({
                 ...prev,
-                service_type: val.value[0],
+                page: 1,
+                department_id: val.value[0],
               }));
             }}
           />
+          {offerings && departmentOptions.length === 0 && (
+            <Text fontSize="sm" color="gray.500">
+              {t("overview.no_departments_offered")}
+            </Text>
+          )}
 
           <BaseTable
             hideSearch
@@ -288,7 +302,14 @@ export default function SLAConfiguration({ site }: { site?: SiteType }) {
         onOpenChange={setIsModalOpen}
         siteId={site?.id || 0}
         selectedSLA={selectedSLA}
-        defaultServiceType={params.service_type}
+        defaultDepartmentId={departmentId}
+        departmentOptions={slaDepartmentOptions(
+          offerings,
+          i18n.language,
+          selectedSLA?.department_id
+            ? { id: selectedSLA.department_id, name: selectedSLA.department?.name }
+            : null,
+        )}
       />
 
       <DeleteSLADialog

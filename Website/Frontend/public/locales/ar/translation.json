@@ -241,8 +241,10 @@
         "total": "الإجمالي",
         "completed": "المكتمل",
         "avg_time": "متوسط الوقت",
-        "sla": "اتفاقية مستوى الخدمة"
-      }
+        "sla": "اتفاقية مستوى الخدمة",
+        "department": "القسم"
+      },
+      "department_performance": "أداء الأقسام"
     }
   },
   "date_range_filter": {

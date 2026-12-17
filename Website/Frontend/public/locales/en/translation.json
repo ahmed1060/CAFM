@@ -231,8 +231,10 @@
         "total": "Total",
         "completed": "Completed",
         "avg_time": "Avg Time",
-        "sla": "SLA"
-      }
+        "sla": "SLA",
+        "department": "Department"
+      },
+      "department_performance": "Department Performance"
     }
   },
   "date_range_filter": {

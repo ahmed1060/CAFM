@@ -2,19 +2,12 @@ import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { Badge, Button, Checkbox, HStack, Icon, Text, VStack } from "@chakra-ui/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuUsersRound } from "react-icons/lu";
 import sitesApi from "../../api/sites.api";
-
-export interface SiteDepartmentOffering {
-  id: number;
-  name: { en?: string; ar?: string };
-  code?: string | null;
-  active: boolean;
-  offered: boolean;
-}
+import { useGetSiteDepartments, type SiteDepartmentOffering } from "../../hooks/siteDepartmentsQuery";
 
 /**
  * Which of the company's departments this site offers (P1-31, D1). New requests and SLAs at the
@@ -22,13 +15,7 @@ export interface SiteDepartmentOffering {
  */
 export default function SiteDepartmentsCard({ siteId }: { siteId: string | number }) {
   const { t } = useTranslation("sites");
-  const { data, isLoading } = useQuery<SiteDepartmentOffering[]>({
-    queryKey: ["site-departments", String(siteId)],
-    queryFn: async () => {
-      const res = await sitesApi.get<{ data: { data: SiteDepartmentOffering[] } }>(`/${siteId}/departments`);
-      return res.data.data;
-    },
-  });
+  const { data, isLoading } = useGetSiteDepartments(siteId);
 
   return (
     <BaseCard

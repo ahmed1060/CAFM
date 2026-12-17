@@ -4,40 +4,24 @@ import BaseTable, {
   type ColumnProps,
 } from "@/core/components/ui/tables/BaseTable";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
-import type { ServiceTypePerformanceItem } from "../types/analytics.types";
+import type { DepartmentPerformanceItem } from "../types/analytics.types";
+import { departmentRows, type DepartmentPerformanceRow } from "./departmentRows";
 import { useTranslation } from "react-i18next";
-import { enumLabel } from "@/core/utils/enumLabels";
 
-interface ServicePerformanceRow {
-  id: number;
-  serviceType: string;
-  total: number;
-  avg_time: string;
-  completed: number;
-  sla: number;
+interface DepartmentTableProps {
+  departmentPerformance?: DepartmentPerformanceItem[];
 }
 
-function formatMinutes(minutes: number) {
-  if (!minutes) return "-";
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  return mins ? `${hours}h ${mins}m` : `${hours}h`;
-}
-
-interface ServiceTableProps {
-  serviceTypePerformance?: ServiceTypePerformanceItem[];
-}
-
-export default function ServiceTable({
-  serviceTypePerformance,
-}: ServiceTableProps) {
-  const { t } = useTranslation();
-  const columns: ColumnProps<ServicePerformanceRow>[] = [
+/** Performance per department (P1-31, D1), from the report's department_performance. */
+export default function DepartmentTable({
+  departmentPerformance,
+}: DepartmentTableProps) {
+  const { t, i18n } = useTranslation();
+  const columns: ColumnProps<DepartmentPerformanceRow>[] = [
     {
-      id: "service_type",
-      name: t("reports_analytics.tables.columns.service_type"),
-      render: (item) => item.serviceType,
+      id: "department",
+      name: t("reports_analytics.tables.columns.department"),
+      render: (item) => item.department,
     },
     {
       id: "total",
@@ -72,27 +56,19 @@ export default function ServiceTable({
   const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
 
-  const items: ServicePerformanceRow[] =
-    serviceTypePerformance?.map((item) => ({
-      id: item.service_type,
-      serviceType: enumLabel("service_type", item.service_type, item.label),
-      total: item.total_requests,
-      completed: item.completed_count,
-      avg_time: formatMinutes(item.avg_resolution_minutes),
-      sla: item.sla_compliance_percent,
-    })) ?? [];
+  const items = departmentRows(departmentPerformance, i18n.language);
 
   const filtered = items.filter((p) =>
-    p.serviceType.toLowerCase().includes(search.toLowerCase()),
+    p.department.toLowerCase().includes(search.toLowerCase()),
   );
 
   return (
     <BaseCard
-      title={t("reports_analytics.tables.service_type_performance")}
+      title={t("reports_analytics.tables.department_performance")}
       overflow={"auto"}
       w="full"
     >
-      <BaseTable<ServicePerformanceRow>
+      <BaseTable<DepartmentPerformanceRow>
         columns={columns}
         items={filtered}
         length={filtered.length}

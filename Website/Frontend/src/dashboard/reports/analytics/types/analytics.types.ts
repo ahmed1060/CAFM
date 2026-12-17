@@ -27,6 +27,8 @@ export interface AnalyticsResponse {
   priority_distribution: PriorityDistributionItem[];
   resolution_time_distribution: ResolutionTimeDistributionItem[];
   service_type_performance: ServiceTypePerformanceItem[];
+  /** P1-31 (D1): performance per department; replaces the service-type table on the web. */
+  department_performance?: DepartmentPerformanceItem[];
   top_technician_performance: TopTechnicianPerformanceItem[];
 }
 
@@ -117,6 +119,16 @@ export interface ResolutionTimeDistributionItem {
 export interface ServiceTypePerformanceItem {
   service_type: number;
   label: string;
+  total_requests: number;
+  completed_count: number;
+  avg_resolution_minutes: number;
+  sla_compliance_percent: number;
+}
+
+export interface DepartmentPerformanceItem {
+  department_id: number;
+  label: string;
+  name: { en?: string; ar?: string } | [];
   total_requests: number;
   completed_count: number;
   avg_resolution_minutes: number;
