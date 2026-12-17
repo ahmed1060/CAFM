@@ -6,7 +6,7 @@ import Filters from "../components/Filters";
 import PerformanceCart from "../components/charts/PerformanceCart";
 import LastperiodOverview from "../components/LastPeriodOverview";
 import AttachedChartsGrid from "../components/charts/AttachedChartsGrid";
-import ServiceTable from "../components/ServiceTable";
+import DepartmentTable from "../components/DepartmentTable";
 import TechnicianTable from "../components/TechnicianTable";
 import {
   useGetAnalytics,
@@ -116,8 +116,8 @@ export default function PlatformAnalytics() {
         w="full"
         wrap={{ base: "wrap", lg: "nowrap" }}
         alignItems={"start"}>
-        <ServiceTable
-          serviceTypePerformance={analyticsData?.service_type_performance}
+        <DepartmentTable
+          departmentPerformance={analyticsData?.department_performance}
         />
         <TechnicianTable
           topTechnicianPerformance={analyticsData?.top_technician_performance}

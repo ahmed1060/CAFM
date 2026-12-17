@@ -161,7 +161,7 @@
     "phone": "Phone",
     "email": "Email",
     "not_available": "N/A",
-    "sla_configuration": "SLA Configuration Per Service",
+    "sla_configuration": "SLA Configuration Per Department",
     "working_hours": "Working Hours",
     "add_sla": "Add SLA",
     "select_service_type": "Select Service Type",
@@ -200,7 +200,12 @@
     "after_hours_paren": "(After Hours)",
     "min": "min",
     "service_type": "Service Type",
-    "select_priority": "Select Priority"
+    "select_priority": "Select Priority",
+    "department": "Department",
+    "select_department": "Select department",
+    "department_required": "Choose a department.",
+    "sla_modal_description": "Set the response and resolution times for one department and priority at this site.",
+    "no_departments_offered": "This site offers no active departments yet. Tick the departments it offers in the site's Settings tab first."
   },
   "settings": {
     "header": {

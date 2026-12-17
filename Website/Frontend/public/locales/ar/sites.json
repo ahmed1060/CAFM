@@ -161,7 +161,7 @@
     "phone": "رقم الهاتف",
     "email": "البريد الإلكتروني",
     "not_available": "غير متوفر",
-    "sla_configuration": "إعدادات مستوى الخدمة (SLA) لكل خدمة",
+    "sla_configuration": "إعدادات اتفاقية مستوى الخدمة لكل قسم",
     "working_hours": "ساعات العمل",
     "add_sla": "إضافة مستوى خدمة",
     "select_service_type": "اختر نوع الخدمة",
@@ -200,7 +200,12 @@
     "after_hours_paren": "(خارج أوقات العمل)",
     "min": "دقيقة",
     "service_type": "نوع الخدمة",
-    "select_priority": "اختر الأولوية"
+    "select_priority": "اختر الأولوية",
+    "department": "القسم",
+    "select_department": "اختر القسم",
+    "department_required": "اختر قسمًا.",
+    "sla_modal_description": "حدّد وقت الاستجابة ووقت الحل لقسم وأولوية في هذا الموقع.",
+    "no_departments_offered": "هذا الموقع لا يقدّم أي قسم نشط بعد. حدّد الأقسام التي يقدّمها من تبويب الإعدادات الخاص بالموقع أولًا."
   },
   "settings": {
     "header": {

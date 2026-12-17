@@ -16,13 +16,11 @@ import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 import { useAddSiteSLA, useUpdateSiteSLA } from "../../hooks/sitesMutations";
 import type { SLAType } from "../../types/slas.types";
-import {
-  serviceTypeOptions,
-  slaPriorityOptions,
-} from "../../utils/sites.constants";
+import type { BaseSelectOptionsType } from "@/core/components/ui/form/BaseSelect";
+import { slaPriorityOptions } from "../../utils/sites.constants";
 
 const slaSchema = z.object({
-  service_type: z.coerce.number().min(1, "Service type is required"),
+  department_id: z.coerce.number().min(1, "Department is required"),
   priority: z.coerce.number().min(1, "Priority is required"),
   response_time_during_minutes: z.coerce
     .number()
@@ -45,7 +43,8 @@ interface SLAModalProps {
   onOpenChange: (open: boolean) => void;
   siteId: number;
   selectedSLA?: SLAType;
-  defaultServiceType?: string;
+  defaultDepartmentId?: string;
+  departmentOptions: BaseSelectOptionsType[];
 }
 
 export default function SLAModal({
@@ -53,7 +52,8 @@ export default function SLAModal({
   onOpenChange,
   siteId,
   selectedSLA,
-  defaultServiceType,
+  defaultDepartmentId,
+  departmentOptions,
 }: SLAModalProps) {
   const { t } = useTranslation("sites");
   const { mutate: addSLA, isPending: isAddPending } = useAddSiteSLA();
@@ -72,7 +72,7 @@ export default function SLAModal({
   } = useForm<SLAFormValues>({
     resolver: zodResolver(slaSchema) as any,
     defaultValues: {
-      service_type: 1,
+      department_id: 0,
       priority: 1,
       response_time_during_minutes: 0,
       resolution_time_during_minutes: 0,
@@ -84,7 +84,7 @@ export default function SLAModal({
   useEffect(() => {
     if (selectedSLA) {
       reset({
-        service_type: selectedSLA.service_type,
+        department_id: selectedSLA.department_id ?? 0,
         priority: selectedSLA.priority,
         response_time_during_minutes: selectedSLA.response_time_during_minutes,
         resolution_time_during_minutes:
@@ -95,7 +95,7 @@ export default function SLAModal({
       });
     } else {
       reset({
-        service_type: defaultServiceType ? parseInt(defaultServiceType) : 1,
+        department_id: defaultDepartmentId ? parseInt(defaultDepartmentId) : 0,
         priority: 1,
         response_time_during_minutes: 0,
         resolution_time_during_minutes: 0,
@@ -103,7 +103,7 @@ export default function SLAModal({
         resolution_time_after_minutes: 0,
       });
     }
-  }, [selectedSLA, reset, open, defaultServiceType]);
+  }, [selectedSLA, reset, open, defaultDepartmentId]);
 
   const onSubmit = (values: SLAFormValues) => {
     const data = {
@@ -133,23 +133,23 @@ export default function SLAModal({
       open={open}
       onOpenChange={(e) => onOpenChange(e.open)}
       title={selectedSLA ? "Update SLA Configuration" : "Add SLA Configuration"}
-      description="Configure response and resolution times for a specific service and priority."
+      description={t("overview.sla_modal_description")}
     >
       <form onSubmit={handleSubmit(onSubmit)}>
         <VStack gap="6" pt="4" alignItems="stretch">
           <SimpleGrid columns={2} gap="4">
             <Controller
               control={control}
-              name="service_type"
+              name="department_id"
               render={({ field }) => (
                 <BaseField
-                  label={t("overview.service_type", { defaultValue: "Service Type" })}
-                  error={errors.service_type?.message}
-                  invalid={!!errors.service_type}
+                  label={t("overview.department")}
+                  error={errors.department_id ? t("overview.department_required") : undefined}
+                  invalid={!!errors.department_id}
                 >
                   <BaseSelect
-                    options={serviceTypeOptions}
-                    placeholder={t("overview.select_service_type")}
+                    options={departmentOptions}
+                    placeholder={t("overview.select_department")}
                     value={field.value ? [String(field.value)] : []}
                     onValueChange={(e) => field.onChange(parseInt(e.value[0]))}
                   />
