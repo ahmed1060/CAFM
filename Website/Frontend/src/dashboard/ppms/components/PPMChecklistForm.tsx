@@ -27,7 +27,7 @@ export default function PPMChecklistForm({
 }: PPMChecklistFormProps) {
   const { data: checklistData, isLoading } = useGetChecklist(id!);
   const { checkPermission } = usePermissions();
-  const canPickSites = checkPermission("sites.view_list");
+  const canPickSites = !!checkPermission("sites.view_list");
   const { mutate: addChecklist, isPending: isAdding } = useAddChecklist();
   const { mutate: updateChecklist, isPending: isUpdating } = useUpdateChecklist(
     id || "",
