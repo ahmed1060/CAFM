@@ -24,16 +24,16 @@ set -e
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 
-# PHP 8.2 (production runs 8.2) with the extensions the app needs
-if ! php -v 2>/dev/null | grep -q "PHP 8.2"; then
+# PHP 8.3 (the V2 server runs 8.3) with the extensions the app needs
+if ! php -v 2>/dev/null | grep -q "PHP 8.3"; then
   apt-get install -y software-properties-common
   add-apt-repository -y ppa:ondrej/php
   apt-get update
-  apt-get install -y php8.2-cli php8.2-mysql php8.2-mbstring php8.2-xml php8.2-curl php8.2-zip php8.2-gd php8.2-intl php8.2-bcmath php8.2-imagick php8.2-redis
-  update-alternatives --set php /usr/bin/php8.2
-  ln -sf /usr/bin/php8.2 /usr/local/bin/php
+  apt-get install -y php8.3-cli php8.3-mysql php8.3-mbstring php8.3-xml php8.3-curl php8.3-zip php8.3-gd php8.3-intl php8.3-bcmath php8.3-imagick php8.3-redis
+  update-alternatives --set php /usr/bin/php8.3
+  ln -sf /usr/bin/php8.3 /usr/local/bin/php
 fi
-php -v | grep -q "PHP 8.2" || { echo "ERROR: php is not 8.2"; exit 1; }
+php -v | grep -q "PHP 8.3" || { echo "ERROR: php is not 8.3"; exit 1; }
 command -v composer >/dev/null || (curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer)
 
 # MySQL 8.0 and the test database
@@ -69,7 +69,7 @@ DB_PASSWORD=cafm
 **Agent internet access:** turn it **On** with the **common dependencies** allowlist, and allow only `GET`, `HEAD` and `OPTIONS` requests. Most tasks don't need it, but some do: P1-15 updates packages, and P1-36 adds Vitest. If a task fails to download something, add the domain named in the error.
 
 **Notes:**
-- **PHP version:** if the environment settings let you choose a PHP version, choose **8.2**. The script stops with "ERROR: php is not 8.2" if it can't make `php` point to 8.2.
+- **PHP version:** if the environment settings let you choose a PHP version, choose **8.3**. The script stops with "ERROR: php is not 8.3" if it can't make `php` point to 8.3.
 - **MySQL in a new task:** if MySQL isn't running when a task starts, the agent runs `service mysql start` (also written in `AGENTS.md`).
 - **Flutter:** Codex cloud has no Flutter SDK. For mobile tasks, Codex changes the code, notes "Flutter tests not run" in the log, and the change is checked at the stage's dev-server test (or you run `flutter analyze` and `flutter test` yourself).
 
@@ -84,7 +84,7 @@ Phase 1 is developed and tested in Codex cloud (decision P7), and Codex runs the
 
 Stage 4 (departments) changes existing data, so its backup matters most. At the end, P1-43 runs a full regression and rehearses the whole upgrade from your first backup. The mobile app's internal build (debug, or `--dart-define=TAMEER_INTERNAL_ANDROID=true`) already points to the development server.
 
-**Optional, to run tests on your own computer:** MySQL in Docker is one command. Then run `DB_PORT=3307 DB_PASSWORD=root php vendor/bin/phpunit` from `Website/Backend` (needs PHP 8.2 with `imagick`).
+**Optional, to run tests on your own computer:** MySQL in Docker is one command. Then run `DB_PORT=3307 DB_PASSWORD=root php vendor/bin/phpunit` from `Website/Backend` (needs PHP 8.3 with `imagick`).
 
 ```bash
 docker run -d --name cafm-mysql -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=tameer_test -p 127.0.0.1:3307:3306 mysql:8.0.46
@@ -101,7 +101,7 @@ Codex cloud is at **chatgpt.com/codex** and needs a ChatGPT plan that includes C
    - **Maintenance script** (if offered): `service mysql start`
    - **Environment variables:** `DB_USERNAME=cafm` and `DB_PASSWORD=cafm`
    - **Agent internet access:** On, common dependencies, `GET`/`HEAD`/`OPTIONS` only
-   - PHP version **8.2** and Node **22**, if the settings offer a choice
+   - PHP version **8.3** and Node **22**, if the settings offer a choice
    - Save.
 3. **Start the first task.** On the Codex home page, choose the `CAFM v2` environment and the branch **`v2-phase1`**, paste the first prompt from section 4, and press **Code** (not Ask).
 4. **Check the setup.** Open the task's logs. The setup script runs first and must end without errors. If it stops, send the error to Claude or fix the script in the environment settings and start the task again.
