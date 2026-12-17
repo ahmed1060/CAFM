@@ -9,7 +9,6 @@ use App\Events\NotificationEvent;
 use App\Events\WorkOrderCreated;
 use App\Models\PpmPlan;
 use App\Models\Site;
-use App\Models\SiteServiceSla;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAssignment;
@@ -17,8 +16,8 @@ use App\Models\WorkOrderMedia;
 use App\Models\WorkOrderStatusHistory;
 use App\Repositories\WorkOrderRepository;
 use App\Support\ActiveExists;
+use App\Support\SlaLookup;
 use App\Support\WorkOrderTransitions;
-use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -802,35 +801,17 @@ class WorkOrderService extends BaseService
     }
 
     /**
-     * Set target_response_at and target_resolution_at from SiteServiceSla.
+     * Set target_response_at and target_resolution_at (see SlaLookup).
      */
     private function setSlaTargets(WorkOrder $workOrder): void
     {
-        $sla = SiteServiceSla::where('site_id', $workOrder->site_id)
-            ->where('service_type', $workOrder->service_type)
-            ->where('priority', $workOrder->priority)
-            ->first();
-
-        if (! $sla) {
+        // P1-29: site SLA, else the company default SLA, else no targets.
+        $targets = SlaLookup::targets($workOrder);
+        if ($targets['target_response_at'] === null) {
             return;
         }
 
-        $site = Site::find($workOrder->site_id);
-        $now = Carbon::now();
-        $duringHours = $this->isDuringWorkingHours($site, $now);
-
-        if ($duringHours) {
-            $responseMinutes = $sla->response_time_during_minutes;
-            $resolutionMinutes = $sla->resolution_time_during_minutes;
-        } else {
-            $responseMinutes = $sla->response_time_after_minutes;
-            $resolutionMinutes = $sla->resolution_time_after_minutes;
-        }
-
-        $this->workOrderRepository->update($workOrder, [
-            'target_response_at' => $now->copy()->addMinutes($responseMinutes),
-            'target_resolution_at' => $now->copy()->addMinutes($resolutionMinutes),
-        ]);
+        $this->workOrderRepository->update($workOrder, $targets);
     }
 
     /**
@@ -921,20 +902,4 @@ class WorkOrderService extends BaseService
         ];
     }
 
-    private function isDuringWorkingHours(?Site $site, Carbon $when): bool
-    {
-        if (! $site || ! $site->working_hours_start || ! $site->working_hours_end) {
-            return true;
-        }
-
-        $time = $when->format('H:i:s');
-        $start = $site->working_hours_start;
-        $end = $site->working_hours_end;
-
-        if (strcmp($start, $end) <= 0) {
-            return $time >= $start && $time <= $end;
-        }
-
-        return $time >= $start || $time <= $end;
-    }
 }

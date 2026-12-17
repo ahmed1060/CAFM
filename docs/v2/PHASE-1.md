@@ -412,6 +412,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - A missing SLA falls back or is reported as "No SLA", never as "on time".
   - Admin, supervisor and technician users need at least one active department.
 - **Effort:** M.
+- **Status (15 Dec 2026):** done in the P1-29 PR. Requests with no department get Maintenance (new and old); the department can't be cleared and a department-scoped user moves a request only into their own department; a change of site, department or priority works the SLA out again from when the request was raised; a non-Maintenance request loses its category; priority is checked on create and needs `corrective_requests.change_priority` to change; owner decision D5a adds a company default SLA (`company_default_slas`, `GET/PUT /companies/{id}/default-slas`, starts empty); with no SLA a request has no targets and reports count it as `no_sla_count`; a deleted site SLA can be set again; admins, supervisors and technicians must keep at least one department (old ones without get Maintenance). Not done here: "only departments the site offers" waits for P1-31 (sites don't list departments yet); the assignee check is not needed because a request can only be edited before it is assigned. Track B: the default SLA screen and showing "No SLA".
 
 ### [ ] P1-30 Departments belong to a company
 - **Closes:** WO-06; decision D2 (plan 1.C step 8).
@@ -432,7 +433,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
     - add `department_categories`, which replaces `MaintenanceCategoryEnum`
     - add `department_site` availability (all offered by default)
     - work orders get a required `department_id` plus `department_category_id`; `service_type` and `maintenance_category` stay read-only for history
-    - the SLA is keyed by site + department + priority
+    - the SLA is keyed by site + department + priority. **Keep the P1-29 fallback (owner, 15 Dec):** when the site has no SLA for that department and priority, the company default SLA for the priority applies (`company_default_slas`, `App\Support\SlaLookup`); with neither, the request has no targets and shows "No SLA"
     - reports, analytics and exports group by department
     - both apps drop the hard-coded type and category lists and load from `GET /departments/options`; screen labels become **"Department"** and **"Category"**
     - data migration, plus a mismatch report of old type vs department
@@ -440,6 +441,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Test:**
   - A request picks a department and category.
   - The SLA comes from the department.
+  - A department with no SLA at the site falls back to the company default SLA, and with no default shows "No SLA".
   - A department not offered at the site is refused.
   - The old `service_type` payload still creates a request.
   - The migration produces the mismatch report.

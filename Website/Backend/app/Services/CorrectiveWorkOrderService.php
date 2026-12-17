@@ -2,13 +2,13 @@
 
 namespace App\Services;
 
+use App\Enums\ServiceTypeEnum;
 use App\Enums\SystemLogAction;
 use App\Enums\WorkOrderStatusEnum;
 use App\Events\CorrectiveWorkOrderCreated;
 use App\Events\NotificationEvent;
 use App\Models\PpmPlan;
 use App\Models\Site;
-use App\Models\SiteServiceSla;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAssignment;
@@ -16,8 +16,9 @@ use App\Models\WorkOrderMedia;
 use App\Models\WorkOrderSparePartsRequest;
 use App\Models\WorkOrderStatusHistory;
 use App\Repositories\WorkOrderRepository;
+use App\Support\MaintenanceDepartment;
+use App\Support\SlaLookup;
 use App\Support\WorkOrderTransitions;
-use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +46,11 @@ class CorrectiveWorkOrderService extends BaseService
         $photos = $data['photos'] ?? [];
         unset($data['photos']);
         $data['status'] = WorkOrderStatusEnum::SUBMITTED;
+
+        // P1-29 (WO-02, D5): a corrective always has a department; none given means Maintenance.
+        if (empty($data['department_id'])) {
+            $data['department_id'] = MaintenanceDepartment::id();
+        }
 
         $attempts = 5;
 
@@ -804,52 +810,20 @@ class CorrectiveWorkOrderService extends BaseService
     }
 
     /**
-     * Set target_response_at and target_resolution_at from SiteServiceSla.
+     * Set target_response_at and target_resolution_at (see SlaLookup).
      */
-    private function setSlaTargets(WorkOrder $workOrder): void
+    private function setSlaTargets(WorkOrder $workOrder, ?\DateTimeInterface $from = null): void
     {
-        $sla = SiteServiceSla::where('site_id', $workOrder->site_id)
-            ->where('service_type', $workOrder->service_type)
-            ->where('priority', $workOrder->priority)
-            ->first();
+        // P1-29 (WO-05, INT-10): site SLA, else the company default, else no targets.
+        // Old targets never stay behind when the SLA no longer applies.
+        $targets = SlaLookup::targets($workOrder, $from);
 
-        if (! $sla) {
+        if ($targets['target_response_at'] === null && $workOrder->target_response_at === null
+            && $workOrder->target_resolution_at === null) {
             return;
         }
 
-        $site = Site::find($workOrder->site_id);
-        $now = Carbon::now();
-        $duringHours = $this->isDuringWorkingHours($site, $now);
-
-        if ($duringHours) {
-            $responseMinutes = $sla->response_time_during_minutes;
-            $resolutionMinutes = $sla->resolution_time_during_minutes;
-        } else {
-            $responseMinutes = $sla->response_time_after_minutes;
-            $resolutionMinutes = $sla->resolution_time_after_minutes;
-        }
-
-        $this->workOrderRepository->update($workOrder, [
-            'target_response_at' => $now->copy()->addMinutes($responseMinutes),
-            'target_resolution_at' => $now->copy()->addMinutes($resolutionMinutes),
-        ]);
-    }
-
-    private function isDuringWorkingHours(?Site $site, Carbon $when): bool
-    {
-        if (! $site || ! $site->working_hours_start || ! $site->working_hours_end) {
-            return true;
-        }
-
-        $time = $when->format('H:i:s');
-        $start = $site->working_hours_start;
-        $end = $site->working_hours_end;
-
-        if (strcmp($start, $end) <= 0) {
-            return $time >= $start && $time <= $end;
-        }
-
-        return $time >= $start || $time <= $end;
+        $this->workOrderRepository->update($workOrder, $targets);
     }
 
     /**
@@ -899,8 +873,30 @@ class CorrectiveWorkOrderService extends BaseService
     public function update($model, array $data)
     {
         $before = $model->fresh()->systemLogSnapshot();
+
+        // P1-29 (WO-04c): the maintenance category only belongs to Maintenance work.
+        $serviceType = (int) ($data['service_type'] ?? $model->service_type);
+        if ($serviceType !== ServiceTypeEnum::MAINTENANCE) {
+            $data['maintenance_category'] = null;
+        }
+
+        $slaKeysBefore = array_map('intval', $model->only(['site_id', 'service_type', 'priority']));
+
         /** @var WorkOrder $workOrder */
-        $workOrder = parent::update($model, $data);
+        $workOrder = DB::transaction(function () use ($model, $data, $slaKeysBefore) {
+            /** @var WorkOrder $workOrder */
+            $workOrder = parent::update($model, $data);
+
+            // P1-29 (WO-04a): a new site, type or priority means new SLA targets,
+            // still counted from when the request was raised.
+            // (The repository returns a fresh copy, so compare against the values before the save.)
+            $slaKeysAfter = array_map('intval', $workOrder->only(['site_id', 'service_type', 'priority']));
+            if ($slaKeysAfter !== $slaKeysBefore) {
+                $this->setSlaTargets($workOrder, $workOrder->created_at);
+            }
+
+            return $workOrder;
+        });
         $workOrder = $workOrder->fresh();
         [$old, $new] = $this->systemLogService->diffAttributeSnapshots($before, $workOrder->systemLogSnapshot());
         if ($old !== [] || $new !== []) {

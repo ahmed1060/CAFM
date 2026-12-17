@@ -412,7 +412,8 @@ class UserService extends BaseService
     {
         $departmentIds = array_values(array_unique(array_map('intval', $departmentIds)));
 
-        $this->syncRelations($user, 'assignedDepartments', $departmentIds);
+        // P1-29 (DB-09 pattern): an empty list really clears the departments.
+        $this->replaceRelations($user, 'assignedDepartments', $departmentIds);
 
         $primaryDepartmentId = $departmentIds[0] ?? null;
         if ((int) ($user->department_id ?? 0) !== (int) ($primaryDepartmentId ?? 0)) {

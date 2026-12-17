@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Dashboard\WorkOrders;
 
 use App\Enums\MaintenanceCategoryEnum;
+use App\Enums\PermissionEnum;
 use App\Enums\ServiceTypeEnum;
 use App\Enums\WorkOrderPriorityEnum;
 use App\Models\WorkOrder;
@@ -45,7 +46,8 @@ class UpdateCorrectiveWorkOrderRequest extends FormRequest
 
         $rules = [
             'site_id' => ['sometimes', 'integer', ActiveExists::site()],
-            'department_id' => ['sometimes', 'nullable', 'integer', ActiveExists::department()],
+            // P1-29 (WO-02): a corrective always has a department, so it can be changed but not cleared.
+            'department_id' => ['sometimes', 'required', 'integer', ActiveExists::department()],
             'building_id' => ['sometimes', 'integer', 'exists:buildings,id'],
             'floor_id' => ['nullable', 'integer', 'exists:floors,id'],
             'unit_id' => ['nullable', 'integer', 'exists:units,id'],
@@ -57,7 +59,8 @@ class UpdateCorrectiveWorkOrderRequest extends FormRequest
         ];
 
         $rules['maintenance_category'] = [
-            Rule::requiredIf(fn () => $this->input('service_type') === ServiceTypeEnum::MAINTENANCE),
+            // P1-29 (WO-04d): "1" from a form counts too, as on create.
+            Rule::requiredIf(fn () => $this->has('service_type') && (int) $this->input('service_type') === ServiceTypeEnum::MAINTENANCE),
             'nullable',
             'integer',
             Rule::in(MaintenanceCategoryEnum::all()),
@@ -75,6 +78,33 @@ class UpdateCorrectiveWorkOrderRequest extends FormRequest
             }
 
             LocationHierarchy::validateWorkOrderLocation($validator, $data);
+
+            $this->validateDepartmentAndPriority($validator);
         });
+    }
+
+    /**
+     * P1-29 (WO-04b, FRM-26): a department-scoped user (company admin, supervisor) may only move
+     * a request into one of their own departments, and only users who hold
+     * corrective_requests.change_priority may change the priority.
+     */
+    private function validateDepartmentAndPriority(Validator $validator): void
+    {
+        $order = WorkOrder::query()->find($this->route('corrective_work_order'));
+        if ($order === null) {
+            return;
+        }
+        $user = $this->user();
+
+        if ($this->filled('department_id') && (int) $this->input('department_id') !== (int) $order->department_id
+            && CorrectiveWorkOrderDepartmentScope::mustScopeByDepartment($user)
+            && ! in_array((int) $this->input('department_id'), $user->getAssignedDepartmentIds(), true)) {
+            $validator->errors()->add('department_id', 'You can only move a request to one of your own departments.');
+        }
+
+        if ($this->filled('priority') && (int) $this->input('priority') !== (int) $order->priority
+            && ! $user->can(PermissionEnum::CORRECTIVE_CHANGE_PRIORITY)) {
+            $validator->errors()->add('priority', 'You do not have permission to change the priority.');
+        }
     }
 }

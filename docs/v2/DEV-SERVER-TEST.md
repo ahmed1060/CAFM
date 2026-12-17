@@ -183,7 +183,17 @@ Use a development site with a supervisor, an assigned technician, a client user,
 
 ### Deploy notes
 
+- P1-29 has two migrations: `2026_12_15_150000_backfill_missing_departments` (corrective requests with no department, and admins, supervisors and technicians with no department, get Maintenance; Maintenance is created only if needed) and `2026_12_15_150100_create_company_default_slas_table` (empty).
+
 ### Checks
+
+- P1-29, server. Before deploying, count corrective requests with no department and staff with no department; after `php artisan migrate`, both counts are 0 and they show Maintenance.
+- P1-29, admin. Create a corrective request without picking a department (web, as admin): it lands in Maintenance. Edit it and try to clear the department: refused.
+- P1-29, supervisor. Try to move a request into a department you're not in: refused. Change its priority as a technician: refused.
+- P1-29, admin. On a site with an SLA, raise a Medium request, then change it to High: the deadlines change to High's, counted from when it was raised.
+- P1-29, admin. On a site with no SLA: the request has no deadline and the reports show it as No SLA, not on time. Set the company default SLA (screen from Track B, or `PUT /companies/{id}/default-slas`): a new request there gets the default's deadlines; a site SLA still wins.
+- P1-29, admin. Try to create a technician with no department, or clear a supervisor's departments: refused.
+- P1-29, super admin. Delete a site SLA and add the same one again: it saves (it used to fail).
 
 ## Stage 5
 

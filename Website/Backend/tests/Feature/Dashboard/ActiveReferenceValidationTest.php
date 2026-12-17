@@ -42,6 +42,8 @@ class ActiveReferenceValidationTest extends TestCase
         $this->postJson('/api/v1/users', $payload)->assertUnprocessable()->assertJsonValidationErrors('site_ids.0');
 
         $payload['site_ids'] = [$site->id];
+        // P1-29 (INT-08): a technician needs a department.
+        $payload['department_ids'] = [Department::query()->create(['name' => ['en' => 'Maintenance'], 'active' => true])->id];
         $this->postJson('/api/v1/users', $payload)->assertOk();
     }
 

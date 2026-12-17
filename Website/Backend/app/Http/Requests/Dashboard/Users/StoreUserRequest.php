@@ -5,6 +5,7 @@ namespace App\Http\Requests\Dashboard\Users;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Support\ActiveExists;
+use App\Support\StaffDepartments;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -53,6 +54,12 @@ class StoreUserRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
+            // P1-29 (INT-08): admins, supervisors and technicians need at least one department.
+            if (StaffDepartments::needsDepartment($this->input('role'))
+                && (StaffDepartments::fromPayload($this->all()) ?? []) === []) {
+                $validator->errors()->add('department_ids', StaffDepartments::MESSAGE);
+            }
+
             // P1-28 (DB-05): a deleted user's employee ID can be used again.
             $employeeId = $this->input('employee_id');
             if ($employeeId !== null && $employeeId !== '') {
