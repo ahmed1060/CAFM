@@ -7,6 +7,7 @@ use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Translatable\HasTranslations;
@@ -204,6 +205,15 @@ class Site extends Model
     {
         static::addGlobalScope(new HideArchivedSites());
 
+        // P1-31 (D1a): a new site offers every department of its company (all by default).
+        static::created(function (Site $site) {
+            if ($site->company_id === null) {
+                return;
+            }
+            $departmentIds = Department::query()->where('company_id', $site->company_id)->pluck('id');
+            $site->departments()->syncWithoutDetaching($departmentIds->all());
+        });
+
         static::creating(function (Site $site) {
             if ($site->site_code) {
                 return;
@@ -240,5 +250,13 @@ class Site extends Model
 
             $site->site_code = $siteCode;
         });
+    }
+
+    /**
+     * P1-31 (D1a): the departments this site offers.
+     */
+    public function departments(): BelongsToMany
+    {
+        return $this->belongsToMany(Department::class, 'department_site')->withTimestamps();
     }
 }

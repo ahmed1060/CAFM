@@ -183,6 +183,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 
 ### Deploy notes
 
+- P1-31 has two migrations, and the second **changes existing data: back up the database first.** `2026_12_17_110000_add_department_categories_and_sites` adds the new columns and tables; `2026_12_17_110100_move_service_types_to_departments` moves service types, categories, site offerings and SLAs to departments. Run it after P1-30's migrations. Then run `php artisan work-orders:department-mismatches` and send the CSV it writes (under `storage/app/reports/`) to the owner.
 - P1-30 has two migrations, and the second **changes existing data: back up the database first.** `2026_12_17_100000_grant_company_admin_department_permissions` gives company admins department view, add, edit and delete. `2026_12_17_100100_add_company_to_departments` gives every department a company: each company gets its own copy of every live department (a deleted one only where it's still used), and work orders and staff move to their own company's copy. It runs after P1-29's backfill in the same `php artisan migrate`. Running it again does nothing.
 - P1-29 has two migrations: `2026_12_15_150000_backfill_missing_departments` (corrective requests with no department, and admins, supervisors and technicians with no department, get Maintenance; Maintenance is created only if needed) and `2026_12_15_150100_create_company_default_slas_table` (empty).
 
@@ -200,6 +201,12 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-30, client user. The request form lists only your company's active departments; a request you raise keeps the department you picked.
 - P1-30, admin. Try to give a technician, or a request, a department of another company: refused. Move a request to a site of another company without picking a new department: refused.
 - P1-30, super admin. Add a department without choosing a company: refused; with a company: it shows only for that company. Create a new company: it already has a Maintenance department.
+- P1-31, server. Before deploying, count site SLAs. After `php artisan migrate`: this returns 0: `SELECT COUNT(*) FROM site_service_slas WHERE deleted_at IS NULL AND department_id IS NULL`; every Maintenance department has 7 categories; every site has rows in `department_site`. `php artisan work-orders:department-mismatches` prints a count and writes the CSV.
+- P1-31, client user (old app or old web build). Raise a request picking a service type and Maintenance category: it saves in the department and category of the same name.
+- P1-31, admin. On a site's departments, untick Cleaning: the request form for that site no longer offers Cleaning and a request in Cleaning there is refused. Tick it again.
+- P1-31, admin. Add a category to a department, switch it off: it no longer shows on the request form. Give a department a code another department already has: refused.
+- P1-31, admin. Set a site SLA for Cleaning: a new Cleaning request there gets those deadlines; a Maintenance request with no Maintenance SLA gets the company default, or No SLA.
+- P1-31, admin. Reports show the department table; the full site export shows the Category column and the SLA department.
 
 ## Stage 5
 

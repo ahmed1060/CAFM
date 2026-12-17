@@ -482,11 +482,14 @@ class SiteScopedFullDataExport
         return $this->streamChunkedSheet(
             $writer,
             'Departments',
-            ['Name EN', 'Name AR', 'Description EN', 'Description AR', 'Active', 'Created At'],
+            ['Name EN', 'Name AR', 'Code', 'Class', 'Description EN', 'Description AR', 'Active', 'Created At'],
             Department::query()->whereIn('company_id', $companyIds),
             fn (Department $department) => [
                 $this->t($department, 'name', 'en'),
                 $this->t($department, 'name', 'ar'),
+                // P1-31 (D1)
+                (string) $department->code,
+                ServiceClassEnum::labels()[(int) $department->service_class] ?? '',
                 $this->t($department, 'description', 'en'),
                 $this->t($department, 'description', 'ar'),
                 $department->active ? 'Yes' : 'No',
@@ -719,8 +722,8 @@ class SiteScopedFullDataExport
         ];
 
         $headers = [
-            'Site', 'WO Number', 'Type', 'Department', 'PPM Plan Number', 'Asset', 'Asset Serial',
-            'Building', 'Floor', 'Unit', 'Service Type', 'Maintenance Category',
+            'Site', 'WO Number', 'Type', 'Department', 'Category', 'PPM Plan Number', 'Asset', 'Asset Serial',
+            'Building', 'Floor', 'Unit', 'Service Type (old)', 'Maintenance Category (old)',
             'Priority', 'Status', 'Description', 'Reported By', 'Assigned To', 'Created By',
             'PPM Due Date', 'Due By', 'Opened At', 'Completed At', 'Closed At',
         ];
@@ -731,6 +734,7 @@ class SiteScopedFullDataExport
         WorkOrder::query()
             ->with([
                 'department:id,name',
+                'departmentCategory:id,name',
                 'building:id,name',
                 'floor:id,name',
                 'unit:id,name,unit_code',
@@ -750,13 +754,14 @@ class SiteScopedFullDataExport
                         $wo->wo_number,
                         $typeLabels[(int) $wo->work_order_type] ?? (string) $wo->work_order_type,
                         $this->t($wo->department, 'name', 'en'),
+                        $this->t($wo->departmentCategory, 'name', 'en'),
                         $wo->ppmPlan?->plan_number,
                         $this->t($wo->asset, 'name', 'en'),
                         $wo->asset?->serial_number,
                         $this->t($wo->building, 'name', 'en'),
                         $this->t($wo->floor, 'name', 'en'),
                         $this->t($wo->unit, 'name', 'en') ?: ($wo->unit?->unit_code ?? ''),
-                        ServiceTypeEnum::labels()[(int) $wo->service_type] ?? (string) $wo->service_type,
+                        $wo->service_type !== null ? (ServiceTypeEnum::labels()[(int) $wo->service_type] ?? (string) $wo->service_type) : '',
                         MaintenanceCategoryEnum::labels()[(int) $wo->maintenance_category] ?? '',
                         WorkOrderPriorityEnum::labels()[(int) $wo->priority] ?? (string) $wo->priority,
                         WorkOrderStatusEnum::labels()[(int) $wo->status] ?? (string) $wo->status,
@@ -869,14 +874,15 @@ class SiteScopedFullDataExport
             $writer,
             'Site Service SLAs',
             [
-                'Site', 'Service Type', 'Priority',
+                'Site', 'Department', 'Priority',
                 'Response During (min)', 'Resolution During (min)',
                 'Response After (min)', 'Resolution After (min)',
             ],
-            SiteServiceSla::query()->whereIn('site_id', $siteIds),
+            SiteServiceSla::query()->with('department:id,name')->whereIn('site_id', $siteIds),
             fn (SiteServiceSla $sla) => [
                 $this->siteNameById($sla->site_id),
-                ServiceTypeEnum::labels()[(int) $sla->service_type] ?? (string) $sla->service_type,
+                // P1-31 (D1): SLAs are set per department.
+                $this->t($sla->department, 'name', 'en'),
                 WorkOrderPriorityEnum::labels()[(int) $sla->priority] ?? (string) $sla->priority,
                 $sla->response_time_during_minutes,
                 $sla->resolution_time_during_minutes,

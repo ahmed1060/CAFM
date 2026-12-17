@@ -14,6 +14,7 @@ use App\Enums\WorkOrderTypeEnum;
 use App\Models\Company;
 use App\Models\CompanyDefaultSla;
 use App\Models\Department;
+use App\Models\DepartmentCategory;
 use App\Models\Site;
 use App\Models\SiteServiceSla;
 use App\Models\User;
@@ -41,6 +42,8 @@ class CorrectiveDepartmentIntegrityTest extends TestCase
 
     private Department $cleaning;
 
+    private DepartmentCategory $civil;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -55,6 +58,8 @@ class CorrectiveDepartmentIntegrityTest extends TestCase
         ]);
         $this->cleaning = Department::query()->create(['name' => ['en' => 'Cleaning', 'ar' => 'نظافة'], 'active' => true, 'company_id' => $this->company->id]);
         $this->maintenance = Department::query()->create(['name' => ['en' => 'Maintenance', 'ar' => 'الصيانة'], 'active' => true, 'company_id' => $this->company->id]);
+        // P1-31 (D1): categories belong to a department.
+        $this->civil = $this->maintenance->categories()->create(['name' => ['en' => 'Civil', 'ar' => 'مدني'], 'active' => true, 'sort_order' => 1]);
     }
 
     protected function tearDown(): void
@@ -147,19 +152,22 @@ class CorrectiveDepartmentIntegrityTest extends TestCase
     public function test_moving_away_from_maintenance_clears_the_category(): void
     {
         Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN));
-        $order = $this->makeOrder();
+        $order = $this->makeOrder(['department_category_id' => $this->civil->id]);
 
+        // P1-31 (D1): an old app's service type moves the request to the same-named department.
         $this->putJson("/api/v1/corrective-work-orders/{$order->id}", ['service_type' => ServiceTypeEnum::CLEANING])
             ->assertSuccessful();
 
-        $this->assertNull($order->fresh()->maintenance_category);
+        $this->assertSame($this->cleaning->id, (int) $order->fresh()->department_id);
+        $this->assertNull($order->fresh()->department_category_id);
     }
 
     public function test_maintenance_sent_as_text_still_needs_a_category(): void
     {
         Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN));
-        $order = $this->makeOrder(['service_type' => ServiceTypeEnum::CLEANING, 'maintenance_category' => null]);
+        $order = $this->makeOrder(['department_id' => $this->cleaning->id, 'service_type' => ServiceTypeEnum::CLEANING, 'maintenance_category' => null]);
 
+        // P1-31 (D1): an old app moving the request to Maintenance still needs its category.
         $this->putJson("/api/v1/corrective-work-orders/{$order->id}", ['service_type' => '1'])
             ->assertStatus(422)
             ->assertJsonValidationErrors('maintenance_category');
@@ -371,7 +379,7 @@ class CorrectiveDepartmentIntegrityTest extends TestCase
     {
         return SiteServiceSla::query()->create([
             'site_id' => $this->site->id,
-            'service_type' => ServiceTypeEnum::MAINTENANCE,
+            'department_id' => $this->maintenance->id,
             'priority' => $priority,
             'response_time_during_minutes' => $response,
             'resolution_time_during_minutes' => $resolution,

@@ -17,6 +17,13 @@ class SiteServiceSlaResource extends JsonResource
         return [
             'id' => $this->id,
             'site_id' => $this->site_id,
+            // P1-31 (D1): the SLA is per department; service_type is history for app versions already installed.
+            'department_id' => $this->department_id,
+            'department' => $this->whenLoaded('department', fn () => $this->department ? [
+                'id' => $this->department->id,
+                'name' => $this->department->getTranslations('name'),
+                'code' => $this->department->code,
+            ] : null),
             'service_type' => $this->service_type,
             'priority' => $this->priority,
             'response_time_during_minutes' => $this->response_time_during_minutes,
