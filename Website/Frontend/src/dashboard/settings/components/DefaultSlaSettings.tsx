@@ -8,7 +8,7 @@ import {
   useGetCompanyDefaultSlas,
   useUpdateCompanyDefaultSlas,
 } from "@/dashboard/companies/hooks/companyDefaultSla";
-import { useGetCompanies } from "@/dashboard/companies/hooks/companiesQueries";
+import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
 import { useUserQuery } from "@/dashboard/auth/hooks/auth.hooks";
 import { slaPriorityOptions } from "@/dashboard/sites/utils/sites.constants";
 import {
@@ -51,8 +51,8 @@ export default function DefaultSlaSettings() {
   const [pickedCompanyId, setPickedCompanyId] = useState<number | undefined>();
   const companyId = isSuperAdmin ? pickedCompanyId : ownCompanyId;
 
-  const { data: companies, isFetching: isFetchingCompanies } = useGetCompanies(
-    { per_page: 100 },
+  const { data: companies, isFetching: isFetchingCompanies } = useGetAllCompanies(
+    {},
     { enabled: isSuperAdmin },
   );
   const companyOptions = useMemo(

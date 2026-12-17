@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUserQuery } from "@/dashboard/auth/hooks/auth.hooks";
-import { useGetAssets } from "@/dashboard/assets/hooks/assetsQueries";
+import { useGetAllAssets } from "@/dashboard/assets/hooks/assetsQueries";
 import {
   useGetBuildings,
   useGetFloors,
@@ -21,7 +21,7 @@ import {
 } from "@chakra-ui/react";
 import { LuRotateCcw } from "react-icons/lu";
 import type { CreateWorkOrderInputs } from "../../types/requests.types";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { localizedName, useGetDepartmentOptions, worksOnAssetsFor } from "../../hooks/departmentOptionsQuery";
 import { usePermissions } from "@/core/hooks/usePermissions";
 
@@ -92,12 +92,12 @@ export default function DetailInputs() {
 
   const selectedSite = isSuperAdmin ? selectedSiteSuberAdmin : current_site_id;
 
-  const { data: assets, isLoading: loadingAssets } = useGetAssets({
-    enabled: !!selectedSite,
-    site_id: selectedSite,
-  });
+  const { data: assets, isLoading: loadingAssets } = useGetAllAssets(
+    { site_id: selectedSite },
+    { enabled: !!selectedSite },
+  );
 
-  const { data: sitesData, isFetching: isFetchingSites } = useGetSites(
+  const { data: sitesData, isFetching: isFetchingSites } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),

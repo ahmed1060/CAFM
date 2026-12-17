@@ -9,7 +9,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import type { IncidentFiltersType } from "../types/safety.types";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { useParams } from "react-router-dom";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 import { usePermissions } from "@/core/hooks/usePermissions";
@@ -32,7 +32,7 @@ export default function IncidentFilters({
   const currentLang = (i18n.language as "en" | "ar") || "en";
   const { checkPermission } = usePermissions();
 
-  const { data: sites, isFetching: isFetchingSites } = useGetSites(
+  const { data: sites, isFetching: isFetchingSites } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),

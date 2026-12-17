@@ -11,8 +11,8 @@ import { useEffect, useState } from "react";
 import type { AssetsFiltersType } from "../types/assets.types";
 import { assetStatusOptions } from "../utils/assets.constants";
 import { useGetAssetCategories } from "../hooks/assetsQueries";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
-import { useGetCompanies } from "@/dashboard/companies/hooks/companiesQueries";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
 import { useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { LuSearch } from "react-icons/lu";
@@ -37,13 +37,13 @@ export default function AssetsFilters({
   const { id } = useParams();
   const { checkPermission } = usePermissions();
 
-  const { data: sites, isFetching: isFetchingSites } = useGetSites(
+  const { data: sites, isFetching: isFetchingSites } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),
     },
   );
-  const { data: companies, isFetching: isFetchingCompanies } = useGetCompanies(
+  const { data: companies, isFetching: isFetchingCompanies } = useGetAllCompanies(
     {},
     {
       enabled: checkPermission("companies.view_list"),

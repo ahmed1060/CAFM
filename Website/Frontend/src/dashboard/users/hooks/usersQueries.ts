@@ -7,6 +7,7 @@ import type {
   UsersType,
 } from "../types/users.types";
 import type { AxiosRequestConfig } from "axios";
+import { fetchAllPages, type PageResponse } from "@/core/api/allPages";
 import { useTranslation } from "react-i18next";
 
 export function useGetUsersStats(params: UsersFiltersTypes) {
@@ -34,5 +35,17 @@ export function useGetUser(id: string | number) {
       return response.data;
     },
     enabled: !!id,
+  });
+}
+
+/** Every user matching the filters, for a picker (all pages, not the first 100). */
+export function useGetAllUsers(params: AxiosRequestConfig["params"], options = {}) {
+  return useQuery<GeneralResponseType<{ data: UsersType[]; meta: MetaType }>>({
+    queryKey: ["users", "all", params],
+    queryFn: () =>
+      fetchAllPages<UsersType>((page) => usersApi.get<PageResponse<UsersType>>("", page), params) as Promise<
+        GeneralResponseType<{ data: UsersType[]; meta: MetaType }>
+      >,
+    ...options,
   });
 }

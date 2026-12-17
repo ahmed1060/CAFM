@@ -23,16 +23,16 @@ import {
   BaseRadioCard,
   BaseRadioCardRoot,
 } from "@/core/components/ui/cards/BaseRadioCard";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import {
   planFormFieldErrors,
   planNeedsStartDate,
   type PlanFormErrorField,
 } from "../../utils/planFormErrors";
-import { useGetAssets } from "@/dashboard/assets/hooks/assetsQueries";
+import { useGetAllAssets } from "@/dashboard/assets/hooks/assetsQueries";
 import { useGetTaskGroups } from "@/dashboard/settings/hooks/taskGroupsQueries";
 import {
-  useGetChecklists,
+  useGetAllChecklists,
   useGetChecklist,
   useGetPpmPlan,
 } from "../../hooks/ppmsQueries";
@@ -172,17 +172,18 @@ export default function PPMPlanForm({
   const selectedChecklistId = watch("checklist_ids")?.[0];
   const selectedAssetIds: number[] = watch("asset_ids") || [];
 
-  const { data: sitesData, isLoading: isLoadingSites } = useGetSites(
+  const { data: sitesData, isLoading: isLoadingSites } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),
     },
   );
-  const { data: assetsData, isLoading: isLoadingAssets } = useGetAssets({
-    site_id: selectedSiteId,
-  });
+  const { data: assetsData, isLoading: isLoadingAssets } = useGetAllAssets(
+    { site_id: selectedSiteId },
+    { enabled: !!selectedSiteId },
+  );
   const { data: checklistsData, isLoading: isLoadingChecklists } =
-    useGetChecklists({});
+    useGetAllChecklists({});
   const { data: singleChecklistData, isLoading: isLoadingSingleChecklist } =
     useGetChecklist(selectedChecklistId!);
   const { data: taskGroups } = useGetTaskGroups();

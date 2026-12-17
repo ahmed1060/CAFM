@@ -33,7 +33,7 @@ import type {
   WorkPermitFormValues,
 } from "../../types/safety.types";
 import { safetyCategoryOptions } from "../../utils/saftey.constants";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { usePermissions } from "@/core/hooks/usePermissions";
 
 export default function WorkPermitForm({
@@ -55,7 +55,7 @@ export default function WorkPermitForm({
   const { data: categoriesData, isLoading: isLoadingCategories } =
     useGetAssetCategories({});
 
-  const { data: sitesData, isLoading: isLoadingSites } = useGetSites(
+  const { data: sitesData, isLoading: isLoadingSites } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),

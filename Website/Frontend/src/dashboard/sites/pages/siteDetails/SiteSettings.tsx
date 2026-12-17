@@ -44,7 +44,7 @@ import {
 import BaseConfirm from "@/core/components/ui/dialogs/BaseConfirm";
 import type { SiteType } from "../../types/sites.types";
 import * as z from "zod";
-import { useGetCompanies } from "@/dashboard/companies/hooks/companiesQueries";
+import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
 import SiteDepartmentsCard from "../../components/SiteDepartments/SiteDepartmentsCard";
 
 const siteSchema = z.object({
@@ -111,7 +111,7 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
   const { options: siteManagers, isLoading: isLoadingManagers } =
     useCompanySiteManagerOptions(site.company_id);
 
-  const { data: _companys, isLoading: companysLoading } = useGetCompanies({});
+  const { data: _companys, isLoading: companysLoading } = useGetAllCompanies({});
   const companys = _companys?.data?.data || [];
 
   const companyOptions = companys?.map((c) => ({

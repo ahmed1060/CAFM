@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useUserQuery } from "@/dashboard/auth/hooks/auth.hooks";
-import { useGetCompanies } from "@/dashboard/companies/hooks/companiesQueries";
+import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
 
 /**
  * Only the super admin works across companies, so only they see which company a department
@@ -11,7 +11,7 @@ export function useDepartmentCompanies() {
   const role = (me as { data?: { role?: string } } | undefined)?.data?.role;
   const isSuperAdmin = role === "super_admin";
 
-  const { data: companies, isFetching } = useGetCompanies({ per_page: 100 }, { enabled: isSuperAdmin });
+  const { data: companies, isFetching } = useGetAllCompanies({}, { enabled: isSuperAdmin });
   const companyOptions = useMemo(
     () =>
       (companies?.data?.data ?? []).map((company) => ({

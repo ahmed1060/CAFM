@@ -12,10 +12,10 @@ import {
 import type { ChecklistFormValues } from "@/dashboard/ppms/types/ppms.types";
 import {
   useGetAssetCategories,
-  useGetAssets,
+  useGetAllAssets,
 } from "@/dashboard/assets/hooks/assetsQueries";
 import { useTranslation } from "react-i18next";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 
 interface AssignToAssetsSectionProps {
   /** Editing an existing checklist: it must keep at least one compound. */
@@ -62,10 +62,10 @@ export default function AssignToAssetsSection({
     !!subCategoryId,
   );
 
-  const { data: assets, isLoading: loadingAssets } = useGetAssets({});
+  const { data: assets, isLoading: loadingAssets } = useGetAllAssets({});
 
   // P1-33: the compounds a category checklist is offered at.
-  const { data: sitesData, isLoading: loadingSites } = useGetSites(
+  const { data: sitesData, isLoading: loadingSites } = useGetAllSites(
     {},
     { enabled: canPickSites },
   );

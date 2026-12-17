@@ -6,7 +6,7 @@ import {
   useFormState,
 } from "react-hook-form";
 import { useGetAssetCategories } from "../../hooks/assetsQueries";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import type { AssetFormValues } from "./RegisterNewAssetModal";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
@@ -68,7 +68,7 @@ export default function StepOne({ isEdit = false }: { isEdit?: boolean }) {
       typeEnabled,
     );
 
-  const { data: sitesData, isFetching: isFetchingSites } = useGetSites(
+  const { data: sitesData, isFetching: isFetchingSites } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),

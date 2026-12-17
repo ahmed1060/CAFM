@@ -7,7 +7,6 @@ describe("companySiteManagersParams", () => {
       role: "site_manager",
       status: 1,
       company_id: 7,
-      per_page: 100,
     });
   });
 });
