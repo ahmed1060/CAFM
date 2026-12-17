@@ -45,6 +45,22 @@ class NotificationController extends Controller
     }
 
     /**
+     * Mark one of the current user's notifications as read. Asking again keeps the first read time.
+     */
+    public function markAsRead(Request $request, Notification $notification)
+    {
+        if ($notification->user_id !== $request->user()->id) {
+            abort(403, 'You are not allowed to change this notification.');
+        }
+
+        if (! $notification->read_at) {
+            $this->notificationService->update($notification, ['read_at' => now()]);
+        }
+
+        return NotificationResource::make($notification->fresh());
+    }
+
+    /**
      * Bulk mark current user's notifications as read.
      */
     public function markMyNotificationsAsRead(Request $request)

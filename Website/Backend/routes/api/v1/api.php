@@ -204,6 +204,9 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'current.site'])->
     Route::get('notifications/unread-count', [DashboardNotificationController::class, 'unreadNotificationsCount']);
     Route::get('notifications/{notification}', [DashboardNotificationController::class, 'show']);
     Route::put('notifications/mark', [DashboardNotificationController::class, 'markMyNotificationsAsRead']);
+    // Marks one notification read, on purpose (FE-11). GET /notifications/{id} still marks it read
+    // too, for the mobile builds already installed that still open it with a GET.
+    Route::patch('notifications/{notification}/read', [DashboardNotificationController::class, 'markAsRead']);
 
     Route::get('system-logs', [SystemLogController::class, 'index']);
     Route::get('system-logs/{system_log}', [SystemLogController::class, 'show']);

@@ -1618,10 +1618,10 @@ class _RemoteGateway implements RemoteGateway {
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<HttpResponse<GeneralResponse>>(
-      Options(method: 'GET', headers: _headers, extra: _extra)
+      Options(method: 'PATCH', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/api/v1/notifications/${id}',
+            '/api/v1/notifications/${id}/read',
             queryParameters: queryParameters,
             data: _data,
           )
