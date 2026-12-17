@@ -85,7 +85,7 @@ class TenantScopingTest extends TestCase
         Storage::disk('tmp')->put('test-attachment.png', base64_decode(self::PNG));
         $media = ['media' => ['test-attachment.png']];
 
-        $this->postJson("/api/v1/incidents/{$local->id}/media", $media)->assertOk();
+        $this->postJson("/api/v1/incidents/{$local->id}/media", $media)->assertCreated();
         $this->postJson("/api/v1/incidents/{$external->id}/media", $media)->assertForbidden();
         $this->assertDatabaseMissing('incident_media', ['incident_id' => $external->id]);
     }

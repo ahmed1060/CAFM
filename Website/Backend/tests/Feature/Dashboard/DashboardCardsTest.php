@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Dashboard;
 
+use App\Enums\AssetStatusEnum;
 use App\Enums\CompanyTypeEnum;
 use App\Enums\FrequencyEnum;
 use App\Enums\PpmPlanStatusEnum;
@@ -84,7 +85,7 @@ class DashboardCardsTest extends TestCase
             'serial_number' => 'ASSET-OFFLINE',
             'name' => ['en' => 'Asset Offline', 'ar' => 'Asset Offline'],
             'site_id' => $site->id,
-            'status' => 4,
+            'status' => AssetStatusEnum::OFFLINE,
             'service_class' => ServiceClassEnum::HARD,
         ]);
 
@@ -93,8 +94,10 @@ class DashboardCardsTest extends TestCase
             ->assertJsonPath('cards.soft_services_ppm.count', 1)
             ->assertJsonPath('cards.hard_services_ppm.count', 1)
             ->assertJsonPath('cards.open_corrective.count', 2)
-            ->assertJsonPath('cards.completed.count', 1)
-            ->assertJsonPath('cards.sla_breaches.count', 1)
+            ->assertJsonPath('cards.completed_corrective.count', 1)
+            ->assertJsonPath('cards.completed_ppm.count', 0)
+            ->assertJsonPath('cards.corrective_sla_breaches.count', 1)
+            ->assertJsonPath('cards.ppm_sla_breaches.count', 0)
             ->assertJsonPath('cards.active_assets.count', 1)
             ->assertJsonPath('kpis.open_ppms_pending', 2)
             ->assertJsonPath('filters.applied.date_preset', 'month')
@@ -124,7 +127,7 @@ class DashboardCardsTest extends TestCase
 
         $this->getJson('/api/v1/reports/dashboard?date_preset=year&start_date=' . $today->toDateString() . '&end_date=' . $today->toDateString())
             ->assertOk()
-            ->assertJsonPath('cards.completed.count', 1)
+            ->assertJsonPath('cards.completed_corrective.count', 1)
             ->assertJsonPath('filters.applied.custom_override', true)
             ->assertJsonPath('filters.applied.start_date', $today->toDateString())
             ->assertJsonPath('filters.applied.end_date', $today->toDateString());

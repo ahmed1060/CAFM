@@ -12,6 +12,7 @@ use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
 use App\Models\Building;
 use App\Models\Company;
+use App\Models\Department;
 use App\Models\Floor;
 use App\Models\Site;
 use App\Models\Unit;
@@ -80,8 +81,16 @@ class CorrectiveWorkOrderLocationSearchTest extends TestCase
             'unit_code' => '80',
         ]);
 
+        // P1-32: a company admin sees only their own departments' orders.
+        $department = Department::query()->create([
+            'company_id' => $company->id,
+            'name' => ['en' => 'Maintenance', 'ar' => 'صيانة'],
+            'active' => true,
+        ]);
+
         $admin = User::factory()->create([
             'current_site_id' => $site->id,
+            'department_id' => $department->id,
             'status' => UserStatusEnum::ACTIVE,
         ]);
         $admin->assignRole(UserRoleEnum::ADMIN);
@@ -96,6 +105,7 @@ class CorrectiveWorkOrderLocationSearchTest extends TestCase
     {
         return WorkOrder::query()->create([
             'site_id' => $site->id,
+            'department_id' => $user->department_id,
             'building_id' => $building?->id,
             'floor_id' => $unit?->floor_id,
             'unit_id' => $unit?->id,

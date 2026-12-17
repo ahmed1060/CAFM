@@ -11,6 +11,7 @@ use App\Services\DashboardCardService;
 use App\Support\DashboardDateRange;
 use App\Support\HomeDashboardScope;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 
 class DashboardCardDetailsController extends Controller
@@ -57,7 +58,10 @@ class DashboardCardDetailsController extends Controller
 
         return $this->responseData([
             'card_key' => $card_key,
-            'details' => $resource,
+            // P1-36: with ?page= the list is paginated; keep its data, links and meta.
+            'details' => $items instanceof LengthAwarePaginator
+                ? $resource->response()->getData(true)
+                : $resource,
             'filters' => [
                 'applied' => [
                     'company_id' => $scope['company_id'],

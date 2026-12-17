@@ -44,7 +44,7 @@ class ActiveReferenceValidationTest extends TestCase
         $payload['site_ids'] = [$site->id];
         // P1-29 (INT-08): a technician needs a department.
         $payload['department_ids'] = [Department::query()->create(['company_id' => $site->company_id, 'name' => ['en' => 'Maintenance'], 'active' => true])->id];
-        $this->postJson('/api/v1/users', $payload)->assertOk();
+        $this->postJson('/api/v1/users', $payload)->assertCreated();
     }
 
     public function test_user_creation_requires_active_departments_for_both_fields(): void
@@ -71,7 +71,7 @@ class ActiveReferenceValidationTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors(['department_id', 'department_ids.0']);
 
         $department->restore();
-        $this->postJson('/api/v1/users', $payload)->assertOk();
+        $this->postJson('/api/v1/users', $payload)->assertCreated();
     }
 
     #[DataProvider('invalidAssetStates')]
@@ -103,7 +103,7 @@ class ActiveReferenceValidationTest extends TestCase
 
         if ($state === 'other company') {
             unset($payload['asset_id']);
-            $this->postJson('/api/v1/corrective-work-orders', $payload)->assertOk();
+            $this->postJson('/api/v1/corrective-work-orders', $payload)->assertCreated();
             $order = WorkOrder::query()->sole();
             $this->putJson("/api/v1/corrective-work-orders/{$order->id}", ['asset_id' => $asset->id])
                 ->assertUnprocessable()
@@ -158,7 +158,7 @@ class ActiveReferenceValidationTest extends TestCase
             ->assertJsonValidationErrors('building_id');
 
         $building->update(['site_id' => $site->id]);
-        $this->postJson('/api/v1/corrective-work-orders', $payload)->assertOk();
+        $this->postJson('/api/v1/corrective-work-orders', $payload)->assertCreated();
         $this->assertEquals($site->id, WorkOrder::query()->sole()->site_id);
     }
 

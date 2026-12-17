@@ -539,6 +539,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Make the mobile CI job blocking.
 - **Done when:** the baseline file is empty, or each remaining row has a written reason.
 - **Effort:** M–L.
+- **Status (17 Dec 2026):** server side done in the P1-36 PR. The baseline is down to one row, with its reason: `UserShowRecentActivityTest` needs the language default from P1-24, which is on `phase1-moez`. Creates now answer 201, and paged card details keep their paging. New tests cover sign-in and password reset, other-company access on eight routes, the private channels and an incident's whole life. Twelve factories were added. Web Vitest tests, mobile bloc and widget tests and the blocking mobile CI job are on the after-Moez list.
 
 ### [ ] P1-37 V2 deploy pipeline and runtime operations
 - **Closes:** OPS-02, OPS-05, OPS-07, SEC-11, OPS-06, BE-13, OPS-10, PERF-12, BE-17, OPS-08, OPS-11, OPS-14, OPS-09, BE-23, PROD-07, PROD-08, PROD-09 (plan 1.I steps 1, 6 and 7).

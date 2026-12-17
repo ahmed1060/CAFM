@@ -118,10 +118,10 @@ class ImportBatchTest extends TestCase
         $other = User::factory()->create([
             'current_site_id' => $site->id,
         ]);
-        $other->assignedSites()->attach($site->id, [
+        $other->assignedSites()->syncWithoutDetaching([$site->id => [
             'is_primary' => true,
             'joined_at' => now(),
-        ]);
+        ]]);
         $other->assignRole(UserRoleEnum::SITE_MANAGER);
 
         $batch = ImportBatch::query()->create([
