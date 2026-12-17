@@ -617,6 +617,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Run CI on PHP 8.3 as well and fix what breaks. **[Owner]:** the V2 server runs PHP 8.3 (8.2 security support ends 31 Dec 2026).
 - **Effort:** M.
 - **Status (17 Dec 2026):** the keyboard, button-name and link fixes and the PHP 8.3 CI job are done on `phase1-moez` (b8c0ee9, Track B PR #44) and arrive with that merge. Track A's part was to fix any backend code that 8.3 breaks: nothing does. On PHP 8.3.6 the whole backend suite (499 tests) gives the same result as the baseline, every PHP file under `app`, `config`, `database` and `routes` compiles, and a run with deprecations logged (`LOG_DEPRECATIONS_CHANNEL=single LOG_DEPRECATIONS_WHILE_TESTING=true`) logged none. No code changed.
+- **After the end merge (17 Dec 2026, owner):** `composer.json` requires PHP `^8.3` (with `config.platform.php` 8.3.0), CI and the deploy workflow run 8.3 only, and the separate 8.2 job is gone.
 
 ### [ ] P1-42 Clean-up
 - **Closes:** CLS-11, CLS-13, WO-10 (plan 1.H), and the rest of HYG-02.

@@ -2,7 +2,7 @@
 
 Server configuration for CAFM V2, kept as files so it is reviewed like code (P1-38, plan 1.I steps 2–5 in `docs/review/12-fix-plan-addendum.md`). Nobody applies the server files automatically: a person with access to the V2 server installs them and runs every check in "Verify". Releases go out through the Deploy workflow, and backups run on the server (P1-37, plan 1.I steps 1, 6 and 7).
 
-Written for the V2 server as the deployment manual sets it up: AlmaLinux 9, nginx, PHP-FPM 8.2 on `/run/php-fpm/www.sock`, MySQL 8.0, Reverb on `127.0.0.1:8080`, SELinux enforcing, firewalld.
+Written for the V2 server as the deployment manual sets it up: AlmaLinux 9, nginx, PHP-FPM 8.3 on `/run/php-fpm/www.sock`, MySQL 8.0, Reverb on `127.0.0.1:8080`, SELinux enforcing, firewalld.
 
 **Placeholders.** The files use `api.cafm.example`, `ws.cafm.example` and `app.cafm.example` for the API, websocket and web hosts, `cafm_v2` for the database and `/var/www/cafm/current` for the release directory. Replace them on the server when you install (commands below). Never commit real host names, IPs or passwords to this repository.
 
