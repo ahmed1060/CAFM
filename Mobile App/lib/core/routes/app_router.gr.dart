@@ -678,22 +678,6 @@ class SettingsRoute extends PageRouteInfo<void> {
 }
 
 /// generated route for
-/// [SignupPage]
-class SignupRoute extends PageRouteInfo<void> {
-  const SignupRoute({List<PageRouteInfo>? children})
-    : super(SignupRoute.name, initialChildren: children);
-
-  static const String name = 'SignupRoute';
-
-  static PageInfo page = PageInfo(
-    name,
-    builder: (data) {
-      return const SignupPage();
-    },
-  );
-}
-
-/// generated route for
 /// [SiteManagementPage]
 class SiteManagementRoute extends PageRouteInfo<void> {
   const SiteManagementRoute({List<PageRouteInfo>? children})
@@ -707,53 +691,6 @@ class SiteManagementRoute extends PageRouteInfo<void> {
       return const SiteManagementPage();
     },
   );
-}
-
-/// generated route for
-/// [SitePage]
-class SiteRoute extends PageRouteInfo<SiteRouteArgs> {
-  SiteRoute({
-    Key? key,
-    required SignupDto signupDto,
-    List<PageRouteInfo>? children,
-  }) : super(
-         SiteRoute.name,
-         args: SiteRouteArgs(key: key, signupDto: signupDto),
-         initialChildren: children,
-       );
-
-  static const String name = 'SiteRoute';
-
-  static PageInfo page = PageInfo(
-    name,
-    builder: (data) {
-      final args = data.argsAs<SiteRouteArgs>();
-      return SitePage(key: args.key, signupDto: args.signupDto);
-    },
-  );
-}
-
-class SiteRouteArgs {
-  const SiteRouteArgs({this.key, required this.signupDto});
-
-  final Key? key;
-
-  final SignupDto signupDto;
-
-  @override
-  String toString() {
-    return 'SiteRouteArgs{key: $key, signupDto: $signupDto}';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    if (other is! SiteRouteArgs) return false;
-    return key == other.key && signupDto == other.signupDto;
-  }
-
-  @override
-  int get hashCode => key.hashCode ^ signupDto.hashCode;
 }
 
 /// generated route for

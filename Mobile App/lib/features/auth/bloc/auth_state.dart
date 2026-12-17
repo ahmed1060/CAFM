@@ -88,24 +88,6 @@ class PasswordChangedState extends AuthState {
   List<Object> get props => [];
 }
 
-class SitesLoadedState extends AuthState {
-  final List<RegisterSite> list;
-
-  const SitesLoadedState(this.list);
-
-  @override
-  List<Object> get props => [list];
-}
-
-class UserRegisteredState extends AuthState {
-  final User user;
-
-  const UserRegisteredState(this.user);
-
-  @override
-  List<Object> get props => [];
-}
-
 class NotificationListState extends AuthState {
   final List<Notification> list;
 

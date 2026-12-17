@@ -3,8 +3,6 @@ import 'dart:io' show Platform;
 
 import 'package:injectable/injectable.dart';
 import 'package:tameer_client/core/utils/response_extension.dart';
-import 'package:tameer_client/domain/entities/auth/signup_dto.dart';
-import 'package:tameer_client/domain/entities/auth/sites_response.dart';
 import 'package:tameer_client/domain/entities/general_response.dart';
 import 'package:tameer_client/domain/entities/notification/notification_count_response.dart';
 import 'package:tameer_client/domain/entities/notification/notification_list_response.dart';
@@ -29,10 +27,6 @@ abstract class AuthRepository {
   Future<GeneralResponse> deleteAccount();
 
   Future<ProfileResponse> getMyProfile();
-
-  Future<SitesResponse> getSites(int page);
-
-  Future<LoginResponse> register(SignupDto dto);
 
   FutureOr storeToken(String token);
 
@@ -147,16 +141,6 @@ class AuthRepositoryImpl extends AuthRepository {
   @override
   Future<GeneralResponse> deleteAccount() async {
     return _remoteGateway.deleteAccount().getDateOrThrowException();
-  }
-
-  @override
-  Future<SitesResponse> getSites(int page) async {
-    return _remoteGateway.getSites().getDateOrThrowException();
-  }
-
-  @override
-  Future<LoginResponse> register(SignupDto dto) async {
-    return _remoteGateway.register(dto.toJson()).getDateOrThrowException();
   }
 
   @override
