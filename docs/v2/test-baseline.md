@@ -2,7 +2,11 @@
 
 The backend suite runs on **MySQL 8** only. Rule: a Phase 1 change must not add a test to this list. When a change fixes one, remove its row and say so in `PHASE-1-LOG.md`.
 
-## Status: one row left (P1-36, 17 Dec 2026)
+## Status: no rows left (end merge, 17 Dec 2026)
+
+The Phase 1 end merge brought P1-24's language default from `phase1-moez`, so `UserShowRecentActivityTest` passes and its row is removed. The suite must now pass with no failures.
+
+## Earlier status: one row left (P1-36, 17 Dec 2026)
 
 P1-36 cleared 21 of the 22 rows. The full suite on MySQL 8.0 and PHP 8.3 now runs **461 tests, 2329 assertions, 1 failure, no errors and nothing skipped**.
 
@@ -31,4 +35,3 @@ Causes noted before P1-36:
 
 | Result | Class | Test |
 |---|---|---|
-| failure | `Feature\Users\UserShowRecentActivityTest` | `test_show_user_includes_recent_activity_from_system_logs` |
