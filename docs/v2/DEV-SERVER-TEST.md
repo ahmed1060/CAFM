@@ -289,3 +289,163 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-41: the development server runs PHP 8.3 (`php -v`). After the phase1-moez merge, on the web: press Tab through the assets list, a building's floors and the notification bell; each one gets a visible focus ring and opens with Enter. A screen reader names the icon buttons (view, edit, delete).
 - P1-40, after the phase1-moez merge: open a site's buildings and floors on the web: each floor shows its unit count, and the browser's network tab shows no units request per floor. On the phone, scroll the task list and the notifications to the end: the next page loads.
 - P1-42: as a supervisor, open a task's assign screen, the team list and the analytics page: a technician in two departments shows both. A technician with one department shows just that one.
+- Stage focus (performance), admin on the web, at the test site with the most records. Open Assets, Corrective requests, Open PPMs, Users and the notification list. Each opens in about 2 seconds or less, and the browser's network tab shows every list request asking for 100 rows or fewer. Write down any page that takes longer.
+- Stage focus (performance), the same site. Open the home dashboard, the supervisor dashboard (as a supervisor) and Reports > Analytics for the current month. Each loads in about 3 seconds or less. Write down the times; repeat Analytics with the same filters and expect it faster.
+- Stage focus, server. After the checks, run `grep -h lazy_loading storage/logs/laravel*.log | sort | uniq -c` from the backend folder and send any lines back as fixes (P1-39).
+
+## Full upgrade rehearsal
+
+Run this once, before the Full Phase 1 regression, to prove that the real database upgrades cleanly in one go (review addendum section 7.4). It runs against a copy, never against the development server's own database.
+
+1. **Backup.** Use the backup taken before Stage 0 (`database.sql` and `uploads.tar.gz`, see Stage 0). Keep it; nothing below changes it.
+2. **A separate database.** On the development database server, create `<rehearsal-db-name>` and restore the backup into it:
+
+   ```sh
+   mysql -h '<dev-db-host>' -u '<dev-db-user>' -p -e "CREATE DATABASE \`<rehearsal-db-name>\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+   mysql -h '<dev-db-host>' -u '<dev-db-user>' -p '<rehearsal-db-name>' < database.sql
+   ```
+
+3. **Count rows before.** Save the count of every table:
+
+   ```sh
+   mysql -h '<dev-db-host>' -u '<dev-db-user>' -p -N -B -e "SET SESSION group_concat_max_len = 1000000; SELECT GROUP_CONCAT(CONCAT('SELECT ''', table_name, ''' AS table_name, COUNT(*) AS row_count FROM \`', table_name, '\`') ORDER BY table_name SEPARATOR ' UNION ALL ') FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE';" '<rehearsal-db-name>' > counts.sql
+   mysql -h '<dev-db-host>' -u '<dev-db-user>' -p -N -B '<rehearsal-db-name>' < counts.sql > before.tsv
+   ```
+
+   Also note, from the Stage 3 and Stage 4 deploy notes: duplicate site and category codes, departments per company, corrective requests and staff with no department, site SLAs, PPM plans and open PPMs, and checklists tied to a site.
+4. **A separate release copy.** Copy the final `v2-phase1` release to `<rehearsal-release-dir>` with its own `.env`: the same settings as the development server, but `DB_DATABASE=<rehearsal-db-name>` and `MAIL_MAILER=log`. Run no queue worker, Horizon or scheduler from this copy, so no email or push leaves it. Then run `php artisan config:clear` in it.
+5. **All migrations in one go.** In the copy, run `time php artisan migrate --force` and write down how long it took. It must finish with no error. Then `php artisan migrate:status` shows every migration as Ran.
+6. **The data steps, in order.** In the copy:
+   - `php artisan media:move-to-private --dry-run`, then `php artisan media:move-to-private` (only if `uploads.tar.gz` was restored into the copy's storage).
+   - `php artisan ppm:departments`, then `php artisan ppm:departments --fix` if it lists plans to fix.
+   - `php artisan work-orders:department-mismatches` and keep its report.
+   - `php artisan health:lifecycle`, then `php artisan health:lifecycle --fix` if it lists rows to fix.
+   - `php artisan permission:cache-reset`.
+7. **Count rows after.** Run the second line of step 3 again into `after.tsv`, then compare:
+
+   ```sh
+   LC_ALL=C join -a1 -a2 -e 0 -o 0,1.2,2.2 <(LC_ALL=C sort before.tsv) <(LC_ALL=C sort after.tsv) | awk '$2 != $3'
+   ```
+
+   - **Must not change:** `users`, `companies`, `sites`, `buildings`, `floors`, `units`, `assets`, `ppm_plans`, `ppm_checklists`, `work_orders`, `work_order_status_history`, `incidents`, `work_permits`, `notifications` and the media tables.
+   - **May grow:** `departments` (a copy per company, Maintenance where missing), `department_user`, `department_categories`, `department_site`, `permissions`, `role_has_permissions`, `migrations`, and the new tables (`number_sequences`, `company_default_slas`, `checklist_site`, `work_order_department_mismatches`, `scheduled_summary_sends`).
+   - **May shrink:** `site_service_slas`, only by rows that were already soft-deleted duplicates. Compare its live rows (`deleted_at IS NULL`): they must match.
+   - Any other change goes under "Dev-server test results" as a problem.
+8. **Checks after.** Run the server checks of P1-30, P1-31 and P1-33 (Stage 4 and Stage 5 checks) against `<rehearsal-db-name>`: the queries there that should return 0 return 0, and `checklist_site` holds as many rows as there were checklists with a site. `php artisan ppm:departments` and `php artisan health:lifecycle` show nothing left to fix.
+9. **Record.** Write the migrate time, the data-step results and the table diff under "Dev-server test results" in `PHASE-1-LOG.md`, with the date.
+10. **Clean up.** Drop `<rehearsal-db-name>` and delete `<rehearsal-release-dir>`. Keep the backup until the production upgrade is done.
+
+## Full Phase 1 regression
+
+Run this once, on the final `v2-phase1` after `phase1-moez` is merged into it (decision P7), with the development server set up as in "Every deploy". It repeats the checks of Stages 0 to 7 grouped by who does them, so each tester can work through one block. Each line is a short form: the full steps are in the stage and task named in brackets, and in the Track B checks (`DEV-SERVER-TEST-B.md`, copied into this file at the end merge). Record every failure under "Dev-server test results" in `PHASE-1-LOG.md` with the role, the app and the task number.
+
+Test data: one company with two sites (A and B), a second company with one site (C), departments Maintenance and Cleaning at each company, and at site A a site manager, a supervisor in Maintenance only, a supervisor in both departments, two technicians (one in Maintenance, one in both departments), a client user, an active PPM plan with a checklist and an asset, and open corrective requests. Use test accounts only.
+
+Start with the smoke test by role at the top of this file, then work through the blocks below.
+
+### Signed out
+
+- Web: `/horizon` gives 403 (P1-01); the two debug routes, `/api-docs/`, `GET /api/v1/auth/sites` and `POST /api/v1/auth/register` give 404 (P1-04, P1-17).
+- Web: 5 wrong passwords, then the 6th try says too many attempts; the 4th password reset email in a row is refused (P1-17). A browser in another language gets the sign-in page and messages in English (P1-24).
+- Mobile: there is no sign-up screen (P1-17 follow-up, removed in the end merge).
+
+### Super admin
+
+Web:
+- Roles: a grant added by hand survives the deploy and `seed:roles`; the work-order group lists "Execute own work orders" and "Act on behalf of the assignee" (P1-03, P1-18).
+- Users: create a user with sites and departments; bulk activation resets the password; activating a pending user sends an email with no password and a one-time "Set a new password" link (P1-09, P1-17, P1-25).
+- Users: the System account is not listed and can't sign in or reset its password (P1-26). A deleted user's email and employee ID, and a deleted asset's serial, can be used again; a live duplicate is refused (P1-28).
+- Companies: a new company already has a Maintenance department; deleting a company with a live site is refused (P1-27, P1-30).
+- Departments: adding one needs a company; it shows only for that company; codes are unique; categories can be added and switched off (P1-30, P1-31).
+- Sites: archive a site with an active plan and an open order (it leaves every list, the plan pauses, the SLA stops); restore it (users, plan and SLA times come back); archive and delete it for good (assets and plans go, old orders keep their history). The Archived sites page is the super admin's only (P1-27).
+- Sites: picking a technician or another company's site manager as site manager is refused (P1-35). Changing a site's company is refused (P1-34). Delete a site SLA and add it again: it saves (P1-29).
+- Checklists: a checklist with sites of two companies; an old checklist with no site shows only to the super admin until it gets one (P1-33).
+- 2FA: turn on the email code for a test company and restore it after the supervisor block (P1-12).
+- Every sidebar page opens, and a list export downloads and opens (P1-15, P1-22). `/sites/<id>/safety` and `/sites/<id>/incidents` open (P1-22).
+
+### Company admin
+
+Web:
+- Sees only their own company's sites, assets, PPM plans, users and departments; an admin with no site sees empty lists, not another company's (P1-08, P1-10, P1-30).
+- Editing a user of another company, changing an email or making yourself super admin is refused (P1-09).
+- Company settings: name and contact save; user, site and asset limits stay as the super admin set them (P1-17).
+- Departments: add, rename and delete their own; another company's department by id gives not found (P1-30).
+- Corrective requests: one made without a department lands in Maintenance; clearing the department is refused; changing the priority recalculates the deadlines from when it was raised; at a site with no SLA the company default SLA applies, or No SLA (P1-29, P1-31).
+- Assets: create one with a photo, notes and a QR code; edit it and keep the photos; its site can't be changed; a `.php` upload is refused (P1-13, P1-23, P1-25, P1-34).
+- A site set to Inactive keeps its open orders workable but takes nothing new (P1-34).
+- Imports: a valid template imports; rows for another company's records fail by row; 3 incidents imported give one notification per person (P1-10, P1-11, P1-15, P1-35).
+- An export of a large list finishes; `?async=1` answers 202 and the file downloads; a `=1+1` name shows as text in Excel (P1-17, P1-37, P1-39).
+- Notifications: they get site notices only for sites they are tied to (P1-35).
+- Settings → General → Change Password: a 7-character password is refused, 8 is accepted (P1-06, P1-23).
+
+### Site manager
+
+Web:
+- Opens the dashboard, reviews a completed corrective at their site and closes it (smoke test). Closing a request that isn't in Pending review is refused; a closed request can't be started or assigned (P1-25).
+- Sees every department's work at their site, and gets notices for every department's requests (P1-32, P1-35).
+- The daily summary counts every department (P1-35).
+
+Mobile:
+- The asset list filter shows the categories (P1-11).
+
+### Supervisor
+
+Web:
+- Signs in with the email code when their company needs it; a wrong code stays on the screen; the sixth wrong code is throttled (P1-12).
+- Assigns a corrective and an open PPM; the technician list shows only the order's department; a technician in two departments shows both (P1-07, P1-32, P1-42).
+- Acts on a technician's order (start, hold, tick tasks) with no reason asked; the history says "on behalf of" (P1-18).
+- Moving a request into a department they're not in is refused (P1-29).
+- PPM plans: a plan needs a department; a plan in another department is refused; moving a plan to Cleaning moves its open PPM back to Submitted; changing the frequency moves the next due date; deleting a plan with only Submitted or Assigned orders removes them, and is refused once one has started; the import template's department column works (P1-28, P1-32, P1-34).
+- A supervisor in Cleaning only sees only Cleaning's plans, open PPMs, dashboard cards and analytics (P1-32).
+- Checklists: a category checklist for two sites; taking a site off a checklist a plan uses is refused (P1-33).
+- Suspending a technician, changing their role, deleting them or taking their site away sends their open orders back to Submitted (P1-34).
+- The daily summary counts only their departments (P1-35). The analytics team list loads, with each technician's departments (P1-42).
+- Keyboard only: assign a request, open a building and a floor, open the bell and a notification (P1-41).
+
+Mobile:
+- Assigns an unassigned corrective and a PPM (P1-20). The task list loads more when scrolled (P1-40).
+
+### Technician
+
+Mobile:
+- Signs in and sees the work list; the app refuses a Wi-Fi that intercepts HTTPS; `adb logcat` shows no tokens or passwords (P1-16).
+- Starts, holds, resumes and completes their own corrective; ticks the tasks of their own PPM; another technician's order gives 403 (P1-18). Holding twice doesn't jump the SLA time (P1-25).
+- Ticking a task after sending the order for review is refused (P1-33).
+- Puts a PPM on hold with a reason and a remark; the remark shows on the web (P1-23).
+- Offline: tick tasks and complete an order with a photo, then go online and the changes are sent; a change the server refuses shows on the home screen (P1-21).
+- Push: an assignment arrives once; after sign-out, or after another technician signs in on the same phone, it doesn't arrive (P1-21). Tapping "Work order assigned" for a PPM opens the PPM (P1-35).
+- Spare parts: asking for them notifies the department's supervisors and the company's procurement email (P1-35). A missed response time alerts once within 5 minutes (P1-35).
+- Change password from two devices: the other device signs out; with a wrong current password the server's message shows and the app stays signed in (P1-14, P1-20).
+- Suspended or inactive: the next request signs the app out and a new sign-in is refused (P1-14).
+- An update from the previous build keeps them signed in; the app has no backup data in Android settings (P1-14).
+
+### Client user
+
+Mobile:
+- New request opens the form directly; pick a department (only their company's offered ones) and a category, attach a camera photo, submit; on the web it shows that department and category (P1-19, P1-30, P1-31, P1-40).
+- A request with a required field missing shows the server's message in the phone's language (P1-20, P1-24).
+- Reports an incident (Near Miss shows correctly on the web; four severities) (P1-20, P1-42).
+- Is told when their request is put on hold and when it is closed (P1-35).
+
+Web:
+- The request form lists their site's departments; a request with no department is refused; closing their own request works and someone else's gives 403 (P1-18, P1-19).
+
+### Any role
+
+- Web: no CORS errors in the console and live updates arrive; signing out and in as another user never shows the first user's lists (P1-17, P1-22).
+- Web in Arabic: validation messages, badges, statuses and frequencies are in Arabic; in English they are in English (P1-24, P1-42).
+- Web: after a deploy, a page opened from an old tab reloads once and opens (P1-22).
+- Web: a copied photo link stops working after 30 minutes or if changed; the page shows the photo again on reload (P1-13).
+- Web and mobile: "Remember me" keeps the sign-in past 7 days; without it the sign-in ends after 7 days (P1-14).
+- Mobile: the app keeps its language after a restart; deleting a throwaway account works (P1-20).
+
+### Server (owner, at the console)
+
+- `php artisan about` shows no errors; `php -v` shows 8.3 (P1-01, P1-41).
+- `curl -i https://<dev-api-host>/health` gives 200 and `"status":"ok"`; Horizon runs `supervisor-default` and `supervisor-exports` and there is no `queue:work` program (P1-37).
+- `php artisan schedule:list` lists the PPM generator, `sla:alert-breaches`, `device-tokens:prune`, `sanctum:prune-expired`, `horizon:snapshot`, `queue:alert-failed-jobs` and the prune jobs (P1-14, P1-21, P1-35, P1-37).
+- `php artisan ppm:generate-work-orders` with a due plan: new numbers, "System" as creator, the plan's department, no building or floor, one notice per supervisor; a second run for the same cycle makes nothing (P1-26, P1-32, P1-34).
+- `php artisan ppm:departments` and `php artisan health:lifecycle` show nothing left to fix (P1-32, P1-34).
+- The backend tests pass on MySQL 8 (`php vendor/bin/phpunit`) with no row left in `test-baseline.md` (P1-36).
+- The deploy, rollback and backup checks and the 16 server checks in `deploy/README.md` (Track B P1-37, P1-38).
+- `docs/review/14-production-checks.md` A1, B1 to B4 and C2 (Stage 6 focus).
