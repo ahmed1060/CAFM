@@ -608,6 +608,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Images and polling.
   - Mobile: resize photos before upload, fix list pagination, no fetching in `build()`.
 - **Effort:** S–M.
+- **Status (17 Dec 2026):** the web and mobile work is done on `phase1-moez` (2c07f81, Track B PR #43) and arrives with that merge. The P1-40 PR adds the server side it asked for: both floor lists (`GET /buildings/{id}/floors` and `GET /floors`) send `units_count`, so the site tree stops loading every floor's units (PERF-FE-03). The technician's task list (`GET /work-orders/my-assigned`) and the notification list already page with `?page` and `per_page` since P1-39 (MOB-14); new tests keep it that way. Pushing export progress and work-order status over Reverb (PERF-FE-06, optional) is not built: the web keeps polling, and stops while the tab is hidden.
 
 ### [ ] P1-41 High accessibility items and PHP 8.3
 - **Closes:** A11Y-01, A11Y-02, the PHP part of DEP-01.

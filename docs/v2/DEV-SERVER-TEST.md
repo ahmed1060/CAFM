@@ -286,3 +286,4 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - Open Reports > Analytics twice with the same filters: the second load is fast. A custom range longer than 24 months shows an error.
 - Send a push notification to a phone: it arrives, and the log shows no repeated token requests.
 - Run `php artisan ppm:generate-work-orders` (or wait for the schedule): orders are made once per asset and cycle, as before.
+- P1-40, after the phase1-moez merge: open a site's buildings and floors on the web: each floor shows its unit count, and the browser's network tab shows no units request per floor. On the phone, scroll the task list and the notifications to the end: the next page loads.
