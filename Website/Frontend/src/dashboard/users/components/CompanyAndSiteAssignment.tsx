@@ -10,7 +10,6 @@ import { useGetDepartments } from "../hooks/departmentsQueries";
 import { useGetCompanies } from "@/dashboard/companies/hooks/companiesQueries";
 import { LuX, LuStar } from "react-icons/lu";
 import { usePermissions } from "@/core/hooks/usePermissions";
-import { isSingleSiteRole } from "../utils/singleSiteRole";
 
 interface CompanyAndSiteAssignmentProps {
   control: Control<UpdateUserPayload>;
@@ -85,7 +84,6 @@ export default function CompanyAndSiteAssignment({
 
   const isAdmin = role === "admin";
   const isSiteManager = role === "site_manager";
-  const singleSite = isSingleSiteRole(role);
 
   return (
     <BaseCard
@@ -155,7 +153,7 @@ export default function CompanyAndSiteAssignment({
               render={({ field }) => (
                 <VStack w="full" align="start" gap="1">
                   <BaseSelect
-                    multiple={!singleSite}
+                    multiple
                     options={siteOptions}
                     placeholder={t("add_user.company_site.select_site", {
                       defaultValue: "Select Sites",
@@ -164,8 +162,7 @@ export default function CompanyAndSiteAssignment({
                     disabled={isDisabled}
                     value={field.value?.map(String) || []}
                     onValueChange={(details) => {
-                      const picked = details.value.map(Number);
-                      const newIds = singleSite ? picked.slice(-1) : picked;
+                      const newIds = details.value.map(Number);
                       field.onChange(newIds);
 
                       // If primary site is removed, or if it was empty and we just added one, set primary
@@ -178,14 +175,6 @@ export default function CompanyAndSiteAssignment({
                       }
                     }}
                   />
-                  {singleSite && (
-                    <Text fontSize="xs" color="fg.muted">
-                      {t("add_user.company_site.one_site_hint", {
-                        defaultValue:
-                          "A technician or client works at one site only.",
-                      })}
-                    </Text>
-                  )}
                   {errors.site_ids && (
                     <Text fontSize="xs" color="red.500">
                       {errors.site_ids.message}

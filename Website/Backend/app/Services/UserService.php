@@ -43,8 +43,7 @@ class UserService extends BaseService
      *
      * Site assignment rules by role:
      * - admin       : company_id required → all sites under that company are synced
-     * - supervisor / site_manager : site_ids array (≥1) synced
-     * - technician / client_user  : site_ids array of exactly 1 element
+     * - supervisor / site_manager / technician / client_user : site_ids array (≥1) synced
      * - super_admin               : no site required
      *
      * @param array $data
@@ -233,8 +232,7 @@ class UserService extends BaseService
      *
      * Site assignment sync rules (only applied when site_ids or company_id is present):
      * - admin           : company_id provided → re-sync to all sites under that company
-     * - supervisor / site_manager : site_ids array synced (array-diff: removed IDs are detached)
-     * - technician / client_user  : site_ids must have exactly 1 element; single site is synced
+     * - supervisor / site_manager / technician / client_user : site_ids array synced (array-diff: removed IDs are detached)
      *
      * When a user is removed from a site where they were the site_manager_id, that
      * manager reference is automatically cleared.
@@ -292,11 +290,6 @@ class UserService extends BaseService
         }
 
         if ($siteIds !== null) {
-            // For technician/client validation ensures ≤1; take only the first
-            if (in_array($effectiveRole, [UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER], true)) {
-                $siteIds = ! empty($siteIds) ? [$siteIds[0]] : [];
-            }
-
             if (! empty($siteIds)) {
                 $this->clearStaleSiteManagerReferences($user, $siteIds);
                 $this->assignSites($user, $siteIds);
