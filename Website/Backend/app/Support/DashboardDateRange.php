@@ -10,6 +10,8 @@ use Illuminate\Validation\ValidationException;
 
 class DashboardDateRange
 {
+    public const MAX_MONTHS = 24;
+
     /**
      * Resolve date range only when the client explicitly sends date filters.
      * Returns null when no date_preset, start_date, or end_date is provided.
@@ -79,6 +81,14 @@ class DashboardDateRange
             if ($start->gt($end)) {
                 throw ValidationException::withMessages([
                     'date_range' => ['start_date must be before or equal to end_date.'],
+                ]);
+            }
+
+            // P1-39 (PERF-06): a custom range covers at most MAX_MONTHS months, so a chart
+            // never runs hundreds of queries or loads years of rows.
+            if ($start->copy()->addMonthsNoOverflow(self::MAX_MONTHS)->lt($end->copy()->startOfDay())) {
+                throw ValidationException::withMessages([
+                    'date_range' => ['The date range can cover at most '.self::MAX_MONTHS.' months.'],
                 ]);
             }
 

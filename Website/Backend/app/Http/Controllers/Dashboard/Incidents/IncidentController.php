@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard\Incidents;
 
 use App\Enums\ContributingFactorEnum;
+use App\Enums\ExportBatchType;
 use App\Enums\ImportBatchType;
 use App\Enums\IncidentClassificationEnum;
 use App\Enums\IncidentSeverityEnum;
@@ -20,14 +21,15 @@ use App\Models\Incident;
 use App\Services\IncidentMediaService;
 use App\Services\IncidentService;
 use App\Services\QueuedImportService;
+use App\Support\QueuedListExport;
+use App\Support\WritesListExport;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-class IncidentController extends Controller
+class IncidentController extends Controller implements WritesListExport
 {
     use HandlesSiteScoping;
 
@@ -72,7 +74,24 @@ class IncidentController extends Controller
     /**
      * Export incidents to Excel (same query-string filters/scope as index). Pagination params are ignored.
      */
-    public function export(Request $request): BinaryFileResponse
+    public function export(Request $request): BinaryFileResponse|JsonResponse
+    {
+        // P1-39 (PERF-09): ?async=1 builds the file on the exports queue; poll the returned status_url.
+        if (QueuedListExport::wanted($request)) {
+            return QueuedListExport::queue($request, ExportBatchType::INCIDENTS);
+        }
+
+        $export = $this->writeExportFile($request);
+
+        return response()->download($export['path'], $export['filename'], [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * @return array{path: string, rows: int, filename: string}
+     */
+    public function writeExportFile(Request $request): array
     {
         $request->query->remove('page');
         $request->query->remove('per_page');
@@ -81,21 +100,17 @@ class IncidentController extends Controller
             withRelations: ['reportedBy', 'site', 'media'],
             orderBy: 'created_at',
             orderType: 'desc',
-            callback: $this->getSiteScopeCallback()
+            callback: $this->getSiteScopeCallback(),
+            paginate: false
         );
 
-        if ($incidents instanceof LengthAwarePaginator) {
-            $incidents = $incidents->getCollection();
-        } else {
-            $incidents = collect($incidents);
-        }
-
         $path = $this->incidentDataExport->build($incidents);
-        $filename = 'incidents_export_' . date('Y-m-d') . '.xlsx';
 
-        return response()->download($path, $filename, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ])->deleteFileAfterSend(true);
+        return [
+            'path' => $path,
+            'rows' => $this->incidentDataExport->rowsWritten,
+            'filename' => 'incidents_export_' . date('Y-m-d') . '.xlsx',
+        ];
     }
 
     /**

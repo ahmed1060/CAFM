@@ -27,17 +27,18 @@ use App\Models\User;
 use App\Services\QueuedImportService;
 use App\Services\SiteService;
 use App\Support\PublicErrorMessage;
+use App\Support\QueuedListExport;
 use App\Support\SiteExportScope;
 use App\Support\TranslatableSearch;
+use App\Support\WritesListExport;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-class SiteController extends Controller
+class SiteController extends Controller implements WritesListExport
 {
     use HandlesSiteScoping;
 
@@ -75,8 +76,11 @@ class SiteController extends Controller
         $searchKey = $this->pullSitesSearchKey($request);
 
         $sites = $this->siteService->list(
-            withRelations: ['company', 'zones', 'users', 'manager'],
+            // P1-39 (PERF-02e): counted in SQL instead of loading every zone and user of every site.
+            withRelations: ['company', 'manager'],
             withCountRelations: [
+                'zones as zones_count',
+                'users as users_count',
                 'assets as assets_count',
                 'assets as active_assets_count' => fn ($query) => $query->where('status', AssetStatusEnum::OPERATIONAL),
                 'employees as employees_count',
@@ -95,7 +99,24 @@ class SiteController extends Controller
      * Export sites to Excel with the same filters as index (company_id, status, site_type, search_key, etc.).
      * Pagination query params are ignored.
      */
-    public function export(Request $request): BinaryFileResponse
+    public function export(Request $request): BinaryFileResponse|JsonResponse
+    {
+        // P1-39 (PERF-09): ?async=1 builds the file on the exports queue; poll the returned status_url.
+        if (QueuedListExport::wanted($request)) {
+            return QueuedListExport::queue($request, ExportBatchType::SITES);
+        }
+
+        $export = $this->writeExportFile($request);
+
+        return response()->download($export['path'], $export['filename'], [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * @return array{path: string, rows: int, filename: string}
+     */
+    public function writeExportFile(Request $request): array
     {
         $request->query->remove('page');
         $request->query->remove('per_page');
@@ -113,21 +134,17 @@ class SiteController extends Controller
             ],
             orderBy: 'created_at',
             orderType: 'desc',
-            callback: $this->sitesIndexScopeCallback($request->user(), $searchKey)
+            callback: $this->sitesIndexScopeCallback($request->user(), $searchKey),
+            paginate: false
         );
 
-        if ($sites instanceof LengthAwarePaginator) {
-            $sites = $sites->getCollection();
-        } else {
-            $sites = collect($sites);
-        }
-
         $path = $this->siteDataExport->build($sites);
-        $filename = 'sites_export_' . date('Y-m-d') . '.xlsx';
 
-        return response()->download($path, $filename, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ])->deleteFileAfterSend(true);
+        return [
+            'path' => $path,
+            'rows' => $this->siteDataExport->rowsWritten,
+            'filename' => 'sites_export_' . date('Y-m-d') . '.xlsx',
+        ];
     }
 
     /**

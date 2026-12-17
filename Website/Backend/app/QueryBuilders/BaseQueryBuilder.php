@@ -7,6 +7,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\LazyCollection;
 
 class BaseQueryBuilder extends Builder
 {
@@ -47,7 +48,8 @@ class BaseQueryBuilder extends Builder
         bool $enableDefaultSort = true,
         callable $callback = null,
         bool $withTrashed = false,
-    ): Collection|LengthAwarePaginator|array {
+        bool $paginate = true,
+    ): Collection|LengthAwarePaginator|LazyCollection|array {
         if ($enableDefaultSort) {
             $this->orderBy($orderBy, $orderType);
         }
@@ -71,7 +73,26 @@ class BaseQueryBuilder extends Builder
             $this->withTrashed();
         }
 
-        return request('page') ? $this->paginate(self::perPage()) : $this->get();
+        // P1-39 (PERF-01, BE-10, contract C6): a list is always paged. Without ?page the caller
+        // gets the first page of up to MAX_PER_PAGE rows, so an old client that never asked
+        // for a page still sees its usual short lists, and nobody can load a whole table.
+        // Only server code that streams every row (exports) passes paginate: false.
+        if (! $paginate) {
+            // P1-39 (PERF-09): exports read rows 500 at a time instead of loading the whole
+            // table; the id tiebreaker keeps page boundaries stable under a created_at sort.
+            return $this->orderBy($this->getModel()->getQualifiedKeyName())->lazy(500);
+        }
+
+        return $this->paginate(self::listPerPage());
+    }
+
+    /**
+     * Page size for a list: the client's per_page (1 to MAX_PER_PAGE), else the model's
+     * default when the client pages, else MAX_PER_PAGE for a client that did not ask for a page.
+     */
+    public static function listPerPage(): ?int
+    {
+        return self::perPage() ?? (request()->filled('page') ? null : self::MAX_PER_PAGE);
     }
 
     /**
@@ -100,7 +121,7 @@ class BaseQueryBuilder extends Builder
         foreach ($filterableAttributes as $attribute) {
             // Use direct query parameter (e.g., status=1)
             $value = request($attribute);
-            
+
             if ($value !== null && $value !== '') {
                 $this->where($attribute, $value);
             }

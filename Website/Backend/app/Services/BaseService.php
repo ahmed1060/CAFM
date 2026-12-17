@@ -6,6 +6,7 @@ use App\Repositories\BaseRepository;
 use App\Traits\ResponseApiTrait;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\LazyCollection;
 
 class BaseService
 {
@@ -38,8 +39,9 @@ class BaseService
         string   $orderType = 'desc',
         bool $enableDefaultSort = true,
         callable $callback = null,
-        bool $withTrashed = false
-    ): Collection|LengthAwarePaginator|array {
+        bool $withTrashed = false,
+        bool $paginate = true,
+    ): Collection|LengthAwarePaginator|LazyCollection|array {
         return $this->baseRepository->list(
             $withRelations,
             $withCountRelations,
@@ -48,6 +50,7 @@ class BaseService
             $enableDefaultSort,
             $callback,
             $withTrashed,
+            $paginate,
         );
     }
 

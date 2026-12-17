@@ -24,20 +24,24 @@ final class TranslatableSearch
 
         $like = self::likePattern($searchKey);
         $wrap = $boolean === 'or' ? 'orWhere' : 'where';
+        $model = $query->getModel();
 
-        $query->{$wrap}(function (Builder $group) use ($columns, $like) {
+        $query->{$wrap}(function (Builder $group) use ($columns, $like, $model) {
             foreach ($columns as $index => $column) {
                 $columnSql = self::quoteColumn($column);
                 if ($columnSql === null) {
                     continue;
                 }
 
+                $isJson = self::mayHoldTranslations($model, $column);
                 $clause = $index === 0 ? 'where' : 'orWhere';
-                $group->{$clause}(function (Builder $inner) use ($columnSql, $like) {
+                $group->{$clause}(function (Builder $inner) use ($columnSql, $like, $isJson) {
                     // Plain / JSON text cell — force CI via LOWER().
                     $inner->whereRaw("LOWER({$columnSql}) LIKE ?", [$like]);
 
-                    if (self::supportsJsonExtract()) {
+                    // P1-39 (PERF-08): JSON functions only on translatable columns; a plain
+                    // column such as serial_number gets the single LIKE above.
+                    if ($isJson && self::supportsJsonExtract()) {
                         // JSON_EXTRACT values often use utf8mb4_bin (case-sensitive).
                         $inner->orWhereRaw(
                             "(JSON_VALID({$columnSql}) AND LOWER(JSON_UNQUOTE(JSON_EXTRACT({$columnSql}, '$.en'))) LIKE ?)",
@@ -77,6 +81,26 @@ final class TranslatableSearch
     public static function likePattern(string $searchKey): string
     {
         return '%' . mb_strtolower(self::escapeLike(trim($searchKey)), 'UTF-8') . '%';
+    }
+
+    /**
+     * True when the column is one of the model's translatable (JSON) attributes, or when the
+     * column belongs to another table and cannot be checked here.
+     */
+    private static function mayHoldTranslations(\Illuminate\Database\Eloquent\Model $model, string $column): bool
+    {
+        if (str_contains($column, '.')) {
+            [$table, $column] = explode('.', $column, 2);
+            if ($table !== $model->getTable()) {
+                return true;
+            }
+        }
+
+        if (! method_exists($model, 'getTranslatableAttributes')) {
+            return false;
+        }
+
+        return in_array($column, $model->getTranslatableAttributes(), true);
     }
 
     private static function supportsJsonExtract(): bool

@@ -21,6 +21,19 @@ class ImportBatchStatusUpdated implements ShouldBroadcastNow
     }
 
     /**
+     * P1-39 (BE-15): progress over the websocket is a nicety. When Reverb is down the error is
+     * reported and the import carries on; clients still poll the import batch.
+     */
+    public static function broadcastSafely(ImportBatch $batch): void
+    {
+        // A plain statement, not an arrow function: broadcast() sends when its PendingBroadcast
+        // is destroyed, which must happen inside rescue() for the error to be caught.
+        rescue(function () use ($batch): void {
+            broadcast(new self($batch));
+        }, null, true);
+    }
+
+    /**
      * @return array<int, \Illuminate\Broadcasting\PrivateChannel>
      */
     public function broadcastOn(): array

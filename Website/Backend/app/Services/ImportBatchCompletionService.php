@@ -39,7 +39,7 @@ class ImportBatchCompletionService
         ]);
 
         $this->cleanup($batch);
-        broadcast(new ImportBatchStatusUpdated($batch->fresh()));
+        ImportBatchStatusUpdated::broadcastSafely($batch->fresh());
 
         // P1-35 (FRM-22): one notification per site for the whole incident import.
         if ($batch->type === ImportBatchType::INCIDENTS) {
@@ -67,7 +67,7 @@ class ImportBatchCompletionService
         ]);
 
         $this->cleanup($batch);
-        broadcast(new ImportBatchStatusUpdated($batch->fresh()));
+        ImportBatchStatusUpdated::broadcastSafely($batch->fresh());
     }
 
     public function cleanup(ImportBatch $batch): void

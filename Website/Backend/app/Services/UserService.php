@@ -175,7 +175,8 @@ class UserService extends BaseService
     public function index()
     {
         return $this->userRepository->list(
-            withRelations: ['site', 'assignedSites', 'assignedDepartments', 'department', 'roles', 'permissions'],
+            // P1-39 (PERF-02d): roles.permissions too, so each row's permission list needs no query.
+            withRelations: ['site', 'assignedSites', 'assignedDepartments', 'department', 'roles.permissions', 'permissions'],
             callback: function ($query) {
                 $query->where(function ($searchQuery) {
                     // Exact match filters

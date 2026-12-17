@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dashboard\Companies;
 
+use App\Enums\ExportBatchType;
 use App\Enums\PermissionEnum;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
@@ -14,10 +15,13 @@ use App\Models\Company;
 use App\Models\Site;
 use App\Models\User;
 use App\Services\CompanyService;
+use App\Support\QueuedListExport;
+use App\Support\WritesListExport;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-class CompanyController extends Controller
+class CompanyController extends Controller implements WritesListExport
 {
     /**
      * Company controller constructor.
@@ -70,7 +74,24 @@ class CompanyController extends Controller
      * Export companies to Excel (same columns as index). Uses the same query-string filters as index
      * (type, industry, search_key, etc. via BaseQueryBuilder). Pagination params are ignored.
      */
-    public function export(Request $request)
+    public function export(Request $request): BinaryFileResponse|JsonResponse
+    {
+        // P1-39 (PERF-09): ?async=1 builds the file on the exports queue; poll the returned status_url.
+        if (QueuedListExport::wanted($request)) {
+            return QueuedListExport::queue($request, ExportBatchType::COMPANIES);
+        }
+
+        $export = $this->writeExportFile($request);
+
+        return response()->download($export['path'], $export['filename'], [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * @return array{path: string, rows: int, filename: string}
+     */
+    public function writeExportFile(Request $request): array
     {
         $request->query->remove('page');
         $request->query->remove('per_page');
@@ -82,28 +103,29 @@ class CompanyController extends Controller
             withCountRelations: ['sites'],
             orderBy: 'created_at',
             orderType: 'desc',
-            callback: $companyIds === null ? null : fn ($q) => $q->whereIn('id', $companyIds)
+            callback: $companyIds === null ? null : fn ($q) => $q->whereIn('id', $companyIds),
+            paginate: false
         );
 
-        if ($companies instanceof LengthAwarePaginator) {
-            $companies = $companies->getCollection();
-        } else {
-            $companies = collect($companies);
-        }
+        // Asset and user counts are read once per 500 companies as the rows stream out.
+        $companies = $companies->chunk(500)->flatMap(function ($chunk) {
+            $counts = $this->companyService->getCountsPerCompany($chunk);
 
-        $counts = $this->companyService->getCountsPerCompany($companies);
+            foreach ($chunk as $company) {
+                $company->assets_count = $counts['assets'][$company->id] ?? 0;
+                $company->users_count = $counts['users'][$company->id] ?? 0;
+            }
 
-        foreach ($companies as $company) {
-            $company->assets_count = $counts['assets'][$company->id] ?? 0;
-            $company->users_count = $counts['users'][$company->id] ?? 0;
-        }
+            return $chunk;
+        });
 
         $path = $this->companyExport->build($companies);
-        $filename = 'companies_export_' . date('Y-m-d') . '.xlsx';
 
-        return response()->download($path, $filename, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ])->deleteFileAfterSend(true);
+        return [
+            'path' => $path,
+            'rows' => $this->companyExport->rowsWritten,
+            'filename' => 'companies_export_' . date('Y-m-d') . '.xlsx',
+        ];
     }
 
     /**

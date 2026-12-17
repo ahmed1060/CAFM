@@ -30,10 +30,9 @@ class NotificationService extends BaseService
             orderType: 'desc',
             enableDefaultSort: true,
             callback: function ($query) use ($user) {
-                $query->where(function ($subQuery) use ($user) {
-                    $subQuery->where('user_id', $user->id)
-                        ->orWhere('is_global', true);
-                })
+                // P1-39 (PERF-07a): a feed is the user's own rows only. The old `OR is_global` made
+                // MySQL skip the user index on every read; nothing in the app creates global rows.
+                $query->where('user_id', $user->id)
                     ->where('status', NotificationStatusEnum::VISIBLE);
 
                 if (request('is_read')) {
@@ -56,10 +55,7 @@ class NotificationService extends BaseService
     {
         return $this->notificationRepository->count(
             callback: function ($query) use ($user) {
-                $query->where(function ($notificationQuery) use ($user) {
-                    $notificationQuery->where('user_id', $user->id)
-                        ->orWhere('is_global', true);
-                })
+                $query->where('user_id', $user->id)
                     ->where('status', NotificationStatusEnum::VISIBLE)
                     ->whereNull('read_at');
             }
@@ -71,6 +67,15 @@ class NotificationService extends BaseService
      *
      * @param array<int> $notificationIds
      */
+    public function markAllAsRead(User $user): int
+    {
+        // P1-39 (PERF-07): one UPDATE instead of loading every notification first.
+        return Notification::where('user_id', $user->id)
+            ->where('status', NotificationStatusEnum::VISIBLE)
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
+    }
+
     public function markAsRead(User $user, array $notificationIds): void
     {
         Notification::where('user_id', $user->id)

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard\Assets;
 
 use App\Enums\AssetStatusEnum;
+use App\Enums\ExportBatchType;
 use App\Enums\ImportBatchType;
 use App\Enums\PermissionEnum;
 use App\Enums\WorkOrderTypeEnum;
@@ -24,12 +25,13 @@ use App\Services\AssetService;
 use App\Services\MediaService;
 use App\Services\QueuedImportService;
 use App\Support\AssetCategoryHierarchy;
+use App\Support\QueuedListExport;
 use App\Support\TranslatableSearch;
+use App\Support\WritesListExport;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -37,7 +39,7 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-class AssetController extends Controller
+class AssetController extends Controller implements WritesListExport
 {
     use HandlesSiteScoping;
 
@@ -86,7 +88,24 @@ class AssetController extends Controller
      * Export assets to Excel using the same filters as index (query string: site_id, company_id, category_id,
      * sub_category_id, type_id, status, search_key, etc.). Pagination params are ignored so all matching rows export.
      */
-    public function export(Request $request): BinaryFileResponse
+    public function export(Request $request): BinaryFileResponse|JsonResponse
+    {
+        // P1-39 (PERF-09): ?async=1 builds the file on the exports queue; poll the returned status_url.
+        if (QueuedListExport::wanted($request)) {
+            return QueuedListExport::queue($request, ExportBatchType::ASSETS);
+        }
+
+        $export = $this->writeExportFile($request);
+
+        return response()->download($export['path'], $export['filename'], [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * @return array{path: string, rows: int, filename: string}
+     */
+    public function writeExportFile(Request $request): array
     {
         $request->query->remove('page');
         $request->query->remove('per_page');
@@ -97,20 +116,16 @@ class AssetController extends Controller
             orderType: 'desc',
             enableDefaultSort: true,
             callback: $this->assetsIndexScopeCallback($request),
+            paginate: false
         );
 
-        if ($assets instanceof LengthAwarePaginator) {
-            $assets = $assets->getCollection();
-        } else {
-            $assets = collect($assets);
-        }
-
         $path = $this->assetDataExport->build($assets);
-        $filename = 'assets_export_' . date('Y-m-d') . '.xlsx';
 
-        return response()->download($path, $filename, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ])->deleteFileAfterSend(true);
+        return [
+            'path' => $path,
+            'rows' => $this->assetDataExport->rowsWritten,
+            'filename' => 'assets_export_' . date('Y-m-d') . '.xlsx',
+        ];
     }
 
     /**

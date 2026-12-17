@@ -47,7 +47,7 @@ class ChunkedImportDispatcher
             'processed_chunks' => 0,
         ]);
 
-        broadcast(new ImportBatchStatusUpdated($batch->fresh()));
+        ImportBatchStatusUpdated::broadcastSafely($batch->fresh());
 
         if ($chunks === []) {
             $this->completionService->complete($batch->fresh(), ['created' => [], 'errors' => []]);
