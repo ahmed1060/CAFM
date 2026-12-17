@@ -56,6 +56,8 @@ class WorkOrder extends Model
         'wo_number',
         'target_response_at',
         'target_resolution_at',
+        'sla_response_breach_notified_at',
+        'sla_resolution_breach_notified_at',
         'responded_at',
         'started_at',
         'completed_at',
@@ -112,6 +114,8 @@ class WorkOrder extends Model
         'assignment_expires_at' => 'datetime',
         'target_response_at' => 'datetime',
         'target_resolution_at' => 'datetime',
+        'sla_response_breach_notified_at' => 'datetime',
+        'sla_resolution_breach_notified_at' => 'datetime',
         'responded_at' => 'datetime',
         'started_at' => 'datetime',
         'completed_at' => 'datetime',
@@ -134,6 +138,16 @@ class WorkOrder extends Model
             if ($plan?->department_id !== null) {
                 $workOrder->department_id = $plan->department_id;
                 $workOrder->department_category_id ??= $plan->department_category_id;
+            }
+        });
+
+        // P1-35 (FRM-19): a moved deadline is a new deadline, so it can be alerted on again.
+        static::updating(function (WorkOrder $workOrder): void {
+            if ($workOrder->isDirty('target_response_at') && ! $workOrder->isDirty('sla_response_breach_notified_at')) {
+                $workOrder->sla_response_breach_notified_at = null;
+            }
+            if ($workOrder->isDirty('target_resolution_at') && ! $workOrder->isDirty('sla_resolution_breach_notified_at')) {
+                $workOrder->sla_resolution_breach_notified_at = null;
             }
         });
 

@@ -507,6 +507,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Closes:** FRM-06, FRM-15, FRM-17, FRM-18, FRM-19, FRM-22, FRM-23 (plan 1.G).
 - **Do:** follow plan 1.G steps 1–7, reusing the P1-32 recipient rule. SLA-breach alerts run as a scheduled job; hide the setting until the job exists.
 - **Effort:** M.
+- **Status (17 Dec 2026):** done in the P1-35 PR (server side). A site's manager must be a site manager of its company and becomes a member of the site (store, update, assign-manager, import). Site notifications and the daily and weekly summaries go only to people with the site, and company admins and supervisors get their own departments' figures (D13). Work orders now notify on review, technician change, send-back, hold, close and spare-parts requests (procurement gets an email). SLA breach alerts run every 5 minutes (`sla:alert-breaches`) once per breach, so the setting stays. Incident imports send one summary per site, and incident notifications have the kind `incident`. FRM-18 needed nothing: sign-up and its pending-approval alerts were removed in P1-17. Steps 6 and 7 on web and mobile (incident, PPM and user taps) are on the after-Moez list. Migrations `2026_12_17_150000_add_sla_breach_notified_to_work_orders` and `2026_12_17_150100_mark_incident_notifications_kind`.
 
 ### [ ] Stage 5 gate: dev-server test
 - **Agent, after the stage's last task:**

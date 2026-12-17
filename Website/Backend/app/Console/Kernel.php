@@ -22,6 +22,9 @@ class Kernel extends ConsoleKernel
         // P1-21 (API-18): remove push device tokens unused for 60 days.
         $schedule->command('device-tokens:prune')->dailyAt('02:15');
 
+        // P1-35 (FRM-19): alert once when a work order misses its response or resolution time.
+        $schedule->command('sla:alert-breaches')->everyFiveMinutes()->withoutOverlapping();
+
         $schedule->job(new SendDailySummaryNotifications())->dailyAt('08:00');
         $schedule->job(new SendWeeklyReportNotifications())->weeklyOn(1, '09:00'); // Monday
     }

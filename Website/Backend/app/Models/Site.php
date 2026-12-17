@@ -214,6 +214,21 @@ class Site extends Model
             $site->departments()->syncWithoutDetaching($departmentIds->all());
         });
 
+        // P1-35 (FRM-06): the site manager is a member of the site, so they can open it and
+        // get its notifications. Set on create, update, assign-manager or import alike.
+        static::saved(function (Site $site) {
+            if ($site->site_manager_id === null) {
+                return;
+            }
+            if (! $site->wasRecentlyCreated && ! $site->wasChanged('site_manager_id')) {
+                return;
+            }
+            $manager = User::query()->find($site->site_manager_id);
+            $manager?->assignedSites()->syncWithoutDetaching([
+                $site->id => ['joined_at' => now()],
+            ]);
+        });
+
         static::creating(function (Site $site) {
             if ($site->site_code) {
                 return;

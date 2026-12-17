@@ -278,6 +278,7 @@ class NotificationListener implements ShouldQueue
             \App\Models\Asset::class => NotificationReferenceKindEnum::ASSET,
             \App\Models\Site::class => NotificationReferenceKindEnum::SITE,
             \App\Models\User::class => NotificationReferenceKindEnum::USER,
+            \App\Models\Incident::class => NotificationReferenceKindEnum::INCIDENT,
             default => NotificationReferenceKindEnum::OTHER,
         };
     }
