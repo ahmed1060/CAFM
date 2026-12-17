@@ -22,6 +22,7 @@ import AssetInformation from "../components/openPPMsView/AssetInformation";
 import ScheduleInformation from "../components/openPPMsView/ScheduleInformation";
 import PPMTopbar from "../components/openPPMsView/PPMTopbar";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
+import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import FinshOpenPPM from "../components/FinshOpenPPM";
 
 export default function OpenPPMView() {
@@ -30,7 +31,7 @@ export default function OpenPPMView() {
   const { id } = useParams();
   const { t } = useTranslation("ppms");
 
-  const { data: ppmData, isLoading: isLoadingPPM } = useGetOpenPPM(Number(id));
+  const { data: ppmData, isLoading: isLoadingPPM, error } = useGetOpenPPM(Number(id));
   const isAssigned = !(ppmData?.data?.data?.status === 1);
   const ppm = ppmData?.data?.data;
   const isAssignedStatus = ppm?.status === 2;
@@ -39,6 +40,11 @@ export default function OpenPPMView() {
     ppm?.checklist_progress.required_items;
   // assign expiered (estimated time allocated for the technician has elapsed expire)
   const assignAvalibality = ppm?.schedule?.can_assign;
+
+  // P1-32: an order in a department or site the user doesn't work in says so.
+  if (error) {
+    return <LoadErrorState error={error} record="work_order" onBack={() => navigate("/open-ppms")} />;
+  }
 
 
   return (

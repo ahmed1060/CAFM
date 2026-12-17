@@ -146,6 +146,9 @@ export default function ImportPpmPlansModal({
                   <List.Item fontSize="xs">
                     • {t("ppm_plans.import_ppm_plans.instruction_4")}
                   </List.Item>
+                  <List.Item fontSize="xs">
+                    • {t("ppm_plans.import_ppm_plans.instruction_5")}
+                  </List.Item>
                 </List.Root>
               </BaseAlert>
 

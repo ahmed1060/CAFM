@@ -28,6 +28,7 @@ import { usePermissions } from "@/core/hooks/usePermissions";
 import AuditTrail from "../components/CorrectiveDetails/AuditTrail";
 import CompeleteCorrective from "../components/CompeleteCorrective";
 import { FaPlay } from "react-icons/fa";
+import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 
 export default function CorrectiveDetails() {
@@ -37,7 +38,7 @@ export default function CorrectiveDetails() {
   const { t, i18n } = useTranslation("requests");
   const currentLang = i18n.language as "en" | "ar";
 
-  const { data: requestResponse, isLoading } = useGetCorrectiveRequest(
+  const { data: requestResponse, isLoading, error } = useGetCorrectiveRequest(
     id || "",
   );
   const request = requestResponse?.data;
@@ -63,6 +64,11 @@ export default function CorrectiveDetails() {
 
   const { mutate: startWorkOrder, isPending: isStartingOrder } =
     useStartWorkOrder();
+
+  // P1-32: an order in a department or site the user doesn't work in says so.
+  if (error) {
+    return <LoadErrorState error={error} record="work_order" onBack={() => navigate(-1)} />;
+  }
 
   return (
     <Container>
