@@ -43,18 +43,21 @@ class ActiveReferenceValidationTest extends TestCase
 
         $payload['site_ids'] = [$site->id];
         // P1-29 (INT-08): a technician needs a department.
-        $payload['department_ids'] = [Department::query()->create(['name' => ['en' => 'Maintenance'], 'active' => true])->id];
+        $payload['department_ids'] = [Department::query()->create(['company_id' => $site->company_id, 'name' => ['en' => 'Maintenance'], 'active' => true])->id];
         $this->postJson('/api/v1/users', $payload)->assertOk();
     }
 
     public function test_user_creation_requires_active_departments_for_both_fields(): void
     {
         $this->signInAsSuperAdmin();
+        $site = $this->createSite();
+        // P1-30: departments belong to the user's company.
         $department = Department::query()->create([
+            'company_id' => $site->company_id,
             'name' => ['en' => 'Test department', 'ar' => 'Test department'],
             'active' => false,
         ]);
-        $payload = $this->userPayload($this->createSite()) + [
+        $payload = $this->userPayload($site) + [
             'department_id' => $department->id,
             'department_ids' => [$department->id],
         ];
@@ -135,7 +138,7 @@ class ActiveReferenceValidationTest extends TestCase
             'name' => ['en' => 'Test building', 'ar' => 'Test building'],
         ]);
         // P1-19: a client user must choose a department.
-        $department = Department::query()->create(['name' => ['en' => 'Cleaning', 'ar' => 'Cleaning'], 'active' => true]);
+        $department = Department::query()->create(['company_id' => $site->company_id, 'name' => ['en' => 'Cleaning', 'ar' => 'Cleaning'], 'active' => true]);
         $payload = [
             'building_id' => $building->id,
             'department_id' => $department->id,

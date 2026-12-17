@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -33,6 +34,7 @@ class Department extends Model
      * @var array<int, string>
      */
     protected $fillable = [
+        'company_id',
         'name',
         'description',
         'active',
@@ -44,6 +46,7 @@ class Department extends Model
      * @var array
      */
     public $filterable = [
+        'company_id',
         'active',
     ];
 
@@ -65,6 +68,14 @@ class Department extends Model
     protected $casts = [
         'active' => 'boolean',
     ];
+
+    /**
+     * P1-30 (D2): the company that owns this department.
+     */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
 
     /**
      * Get users whose primary department_id points at this department (legacy single-dept).

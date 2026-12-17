@@ -56,10 +56,25 @@ final class ActiveExists
             ->orWhereHas('assignedSites', $companySite));
     }
 
-    public static function department(): Exists
+    /**
+     * P1-30 (D2): an active department of one of these companies. Null means any company
+     * (only for a super admin acting with no company in view); an empty list matches nothing.
+     *
+     * @param  int|list<int>|null  $companyIds
+     */
+    public static function department(int|array|null $companyIds): Exists
     {
-        // Departments are shared until P1-30 adds company ownership.
-        return self::record('departments')->where('active', true);
+        $rule = self::record('departments')->where('active', true);
+
+        if ($companyIds === null) {
+            return $rule;
+        }
+
+        $ids = array_values(array_map('intval', (array) $companyIds));
+
+        return $ids === []
+            ? $rule->where(fn ($query) => $query->whereRaw('0 = 1'))
+            : $rule->whereIn('company_id', $ids);
     }
 
     private static function record(string $table): Exists

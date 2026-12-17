@@ -38,7 +38,7 @@ class UserPolicyTest extends TestCase
         $this->postJson('/api/v1/users', [
             'first_name' => 'Test', 'last_name' => 'Account', 'email' => 'new@example.test',
             'password' => 'test-password', 'role' => 'admin', 'company_id' => $this->site->company_id,
-            'department_ids' => [$this->department()->id],
+            'department_ids' => [$this->department($this->site->company_id)->id],
         ])->assertForbidden();
     }
 
@@ -89,13 +89,15 @@ class UserPolicyTest extends TestCase
         $supervisor = $this->member('supervisor', $this->site);
         $local = $this->member('technician', $this->site);
         $foreign = $this->member('technician', $this->site());
-        $department = Department::create(['name' => ['en' => 'Test'], 'active' => true]);
+        $department = Department::create(['name' => ['en' => 'Test'], 'active' => true, 'company_id' => $this->site->company_id]);
         $payload = ['department_ids' => [$department->id]];
         Sanctum::actingAs($supervisor);
         $this->postJson("/api/v1/users/{$supervisor->id}/assign-departments", $payload)->assertForbidden();
         $this->postJson("/api/v1/users/{$local->id}/assign-departments", $payload)->assertForbidden();
         Sanctum::actingAs($this->admin);
-        $this->postJson("/api/v1/users/{$foreign->id}/assign-departments", $payload)->assertForbidden();
+        // P1-30: a valid department of the foreign user's own company, so only the policy can refuse.
+        $foreignPayload = ['department_ids' => [$this->department((int) Site::query()->whereKey($foreign->current_site_id)->value('company_id'))->id]];
+        $this->postJson("/api/v1/users/{$foreign->id}/assign-departments", $foreignPayload)->assertForbidden();
         $this->postJson("/api/v1/users/{$local->id}/assign-departments", $payload)->assertOk();
     }
 
@@ -104,14 +106,18 @@ class UserPolicyTest extends TestCase
         $user = User::factory()->create(['current_site_id' => $site->id, 'status' => UserStatusEnum::ACTIVE]);
         $user->assignRole($role);
         // P1-29 (INT-08): staff always have a department.
-        $user->assignedDepartments()->sync([$this->department()->id]);
+        $user->assignedDepartments()->sync([$this->department($site->company_id)->id]);
 
         return $user;
     }
 
-    private function department(): Department
+    private function department(int $companyId): Department
     {
-        return Department::query()->firstOrCreate(['name->en' => 'Maintenance'], ['name' => ['en' => 'Maintenance'], 'active' => true]);
+        // P1-30: departments belong to a company.
+        return Department::query()->firstOrCreate(
+            ['name->en' => 'Maintenance', 'company_id' => $companyId],
+            ['name' => ['en' => 'Maintenance'], 'active' => true, 'company_id' => $companyId],
+        );
     }
 
     private function site(?int $companyId = null): Site

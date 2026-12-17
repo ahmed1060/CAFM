@@ -16,6 +16,7 @@ class DepartmentResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'company_id' => $this->company_id,
             'name' => $this->getTranslations('name'),
             'description' => $this->getTranslations('description'),
             'active' => $this->active,

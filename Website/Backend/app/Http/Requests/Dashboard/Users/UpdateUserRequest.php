@@ -7,6 +7,7 @@ use App\Enums\UserStatusEnum;
 use App\Models\User;
 use App\Support\ActiveExists;
 use App\Support\StaffDepartments;
+use App\Support\UserCompanies;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -31,15 +32,21 @@ class UpdateUserRequest extends FormRequest
     {
         $userId = $this->route('user') ?? $this->route('id');
 
+        // P1-30 (D2): departments must belong to the user's company (the one sent, else theirs).
+        $companyIds = UserCompanies::fromPayload($this->all());
+        if ($companyIds === [] && ($target = User::query()->find($userId)) !== null) {
+            $companyIds = UserCompanies::idsFor($target);
+        }
+
         return [
             'company_id' => ['sometimes', 'nullable', 'integer', 'exists:companies,id'],
             'site_ids' => ['sometimes', 'nullable', 'array'],
             'site_ids.*' => ['integer', ActiveExists::site($this->integer('company_id') ?: null)],
             'current_site_id' => ['sometimes', 'nullable', 'integer', ActiveExists::site($this->integer('company_id') ?: null)],
             'employee_id' => ['sometimes', 'nullable', 'string', 'max:50'],
-            'department_id' => ['sometimes', 'nullable', 'integer', ActiveExists::department()],
+            'department_id' => ['sometimes', 'nullable', 'integer', ActiveExists::department($companyIds)],
             'department_ids' => ['sometimes', 'nullable', 'array'],
-            'department_ids.*' => ['integer', ActiveExists::department()],
+            'department_ids.*' => ['integer', ActiveExists::department($companyIds)],
             // FRM-11: these can be changed but not blanked.
             'first_name' => ['sometimes', 'required', 'string', 'max:255'],
             'middle_name' => ['sometimes', 'nullable', 'string', 'max:255'],

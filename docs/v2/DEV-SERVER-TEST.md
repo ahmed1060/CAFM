@@ -183,6 +183,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 
 ### Deploy notes
 
+- P1-30 has two migrations, and the second **changes existing data: back up the database first.** `2026_12_17_100000_grant_company_admin_department_permissions` gives company admins department view, add, edit and delete. `2026_12_17_100100_add_company_to_departments` gives every department a company: each company gets its own copy of every live department (a deleted one only where it's still used), and work orders and staff move to their own company's copy. It runs after P1-29's backfill in the same `php artisan migrate`. Running it again does nothing.
 - P1-29 has two migrations: `2026_12_15_150000_backfill_missing_departments` (corrective requests with no department, and admins, supervisors and technicians with no department, get Maintenance; Maintenance is created only if needed) and `2026_12_15_150100_create_company_default_slas_table` (empty).
 
 ### Checks
@@ -194,6 +195,11 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-29, admin. On a site with no SLA: the request has no deadline and the reports show it as No SLA, not on time. Set the company default SLA (screen from Track B, or `PUT /companies/{id}/default-slas`): a new request there gets the default's deadlines; a site SLA still wins.
 - P1-29, admin. Try to create a technician with no department, or clear a supervisor's departments: refused.
 - P1-29, super admin. Delete a site SLA and add the same one again: it saves (it used to fail).
+- P1-30, server. Before deploying, note the number of departments and companies. After `php artisan migrate`: no department is left without a company; each company has its own copy of every department; this query returns 0: `SELECT COUNT(*) FROM work_orders w JOIN sites s ON s.id = w.site_id JOIN departments d ON d.id = w.department_id WHERE d.company_id <> s.company_id`.
+- P1-30, company A admin. The departments page shows only company A's departments. Add one, rename it and delete it. Opening company B's department by its id gives "not found".
+- P1-30, client user. The request form lists only your company's active departments; a request you raise keeps the department you picked.
+- P1-30, admin. Try to give a technician, or a request, a department of another company: refused. Move a request to a site of another company without picking a new department: refused.
+- P1-30, super admin. Add a department without choosing a company: refused; with a company: it shows only for that company. Create a new company: it already has a Maintenance department.
 
 ## Stage 5
 

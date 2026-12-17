@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Repositories\CompanyRepository;
+use App\Support\MaintenanceDepartment;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -77,6 +78,10 @@ class CompanyService extends BaseService
         // P1-25 (BE-04): the company and its sites' notification settings change together.
         return DB::transaction(function () use ($data) {
             $company = parent::create($data);
+
+            // P1-30 (D2): every company starts with its own Maintenance department, so requests
+            // with no department and the company's first staff have one to use.
+            MaintenanceDepartment::id((int) $company->id);
 
             if (array_key_exists('notification_settings', $data)) {
                 $company->update([

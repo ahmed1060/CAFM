@@ -46,9 +46,9 @@ class DepartmentOptionsTest extends TestCase
             'name' => ['en' => 'Gardenia', 'ar' => 'جاردينيا'],
             'status' => SiteStatusEnum::ACTIVE,
         ]);
-        $this->cleaning = Department::query()->create(['name' => ['en' => 'Cleaning', 'ar' => 'نظافة'], 'active' => true]);
-        $this->maintenance = Department::query()->create(['name' => ['en' => 'Maintenance', 'ar' => 'الصيانة'], 'active' => true]);
-        $this->retired = Department::query()->create(['name' => ['en' => 'Old', 'ar' => 'قديم'], 'active' => false]);
+        $this->cleaning = Department::query()->create(['name' => ['en' => 'Cleaning', 'ar' => 'نظافة'], 'active' => true, 'company_id' => $company->id]);
+        $this->maintenance = Department::query()->create(['name' => ['en' => 'Maintenance', 'ar' => 'الصيانة'], 'active' => true, 'company_id' => $company->id]);
+        $this->retired = Department::query()->create(['name' => ['en' => 'Old', 'ar' => 'قديم'], 'active' => false, 'company_id' => $company->id]);
     }
 
     public function test_client_user_loads_department_options(): void

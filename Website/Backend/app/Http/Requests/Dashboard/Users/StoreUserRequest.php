@@ -6,6 +6,7 @@ use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Support\ActiveExists;
 use App\Support\StaffDepartments;
+use App\Support\UserCompanies;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -28,14 +29,17 @@ class StoreUserRequest extends FormRequest
      */
     public function rules(): array
     {
+        // P1-30 (D2): departments must belong to the new user's company.
+        $companyIds = UserCompanies::fromPayload($this->all());
+
         return [
             'company_id' => ['sometimes', 'nullable', 'integer', 'exists:companies,id'],
             'site_ids' => ['sometimes', 'nullable', 'array'],
             'site_ids.*' => ['integer', ActiveExists::site($this->integer('company_id') ?: null)],
             'employee_id' => ['nullable', 'string', 'max:50'],
-            'department_id' => ['nullable', 'integer', ActiveExists::department()],
+            'department_id' => ['nullable', 'integer', ActiveExists::department($companyIds)],
             'department_ids' => ['sometimes', 'nullable', 'array'],
-            'department_ids.*' => ['integer', ActiveExists::department()],
+            'department_ids.*' => ['integer', ActiveExists::department($companyIds)],
             'first_name' => ['required', 'string', 'max:255'],
             'middle_name' => ['nullable', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
