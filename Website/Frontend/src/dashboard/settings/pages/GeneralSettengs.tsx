@@ -25,8 +25,8 @@ function GeneralSettengs() {
         <CompanyInformation />
       </PermissionGuard>
 
-      {/* P1-29: company default SLA (company admins and the super admin) */}
-      <PermissionGuard permission="settings.general">
+      {/* P1-29: company default SLA, shown to holders of default_sla.view */}
+      <PermissionGuard permission="default_sla.view">
         <DefaultSlaSettings />
       </PermissionGuard>
 

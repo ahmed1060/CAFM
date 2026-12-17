@@ -2,6 +2,7 @@ import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseField from "@/core/components/ui/form/BaseField";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import BaseSwitch from "@/core/components/ui/form/BaseSwitch";
+import { usePermissions } from "@/core/hooks/usePermissions";
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
 import {
   useGetCompanyDefaultSlas,
@@ -41,7 +42,9 @@ export default function DefaultSlaSettings() {
   const { user } = useAuth();
   const { data: me } = useUserQuery();
   const role = (me as { data?: { role?: string } } | undefined)?.data?.role;
-  const access = defaultSlaAccess(role);
+  const { permissions } = usePermissions();
+  const access = defaultSlaAccess(permissions);
+  // Only the super admin has no company of their own, so only they pick one.
   const isSuperAdmin = role === "super_admin";
   const ownCompanyId = user?.data?.current_site?.company?.id;
 

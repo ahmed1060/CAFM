@@ -76,8 +76,11 @@ export function defaultSlaPayload(rows: DefaultSlaFormRow[]): { slas: DefaultSla
  * Who sees the card: the super admin and a company admin can change it,
  * a site manager can read it (same rule as the server). Anyone else doesn't see it.
  */
-export function defaultSlaAccess(role?: string | null): "edit" | "view" | null {
-  if (role === "super_admin" || role === "admin") return "edit";
-  if (role === "site_manager") return "view";
+// Who may see or change it comes from the default_sla.* permissions, not the role.
+export function defaultSlaAccess(
+  permissions?: readonly string[] | null,
+): "edit" | "view" | null {
+  if (permissions?.includes("default_sla.edit")) return "edit";
+  if (permissions?.includes("default_sla.view")) return "view";
   return null;
 }

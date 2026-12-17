@@ -55,13 +55,12 @@ describe("company default SLA form", () => {
 });
 
 describe("who sees the company default SLA", () => {
-  it("lets the super admin and company admins change it and site managers read it", () => {
-    expect(defaultSlaAccess("super_admin")).toBe("edit");
-    expect(defaultSlaAccess("admin")).toBe("edit");
-    expect(defaultSlaAccess("site_manager")).toBe("view");
-    expect(defaultSlaAccess("supervisor")).toBeNull();
-    expect(defaultSlaAccess("technician")).toBeNull();
-    expect(defaultSlaAccess("client_user")).toBeNull();
+  it("follows the default_sla permissions, not the role", () => {
+    expect(defaultSlaAccess(["default_sla.view", "default_sla.edit"])).toBe("edit");
+    expect(defaultSlaAccess(["default_sla.edit"])).toBe("edit");
+    expect(defaultSlaAccess(["settings.general", "default_sla.view"])).toBe("view");
+    expect(defaultSlaAccess(["settings.general"])).toBeNull();
+    expect(defaultSlaAccess([])).toBeNull();
     expect(defaultSlaAccess(undefined)).toBeNull();
   });
 });
