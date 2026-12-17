@@ -109,14 +109,16 @@
           "select_maintenance_category": "Select Maintenance Category",
           "select_site": "Select Site...",
           "select_asset": "Select Asset ⟶ Serial ...",
-          "sub_location": "e.g. Room / Area / Zone"
+          "sub_location": "e.g. Room / Area / Zone",
+          "select_category": "Select Category (optional)"
         },
         "submit": "Submit Work Order",
         "cancel": "Cancel",
         "asset": "Asset",
         "maintenance_category": "Maintenance Category",
         "all_sites": "All Sites",
-        "clear_location": "Clear Selection"
+        "clear_location": "Clear Selection",
+        "category": "Category"
       },
       "validation": {
         "priority_required": "Priority is required",

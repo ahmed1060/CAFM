@@ -14,6 +14,7 @@ import '../../../general_components/alert_messages.dart';
 import '../../../general_components/app_filter_chip.dart';
 import '../../../general_components/overlay_loading.dart';
 import 'bloc/tasks_bloc.dart';
+import 'task_pages.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 @RoutePage()
@@ -32,17 +33,34 @@ class _TasksPageState extends State<TasksPage> {
   static const _pageSize = 30;
 
   TaskStatus? _selectedFilter; // null = All
+  TaskPages _pages = const TaskPages();
+  bool _loadingMore = false;
+  final _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_loadMore);
     tasksBloc.add(const GetTasksEvent(null, 1, _pageSize));
   }
 
   void _selectFilter(TaskStatus? filter) {
     if (filter == _selectedFilter) return;
-    setState(() => _selectedFilter = filter);
+    setState(() {
+      _selectedFilter = filter;
+      _pages = const TaskPages();
+    });
     tasksBloc.add(GetTasksEvent(filter?.name, 1, _pageSize));
+  }
+
+  // Near the end of the list: ask for the next page (MOB-14; it showed 30 tasks at most).
+  void _loadMore() {
+    if (!_scrollController.hasClients || _loadingMore || !_pages.hasMore) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 200) {
+      _loadingMore = true;
+      tasksBloc.add(GetTasksEvent(_selectedFilter?.name, _pages.nextPage, _pageSize));
+    }
   }
 
   @override
@@ -69,13 +87,7 @@ class _TasksPageState extends State<TasksPage> {
           buildWhen: (_, state) => state is TasksLoaded,
           listener: _listenToTasksBloc,
           bloc: tasksBloc,
-          builder: (context, state) {
-            final data =
-                state is TasksLoaded && state.status == _selectedFilter?.name
-                ? state.tasksResponse.data ?? const <Task>[]
-                : const <Task>[];
-            return _buildPageContent(context, data);
-          },
+          builder: (context, state) => _buildPageContent(context, _pages.tasks),
         ),
       ),
     );
@@ -96,6 +108,7 @@ class _TasksPageState extends State<TasksPage> {
           child: RefreshIndicator(
             onRefresh: () => tasksBloc.refreshTasks(_selectedFilter?.name, 1, _pageSize),
             child: ListView.separated(
+              controller: _scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: data.length,
@@ -109,6 +122,14 @@ class _TasksPageState extends State<TasksPage> {
   }
 
   void _listenToTasksBloc(BuildContext context, TasksState state) {
+    if (state is TasksLoaded && state.status == _selectedFilter?.name) {
+      setState(() {
+        _pages = _pages.add(state.tasksResponse);
+        _loadingMore = false;
+      });
+    } else if (state is TasksFailedWithException || state is TasksErrorState) {
+      _loadingMore = false;
+    }
     if (state is TasksLoadingState) {
       loading.show(context);
     } else if (state is TasksFailedWithException) {
@@ -125,6 +146,7 @@ class _TasksPageState extends State<TasksPage> {
   @override
   void dispose() {
     loading.hide();
+    _scrollController.dispose();
     super.dispose();
   }
 }
@@ -224,7 +246,8 @@ class _TaskCard extends StatelessWidget {
 
             // Task ID + site
             Text(
-              '${task.code} • ${task.site?.name?.getName(context)}',
+              '${task.code} • ${task.site?.name?.getName(context)}'
+              '${task.department?.name == null ? '' : ' • ${task.department!.name!.getName(context)}'}',
               style: TextStyle(fontSize: 11.sp, color: AppColors.textSecondary),
             ),
 

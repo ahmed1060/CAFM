@@ -119,14 +119,14 @@
   },
   "import_sites": {
     "title": "Import Sites",
-    "description": "Import sites from a CSV or Excel file.",
+    "description": "Import sites from an Excel file.",
     "instructions_title": "Import Instructions",
     "instruction_1": "Download the template file and fill in site information",
     "instruction_2": "Required fields: Site Name, Company, Site Type, City, Country",
-    "instruction_3": "Upload the completed CSV or Excel file",
+    "instruction_3": "Upload the completed Excel file",
     "instruction_4": "System will validate and import sites automatically",
     "download_template": "Download Template",
-    "upload_label": "Drop CSV or Excel file here or click to browse",
+    "upload_label": "Drop an Excel file here or click to browse",
     "company_selection": "Select Company *",
     "company_placeholder": "Choose Company",
     "import_button": "Import",
@@ -198,7 +198,9 @@
     "working_hours_paren": "(Working Hours)",
     "resolution_time": "Resolution Time",
     "after_hours_paren": "(After Hours)",
-    "min": "min"
+    "min": "min",
+    "service_type": "Service Type",
+    "select_priority": "Select Priority"
   },
   "settings": {
     "header": {
@@ -217,9 +219,9 @@
     "activate": "Activate",
     "deactivate": "Deactivate",
     "next": "Next",
-    "delete_site": "Delete Site",
-    "delete_description": "Permanently delete this site and all associated data. This action cannot be undone.",
-    "delete_confirm": "Are you sure you want to delete this site? This action cannot be undone.",
+    "delete_site": "Archive site",
+    "delete_description": "Deleting a site archives it: it leaves every list, its plans pause and its open orders are put on hold. The super admin can restore it from Archived sites.",
+    "delete_confirm": "Are you sure you want to archive this site?",
     "save_settings": "Save All Settings",
     "manage_sla": "Manage Service Level Agreements",
     "latitude": "Latitude",
@@ -242,5 +244,18 @@
     "site_deleted_error": "Failed to delete site",
     "site_deactivated_success": "Site deactivated successfully",
     "site_deactivated_error": "Failed to deactivate site"
+  },
+  "archive": {
+    "title": "Archived sites",
+    "description": "Sites that were deleted. Restore one, or delete it for good.",
+    "archived_at": "Archived on",
+    "archived_by": "Archived by",
+    "restore": "Restore",
+    "delete_forever": "Delete permanently",
+    "restore_title": "Restore this site?",
+    "restore_description": "The site returns to every list. Plans and orders paused by the archive are resumed.",
+    "delete_title": "Delete this site permanently?",
+    "delete_description": "Its assets, buildings, plans and memberships are deleted. Work orders, incidents and permits stay. This cannot be undone.",
+    "super_admin_only": "Only the super admin can see archived sites."
   }
 }

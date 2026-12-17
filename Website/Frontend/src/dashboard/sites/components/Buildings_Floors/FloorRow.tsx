@@ -7,6 +7,7 @@ import EditFloorDialog from "./EditFloorDialog";
 import type { FloorType } from "../../types/sites.types";
 import { useGetUnitsByFloor } from "../../hooks/sitesQueries";
 import { useIsMutating } from "@tanstack/react-query";
+import { keyboardClick } from "@/core/utils/a11y";
 
 type Lang = "en" | "ar";
 
@@ -24,19 +25,23 @@ export default function FloorRow({
   const { i18n } = useTranslation("sites");
   const currentLang = i18n.language as Lang;
 
-  const isDeleting =
-    useIsMutating({ mutationKey: ["delete-floor", floor.id] }) > 0 ||
-    useIsMutating({ mutationKey: ["delete-floor", floor.id.toString()] }) > 0;
+  // Both hooks run on every render (rules of hooks), then the results are combined.
+  const deletingById = useIsMutating({ mutationKey: ["delete-floor", floor.id] });
+  const deletingByKey = useIsMutating({ mutationKey: ["delete-floor", floor.id.toString()] });
+  const isDeleting = deletingById > 0 || deletingByKey > 0;
 
-  // Fetch units to calculate occupancy rate and count units
+  // Use units_count from the floor list when the backend sends it; fetch only otherwise (PERF-FE-03).
+  const hasCount = typeof floor.units_count === "number";
   const { data: unitsResponse } = useGetUnitsByFloor(floor.id, undefined, {
-    enabled: !isDeleting,
+    enabled: !isDeleting && !hasCount,
   });
-  const units = unitsResponse?.data?.data || [];
+  const unitCount = hasCount
+    ? floor.units_count!
+    : (unitsResponse?.data?.data || []).length;
 
   return (
     <Box
-      onClick={onClick}
+      {...keyboardClick} onClick={onClick}
       cursor="pointer"
       mx="-12px"
       my="-8px"
@@ -71,7 +76,7 @@ export default function FloorRow({
               color={isSelected ? "white" : "gray.500"}
               bg={isSelected ? "green.500" : "gray.50"}
               fontWeight="medium">
-              {units.length} {units.length === 1 ? "Unit" : "Units"}
+              {unitCount} {unitCount === 1 ? "Unit" : "Units"}
             </Badge>
           </VStack>
         </HStack>

@@ -1,0 +1,13 @@
+# Laravel's scheduler (OPS-10): PPM generation, token pruning and the other scheduled commands
+# depend on it. Runs every minute from cafm-scheduler.timer, as the PHP-FPM user, from the live
+# release. Install in /etc/systemd/system/.
+[Unit]
+Description=CAFM Laravel scheduler (schedule:run)
+After=mysqld.service redis.service
+
+[Service]
+Type=oneshot
+User=nginx
+Group=nginx
+WorkingDirectory=/var/www/cafm/current/Website/Backend
+ExecStart=/usr/bin/php artisan schedule:run --no-interaction

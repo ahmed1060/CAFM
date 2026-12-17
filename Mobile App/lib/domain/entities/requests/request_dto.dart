@@ -10,16 +10,16 @@ class RequestDto {
   final int? buildingId;
   @JsonKey(name: 'floor_id')
   final int? floorId;
+  // The department is the request's type, the category optional (P1-31, contract C3);
+  // service_type and maintenance_category are no longer sent.
   @JsonKey(name: 'department_id')
   final int? departmentId;
-  @JsonKey(name: 'service_type')
-  final int? serviceType;
+  @JsonKey(name: 'department_category_id')
+  final int? departmentCategoryId;
   @JsonKey(name: 'sub_location')
   final String? subLocation;
   final int? priority;
   final String? description;
-  @JsonKey(name: 'maintenance_category')
-  final int? maintenanceCategory;
   final List<String>? photos;
 
   const RequestDto({
@@ -27,11 +27,10 @@ class RequestDto {
     this.buildingId,
     this.floorId,
     this.departmentId,
-    this.serviceType,
+    this.departmentCategoryId,
     this.subLocation,
     this.priority,
     this.description,
-    this.maintenanceCategory,
     this.photos,
   });
 

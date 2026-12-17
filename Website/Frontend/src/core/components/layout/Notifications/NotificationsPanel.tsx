@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMarkAllAsRead, useMarkAsRead } from "./hooks/notificationMutation";
 import {
-  useGetNotifications,
+  useInfiniteNotifications,
   useGetUnreadNotificationsCount,
 } from "./hooks/notificationQueries";
 import type { NotificationType } from "./types/notification.type";
@@ -21,27 +21,38 @@ import {
 import { LuBell, LuInfo, LuCircleCheck, LuTriangleAlert } from "react-icons/lu";
 import BaseLoader from "../../ui/loaders/BaseLoader";
 import moment from "moment";
+import { keyboardClick } from "@/core/utils/a11y";
 
 export const NotificationsPanel = () => {
   const { t, i18n } = useTranslation();
   const contentRef = useRef<HTMLDivElement>(null);
   const currentLanguage = i18n.language as keyof NotificationType["title"];
 
-  const [visibleCount, setVisibleCount] = useState(10);
   const [isReadFilter, setIsReadFilter] = useState<number | undefined>(
     undefined,
   );
 
+  const {
+    data: notificationPages,
+    isLoading: isNotificationListLoading,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useInfiniteNotifications(10, isReadFilter);
+
+  // Near the bottom: ask for the next page only (PERF-FE-06).
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const target = e.currentTarget;
-    if (target.scrollHeight - target.scrollTop <= target.clientHeight + 1) {
-      setVisibleCount((prev) => prev + 5);
+    if (
+      target.scrollHeight - target.scrollTop <= target.clientHeight + 1 &&
+      hasNextPage &&
+      !isFetchingNextPage
+    ) {
+      fetchNextPage();
     }
   };
-  const { data: notificationData, isLoading: isNotificationListLoading } =
-    useGetNotifications(1, visibleCount, isReadFilter);
 
-  const notificationList = notificationData?.data;
+  const notificationList = notificationPages?.pages.flatMap((page) => page.data?.data ?? []);
 
   const { mutate: markAllAsRead, isPending } = useMarkAllAsRead();
 
@@ -76,7 +87,17 @@ export const NotificationsPanel = () => {
       <Popover.Root positioning={{ placement: "bottom-end" }}>
         <Popover.Trigger asChild>
           <Box position="relative">
-            <Button variant="ghost" rounded="full" p={0} minW="10" h="10">
+            <Button
+              variant="ghost"
+              rounded="full"
+              p={0}
+              minW="10"
+              h="10"
+              aria-label={
+                unreadCount > 0
+                  ? `${t("notifications.title")} (${unreadCount})`
+                  : t("notifications.title")
+              }>
               <Icon as={LuBell} boxSize={5} />
               {/* unread notifications count */}
               {unreadCount > 0 && (
@@ -175,7 +196,7 @@ export const NotificationsPanel = () => {
                         boxShadow: "sm",
                       }}
                       transition="all 0.2s cubic-bezier(0.4, 0, 0.2, 1)"
-                      onClick={() => handleShowNotification(notification)}>
+                      {...keyboardClick} onClick={() => handleShowNotification(notification)}>
                       {/* handle notification icons  */}
                       <HStack align="start" gap={3}>
                         <Icon
@@ -241,7 +262,7 @@ export const NotificationsPanel = () => {
             </VStack>
           </Popover.Body>
 
-          {isNotificationListLoading && <BaseLoader size="md" />}
+          {(isNotificationListLoading || isFetchingNextPage) && <BaseLoader size="md" />}
 
           <Popover.Footer
             px={4}

@@ -1,5 +1,6 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:tameer_client/domain/entities/tasks/tasks_response.dart';
+import 'package:tameer_client/domain/entities/orders/order.dart' show WorkOrderDepartment, departmentsFromJson;
 
 part 'task_response.g.dart';
 
@@ -28,6 +29,7 @@ class AvailableTechnicians {
   @JsonKey(name: 'full_name')
   final String? fullName;
   final Name? specialty;
+  final List<WorkOrderDepartment>? departments;
   @JsonKey(name: 'active_tasks_count')
   final int? activeTasksCount;
   @JsonKey(name: 'availability_status')
@@ -37,6 +39,7 @@ class AvailableTechnicians {
     this.id,
     this.fullName,
     this.specialty,
+    this.departments,
     this.activeTasksCount,
     this.availabilityStatus,
   });

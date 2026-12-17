@@ -163,7 +163,7 @@ export default function ImportSitesModal({ params }: ImportSitesModalProps) {
               />
 
               <BaseFileUpload
-                accept={".xlsx,.xls,.csv"}
+                accept={".xlsx,.xls"}
                 maxFiles={1}
                 onFileChange={(e) => setFile(e.acceptedFiles[0] || null)}
                 label={t("import_sites.upload_label")}

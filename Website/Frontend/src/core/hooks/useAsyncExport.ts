@@ -186,9 +186,12 @@ export function useAsyncExport<TParams = any>({
             : defaultFileName);
         const filename = extractFilename(disposition, fallback);
 
+        const contentType = response.headers["content-type"];
         const blob = new Blob([response.data], {
           type:
-            response.headers["content-type"] || "application/octet-stream",
+            typeof contentType === "string" && contentType
+              ? contentType
+              : "application/octet-stream",
         });
         const blobUrl = window.URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -343,7 +346,8 @@ export function useAsyncExport<TParams = any>({
 
       return pollIntervalMs;
     },
-    refetchIntervalInBackground: true,
+    // Not while the tab is hidden: it picks up again when the user comes back (PERF-FE-06).
+    refetchIntervalInBackground: false,
   });
 
   // Watch status query results

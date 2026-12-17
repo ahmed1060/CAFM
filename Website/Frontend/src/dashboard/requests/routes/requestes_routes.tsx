@@ -1,7 +1,8 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+import { lazyWithReload as lazy } from "@/core/routes/lazyWithReload";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
-import CreateWorkOrder from "../pages/CreateWorkOrder";
-import ReAssign from "../pages/ReAssign";
+const CreateWorkOrder = lazy(() => import("../pages/CreateWorkOrder"));
+const ReAssign = lazy(() => import("../pages/ReAssign"));
 import { Navigate } from "react-router";
 
 const CorrectiveRequests = lazy(() => import("../pages/CorrectiveRequests"));

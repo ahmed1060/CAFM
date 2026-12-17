@@ -1,0 +1,11 @@
+# Install in /etc/systemd/system/, then: systemctl enable --now cafm-backup.timer
+[Unit]
+Description=CAFM nightly backup
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

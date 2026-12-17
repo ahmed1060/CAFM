@@ -7,7 +7,15 @@ import 'package:tameer_client/core/theme/app_colors.dart';
 class PasswordWidget extends StatefulWidget {
   final TextEditingController controller;
   final String? hint;
-  const PasswordWidget({super.key, required this.controller, this.hint});
+
+  /// Sign-in doesn't judge a password's length; the server does (P1-23, FRM-07).
+  final bool checkLength;
+  const PasswordWidget({
+    super.key,
+    required this.controller,
+    this.hint,
+    this.checkLength = true,
+  });
 
   @override
   State<PasswordWidget> createState() => _PasswordWidgetState();
@@ -69,7 +77,8 @@ class _PasswordWidgetState extends State<PasswordWidget> {
     if (value == null || value.isEmpty) {
       return AppLocalizations.of(context)!.enter_your_password;
     }
-    if (value.length < 6) {
+    // The backend's rule: at least 8 characters (P1-23, FRM-07).
+    if (widget.checkLength && value.length < 8) {
       return AppLocalizations.of(context)!.password_error_msg;
       //return 'Password must be at least 6 characters';
     }

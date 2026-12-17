@@ -1,11 +1,9 @@
 import { useEffect } from "react";
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
-import { createEcho } from "../websocket/echoClient";
+import { getEcho } from "../websocket/echoClient";
 import { toaster } from "../components/ui/toaster";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-
-const echo = createEcho();
 
 export const useUserNotification = () => {
   const { user, isAuthenticated } = useAuth();
@@ -14,7 +12,9 @@ export const useUserNotification = () => {
   useEffect(() => {
     if (!isAuthenticated || !user) return;
 
-    const channel = echo.private(`App.Models.User.${user?.data?.id}`);
+    const channelName = `App.Models.User.${user?.data?.id}`;
+    const echo = getEcho();
+    const channel = echo.private(channelName);
 
     channel.listen(".UserNotificationCreated", (payload: any) => {
       toaster.create({
@@ -33,6 +33,7 @@ export const useUserNotification = () => {
 
     return () => {
       channel.stopListening(".UserNotificationCreated");
+      echo.leave(channelName);
     };
   }, [user, isAuthenticated, i18n]);
 };

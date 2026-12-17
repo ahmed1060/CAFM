@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-refresh/only-export-components -- generated Chakra snippet that exports the toaster instance */
 
 import {
   Toaster as ChakraToaster,

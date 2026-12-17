@@ -12,23 +12,19 @@ import 'package:tameer_client/features/general_components/overlay_loading.dart';
 import 'package:tameer_client/features/general_components/rounded_button.dart';
 import 'package:tameer_client/features/requests/add/component/add_photos_widget.dart';
 import 'package:tameer_client/features/requests/add/component/building_floors_widget.dart';
-import 'package:tameer_client/features/requests/add/component/category_widget.dart';
 import 'package:tameer_client/features/requests/add/component/department_widget.dart';
-import 'package:tameer_client/features/requests/add/component/maintenance_category_widget.dart';
 import 'package:tameer_client/features/requests/add/component/priority_widget.dart';
 import 'package:tameer_client/features/requests/bloc/request_bloc.dart';
 
 import 'package:tameer_client/core/theme/app_colors.dart';
 import '../../../domain/entities/requests/request_order.dart';
 import '../../../l10n/app_localizations.dart';
-import '../category_page.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 @RoutePage()
 class AddRequestPage extends StatefulWidget {
-  final Category category;
-
-  const AddRequestPage({super.key, required this.category});
+  // The department is the request's type (P1-31, contract C3): no category step before it.
+  const AddRequestPage({super.key});
 
   @override
   State<AddRequestPage> createState() => _AddRequestPageState();
@@ -41,11 +37,11 @@ class _AddRequestPageState extends State<AddRequestPage> {
   final _descriptionController = TextEditingController();
   final _locationController = TextEditingController();
   WorkOrderPriorityEnum? _selectedPriority;
-  MaintenanceCategoryEnum? _selectedMainCat;
   final List<String> _uploadedPhotos = [];
   Building? selectedBuilding;
   Floor? selectedFloor;
   Department? selectedDepartment;
+  DepartmentCategory? selectedCategory;
 
   @override
   void initState() {
@@ -100,17 +96,6 @@ class _AddRequestPageState extends State<AddRequestPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CategoryWidget(category: widget.category),
-                    if (widget.category.serviceTypeEnum ==
-                        ServiceTypeEnum.maintenance)
-                      MaintenanceCategoryWidget(
-                        onSelect: (value) {
-                          _selectedMainCat = value;
-                          print('Selected: $value');
-                        },
-                        category: widget.category,
-                      ),
-                    const SizedBox(height: 16),
 
                     // Issue Description
                     Text(
@@ -211,6 +196,7 @@ class _AddRequestPageState extends State<AddRequestPage> {
                     _buildBuildingFloor(context),
                     const SizedBox(height: 16),
                     _buildDepartment(context),
+                    _buildDepartmentCategory(context),
                     const SizedBox(height: 16),
 
                     // Priority
@@ -319,14 +305,6 @@ class _AddRequestPageState extends State<AddRequestPage> {
           borderRadius: 14,
           text: AppLocalizations.of(context)!.submitRequest,
           press: () {
-            if (widget.category.serviceTypeEnum ==
-                    ServiceTypeEnum.maintenance &&
-                _selectedMainCat == null) {
-              AlertMessages(context).showWarningDialog(
-                AppLocalizations.of(context)!.select_category_type_message,
-              );
-              return;
-            }
             if (_descriptionController.text.isEmpty) {
               AlertMessages(context).showWarningDialog(
                 AppLocalizations.of(context)!.enter_description_message,
@@ -363,11 +341,10 @@ class _AddRequestPageState extends State<AddRequestPage> {
               buildingId: selectedBuilding?.id,
               floorId: selectedFloor?.id,
               departmentId: selectedDepartment?.id,
-              serviceType: widget.category.serviceTypeEnum.id,
+              departmentCategoryId: selectedCategory?.id,
               description: _descriptionController.text,
               subLocation: _locationController.text,
               priority: _selectedPriority?.id,
-              maintenanceCategory: _selectedMainCat?.id,
               photos: _uploadedPhotos,
             );
             requestBloc.add(CreateRequestEvent(requestDto));
@@ -428,13 +405,42 @@ class _AddRequestPageState extends State<AddRequestPage> {
           return DepartmentWidget(
             departmentList: state.list,
             onSelect: (department) {
-              selectedDepartment = department;
+              setState(() {
+                selectedDepartment = department;
+                selectedCategory = null;
+              });
             },
           );
         } else {
           return const SizedBox.shrink();
         }
       },
+    );
+  }
+
+  /// The chosen department's categories, when it has any; optional (contract C3).
+  Widget _buildDepartmentCategory(BuildContext context) {
+    final categories = selectedDepartment?.categories ?? const <DepartmentCategory>[];
+    if (categories.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: DropdownButtonFormField<DepartmentCategory>(
+        key: ValueKey(selectedDepartment?.id),
+        initialValue: selectedCategory,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: AppLocalizations.of(context)!.departmentCategory,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        items: [
+          for (final category in categories)
+            DropdownMenuItem(
+              value: category,
+              child: Text(category.name?.getName(context) ?? ''),
+            ),
+        ],
+        onChanged: (category) => setState(() => selectedCategory = category),
+      ),
     );
   }
 }

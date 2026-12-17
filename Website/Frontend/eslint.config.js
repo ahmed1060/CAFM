@@ -22,6 +22,9 @@ export default defineConfig([
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-unused-vars': 'off',
+      // P1-42: 27 components set state in an effect (they work, but render twice). A warning
+      // until each is refactored, so that `npm run lint` blocks CI on every other error now.
+      'react-hooks/set-state-in-effect': 'warn',
     },
   },
 ])

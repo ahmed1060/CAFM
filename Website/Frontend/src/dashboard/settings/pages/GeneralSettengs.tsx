@@ -20,7 +20,7 @@ function GeneralSettengs() {
       </PermissionGuard>
 
       {/* permission for company information */}
-      <PermissionGuard permission="settings.company_info">
+      <PermissionGuard permission="settings.client_info">
         <CompanyInformation />
       </PermissionGuard>
 

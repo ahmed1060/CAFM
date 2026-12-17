@@ -129,18 +129,12 @@ class RequestRepositoryImpl extends RequestRepository {
   @override
   Future<UploadResponse> uploadFiles(List<File> files) async {
     List<MultipartFile> multipartFiles = [];
+    // Streamed from disk, not read whole into memory on the UI isolate (MOB-20).
     for (var file in files) {
-      final fileBytes = await file.readAsBytes();
-      final multipartFile = MultipartFile.fromBytes(
-        fileBytes,
-        filename: file.path.split('/').last,
-        // contentType: MediaTyp('application', 'octet-stream'),
+      multipartFiles.add(
+        await MultipartFile.fromFile(file.path, filename: file.path.split('/').last),
       );
-      multipartFiles.add(multipartFile);
     }
-
-    print("HHHHHHHHHH ${multipartFiles.first.filename}");
-    print("HHHHHHHHHH ${multipartFiles.first.contentType?.type}");
 
     return await _remoteGateway
         .uploadFiles(multipartFiles)
@@ -149,15 +143,10 @@ class RequestRepositoryImpl extends RequestRepository {
 
   @override
   Future<UploadResponse> uploadFile(File file) async {
-    final fileBytes = await file.readAsBytes();
-    final multipartFile = MultipartFile.fromBytes(
-      fileBytes,
+    final multipartFile = await MultipartFile.fromFile(
+      file.path,
       filename: file.path.split('/').last,
-      // contentType: MediaTyp('application', 'octet-stream'),
     );
-    print("HHHHHHHHHH ${multipartFile.filename}");
-    print("HHHHHHHHHH ${multipartFile.contentType?.type}");
-
     return await _remoteGateway
         .uploadFile(multipartFile)
         .getDateOrThrowException();
@@ -261,7 +250,8 @@ class RequestRepositoryImpl extends RequestRepository {
   ) async {
     return await _remoteGateway.holdPpmOrder(id, {
       "reason": reason,
-      "on_hold_comments": remark,
+      // The backend reads `remarks`; `on_hold_comments` was dropped (P1-23, FRM-04).
+      "remarks": remark,
     }).getDateOrThrowException();
   }
 

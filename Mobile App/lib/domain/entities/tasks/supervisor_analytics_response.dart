@@ -74,6 +74,7 @@ class Team {
   @JsonKey(name: 'full_name')
   final String? fullName;
   final Name? specialty;
+  final List<WorkOrderDepartment>? departments;
   @JsonKey(name: 'total_tasks')
   final int? totalTasks;
   @JsonKey(name: 'on_time_count')
@@ -85,6 +86,7 @@ class Team {
     this.userId,
     this.fullName,
     this.specialty,
+    this.departments,
     this.totalTasks,
     this.onTimeCount,
     this.delayedCount,

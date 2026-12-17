@@ -5,6 +5,12 @@ import { useForm } from "react-hook-form";
 import { FaPlus } from "react-icons/fa6";
 import { useTranslation } from "react-i18next";
 import { useAddDepartment } from "../../hooks/settingsMutations";
+import DepartmentSettingsFields from "../DepartmentSettings/DepartmentSettingsFields";
+import {
+  departmentFormValues,
+  departmentPayload,
+  type DepartmentFormValues,
+} from "../DepartmentSettings/departmentForm";
 
 export default function AddDepartment() {
   const { t } = useTranslation(["settings", "validation"]);
@@ -15,21 +21,14 @@ export default function AddDepartment() {
     handleSubmit,
     register,
     reset,
+    control,
     formState: { errors },
-  } = useForm({
-    defaultValues: {
-      name: "",
-      name_ar: "",
-    },
+  } = useForm<DepartmentFormValues>({
+    defaultValues: departmentFormValues(),
   });
 
-  const onSubmit = (data: { name: string; name_ar: string }) => {
-    const payload = {
-      name: {
-        en: data.name,
-        ar: data.name_ar,
-      },
-    };
+  const onSubmit = (data: DepartmentFormValues) => {
+    const payload = departmentPayload(data);
 
     mutate(payload, {
       onSuccess: () => {
@@ -95,6 +94,8 @@ export default function AddDepartment() {
               <Field.ErrorText>{errors.name_ar.message}</Field.ErrorText>
             )}
           </Field.Root>
+
+          <DepartmentSettingsFields control={control} register={register} errors={errors} />
 
           <HStack justifyContent="flex-end" gap={3} mt={6}>
             <Button

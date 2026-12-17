@@ -12,6 +12,7 @@ import {
 } from "@chakra-ui/react";
 import { useSlotRecipe } from "@chakra-ui/react";
 import { NavLink, type NavLinkProps } from "react-router";
+import type { Permission } from "@/core/permissions/permissions.generated";
 import LanguageSwitcher from "../../ui/LanguageSwitcher";
 import useSidebarItems from "@/core/hooks/useSidebarItems";
 import { UserInfo } from "../UserInfo/userInfo";
@@ -25,6 +26,7 @@ import { FaArrowRight } from "react-icons/fa";
 import { useEffect, useState } from "react";
 import { IoClose } from "react-icons/io5";
 import logo from "@/assets/logo.png";
+import { a11yLabel } from "@/core/utils/a11y";
 
 export interface NavItem {
   id: string;
@@ -32,8 +34,8 @@ export interface NavItem {
   label: string;
   icon: React.ReactNode;
   active?: boolean;
-  linkProps?: Omit<NavLinkProps, "to">;
-  permission?: string;
+  linkProps?: Omit<NavLinkProps, "to" | "mask">;
+  permission?: Permission;
 }
 
 interface SidebarProps {
@@ -72,7 +74,7 @@ function Sidebar({ title = "Tameer", theme = "light" }: SidebarProps) {
 
   return (
     <>
-      <Button
+      <Button aria-label={a11yLabel("open_menu")}
         display={{ base: "flex", lg: "none" }}
         pos="fixed"
         top="50%"
@@ -110,7 +112,7 @@ function Sidebar({ title = "Tameer", theme = "light" }: SidebarProps) {
             </VStack>
           </HStack>
 
-          <Button
+          <Button aria-label={a11yLabel("close")}
             display={{ base: "flex", lg: "none" }}
             variant="subtle"
             colorPalette="red"

@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import BaseField from "@/core/components/ui/form/BaseField";
 import { useSendOtp, useVerifyOtp } from "../hooks/otp";
 import { useNavigate } from "react-router";
+import { keyboardClick } from "@/core/utils/a11y";
 
 const OTP_LENGTH = 6;
 const RESEND_COOLDOWN = 60;
@@ -188,7 +189,7 @@ const OTPForm = () => {
                 color="brand.500"
                 fontWeight="medium"
                 cursor="pointer"
-                onClick={handleResend}
+                {...keyboardClick} onClick={handleResend}
                 _hover={{ textDecoration: "underline" }}
               >
                 Resend Code

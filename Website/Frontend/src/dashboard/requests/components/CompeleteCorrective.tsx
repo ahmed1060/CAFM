@@ -10,7 +10,8 @@ import { useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 
 interface Inputs {
-  note: string;
+  // The backend reads `notes` (P1-23, FRM-03): `note` was silently dropped.
+  notes: string;
   photos: string[];
 }
 
@@ -32,7 +33,7 @@ export default function CompeleteCorrective() {
     reValidateMode: "onChange",
     defaultValues: {
       photos: [],
-      note: "",
+      notes: "",
     },
   });
 
@@ -82,11 +83,11 @@ export default function CompeleteCorrective() {
           )}
 
           {/* Attach note */}
-          <BaseField label="Add Note" error={errors.note?.message} pt="6">
+          <BaseField label="Add Note" error={errors.notes?.message} pt="6">
             <Textarea
-              {...register("note", { required: "Note is required" })}
+              {...register("notes", { required: "Note is required" })}
               rows={4}
-              bg={errors.note ? "red.50" : "green.50"}
+              bg={errors.notes ? "red.50" : "green.50"}
               placeholder="Add your note here..."
             />
           </BaseField>

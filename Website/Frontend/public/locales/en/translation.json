@@ -30,7 +30,6 @@
     "draft": "Draft",
     "under_maintenance": "Under Maintenance"
   },
-
   "notfound": {
     "title": "Page Not Found",
     "description": "The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.",
@@ -53,7 +52,14 @@
   },
   "errors": {
     "failed_to_load": "Failed to load data. Please try again.",
-    "something_went_wrong": "Something went wrong"
+    "something_went_wrong": "Something went wrong",
+    "network": "Can't reach the server. Check your connection and try again.",
+    "timeout": "The server took too long to answer. Try again.",
+    "page_failed": "This page couldn't be shown.",
+    "new_version": "A new version of the app is available. Reload the page to continue.",
+    "reload": "Reload",
+    "retry": "Try again",
+    "go_home": "Back to the start"
   },
   "units": {
     "hours": "hours",
@@ -85,7 +91,8 @@
     "time_ago_one": "1 min ago",
     "time_ago_other": "{{count}} mins ago",
     "hour_ago_one": "1 hour ago",
-    "hour_ago_other": "{{count}} hours ago"
+    "hour_ago_other": "{{count}} hours ago",
+    "open": "Open"
   },
   "reports_dashboard": {
     "title": "Dashboard",
@@ -240,6 +247,78 @@
       "this_week": "This Week",
       "this_month": "This Month",
       "this_year": "This Year"
+    }
+  },
+  "toast": {
+    "success": "Done",
+    "error": "Error"
+  },
+  "a11y": {
+    "view": "View",
+    "edit": "Edit",
+    "delete": "Delete",
+    "download": "Download",
+    "upload": "Upload",
+    "add": "Add",
+    "back": "Back",
+    "open_menu": "Open menu",
+    "close": "Close",
+    "enlarge": "Enlarge",
+    "refresh": "Refresh",
+    "search": "Search",
+    "previous": "Previous",
+    "next": "Next",
+    "remove": "Remove",
+    "notifications": "Notifications",
+    "settings": "Settings"
+  },
+  "enums": {
+    "site_status": {
+      "1": "Active",
+      "2": "Inactive",
+      "3": "Under Maintenance",
+      "4": "Pending Onboarding"
+    },
+    "site_type": {
+      "1": "Mall",
+      "2": "Hospital",
+      "3": "Residential",
+      "4": "Commercial",
+      "5": "Industrial",
+      "6": "Educational",
+      "7": "Office"
+    },
+    "service_type": {
+      "1": "Maintenance",
+      "2": "Cleaning",
+      "3": "Pest Control",
+      "4": "Landscape",
+      "5": "Security",
+      "6": "Transportation"
+    },
+    "sla_priority": {
+      "1": "Emergency",
+      "2": "High",
+      "3": "Medium",
+      "4": "Low"
+    },
+    "ppm_frequency": {
+      "1": "Daily",
+      "2": "Weekly",
+      "3": "Monthly",
+      "4": "Quarterly",
+      "5": "Yearly"
+    },
+    "work_order_status": {
+      "1": "Pending Assignment",
+      "2": "Assigned",
+      "3": "Responding",
+      "4": "In Progress",
+      "5": "On Hold",
+      "6": "Pending Review",
+      "7": "Reassigned",
+      "8": "Closed",
+      "9": "Overdue"
     }
   }
 }

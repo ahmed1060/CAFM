@@ -13,6 +13,7 @@ import { useAddAsset, useUpdateAsset } from "../../hooks/assetsMutations";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { LuPencil } from "react-icons/lu";
+import { a11yLabel } from "@/core/utils/a11y";
 
 const assetSchema = z.object({
   category_id: z.string().min(1, "Category is required"),
@@ -182,7 +183,7 @@ export default function RegisterNewAssetModal({
     <>
       {triggerMode === "button" &&
         (asset ? (
-          <IconButton
+          <IconButton aria-label={a11yLabel("edit")}
             variant="ghost"
             size="xs"
             onClick={() => setOpen(true)}

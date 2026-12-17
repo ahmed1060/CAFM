@@ -21,6 +21,7 @@ import { useGetPpmPlan, useRenewPpmPlan } from "../hooks/ppmsQueries";
 import type { AssetsType } from "@/dashboard/assets/types/assets.types";
 import type { PPMPlanType } from "../types/ppms.types";
 import { LuArrowLeft } from "react-icons/lu";
+import { keyboardClick } from "@/core/utils/a11y";
 
 const DetailItem = ({
   label,
@@ -207,7 +208,7 @@ export default function PPMDetails() {
                                 color: "blue.50",
                                 cursor: "pointer",
                               }}
-                              onClick={() => {
+                              {...keyboardClick} onClick={() => {
                                 navigate(`/assets/${a.id}`);
                               }}>
                               <Text fontSize="sm">
@@ -232,6 +233,14 @@ export default function PPMDetails() {
                     <DetailItem
                       label={t("form.start_date")}
                       value={ppm.start_date || ppm.created_at.split(" ")[0]}
+                    />
+                    <DetailItem
+                      label={t("details.created_by")}
+                      value={ppm.created_by?.name || "- - -"}
+                    />
+                    <DetailItem
+                      label={t("details.updated_by")}
+                      value={ppm.updated_by?.name || "- - -"}
                     />
                     <DetailItem
                       label={t("form.estimated_duration")}

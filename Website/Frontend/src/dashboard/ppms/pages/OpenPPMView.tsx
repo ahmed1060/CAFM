@@ -54,23 +54,19 @@ export default function OpenPPMView() {
         {!isLoadingPPM && (
           <HStack gap={2}>
             {checkPermission("work_orders.assign") && !isAssigned && (
-              <Link to={`/open-ppms/assign/${id}`}>
-                <Button
+              <Button asChild
                   disabled={!assignAvalibality}
                   loading={isLoadingPPM}
                   size={"sm"}
-                  colorPalette="brand">
+                  colorPalette="brand"><Link to={`/open-ppms/assign/${id}`}>
                   {t("view.assign_button") || "Assign Technician"}
-                </Button>
-              </Link>
+                </Link></Button>
             )}
 
             {isAssignedStatus && !isCompleteTasks && (
-              <Link to={`/open-ppms/${id}/complete-tasks`}>
-                <Button size={"sm"} colorPalette="green">
+              <Button asChild size={"sm"} colorPalette="green"><Link to={`/open-ppms/${id}/complete-tasks`}>
                   {t("view.complete_tasks") || "Complete Tasks"}
-                </Button>
-              </Link>
+                </Link></Button>
             )}
 
             {isAssignedStatus && isCompleteTasks && <FinshOpenPPM />}

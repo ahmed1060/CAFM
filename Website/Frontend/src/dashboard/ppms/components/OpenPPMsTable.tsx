@@ -3,6 +3,7 @@ import BaseTable, {
 } from "@/core/components/ui/tables/BaseTable";
 import { Badge, Box, Button, HStack, Icon, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
+import { localizedName } from "@/dashboard/requests/hooks/departmentOptionsQuery";
 import { useNavigate } from "react-router";
 import type { OpenPPMsFiltersType, OpenPPMType } from "../types/ppms.types";
 import { LuCalendar, LuClock, LuEye } from "react-icons/lu";
@@ -18,6 +19,7 @@ import moment from "moment";
 import { useState } from "react";
 import { BsPersonPlusFill, BsFillTrash3Fill } from "react-icons/bs";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
+import { a11yLabel } from "@/core/utils/a11y";
 
 interface OpenPPMsTableProps {
   items: OpenPPMType[];
@@ -110,6 +112,15 @@ export default function OpenPPMsTable({
             item.asset?.name?.en ||
             item.asset?.name?.ar ||
             "- - -"}
+        </Text>
+      ),
+    },
+    {
+      id: "department",
+      name: t("table.department"),
+      render: (item) => (
+        <Text>
+          {item.department ? localizedName(item.department.name, i18n.language) : "- - -"}
         </Text>
       ),
     },
@@ -222,7 +233,7 @@ export default function OpenPPMsTable({
       render: (item) => (
         <HStack justify="end">
           {checkPermission("work_orders.view") && (
-            <Button
+            <Button aria-label={a11yLabel("view")}
               size="sm"
               variant="outline"
               onClick={() => navigate(`/open-ppms/${item.id}`)}>

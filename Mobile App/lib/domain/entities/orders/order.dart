@@ -24,6 +24,7 @@ class Order {
   final Asset? asset;
   final List<OrderCheckList>? checklists;
   final List<MaintenanceTasks>? tasks;
+  final WorkOrderDepartment? department;
 
   const Order({
     this.id,
@@ -37,6 +38,7 @@ class Order {
     this.asset,
     this.checklists,
     this.tasks,
+    this.department,
   });
 
   factory Order.fromJson(Map<String, dynamic> json) => _$OrderFromJson(json);
@@ -107,3 +109,56 @@ class Name {
     }
   }
 }
+
+/// The department of a work order, PPM order or PPM plan (P1-31/P1-32, contracts C3 and C4).
+/// Written by hand (not generated): its name may come as {en, ar} or as one string.
+class WorkOrderDepartment {
+  final int? id;
+  final Name? name;
+  final String? code;
+  final String? serviceClass;
+
+  const WorkOrderDepartment({this.id, this.name, this.code, this.serviceClass});
+
+  factory WorkOrderDepartment.fromJson(Map<String, dynamic> json) {
+    final raw = json['name'];
+    return WorkOrderDepartment(
+      id: (json['id'] as num?)?.toInt(),
+      name: raw is Map<String, dynamic>
+          ? Name.fromJson(raw)
+          : raw is String
+              ? Name(en: raw, ar: raw)
+              : null,
+      code: json['code'] as String?,
+      serviceClass: json['class'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'id': id,
+    'name': name?.toJson(),
+    'code': code,
+    'class': serviceClass,
+  };
+
+  static WorkOrderDepartment? fromJsonOrNull(Object? json) =>
+      json is Map<String, dynamic> ? WorkOrderDepartment.fromJson(json) : null;
+}
+
+/// A technician's "specialty": all their departments when the API lists them
+/// (WO-10, P1-42), otherwise the single label it sent before.
+String specialtyText(
+  BuildContext context, {
+  List<WorkOrderDepartment>? departments,
+  String? fallback,
+}) {
+  final names = (departments ?? const <WorkOrderDepartment>[])
+      .map((d) => d.name?.getName(context) ?? '')
+      .where((n) => n.isNotEmpty)
+      .toList();
+  return names.isNotEmpty ? names.join(' · ') : (fallback ?? '');
+}
+
+List<WorkOrderDepartment>? departmentsFromJson(Object? json) => json is List
+    ? json.whereType<Map<String, dynamic>>().map(WorkOrderDepartment.fromJson).toList()
+    : null;

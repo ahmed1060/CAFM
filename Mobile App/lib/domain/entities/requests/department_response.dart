@@ -20,11 +20,26 @@ class DepartmentResponse {
 class Department {
   final int? id;
   final Name? name;
+  // The department's categories, from departments/options (P1-31, contract C3).
+  final List<DepartmentCategory>? categories;
 
-  const Department({this.id, this.name});
+  const Department({this.id, this.name, this.categories});
 
   factory Department.fromJson(Map<String, dynamic> json) =>
       _$DepartmentFromJson(json);
 
   Map<String, dynamic> toJson() => _$DepartmentToJson(this);
+}
+
+@JsonSerializable()
+class DepartmentCategory {
+  final int? id;
+  final Name? name;
+
+  const DepartmentCategory({this.id, this.name});
+
+  factory DepartmentCategory.fromJson(Map<String, dynamic> json) =>
+      _$DepartmentCategoryFromJson(json);
+
+  Map<String, dynamic> toJson() => _$DepartmentCategoryToJson(this);
 }

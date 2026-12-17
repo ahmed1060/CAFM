@@ -4,6 +4,12 @@ import { useForm } from "react-hook-form";
 import type { DepartmentsTypes } from "@/dashboard/users/types/users.types";
 import { useEffect } from "react";
 import { useUpdateDepartment } from "../../hooks/settingsMutations";
+import DepartmentSettingsFields from "../DepartmentSettings/DepartmentSettingsFields";
+import {
+  departmentFormValues,
+  departmentPayload,
+  type DepartmentFormValues,
+} from "../DepartmentSettings/departmentForm";
 
 interface EditDepartmentProps {
   isOpen: boolean;
@@ -22,29 +28,22 @@ export default function EditDepartment({
     handleSubmit,
     register,
     reset,
+    control,
     formState: { errors },
-  } = useForm({
-    defaultValues: {
-      name: department?.name["en"] || "",
-      name_ar: department?.name["ar"] || "",
-    },
+  } = useForm<DepartmentFormValues>({
+    defaultValues: departmentFormValues(department),
   });
 
   useEffect(() => {
     if (department) {
-      reset({ name: department.name["en"], name_ar: department.name["ar"] });
+      reset(departmentFormValues(department));
     }
   }, [department, reset]);
 
-  const onSubmit = (data: { name: string; name_ar: string }) => {
+  const onSubmit = (data: DepartmentFormValues) => {
     if (!department?.id) return;
 
-    const payload = {
-      name: {
-        en: data.name,
-        ar: data.name_ar,
-      },
-    };
+    const payload = departmentPayload(data);
 
     mutate(payload, {
       onSuccess: () => {
@@ -57,7 +56,7 @@ export default function EditDepartment({
   return (
     <BaseDialog
       title="Edit Department"
-      description="Modify the department name."
+      description="Modify the department."
       open={isOpen}
       onOpenChange={(details) => {
         setIsOpen(details.open);
@@ -93,6 +92,7 @@ export default function EditDepartment({
             <Field.ErrorText>{errors.name_ar.message}</Field.ErrorText>
           )}
         </Field.Root>
+        <DepartmentSettingsFields control={control} register={register} errors={errors} />
         <HStack justifyContent="flex-end" gap={3} mt={5}>
           <Button
             variant="outline"

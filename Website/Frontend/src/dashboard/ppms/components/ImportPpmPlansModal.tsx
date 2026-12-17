@@ -170,7 +170,7 @@ export default function ImportPpmPlansModal({
                 />
               )}
               <BaseFileUpload
-                accept={".xlsx,.xls,.csv"}
+                accept={".xlsx,.xls"}
                 maxFiles={1}
                 onFileChange={(e) => setFile(e.acceptedFiles[0] || null)}
                 label={t("ppm_plans.import_ppm_plans.upload_label")}

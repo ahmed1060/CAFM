@@ -1,5 +1,6 @@
 import { ButtonGroup, IconButton, Pagination } from "@chakra-ui/react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
+import { a11yLabel } from "@/core/utils/a11y";
 
 export default function BasePagination({
   length,
@@ -16,7 +17,7 @@ export default function BasePagination({
     <Pagination.Root count={length} pageSize={pageSize} page={page}>
       <ButtonGroup variant="ghost" size="sm" wrap="wrap">
         <Pagination.PrevTrigger asChild>
-          <IconButton onClick={() => onPageChange(page - 1)}>
+          <IconButton aria-label={a11yLabel("previous")} onClick={() => onPageChange(page - 1)}>
             <LuChevronLeft />
           </IconButton>
         </Pagination.PrevTrigger>
@@ -33,7 +34,7 @@ export default function BasePagination({
         />
 
         <Pagination.NextTrigger asChild>
-          <IconButton onClick={() => onPageChange(page + 1)}>
+          <IconButton aria-label={a11yLabel("next")} onClick={() => onPageChange(page + 1)}>
             <LuChevronRight />
           </IconButton>
         </Pagination.NextTrigger>

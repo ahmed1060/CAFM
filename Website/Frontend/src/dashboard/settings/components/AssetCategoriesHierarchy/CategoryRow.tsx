@@ -10,6 +10,7 @@ import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { useTranslation } from "react-i18next";
 import DeleteCategoryDialog from "./DeleteCategoryDialog";
 import EditCategoryDialog from "./EditCategoryDialog";
+import { keyboardClick } from "@/core/utils/a11y";
 
 export default function CategoryRow({ category }: { category: Category }) {
   const { t } = useTranslation("settings");
@@ -33,7 +34,7 @@ export default function CategoryRow({ category }: { category: Category }) {
       shadow="xs"
     >
       <HStack justify="space-between" px="6" py="5">
-        <HStack gap="3" cursor="pointer" onClick={() => setOpen(!open)}>
+        <HStack gap="3" cursor="pointer" {...keyboardClick} onClick={() => setOpen(!open)}>
           {open ? <FiChevronDown size={18} /> : <FiChevronRight size={18} />}
           <Text fontWeight="bold" fontSize="md" color="gray.800">
             {category.name[lang]}

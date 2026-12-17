@@ -167,7 +167,7 @@ export default function UsersFilters({
                 onValueChange={(e) =>
                   handleSelectChange("site_id", e.value[0] ?? "")
                 }
-                value={[Number(_filters.site_id) ?? ""]}
+                value={[Number(_filters.site_id)]}
               />
             </GridItem>
           )}

@@ -12,6 +12,7 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
+import { localizedName } from "../hooks/departmentOptionsQuery";
 import { LuEye } from "react-icons/lu";
 import { useNavigate } from "react-router";
 import type { CorrectiveRequestType } from "../types/requests.types";
@@ -30,6 +31,7 @@ import { useState } from "react";
 import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import { Controller, useForm } from "react-hook-form";
 import BaseField from "@/core/components/ui/form/BaseField";
+import { a11yLabel } from "@/core/utils/a11y";
 
 interface CorrectiveRequestTableProps {
   items: CorrectiveRequestType[];
@@ -111,16 +113,19 @@ export default function CorrectiveRequestTable({
     },
     {
       id: "type",
-      name: t("corrective.table.type"),
+      name: t("corrective.create.form.department"),
       render: (item) => (
         <Text textTransform="capitalize">
-          {item.service_type
-            ? t(
-                `corrective.create.types.${workOrderTypesMap[item.service_type]
-                  ?.toLowerCase()
-                  .replace(" ", "_")}`,
-              )
-            : "- - -"}
+          {/* The department is the type (P1-31, contract C3); older records show their type. */}
+          {item.department
+            ? localizedName(item.department.name, i18n.language)
+            : item.service_type
+              ? t(
+                  `corrective.create.types.${workOrderTypesMap[item.service_type]
+                    ?.toLowerCase()
+                    .replace(" ", "_")}`,
+                )
+              : "- - -"}
         </Text>
       ),
     },
@@ -220,7 +225,7 @@ export default function CorrectiveRequestTable({
       render: (item) => (
         <HStack justify="end">
           <PermissionGuard permission="corrective_requests.view_details">
-            <Button
+            <Button aria-label={a11yLabel("view")}
               size="sm"
               variant="outline"
               onClick={() => navigate(`/corrective-requests/${item.id}`)}>
