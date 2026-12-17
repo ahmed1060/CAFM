@@ -30,14 +30,28 @@ void main() {
     final offenders = <String>[];
     for (final file in appFiles) {
       final path = relative(file);
-      // The sign-up screens are removed by Track A after the Phase 1 merge, and Track B doesn't
-      // change them (decision of 2026-12-15, docs/v2/PHASE-1-LOG-B.md).
-      if (path.contains('/features/auth/sign_up/')) continue;
       final lines = file.readAsLinesSync();
       for (var i = 0; i < lines.length; i++) {
         if (printCall.hasMatch(lines[i])) offenders.add('$path:${i + 1}');
       }
     }
     expect(offenders, isEmpty);
+  });
+
+  // SEC-15 (owner decision 2026-12-15): accounts are made by admins only. The server dropped
+  // POST /auth/register and the public GET /auth/sites, so the app has no sign-up screens and
+  // no calls to them.
+  test('the app has no sign-up', () {
+    final offenders = <String>[];
+    for (final file in appFiles) {
+      final path = relative(file);
+      if (path.contains('/l10n/')) continue;
+      final source = file.readAsStringSync();
+      for (final word in ['/auth/register', '/auth/sites', 'SignupRoute', 'SignupPage', 'SignupDto']) {
+        if (source.contains(word)) offenders.add('$path: $word');
+      }
+    }
+    expect(offenders, isEmpty);
+    expect(Directory('lib/features/auth/sign_up').existsSync(), isFalse);
   });
 }

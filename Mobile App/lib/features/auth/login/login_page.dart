@@ -1,6 +1,5 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
-import 'package:tameer_client/core/routes/app_router.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
 import 'package:tameer_client/core/theme/app_spacing.dart';
 import 'package:tameer_client/core/theme/app_typography.dart';
@@ -54,32 +53,6 @@ class _LoginPageState extends State<LoginPage> {
                 SizedBox(height: AppSpacing.sectionGap(context)),
 
                 const LoginBody(),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      AppLocalizations.of(context)!.donot_have_account,
-                      style:
-                          AppTypography.meta(color: AppColors.textSecondary),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        context.router.push(const SignupRoute());
-                      },
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(0, 0),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: Text(
-                        AppLocalizations.of(context)!.sign_up,
-                        style: AppTypography.bodyButton(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
                 SizedBox(height: AppSpacing.sectionGap(context)),
               ],
             ),

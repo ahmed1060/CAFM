@@ -12,11 +12,9 @@ import 'package:tameer_client/core/services/firebase/fcm_service.dart';
 import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/domain/entities/auth/profile_response.dart';
 import 'package:tameer_client/domain/entities/auth/security_overview_response.dart';
-import 'package:tameer_client/domain/entities/auth/signup_dto.dart';
 import 'package:tameer_client/domain/entities/notification/notification_content.dart';
 
 import '../../../domain/entities/auth/login_response.dart';
-import '../../../domain/entities/auth/sites_response.dart';
 import '../../../domain/entities/notification/notification.dart';
 import '../../../domain/respositories/auth_repo.dart';
 import '../../../domain/respositories/location_repository.dart';
@@ -43,8 +41,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<LogoutEvent>(_logoutUser);
     on<DeleteAccountEvent>(_deleteAccount);
     on<GetMyProfileEvent>(_getMyProfile);
-    on<GetSitesEvent>(_getSites);
-    on<RegisterEvent>(_registerUser);
     on<ChangePasswordEvent>(_changePassword);
     on<GetNotificationListEvent>(_getNotificationList);
     on<GetNotificationCountEvent>(_getNotificationCount);
@@ -237,37 +233,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
               : 'Failed to delete account',
         ),
       );
-    } on Exception catch (e) {
-      emit(AuthFailedWithException(e));
-    } catch (e) {
-      emit(AuthFailedWithException(Exception()));
-    }
-  }
-
-  FutureOr<void> _getSites(GetSitesEvent event, Emitter<AuthState> emit) async {
-    try {
-      emit(AuthLoadingState());
-      final results = await _authRepository.getSites(event.page);
-      emit(SitesLoadedState(results.data ?? []));
-    } on Exception catch (e) {
-      emit(AuthFailedWithException(e));
-    } catch (e) {
-      emit(AuthFailedWithException(Exception()));
-    }
-  }
-
-  FutureOr<void> _registerUser(
-    RegisterEvent event,
-    Emitter<AuthState> emit,
-  ) async {
-    try {
-      emit(AuthLoadingState());
-      final results = await _authRepository.register(event.dto);
-      if (results.user != null) {
-        emit(UserRegisteredState(results.user!));
-      } else {
-        emit(AuthErrorState(results.message ?? "Something went wrong"));
-      }
     } on Exception catch (e) {
       emit(AuthFailedWithException(e));
     } catch (e) {

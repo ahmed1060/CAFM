@@ -78,24 +78,6 @@ class GetMyProfileEvent extends AuthEvent {
   List<Object?> get props => [completion];
 }
 
-class GetSitesEvent extends AuthEvent {
-  final int page;
-
-  const GetSitesEvent(this.page);
-
-  @override
-  List<Object?> get props => [page];
-}
-
-class RegisterEvent extends AuthEvent {
-  final SignupDto dto;
-
-  const RegisterEvent(this.dto);
-
-  @override
-  List<Object?> get props => [dto];
-}
-
 class CheckDeviceEvent extends AuthEvent {
   const CheckDeviceEvent();
 

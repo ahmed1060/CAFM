@@ -2,7 +2,6 @@ import 'package:auto_route/annotations.dart';
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 import 'package:tameer_client/core/utils/app_constants.dart';
-import 'package:tameer_client/domain/entities/auth/sites_response.dart';
 import 'package:tameer_client/domain/entities/general_response.dart';
 import 'package:tameer_client/domain/entities/manager/assets_categories_reponse.dart';
 import 'package:tameer_client/domain/entities/manager/manager_analytices_response.dart';
@@ -85,14 +84,6 @@ abstract class RemoteGateway {
   // The backend only has DELETE for this route; POST got 405 (P1-20, MOB-04, API-03).
   @DELETE("${AppConstants.prefix}/auth/delete-account")
   Future<HttpResponse<GeneralResponse>> deleteAccount();
-
-  @GET("${AppConstants.prefix}/auth/sites")
-  Future<HttpResponse<SitesResponse>> getSites();
-
-  @POST("${AppConstants.prefix}/auth/register")
-  Future<HttpResponse<LoginResponse>> register(
-    @Body() Map<String, dynamic> dto,
-  );
 
   @GET("${AppConstants.prefix}/auth/profile")
   Future<HttpResponse<ProfileResponse>> getMyProfile();
