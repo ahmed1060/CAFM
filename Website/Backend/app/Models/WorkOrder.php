@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\SystemLogAction;
 use App\Enums\WorkOrderTypeEnum;
+use App\Events\WorkOrderChanged;
 use App\Models\Scopes\HideArchivedSites;
 use App\Support\NumberSequence;
 use App\Traits\OnlyNewAtOpenSites;
@@ -159,7 +160,29 @@ class WorkOrder extends Model
                     ->update(['asset_id' => $workOrder->asset_id]);
             }
         });
+
+        // PERF-FE-06: tell the users who can see the work order, so open pages refresh. A restore
+        // saves the model, so it is announced as an update.
+        static::created(fn (WorkOrder $workOrder) => WorkOrderChanged::broadcastSafely($workOrder, WorkOrderChanged::CREATED));
+        static::updated(function (WorkOrder $workOrder): void {
+            $changed = array_diff(array_keys($workOrder->getChanges()), self::CHANGES_NOT_ANNOUNCED);
+            if ($changed !== []) {
+                WorkOrderChanged::broadcastSafely($workOrder, WorkOrderChanged::UPDATED);
+            }
+        });
+        static::deleted(fn (WorkOrder $workOrder) => WorkOrderChanged::broadcastSafely($workOrder, WorkOrderChanged::DELETED));
     }
+
+    /**
+     * PERF-FE-06: bookkeeping columns whose change alone does not change what anyone sees.
+     *
+     * @var list<string>
+     */
+    private const CHANGES_NOT_ANNOUNCED = [
+        'updated_at',
+        'sla_response_breach_notified_at',
+        'sla_resolution_breach_notified_at',
+    ];
 
     public function site(): BelongsTo
     {
