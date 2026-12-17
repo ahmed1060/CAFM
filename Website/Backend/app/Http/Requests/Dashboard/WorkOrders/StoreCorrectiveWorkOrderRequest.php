@@ -6,6 +6,7 @@ use App\Enums\MaintenanceCategoryEnum;
 use App\Enums\ServiceTypeEnum;
 use App\Enums\UserRoleEnum;
 use App\Enums\WorkOrderPriorityEnum;
+use App\Models\Site;
 use App\Support\ActiveExists;
 use App\Support\LocationHierarchy;
 use App\Traits\HandlesSiteScoping;
@@ -49,6 +50,8 @@ class StoreCorrectiveWorkOrderRequest extends FormRequest
     {
         $user = $this->user();
         $siteId = $this->integer('site_id') ?: null;
+        // P1-30 (D2): the department must belong to the site's company.
+        $companyId = $siteId !== null ? Site::withoutGlobalScopes()->whereKey($siteId)->value('company_id') : null;
 
         $rules = [
             'site_id' => [
@@ -62,7 +65,7 @@ class StoreCorrectiveWorkOrderRequest extends FormRequest
                 Rule::requiredIf(fn () => $user->hasRole(UserRoleEnum::CLIENT_USER)),
                 'nullable',
                 'integer',
-                ActiveExists::department(),
+                ActiveExists::department($companyId !== null ? [(int) $companyId] : []),
             ],
             'building_id' => ['nullable', 'integer', 'exists:buildings,id'],
             'floor_id' => ['nullable', 'integer', 'exists:floors,id'],

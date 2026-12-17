@@ -53,8 +53,8 @@ class CorrectiveDepartmentIntegrityTest extends TestCase
             'name' => ['en' => 'Gardenia', 'ar' => 'جاردينيا'],
             'status' => SiteStatusEnum::ACTIVE,
         ]);
-        $this->cleaning = Department::query()->create(['name' => ['en' => 'Cleaning', 'ar' => 'نظافة'], 'active' => true]);
-        $this->maintenance = Department::query()->create(['name' => ['en' => 'Maintenance', 'ar' => 'الصيانة'], 'active' => true]);
+        $this->cleaning = Department::query()->create(['name' => ['en' => 'Cleaning', 'ar' => 'نظافة'], 'active' => true, 'company_id' => $this->company->id]);
+        $this->maintenance = Department::query()->create(['name' => ['en' => 'Maintenance', 'ar' => 'الصيانة'], 'active' => true, 'company_id' => $this->company->id]);
     }
 
     protected function tearDown(): void

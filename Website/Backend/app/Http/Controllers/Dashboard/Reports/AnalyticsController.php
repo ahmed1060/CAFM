@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Support\DashboardDateRange;
 use App\Support\HomeDashboardScope;
+use App\Support\UserCompanies;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -45,7 +46,7 @@ class AnalyticsController extends Controller
         $start = $dateRange['start'];
         $end = $dateRange['end'];
 
-        $availableDepartments = $this->availableDepartmentsPayload();
+        $availableDepartments = $this->availableDepartmentsPayload($user);
         $availableWorkOrderTypes = $this->availableWorkOrderTypesPayload();
 
         if ($siteIds === []) {
@@ -165,24 +166,34 @@ class AnalyticsController extends Controller
         ]);
     }
 
+    private function departmentExistsRule(?User $user): \Illuminate\Validation\Rules\Exists
+    {
+        $companyIds = UserCompanies::of($user);
+        $rule = Rule::exists('departments', 'id');
+
+        return $companyIds === null ? $rule : $rule->whereIn('company_id', $companyIds === [] ? [0] : $companyIds);
+    }
+
     /**
      * @return array<int>
      */
     private function resolveDepartmentIds(Request $request): array
     {
         $ids = [];
+        // P1-30 (D2): only departments of the user's companies.
+        $departmentExists = $this->departmentExistsRule($request->user());
 
         if ($request->filled('department_ids')) {
             $request->validate([
                 'department_ids' => ['array'],
-                'department_ids.*' => ['integer', 'exists:departments,id'],
+                'department_ids.*' => ['integer', $departmentExists],
             ]);
             $ids = array_merge($ids, array_map('intval', (array) $request->input('department_ids', [])));
         }
 
         if ($request->filled('department_id')) {
             $request->validate([
-                'department_id' => ['integer', 'exists:departments,id'],
+                'department_id' => ['integer', $departmentExists],
             ]);
             $ids[] = (int) $request->input('department_id');
         }
@@ -278,9 +289,12 @@ class AnalyticsController extends Controller
     /**
      * @return list<array{id: int, name: array, active: bool}>
      */
-    private function availableDepartmentsPayload(): array
+    private function availableDepartmentsPayload(?User $user): array
     {
+        $companyIds = UserCompanies::of($user);
+
         return Department::query()
+            ->when($companyIds !== null, fn ($query) => $query->whereIn('company_id', $companyIds))
             ->where('active', true)
             ->orderBy('id')
             ->get(['id', 'name', 'active'])

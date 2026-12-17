@@ -6,6 +6,8 @@ use App\Enums\MaintenanceCategoryEnum;
 use App\Enums\PermissionEnum;
 use App\Enums\ServiceTypeEnum;
 use App\Enums\WorkOrderPriorityEnum;
+use App\Models\Department;
+use App\Models\Site;
 use App\Models\WorkOrder;
 use App\Support\ActiveExists;
 use App\Support\CorrectiveWorkOrderDepartmentScope;
@@ -47,7 +49,8 @@ class UpdateCorrectiveWorkOrderRequest extends FormRequest
         $rules = [
             'site_id' => ['sometimes', 'integer', ActiveExists::site()],
             // P1-29 (WO-02): a corrective always has a department, so it can be changed but not cleared.
-            'department_id' => ['sometimes', 'required', 'integer', ActiveExists::department()],
+            // P1-30 (D2): and only to a department of the request's company.
+            'department_id' => ['sometimes', 'required', 'integer', ActiveExists::department($this->siteCompanyIds($siteId))],
             'building_id' => ['sometimes', 'integer', 'exists:buildings,id'],
             'floor_id' => ['nullable', 'integer', 'exists:floors,id'],
             'unit_id' => ['nullable', 'integer', 'exists:units,id'],
@@ -84,6 +87,20 @@ class UpdateCorrectiveWorkOrderRequest extends FormRequest
     }
 
     /**
+     * @return list<int>
+     */
+    private function siteCompanyIds(?int $siteId): array
+    {
+        if ($siteId === null) {
+            return [];
+        }
+
+        $companyId = Site::withoutGlobalScopes()->whereKey($siteId)->value('company_id');
+
+        return $companyId !== null ? [(int) $companyId] : [];
+    }
+
+    /**
      * P1-29 (WO-04b, FRM-26): a department-scoped user (company admin, supervisor) may only move
      * a request into one of their own departments, and only users who hold
      * corrective_requests.change_priority may change the priority.
@@ -100,6 +117,17 @@ class UpdateCorrectiveWorkOrderRequest extends FormRequest
             && CorrectiveWorkOrderDepartmentScope::mustScopeByDepartment($user)
             && ! in_array((int) $this->input('department_id'), $user->getAssignedDepartmentIds(), true)) {
             $validator->errors()->add('department_id', 'You can only move a request to one of your own departments.');
+        }
+
+        // P1-30 (D2): moving a request to another company's site needs a department of that company.
+        if (! $this->filled('department_id') && $order->department_id !== null) {
+            $data = $this->all();
+            $siteId = ($user->isSuperAdminOrCompanyAdmin() && isset($data['site_id'])) ? (int) $data['site_id'] : (int) $order->site_id;
+            $companyIds = $this->siteCompanyIds($siteId);
+            $departmentCompany = Department::withTrashed()->whereKey($order->department_id)->value('company_id');
+            if ($companyIds !== [] && $departmentCompany !== null && ! in_array((int) $departmentCompany, $companyIds, true)) {
+                $validator->errors()->add('department_id', 'Choose a department of the new site\'s company.');
+            }
         }
 
         if ($this->filled('priority') && (int) $this->input('priority') !== (int) $order->priority

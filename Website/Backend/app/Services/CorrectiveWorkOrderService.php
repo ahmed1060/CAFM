@@ -48,8 +48,10 @@ class CorrectiveWorkOrderService extends BaseService
         $data['status'] = WorkOrderStatusEnum::SUBMITTED;
 
         // P1-29 (WO-02, D5): a corrective always has a department; none given means Maintenance.
+        // P1-30 (D2): the Maintenance department of the site's company.
         if (empty($data['department_id'])) {
-            $data['department_id'] = MaintenanceDepartment::id();
+            $companyId = Site::withoutGlobalScopes()->whereKey($data['site_id'] ?? null)->value('company_id');
+            $data['department_id'] = MaintenanceDepartment::id((int) $companyId);
         }
 
         $attempts = 5;

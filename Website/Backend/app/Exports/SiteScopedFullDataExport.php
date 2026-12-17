@@ -86,7 +86,7 @@ class SiteScopedFullDataExport
             'Floors' => fn () => $this->writeFloors($writer, $siteIds),
             'Units' => fn () => $this->writeUnits($writer, $siteIds),
             'Zones' => fn () => $this->writeZones($writer, $siteIds),
-            'Departments' => fn () => $this->writeDepartments($writer),
+            'Departments' => fn () => $this->writeDepartments($writer, $siteIds),
             'Users' => fn () => $this->writeUsers($writer, $siteIds),
             'Assets' => fn () => $this->writeAssets($writer, $siteIds),
             'PPM Plans' => fn () => $this->writePpmPlans($writer, $siteIds),
@@ -474,13 +474,16 @@ class SiteScopedFullDataExport
     }
 
     /** @param  array<int>  $siteIds */
-    private function writeDepartments(MultiSheetStreamingXlsxWriter $writer): int
+    private function writeDepartments(MultiSheetStreamingXlsxWriter $writer, array $siteIds): int
     {
+        // P1-30 (D2): only the departments of the exported sites' companies.
+        $companyIds = Site::withoutGlobalScopes()->whereIn('id', $siteIds)->distinct()->pluck('company_id');
+
         return $this->streamChunkedSheet(
             $writer,
             'Departments',
             ['Name EN', 'Name AR', 'Description EN', 'Description AR', 'Active', 'Created At'],
-            Department::query(),
+            Department::query()->whereIn('company_id', $companyIds),
             fn (Department $department) => [
                 $this->t($department, 'name', 'en'),
                 $this->t($department, 'name', 'ar'),

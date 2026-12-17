@@ -5,6 +5,7 @@ namespace App\Http\Requests\Dashboard\Users;
 use App\Models\User;
 use App\Support\ActiveExists;
 use App\Support\StaffDepartments;
+use App\Support\UserCompanies;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AssignDepartmentsRequest extends FormRequest
@@ -24,10 +25,14 @@ class AssignDepartmentsRequest extends FormRequest
      */
     public function rules(): array
     {
+        // P1-30 (D2): only departments of the user's own company.
+        $target = User::query()->find($this->route('id'));
+        $companyIds = $target !== null ? UserCompanies::idsFor($target) : [];
+
         return [
             // P1-29: an empty list clears the departments (only allowed for roles that don't need one).
             'department_ids' => ['present', 'array'],
-            'department_ids.*' => ['required', 'integer', ActiveExists::department()],
+            'department_ids.*' => ['required', 'integer', ActiveExists::department($companyIds)],
         ];
     }
 

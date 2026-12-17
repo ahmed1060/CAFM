@@ -1,6 +1,5 @@
 <?php
 
-use App\Support\MaintenanceDepartment;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +30,7 @@ return new class () extends Migration {
             return;
         }
 
-        $maintenanceId = MaintenanceDepartment::id();
+        $maintenanceId = $this->maintenanceId();
 
         $orders->update(['department_id' => $maintenanceId]);
 
@@ -51,6 +50,35 @@ return new class () extends Migration {
     public function down(): void
     {
         // Data backfill: nothing to undo.
+    }
+
+    /**
+     * The shared Maintenance department, created if missing. This runs before P1-30 gives
+     * departments a company, so it looks at every department (kept here, not in app code, so
+     * the migration does not change when the app does).
+     */
+    private function maintenanceId(): int
+    {
+        $id = DB::table('departments')
+            ->whereNull('deleted_at')
+            ->whereRaw("LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.en'))) = 'maintenance'")
+            ->orderByDesc('active')
+            ->orderBy('id')
+            ->value('id');
+
+        if ($id !== null) {
+            return (int) $id;
+        }
+
+        $now = Carbon::now();
+
+        return (int) DB::table('departments')->insertGetId([
+            'name' => json_encode(['en' => 'Maintenance', 'ar' => 'الصيانة'], JSON_UNESCAPED_UNICODE),
+            'description' => null,
+            'active' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
     }
 
     /**

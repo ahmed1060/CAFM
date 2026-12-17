@@ -423,6 +423,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - The migration must be idempotent and must also run on a **copy** of V1's database at release (plan 7.4).
 - **Test:** company A can't see, use or edit company B's departments. After migration, every existing record keeps a department of its own company.
 - **Effort:** M.
+- **Status (17 Dec 2026):** done in the P1-30 PR. Owner chose that every company gets a copy of **all** of today's departments (a deleted department goes only to the companies that still use it). Migration `2026_12_17_100100_add_company_to_departments` adds `company_id`, makes the copies and moves work orders, `users.department_id` and `department_user` to the copy of their own company; it only touches departments with no company, so running it again changes nothing. Every department list, option list, check and report filter now keeps to the user's companies (super admin: all); another company's department is 404 or 422. Company admins can view, add, edit and delete their own departments (`2026_12_17_100000_grant_company_admin_department_permissions`). A new company gets its own Maintenance department, and a request with no department goes to its company's Maintenance. Track B (after the phase1-moez merge): the company picker on the web department form for the super admin.
 
 ### [ ] P1-31 Merge "Work Order Type" into Department
 - **Closes:** WO-01, CLS-03, the departments and categories part of CLS-12 (decisions D1, D1a, D1b; plan 1.C step 9).

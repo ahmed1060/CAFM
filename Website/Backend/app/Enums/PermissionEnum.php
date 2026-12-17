@@ -371,6 +371,11 @@ class PermissionEnum
             self::WORK_PERMIT_TASKS_EDIT,
             self::WORK_PERMIT_TASKS_IMPORT_BULK,
             self::DEPARTMENTS_VIEW_LIST,
+            // P1-30 (D2): company admins manage their own company's departments.
+            self::DEPARTMENTS_VIEW_DETAILS,
+            self::DEPARTMENTS_CREATE,
+            self::DEPARTMENTS_EDIT,
+            self::DEPARTMENTS_DELETE,
             self::SETTINGS_VIEW,
             self::SETTINGS_GENERAL,
             self::SETTINGS_CLIENT_INFO,
