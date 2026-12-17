@@ -15,8 +15,19 @@ import {
   useGetAssets,
 } from "@/dashboard/assets/hooks/assetsQueries";
 import { useTranslation } from "react-i18next";
+import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
 
-export default function AssignToAssetsSection() {
+interface AssignToAssetsSectionProps {
+  /** Editing an existing checklist: it must keep at least one compound. */
+  isEdit?: boolean;
+  /** The user can list compounds, so the picker can be shown. */
+  canPickSites?: boolean;
+}
+
+export default function AssignToAssetsSection({
+  isEdit = false,
+  canPickSites = false,
+}: AssignToAssetsSectionProps) {
   const { i18n, t } = useTranslation("ppms");
   const lang = i18n.language as "en" | "ar";
 
@@ -52,6 +63,18 @@ export default function AssignToAssetsSection() {
   );
 
   const { data: assets, isLoading: loadingAssets } = useGetAssets({});
+
+  // P1-33: the compounds a category checklist is offered at.
+  const { data: sitesData, isLoading: loadingSites } = useGetSites(
+    {},
+    { enabled: canPickSites },
+  );
+  const siteOptions =
+    sitesData?.data?.data?.map((site) => ({
+      label: site.name[lang] || (site.name.en as string),
+      value: String(site.id),
+    })) || [];
+  const hasAsset = assetId != null && assetId !== 0;
 
   const categoryOptions =
     categoriesData?.data?.data?.map((c) => ({
@@ -202,6 +225,45 @@ export default function AssignToAssetsSection() {
             </BaseField>
           )}
         />
+
+        {/* compounds (P1-33): an asset checklist follows its asset's compound */}
+        {canPickSites && (
+          <GridItem colSpan={{ base: 1, md: 3 }}>
+            {hasAsset ? (
+              <BaseField label={t("assign_assets.sites")}>
+                <Text fontSize="sm" color="fg.muted">
+                  {t("assign_assets.sites_follow_asset")}
+                </Text>
+              </BaseField>
+            ) : (
+              <Controller
+                control={control}
+                name="site_ids"
+                rules={{
+                  validate: (value) =>
+                    !isEdit ||
+                    (value?.length ?? 0) > 0 ||
+                    t("assign_assets.sites_required"),
+                }}
+                render={({ field }) => (
+                  <BaseField
+                    label={t("assign_assets.sites")}
+                    helperText={isEdit ? undefined : t("assign_assets.sites_hint")}
+                    error={errors.site_ids?.message}>
+                    <BaseSelect
+                      multiple
+                      options={siteOptions}
+                      placeholder={t("assign_assets.select_sites")}
+                      loading={loadingSites}
+                      value={field.value ?? []}
+                      onValueChange={(e) => field.onChange(e.value.map(String))}
+                    />
+                  </BaseField>
+                )}
+              />
+            )}
+          </GridItem>
+        )}
 
         {/* assignment preview */}
         {categoryId !== 0 && categoryId !== null && (

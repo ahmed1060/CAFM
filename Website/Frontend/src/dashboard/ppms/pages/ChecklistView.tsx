@@ -21,6 +21,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useGetChecklist } from "../hooks/ppmsQueries";
 import { useGetTaskGroups } from "@/dashboard/settings/hooks/taskGroupsQueries";
 import { LuArrowLeft, LuLayers, LuListChecks } from "react-icons/lu";
+import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
+import { checklistSiteNames } from "../utils/checklistSites";
 
 const DetailItem = ({
   label,
@@ -47,7 +49,6 @@ export default function ChecklistView() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation("ppms");
-  const { t: tCore } = useTranslation();
   const currentLang = i18n.language as "en" | "ar";
 
   const { data: checklistData, isLoading, error } = useGetChecklist(id!);
@@ -116,21 +117,15 @@ export default function ChecklistView() {
 
   if (error || !checklist) {
     return (
-      <Center h="50vh">
-        <VStack>
-          <Text color="red.500">{tCore("errors.failed_to_load")}</Text>
-          <HStack>
-            <Button variant="outline" onClick={() => window.location.reload()}>
-              {tCore("actions.retry")}
-            </Button>
-            <Button variant="outline" onClick={() => navigate(-1)}>
-              {tCore("actions.back")}
-            </Button>
-          </HStack>
-        </VStack>
-      </Center>
+      <LoadErrorState
+        error={error}
+        record="checklist"
+        onBack={() => navigate("/ppms/checklist")}
+      />
     );
   }
+
+  const siteNames = checklistSiteNames(checklist.sites, currentLang);
 
   return (
     <Container fluid>
@@ -178,6 +173,23 @@ export default function ChecklistView() {
               <DetailItem
                 label={t("form.estimated_duration")}
                 value={checklist.duration}
+              />
+              <DetailItem
+                label={t("assign_assets.sites")}
+                colSpan={{ base: 1, md: 2 }}
+                value={
+                  siteNames.length > 0 ? (
+                    <HStack wrap="wrap" gap={2}>
+                      {siteNames.map((name) => (
+                        <Badge key={name} variant="outline">
+                          {name}
+                        </Badge>
+                      ))}
+                    </HStack>
+                  ) : (
+                    "- - - "
+                  )
+                }
               />
               {checklist.ppm_plan_id && (
                 <DetailItem

@@ -178,7 +178,8 @@
     "duration": "المدة",
     "tasks": "المهام",
     "actions": "الإجراءات",
-    "duration_placeholder": "{{count}} دقيقة"
+    "duration_placeholder": "{{count}} دقيقة",
+    "sites": "المواقع"
   },
   "actions": {
     "add_plan": "إضافة خطة PPM",
@@ -404,7 +405,12 @@
     "no_categories": "لا توجد فئات",
     "assign_to_asset": "التعيين لأصل",
     "no_asset": "لا يوجد أصل",
-    "select_asset": "اختر أصل"
+    "select_asset": "اختر أصل",
+    "sites": "المواقع",
+    "select_sites": "اختر المواقع",
+    "sites_hint": "اتركه فارغًا لاستخدام موقعك الحالي.",
+    "sites_required": "اختر موقعًا واحدًا على الأقل.",
+    "sites_follow_asset": "قائمة الفحص الخاصة بأصل تُستخدم في موقع هذا الأصل."
   },
   "common_tools": {
     "multimeter": "مقياس متعدد (Multimeter)",

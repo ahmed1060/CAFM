@@ -62,7 +62,8 @@
     "new_version": "A new version of the app is available. Reload the page to continue.",
     "reload": "Reload",
     "retry": "Try again",
-    "go_home": "Back to the start"
+    "go_home": "Back to the start",
+    "no_access_checklist": "You do not have access to this checklist."
   },
   "units": {
     "hours": "hours",
