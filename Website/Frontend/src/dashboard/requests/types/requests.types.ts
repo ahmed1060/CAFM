@@ -43,11 +43,12 @@ export interface TimeTrackingType {
   frozen_minutes: number;
 }
 
+// P1-29: every field is null when the request has no SLA target; met is null until there is a result.
 export interface SLAMetricsType {
-  expected_minutes: number;
-  actual_minutes: number;
-  variance_minutes: number;
-  met: boolean;
+  expected_minutes: number | null;
+  actual_minutes: number | null;
+  variance_minutes: number | null;
+  met: boolean | null;
 }
 
 export interface SLAPerformanceType {

@@ -79,6 +79,8 @@ export interface AnalyticsKpis {
   completion_rate: number;
   avg_response_time_minutes: number;
   sla_compliance_percent: number;
+  /** P1-29: completed work with no SLA target; it is left out of sla_compliance_percent. */
+  no_sla_count?: number;
 }
 
 export interface MonthlyPerformanceTrend {

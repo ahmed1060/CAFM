@@ -210,7 +210,9 @@
         "title": "Avg Response Time"
       },
       "sla_compliance": {
-        "title": "SLA Compliance"
+        "title": "SLA Compliance",
+        "no_sla_one": "{{count}} completed with no SLA, not counted",
+        "no_sla_other": "{{count}} completed with no SLA, not counted"
       }
     },
     "charts": {

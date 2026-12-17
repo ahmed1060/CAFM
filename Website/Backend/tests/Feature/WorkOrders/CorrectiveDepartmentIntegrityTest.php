@@ -4,6 +4,7 @@ namespace Tests\Feature\WorkOrders;
 
 use App\Enums\CompanyTypeEnum;
 use App\Enums\MaintenanceCategoryEnum;
+use App\Enums\PermissionEnum;
 use App\Enums\ServiceTypeEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\UserRoleEnum;
@@ -24,6 +25,8 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /**
@@ -301,6 +304,60 @@ class CorrectiveDepartmentIntegrityTest extends TestCase
 
         $this->getJson("/api/v1/companies/{$other->id}/default-slas")->assertForbidden();
         $this->putJson("/api/v1/companies/{$other->id}/default-slas", ['slas' => []])->assertForbidden();
+    }
+
+    // ---- Default SLA permissions (2026-12-17) ----
+
+    public function test_the_default_sla_follows_its_own_permissions_not_the_role(): void
+    {
+        $url = "/api/v1/companies/{$this->company->id}/default-slas";
+
+        // A site manager loses the card once the role no longer holds default_sla.view.
+        Role::findByName(UserRoleEnum::SITE_MANAGER, 'web')->revokePermissionTo(PermissionEnum::DEFAULT_SLA_VIEW);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SITE_MANAGER));
+        $this->getJson($url)->assertForbidden();
+
+        // And can save once the role holds default_sla.edit, still only for their own company.
+        Role::findByName(UserRoleEnum::SITE_MANAGER, 'web')->givePermissionTo([PermissionEnum::DEFAULT_SLA_VIEW, PermissionEnum::DEFAULT_SLA_EDIT]);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SITE_MANAGER));
+        $this->putJson($url, ['slas' => [$this->defaultRow(WorkOrderPriorityEnum::HIGH, 60, 480)]])->assertOk();
+        $other = Company::query()->create(['name' => 'Other', 'type' => CompanyTypeEnum::CORPORATION]);
+        $this->putJson("/api/v1/companies/{$other->id}/default-slas", ['slas' => []])->assertForbidden();
+    }
+
+    public function test_roles_without_default_sla_permissions_cannot_see_it(): void
+    {
+        $url = "/api/v1/companies/{$this->company->id}/default-slas";
+
+        foreach ([UserRoleEnum::SUPERVISOR, UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER] as $role) {
+            Sanctum::actingAs($this->makeUser($role, [$this->maintenance->id]));
+            $this->getJson($url)->assertForbidden();
+            $this->putJson($url, ['slas' => []])->assertForbidden();
+        }
+    }
+
+    public function test_the_migration_keeps_default_sla_access_as_it_was(): void
+    {
+        $both = [PermissionEnum::DEFAULT_SLA_VIEW, PermissionEnum::DEFAULT_SLA_EDIT];
+        foreach ([UserRoleEnum::SUPER_ADMIN, UserRoleEnum::ADMIN, UserRoleEnum::SITE_MANAGER] as $role) {
+            Role::findByName($role, 'web')->revokePermissionTo(Role::findByName($role, 'web')->permissions->whereIn('name', $both));
+        }
+
+        $migration = require database_path('migrations/2026_12_17_180000_grant_default_sla_permissions.php');
+        $migration->up();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $holds = fn (string $role, string $permission) => Role::findByName($role, 'web')->hasPermissionTo($permission);
+        foreach ([UserRoleEnum::SUPER_ADMIN, UserRoleEnum::ADMIN] as $role) {
+            $this->assertTrue($holds($role, PermissionEnum::DEFAULT_SLA_VIEW));
+            $this->assertTrue($holds($role, PermissionEnum::DEFAULT_SLA_EDIT));
+        }
+        $this->assertTrue($holds(UserRoleEnum::SITE_MANAGER, PermissionEnum::DEFAULT_SLA_VIEW));
+        $this->assertFalse($holds(UserRoleEnum::SITE_MANAGER, PermissionEnum::DEFAULT_SLA_EDIT));
+        foreach ([UserRoleEnum::SUPERVISOR, UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER] as $role) {
+            $this->assertFalse($holds($role, PermissionEnum::DEFAULT_SLA_VIEW));
+        }
     }
 
     // ---- INT-08: staff need a department ----

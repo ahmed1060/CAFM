@@ -172,7 +172,10 @@
         "expected": "المتوقع",
         "actual": "الفعلي",
         "variance": "الفرق",
-        "minutes_unit": "دقيقة"
+        "minutes_unit": "دقيقة",
+        "no_sla": "بدون اتفاقية",
+        "pending": "قيد الانتظار",
+        "no_target": "لا توجد اتفاقية مستوى خدمة"
       },
       "time_tracking": {
         "title": "تفاصيل التتبع الزمني",

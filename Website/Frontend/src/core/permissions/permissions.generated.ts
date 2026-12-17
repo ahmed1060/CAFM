@@ -102,6 +102,8 @@ export const PERMISSIONS = [
   "settings.client_info",
   "settings.notification",
   "settings.security",
+  "default_sla.view",
+  "default_sla.edit",
   "view system logs",
   "onboarding",
   "sites.configure_settings",

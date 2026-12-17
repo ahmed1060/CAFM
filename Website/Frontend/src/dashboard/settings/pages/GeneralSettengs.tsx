@@ -5,6 +5,7 @@ import ChangePassword from "../components/ChangePassword";
 import CompanyInformation from "../components/CompanyInformation";
 import NotificationSettings from "../components/NotificationSettings";
 import SecuritySettings from "../components/SecuritySettings";
+import DefaultSlaSettings from "../components/DefaultSlaSettings";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 
 function GeneralSettengs() {
@@ -22,6 +23,11 @@ function GeneralSettengs() {
       {/* permission for company information */}
       <PermissionGuard permission="settings.client_info">
         <CompanyInformation />
+      </PermissionGuard>
+
+      {/* P1-29: company default SLA, shown to holders of default_sla.view */}
+      <PermissionGuard permission="default_sla.view">
+        <DefaultSlaSettings />
       </PermissionGuard>
 
       {/* permission for notification settings */}

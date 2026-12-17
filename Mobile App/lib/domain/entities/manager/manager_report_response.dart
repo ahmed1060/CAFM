@@ -44,12 +44,16 @@ class Kpis {
   final int? avgResponseTimeMinutes;
   @JsonKey(name: 'sla_compliance_percent')
   final int? slaCompliancePercent;
+  // P1-29: completed work with no SLA target; it is left out of slaCompliancePercent.
+  @JsonKey(name: 'no_sla_count')
+  final int? noSlaCount;
 
   const Kpis({
     this.totalRequests,
     this.completionRate,
     this.avgResponseTimeMinutes,
     this.slaCompliancePercent,
+    this.noSlaCount,
   });
 
   factory Kpis.fromJson(Map<String, dynamic> json) =>

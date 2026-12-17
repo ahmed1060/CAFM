@@ -207,6 +207,11 @@ class PermissionEnum
 
     public const SETTINGS_SECURITY = 'settings.security';
 
+    /** Frontend card: Settings → General → Default SLA (a company's SLA for sites with none of their own). */
+    public const DEFAULT_SLA_VIEW = 'default_sla.view';
+
+    public const DEFAULT_SLA_EDIT = 'default_sla.edit';
+
     /**
      * @return list<string>
      */
@@ -313,6 +318,8 @@ class PermissionEnum
             self::SETTINGS_CLIENT_INFO,
             self::SETTINGS_NOTIFICATION,
             self::SETTINGS_SECURITY,
+            self::DEFAULT_SLA_VIEW,
+            self::DEFAULT_SLA_EDIT,
         ];
     }
 
@@ -381,6 +388,8 @@ class PermissionEnum
             self::SETTINGS_CLIENT_INFO,
             self::SETTINGS_NOTIFICATION,
             self::SETTINGS_SECURITY,
+            self::DEFAULT_SLA_VIEW,
+            self::DEFAULT_SLA_EDIT,
         ];
     }
 
@@ -445,6 +454,7 @@ class PermissionEnum
             self::SETTINGS_GENERAL,
             self::SETTINGS_NOTIFICATION,
             self::SETTINGS_SECURITY,
+            self::DEFAULT_SLA_VIEW,
         ];
     }
 

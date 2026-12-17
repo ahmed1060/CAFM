@@ -119,5 +119,24 @@
       "delete_description": "This action cannot be undone.",
       "delete_confirmation": "Are you sure you want to delete \"{{name}}\"? This will remove it from the system."
     }
+  },
+  "default_sla": {
+    "title": "Default SLA",
+    "description": "Used for a site that has no SLA of its own for a request's priority. A priority that is switched off has no SLA.",
+    "company": "Company",
+    "pick_company": "Pick a company to see its default SLA.",
+    "no_company": "Your account isn't linked to a company yet.",
+    "on": "Default SLA",
+    "no_sla": "No SLA",
+    "toggle": "Default SLA for {{priority}}",
+    "fields": {
+      "response_time_during_minutes": "Response, working hours (min)",
+      "resolution_time_during_minutes": "Resolution, working hours (min)",
+      "response_time_after_minutes": "Response, after hours (min)",
+      "resolution_time_after_minutes": "Resolution, after hours (min)"
+    },
+    "min_minutes": "Enter whole minutes, 1 or more.",
+    "save": "Save default SLA",
+    "read_only": "Only a company admin can change the default SLA."
   }
 }

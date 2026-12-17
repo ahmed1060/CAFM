@@ -281,6 +281,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 ### Deploy notes
 - P1-39: one migration adds seven indexes (`2026_12_17_170000_add_hot_filter_indexes`). On a large `work_orders` or `notifications` table it can take a minute; run it outside working hours.
 - P1-39: lazy loading now writes a `lazy_loading` warning to the Laravel log on the development server (it never stops a request). Look through the log after the smoke test and send any warnings back as fixes.
+- After Phase 1 (Default SLA card): one migration gives the new `default_sla.view` and `default_sla.edit` permissions (`2026_12_17_180000_grant_default_sla_permissions`): super admin and company admin get both, site managers get view. Check: a company admin can edit the Default SLA card in General Settings, a site manager sees it read-only, and a supervisor doesn't see it.
 
 ### Checks
 - Open a list that has more than 100 rows without paging (for example assets): it shows the first 100, and paging still works.

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Dashboard\Companies;
 
 use App\Enums\PermissionEnum;
-use App\Enums\UserRoleEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\Companies\UpdateCompanyDefaultSlasRequest;
 use App\Models\Company;
@@ -20,9 +19,9 @@ class CompanyDefaultSlaController extends Controller
 {
     public function __construct()
     {
-        // A company setting: company admins hold settings.general (sites.edit is super-admin only).
-        $this->middleware('permission:'.PermissionEnum::SETTINGS_VIEW.'|'.PermissionEnum::COMPANIES_VIEW_LIST)->only(['index']);
-        $this->middleware('permission:'.PermissionEnum::SETTINGS_GENERAL)->only(['update']);
+        // Own permissions (2026-12-17); each check below also keeps the user inside their own company.
+        $this->middleware('permission:'.PermissionEnum::DEFAULT_SLA_VIEW)->only(['index']);
+        $this->middleware('permission:'.PermissionEnum::DEFAULT_SLA_EDIT)->only(['update']);
     }
 
     public function index(string $company): JsonResponse
@@ -44,7 +43,7 @@ class CompanyDefaultSlaController extends Controller
             return $this->showMessage('Company not found', 404);
         }
 
-        abort_unless($this->canEdit($request->user(), $model), 403, 'Only a super admin or this company\'s admin can change its default SLA.');
+        abort_unless($this->canEdit($request->user(), $model), 403, 'You can only change the default SLA of your own company.');
 
         $rows = $request->validated()['slas'];
 
@@ -101,17 +100,17 @@ class CompanyDefaultSlaController extends Controller
             return true;
         }
 
-        return $user->isCompanyAdmin()
+        return $user->can(PermissionEnum::DEFAULT_SLA_EDIT)
             && in_array((int) $company->id, $this->companyIdsOf($user), true);
     }
 
     private function canView(User $user, Company $company): bool
     {
-        if ($this->canEdit($user, $company)) {
+        if ($user->isSuperAdmin()) {
             return true;
         }
 
-        return $user->hasRole(UserRoleEnum::SITE_MANAGER)
+        return $user->can(PermissionEnum::DEFAULT_SLA_VIEW)
             && in_array((int) $company->id, $this->companyIdsOf($user), true);
     }
 
