@@ -11,30 +11,38 @@ use DateTimeInterface;
 
 /**
  * P1-29 (WO-05, INT-10): where a work order's SLA comes from.
+ * P1-31 (D1): the site SLA is set per department.
  *
- * 1. The site's own SLA for the service type and priority.
- * 2. Otherwise the company's default SLA for the priority.
+ * 1. The site's own SLA for the work order's department and priority.
+ * 2. Otherwise the company's default SLA for the priority (kept, owner 15 Dec).
  * 3. Otherwise no SLA: the work order has no targets and reports show it as "No SLA".
  *
- * Today the site SLA is keyed by service type (the old name for department, decision D1).
- * When P1-31 keys it by department, keep step 2 (owner, 15 Dec): a department with no SLA
- * at the site still falls back to the company default for the priority.
+ * A work order with no department yet (PPM until P1-32) uses the company department that its
+ * old service type maps to (LegacyServiceTypes), without creating anything.
  */
 final class SlaLookup
 {
     public static function find(WorkOrder $workOrder): SiteServiceSla|CompanyDefaultSla|null
     {
-        $sla = SiteServiceSla::query()
-            ->where('site_id', $workOrder->site_id)
-            ->where('service_type', $workOrder->service_type)
-            ->where('priority', $workOrder->priority)
-            ->first();
+        $companyId = Site::withoutGlobalScopes()->whereKey($workOrder->site_id)->value('company_id');
 
-        if ($sla !== null) {
-            return $sla;
+        $departmentId = $workOrder->department_id;
+        if ($departmentId === null && $companyId !== null && $workOrder->service_type !== null) {
+            $departmentId = LegacyServiceTypes::departmentId((int) $companyId, (int) $workOrder->service_type, create: false);
         }
 
-        $companyId = Site::withoutGlobalScopes()->whereKey($workOrder->site_id)->value('company_id');
+        if ($departmentId !== null) {
+            $sla = SiteServiceSla::query()
+                ->where('site_id', $workOrder->site_id)
+                ->where('department_id', $departmentId)
+                ->where('priority', $workOrder->priority)
+                ->first();
+
+            if ($sla !== null) {
+                return $sla;
+            }
+        }
+
         if ($companyId === null) {
             return null;
         }

@@ -65,7 +65,7 @@ class DepartmentOptionsTest extends TestCase
         $maintenance = collect($response->json('data'))->firstWhere('id', $this->maintenance->id);
         $this->assertEquals(['en' => 'Maintenance', 'ar' => 'الصيانة'], $maintenance['name']);
         $this->assertSame([], $maintenance['categories']);
-        $this->assertSame(['id', 'name', 'categories'], array_keys($maintenance));
+        $this->assertSame(['id', 'name', 'code', 'service_class', 'categories'], array_keys($maintenance));
 
         // The full department list stays behind departments.view_list.
         $this->getJson('/api/v1/departments')->assertForbidden();
@@ -82,7 +82,8 @@ class DepartmentOptionsTest extends TestCase
     {
         Sanctum::actingAs($this->makeUser(UserRoleEnum::CLIENT_USER));
 
-        $this->postJson('/api/v1/corrective-work-orders', $this->payload())
+        // P1-31 (D1): an old app's service_type counts as a choice, so leave it out here.
+        $this->postJson('/api/v1/corrective-work-orders', array_diff_key($this->payload(), ['service_type' => 0, 'maintenance_category' => 0]))
             ->assertStatus(422)
             ->assertJsonValidationErrors('department_id');
         $this->postJson('/api/v1/corrective-work-orders', $this->payload(['department_id' => $this->retired->id]))

@@ -29,6 +29,12 @@ class CorrectiveWorkOrderListResource extends JsonResource
             'site_id' => $this->site_id,
             'site_name' => $this->whenLoaded('site', fn () => $this->site ? $this->site->getTranslations('name') : null),
             'department_id' => $this->department_id,
+            // P1-31 (D1): the category of the request's department.
+            'department_category_id' => $this->department_category_id,
+            'department_category' => $this->whenLoaded('departmentCategory', fn () => $this->departmentCategory ? [
+                'id' => $this->departmentCategory->id,
+                'name' => $this->departmentCategory->getTranslations('name'),
+            ] : null),
             'department_name' => $this->whenLoaded('department', fn () => $this->department ? $this->department->getTranslations('name') : null),
             'building_id' => $this->building_id,
             'building_name' => $this->whenLoaded('building', fn () => $this->building ? $this->building->getTranslations('name') : null),

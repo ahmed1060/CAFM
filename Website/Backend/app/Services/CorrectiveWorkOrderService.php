@@ -2,11 +2,11 @@
 
 namespace App\Services;
 
-use App\Enums\ServiceTypeEnum;
 use App\Enums\SystemLogAction;
 use App\Enums\WorkOrderStatusEnum;
 use App\Events\CorrectiveWorkOrderCreated;
 use App\Events\NotificationEvent;
+use App\Models\DepartmentCategory;
 use App\Models\PpmPlan;
 use App\Models\Site;
 use App\Models\User;
@@ -46,6 +46,10 @@ class CorrectiveWorkOrderService extends BaseService
         $photos = $data['photos'] ?? [];
         unset($data['photos']);
         $data['status'] = WorkOrderStatusEnum::SUBMITTED;
+
+        // P1-31 (D1): service_type and maintenance_category are history only; the request maps
+        // them to department_id / department_category_id.
+        unset($data['service_type'], $data['maintenance_category']);
 
         // P1-29 (WO-02, D5): a corrective always has a department; none given means Maintenance.
         // P1-30 (D2): the Maintenance department of the site's company.
@@ -876,23 +880,28 @@ class CorrectiveWorkOrderService extends BaseService
     {
         $before = $model->fresh()->systemLogSnapshot();
 
-        // P1-29 (WO-04c): the maintenance category only belongs to Maintenance work.
-        $serviceType = (int) ($data['service_type'] ?? $model->service_type);
-        if ($serviceType !== ServiceTypeEnum::MAINTENANCE) {
-            $data['maintenance_category'] = null;
+        // P1-31 (D1): service_type and maintenance_category are history only.
+        unset($data['service_type'], $data['maintenance_category']);
+
+        // P1-29 (WO-04c) + P1-31: the category belongs to one department, so a new department
+        // without a category of its own clears it.
+        $departmentId = (int) ($data['department_id'] ?? $model->department_id);
+        $categoryId = array_key_exists('department_category_id', $data) ? $data['department_category_id'] : $model->department_category_id;
+        if ($categoryId !== null && ! DepartmentCategory::query()->whereKey($categoryId)->where('department_id', $departmentId)->exists()) {
+            $data['department_category_id'] = null;
         }
 
-        $slaKeysBefore = array_map('intval', $model->only(['site_id', 'service_type', 'priority']));
+        $slaKeysBefore = array_map('intval', $model->only(['site_id', 'department_id', 'priority']));
 
         /** @var WorkOrder $workOrder */
         $workOrder = DB::transaction(function () use ($model, $data, $slaKeysBefore) {
             /** @var WorkOrder $workOrder */
             $workOrder = parent::update($model, $data);
 
-            // P1-29 (WO-04a): a new site, type or priority means new SLA targets,
+            // P1-29 (WO-04a): a new site, department or priority means new SLA targets,
             // still counted from when the request was raised.
             // (The repository returns a fresh copy, so compare against the values before the save.)
-            $slaKeysAfter = array_map('intval', $workOrder->only(['site_id', 'service_type', 'priority']));
+            $slaKeysAfter = array_map('intval', $workOrder->only(['site_id', 'department_id', 'priority']));
             if ($slaKeysAfter !== $slaKeysBefore) {
                 $this->setSlaTargets($workOrder, $workOrder->created_at);
             }

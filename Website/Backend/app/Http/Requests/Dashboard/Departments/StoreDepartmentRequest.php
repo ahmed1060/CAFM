@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard\Departments;
 
+use App\Enums\ServiceClassEnum;
 use App\Support\UserCompanies;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -40,7 +41,21 @@ class StoreDepartmentRequest extends FormRequest
             'description.en' => ['nullable', 'string'],
             'description.ar' => ['nullable', 'string'],
             'active' => ['sometimes', 'boolean'],
+            // P1-31 (D1): a short code, unique in the company, and the Soft/Hard service class.
+            'code' => ['nullable', 'string', 'max:50', Rule::unique('departments', 'code')
+                ->where('company_id', $this->targetCompanyId() ?? 0)],
+            'service_class' => ['nullable', 'integer', Rule::in(ServiceClassEnum::all())],
         ];
+    }
+
+    private function targetCompanyId(): ?int
+    {
+        if ($this->filled('company_id')) {
+            return $this->integer('company_id');
+        }
+        $companies = UserCompanies::of($this->user());
+
+        return $companies !== null && count($companies) === 1 ? (int) $companies[0] : null;
     }
 
     public function withValidator(Validator $validator): void

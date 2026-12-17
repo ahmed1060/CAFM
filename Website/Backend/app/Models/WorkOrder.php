@@ -35,6 +35,7 @@ class WorkOrder extends Model
         'work_order_type',
         'site_id',
         'department_id',
+        'department_category_id',
         'building_id',
         'floor_id',
         'unit_id',
@@ -73,6 +74,7 @@ class WorkOrder extends Model
         'work_order_type',
         'site_id',
         'department_id',
+        'department_category_id',
         'building_id',
         'floor_id',
         'unit_id',
@@ -124,6 +126,14 @@ class WorkOrder extends Model
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);
+    }
+
+    /**
+     * P1-31 (D1): the department's category (replaces maintenance_category).
+     */
+    public function departmentCategory(): BelongsTo
+    {
+        return $this->belongsTo(DepartmentCategory::class);
     }
 
     public function building(): BelongsTo
@@ -390,6 +400,8 @@ class WorkOrder extends Model
             'priority' => $this->priority,
             'service_type' => $this->service_type,
             'maintenance_category' => $this->maintenance_category,
+            'department_id' => $this->department_id,
+            'department_category_id' => $this->department_category_id,
             'assigned_to' => $this->assigned_to,
             'created_by' => $this->created_by,
             'reported_by' => $this->reported_by,

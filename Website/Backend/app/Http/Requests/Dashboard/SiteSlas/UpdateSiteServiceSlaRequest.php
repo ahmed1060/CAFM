@@ -25,7 +25,10 @@ class UpdateSiteServiceSlaRequest extends FormRequest
     {
         return [
             'site_id' => ['sometimes', 'required', 'integer', 'exists:sites,id'],
-            'service_type' => ['sometimes', 'required', 'integer', Rule::in(ServiceTypeEnum::all())],
+            // P1-31 (D1): the SLA is set per department. service_type is kept for app versions
+            // already installed and is mapped to the company's same-named department (else Maintenance).
+            'department_id' => ['sometimes', 'nullable', 'integer'],
+            'service_type' => ['sometimes', 'nullable', 'integer', Rule::in(ServiceTypeEnum::all())],
             'priority' => ['sometimes', 'required', 'integer', 'in:1,2,3,4'], // 1=emergency, 2=high, 3=medium, 4=low
             'response_time_during_minutes' => ['sometimes', 'required', 'integer', 'min:0'],
             'resolution_time_during_minutes' => ['sometimes', 'required', 'integer', 'min:0'],

@@ -77,6 +77,36 @@ final class ActiveExists
             : $rule->whereIn('company_id', $ids);
     }
 
+    /**
+     * P1-31 (D1a): an active department of the site's company that the site offers.
+     * With no site, nothing matches.
+     */
+    public static function departmentAtSite(?int $siteId): Exists
+    {
+        if ($siteId === null) {
+            return self::record('departments')->where(fn ($query) => $query->whereRaw('0 = 1'));
+        }
+
+        return self::record('departments')
+            ->where('active', true)
+            ->where(fn ($query) => $query->whereExists(fn ($offer) => $offer
+                ->from('department_site')
+                ->join('sites', 'sites.id', '=', 'department_site.site_id')
+                ->whereColumn('department_site.department_id', 'departments.id')
+                ->whereColumn('sites.company_id', 'departments.company_id')
+                ->where('department_site.site_id', $siteId)));
+    }
+
+    /**
+     * P1-31 (D1): an active category of this department. With no department, nothing matches.
+     */
+    public static function departmentCategory(?int $departmentId): Exists
+    {
+        return self::record('department_categories')
+            ->where('active', true)
+            ->where('department_id', $departmentId ?? 0);
+    }
+
     private static function record(string $table): Exists
     {
         return Rule::exists($table, 'id')->withoutTrashed();

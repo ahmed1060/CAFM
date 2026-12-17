@@ -125,7 +125,7 @@ class CorrectiveWorkOrderController extends Controller
         }
 
         $workOrders = $this->correctiveWorkOrderService->list(
-            withRelations: ['site', 'department', 'building', 'floor', 'unit', 'reportedBy', 'assignedTo', 'systemLogs.actor'],
+            withRelations: ['site', 'department', 'departmentCategory', 'building', 'floor', 'unit', 'reportedBy', 'assignedTo', 'systemLogs.actor'],
             orderBy: 'created_at',
             orderType: 'desc',
             callback: $callback
@@ -157,7 +157,7 @@ class CorrectiveWorkOrderController extends Controller
         $workOrder = $this->correctiveWorkOrderService->create($data);
 
         return $this->responseResource(
-            CorrectiveWorkOrderResource::make($workOrder->load(['site', 'department', 'building', 'floor', 'unit', 'createdBy', 'reportedBy', 'systemLogs.actor'])),
+            CorrectiveWorkOrderResource::make($workOrder->load(['site', 'department', 'departmentCategory', 'building', 'floor', 'unit', 'createdBy', 'reportedBy', 'systemLogs.actor'])),
             ['message' => 'Corrective work order created successfully'],
             201
         );
@@ -180,6 +180,7 @@ class CorrectiveWorkOrderController extends Controller
         $this->correctiveWorkOrderService->loadRelations($workOrder, [
             'site',
             'department',
+            'departmentCategory',
             'building',
             'floor',
             'unit',
@@ -526,7 +527,7 @@ class CorrectiveWorkOrderController extends Controller
         // Latest 5 corrective work orders (for UI list), shaped like index endpoint
         $latestWorkOrders = CorrectiveWorkOrderListResource::collection(
             (clone $baseQuery)
-                ->with(['site', 'department', 'building', 'floor', 'unit', 'reportedBy', 'assignedTo', 'systemLogs.actor'])
+                ->with(['site', 'department', 'departmentCategory', 'building', 'floor', 'unit', 'reportedBy', 'assignedTo', 'systemLogs.actor'])
                 ->orderByDesc('created_at')
                 ->limit(5)
                 ->get()

@@ -2,7 +2,8 @@
 
 namespace App\Support;
 
-use Illuminate\Support\Carbon;
+use App\Enums\ServiceTypeEnum;
+use App\Models\Department;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -34,15 +35,22 @@ final class MaintenanceDepartment
             return $id;
         }
 
-        $now = Carbon::now();
-
-        return (int) DB::table('departments')->insertGetId([
+        // P1-31: created through the model, so every site of the company offers it, with the
+        // Maintenance code, class and categories.
+        $type = LegacyServiceTypes::TYPES[ServiceTypeEnum::MAINTENANCE];
+        $department = Department::query()->create([
             'company_id' => $companyId,
-            'name' => json_encode(['en' => 'Maintenance', 'ar' => 'الصيانة'], JSON_UNESCAPED_UNICODE),
-            'description' => null,
+            'code' => Department::query()->where('company_id', $companyId)->where('code', $type['code'])->exists() ? null : $type['code'],
+            'service_class' => $type['class'],
+            'name' => ['en' => $type['en'], 'ar' => $type['ar']],
             'active' => true,
-            'created_at' => $now,
-            'updated_at' => $now,
         ]);
+
+        $sort = 0;
+        foreach (LegacyServiceTypes::MAINTENANCE_CATEGORIES as $name) {
+            $department->categories()->create(['name' => $name, 'active' => true, 'sort_order' => ++$sort]);
+        }
+
+        return (int) $department->id;
     }
 }

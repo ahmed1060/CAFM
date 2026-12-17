@@ -83,6 +83,7 @@ class AnalyticsController extends Controller
                 'priority_distribution' => [],
                 'resolution_time_distribution' => [],
                 'service_type_performance' => [],
+                'department_performance' => [],
                 'top_technician_performance' => [],
             ]);
         }
@@ -122,6 +123,7 @@ class AnalyticsController extends Controller
         $priorityDistribution = $this->priorityDistribution($siteIds, $departmentIds, $workOrderTypes, $start, $end);
         $resolutionTimeDistribution = $this->resolutionTimeDistribution($siteIds, $departmentIds, $workOrderTypes, $start, $end);
         $serviceTypePerformance = $this->serviceTypePerformance($siteIds, $departmentIds, $workOrderTypes, $start, $end);
+        $departmentPerformance = $this->departmentPerformance($siteIds, $departmentIds, $workOrderTypes, $start, $end);
         $topTechnicianPerformance = $this->topTechnicianPerformance($siteIds, $departmentIds, $workOrderTypes, $start, $end);
 
         $availableCompanies = $user->isSuperAdmin()
@@ -162,6 +164,7 @@ class AnalyticsController extends Controller
             'priority_distribution' => $priorityDistribution,
             'resolution_time_distribution' => $resolutionTimeDistribution,
             'service_type_performance' => $serviceTypePerformance,
+            'department_performance' => $departmentPerformance,
             'top_technician_performance' => $topTechnicianPerformance,
         ]);
     }
@@ -502,22 +505,67 @@ class AnalyticsController extends Controller
     }
 
     /**
-     * @param  array<int>  $siteIds
-     * @param  array<int>  $departmentIds
+     * P1-31 (D1): kept for app versions already installed. New requests have no service type,
+     * so this only counts older ones; department_performance is the current view.
+     *
      * @return list<array{service_type: int, label: string, total_requests: int, completed_count: int, avg_resolution_minutes: int, sla_compliance_percent: int}>
      */
     private function serviceTypePerformance(array $siteIds, array $departmentIds, array $workOrderTypes, Carbon $start, Carbon $end): array
+    {
+        $by = $this->performanceBy('service_type', $siteIds, $departmentIds, $workOrderTypes, $start, $end);
+
+        $out = [];
+        foreach (ServiceTypeEnum::labels() as $type => $label) {
+            $out[] = ['service_type' => (int) $type, 'label' => (string) $label] + $this->performanceRow($by, $type);
+        }
+
+        usort($out, fn ($a, $b) => $b['total_requests'] <=> $a['total_requests']);
+
+        return $out;
+    }
+
+    /**
+     * P1-31 (D1): the same figures grouped by department.
+     *
+     * @return list<array{department_id: int, label: string, name: array<string, string>, total_requests: int, completed_count: int, avg_resolution_minutes: int, sla_compliance_percent: int}>
+     */
+    private function departmentPerformance(array $siteIds, array $departmentIds, array $workOrderTypes, Carbon $start, Carbon $end): array
+    {
+        $by = $this->performanceBy('department_id', $siteIds, $departmentIds, $workOrderTypes, $start, $end);
+
+        $ids = array_keys($by['total'] + $by['completed']);
+        $departments = Department::withTrashed()->whereIn('id', $ids)->get(['id', 'name'])->keyBy('id');
+
+        $out = [];
+        foreach ($ids as $id) {
+            if ($id === '' || $id === null) {
+                continue;
+            }
+            $department = $departments->get((int) $id);
+            $out[] = [
+                'department_id' => (int) $id,
+                'label' => $department ? (string) $department->name : '',
+                'name' => $department ? $department->getTranslations('name') : [],
+            ] + $this->performanceRow($by, $id);
+        }
+
+        usort($out, fn ($a, $b) => $b['total_requests'] <=> $a['total_requests']);
+
+        return $out;
+    }
+
+    /**
+     * Counts per value of $column: created, completed, average resolution minutes, completed
+     * with an SLA, and completed within the SLA.
+     *
+     * @return array{total: array, completed: array, avg: array, sla_total: array, sla_ok: array}
+     */
+    private function performanceBy(string $column, array $siteIds, array $departmentIds, array $workOrderTypes, Carbon $start, Carbon $end): array
     {
         $created = WorkOrder::query()
             ->whereIn('site_id', $siteIds)
             ->whereBetween('created_at', [$start, $end]);
         $this->applyAnalyticsFilters($created, $departmentIds, $workOrderTypes);
-
-        $totalByType = (clone $created)
-            ->selectRaw('service_type, COUNT(*) as c')
-            ->groupBy('service_type')
-            ->pluck('c', 'service_type')
-            ->toArray();
 
         $completedQuery = WorkOrder::query()
             ->whereIn('site_id', $siteIds)
@@ -525,64 +573,46 @@ class AnalyticsController extends Controller
             ->whereBetween('completed_at', [$start, $end]);
         $this->applyAnalyticsFilters($completedQuery, $departmentIds, $workOrderTypes);
 
-        $completedByType = (clone $completedQuery)
-            ->selectRaw('service_type, COUNT(*) as c')
-            ->groupBy('service_type')
-            ->pluck('c', 'service_type')
+        $count = fn ($query) => (clone $query)
+            ->selectRaw("{$column}, COUNT(*) as c")
+            ->groupBy($column)
+            ->pluck('c', $column)
             ->toArray();
 
-        $avgMinutesByType = (clone $completedQuery)
-            ->selectRaw('service_type, AVG(TIMESTAMPDIFF(MINUTE, created_at, completed_at)) as avg_minutes')
-            ->groupBy('service_type')
-            ->pluck('avg_minutes', 'service_type')
-            ->toArray();
-
-        // P1-29 (INT-10): only work with an SLA counts towards compliance.
-        $slaTotalByType = (clone $completedQuery)
-            ->whereNotNull('target_resolution_at')
-            ->selectRaw('service_type, COUNT(*) as c')
-            ->groupBy('service_type')
-            ->pluck('c', 'service_type')
-            ->toArray();
-
-        $slaOkQuery = WorkOrder::query()
-            ->whereIn('site_id', $siteIds)
-            ->whereNotNull('completed_at')
-            ->whereBetween('completed_at', [$start, $end])
+        $slaOkQuery = (clone $completedQuery)
             ->whereNotNull('target_resolution_at')
             ->whereColumn('completed_at', '<=', 'target_resolution_at');
-        $this->applyAnalyticsFilters($slaOkQuery, $departmentIds, $workOrderTypes);
-        $slaOkByType = $slaOkQuery
-            ->selectRaw('service_type, COUNT(*) as c')
-            ->groupBy('service_type')
-            ->pluck('c', 'service_type')
-            ->toArray();
 
-        $labels = ServiceTypeEnum::labels();
-        $out = [];
-        foreach ($labels as $type => $label) {
-            $total = (int) ($totalByType[$type] ?? 0);
-            $completed = (int) ($completedByType[$type] ?? 0);
-            $avg = $avgMinutesByType[$type] ?? null;
-            $avg = $avg !== null ? (int) round((float) $avg) : 0;
-            $slaTotal = (int) ($slaTotalByType[$type] ?? 0);
-            $slaOk = (int) ($slaOkByType[$type] ?? 0);
-            $slaPct = $slaTotal > 0 ? (int) round(100 * $slaOk / $slaTotal) : 0;
+        return [
+            'total' => $count($created),
+            'completed' => $count($completedQuery),
+            'avg' => (clone $completedQuery)
+                ->selectRaw("{$column}, AVG(TIMESTAMPDIFF(MINUTE, created_at, completed_at)) as avg_minutes")
+                ->groupBy($column)
+                ->pluck('avg_minutes', $column)
+                ->toArray(),
+            // P1-29 (INT-10): only work with an SLA counts towards compliance.
+            'sla_total' => $count((clone $completedQuery)->whereNotNull('target_resolution_at')),
+            'sla_ok' => $count($slaOkQuery),
+        ];
+    }
 
-            $out[] = [
-                'service_type' => (int) $type,
-                'label' => (string) $label,
-                'total_requests' => $total,
-                'completed_count' => $completed,
-                'avg_resolution_minutes' => $avg,
-                'sla_compliance_percent' => $slaPct,
-            ];
-        }
+    /**
+     * @param  array{total: array, completed: array, avg: array, sla_total: array, sla_ok: array}  $by
+     * @return array{total_requests: int, completed_count: int, avg_resolution_minutes: int, sla_compliance_percent: int}
+     */
+    private function performanceRow(array $by, int|string $key): array
+    {
+        $avg = $by['avg'][$key] ?? null;
+        $slaTotal = (int) ($by['sla_total'][$key] ?? 0);
+        $slaOk = (int) ($by['sla_ok'][$key] ?? 0);
 
-        // Sort by total desc.
-        usort($out, fn ($a, $b) => $b['total_requests'] <=> $a['total_requests']);
-
-        return $out;
+        return [
+            'total_requests' => (int) ($by['total'][$key] ?? 0),
+            'completed_count' => (int) ($by['completed'][$key] ?? 0),
+            'avg_resolution_minutes' => $avg !== null ? (int) round((float) $avg) : 0,
+            'sla_compliance_percent' => $slaTotal > 0 ? (int) round(100 * $slaOk / $slaTotal) : 0,
+        ];
     }
 
     /**

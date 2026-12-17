@@ -29,6 +29,7 @@ use App\Http\Controllers\Dashboard\Roles\RolePermissionController;
 use App\Http\Controllers\Dashboard\Settings\SettingsController;
 use App\Http\Controllers\Dashboard\Sites\SiteArchiveController;
 use App\Http\Controllers\Dashboard\Sites\SiteController;
+use App\Http\Controllers\Dashboard\Sites\SiteDepartmentController;
 use App\Http\Controllers\Dashboard\Sites\SiteServiceSlaController;
 use App\Http\Controllers\Dashboard\Supervisor\SupervisorHomeController;
 use App\Http\Controllers\Dashboard\Units\UnitController;
@@ -136,6 +137,9 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'current.site'])->
     Route::post('sites/archived/{id}/restore', [SiteArchiveController::class, 'restore']);
     Route::delete('sites/archived/{id}', [SiteArchiveController::class, 'destroy']);
     Route::apiResource('sites', SiteController::class);
+    // P1-31 (D1): the departments a site offers.
+    Route::get('sites/{id}/departments', [SiteDepartmentController::class, 'index']);
+    Route::put('sites/{id}/departments', [SiteDepartmentController::class, 'update']);
     Route::patch('sites/{id}/deactivate', [SiteController::class, 'deactivate']);
     Route::post('sites/{id}/assign-manager', [SiteController::class, 'assignManager']);
     Route::apiResource('site-service-slas', SiteServiceSlaController::class);
@@ -160,6 +164,11 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'current.site'])->
     // Departments routes
     Route::get('departments/options', [DepartmentController::class, 'options']);
     Route::apiResource('departments', DepartmentController::class);
+    // P1-31 (D1): a department's categories.
+    Route::get('departments/{id}/categories', [DepartmentController::class, 'categories']);
+    Route::post('departments/{id}/categories', [DepartmentController::class, 'storeCategory']);
+    Route::put('departments/{id}/categories/{categoryId}', [DepartmentController::class, 'updateCategory']);
+    Route::delete('departments/{id}/categories/{categoryId}', [DepartmentController::class, 'destroyCategory']);
 
     // Users routes
     Route::get('users/stats', [UserController::class, 'stats']);

@@ -20,6 +20,15 @@ class DepartmentResource extends JsonResource
             'name' => $this->getTranslations('name'),
             'description' => $this->getTranslations('description'),
             'active' => $this->active,
+            // P1-31 (D1)
+            'code' => $this->code,
+            'service_class' => $this->service_class,
+            'categories' => $this->whenLoaded('categories', fn () => $this->categories->map(fn ($category) => [
+                'id' => $category->id,
+                'name' => $category->getTranslations('name'),
+                'active' => $category->active,
+                'sort_order' => $category->sort_order,
+            ])->values()),
             'users_count' => $this->whenLoaded('users', fn () => $this->users->count()),
         ];
     }
