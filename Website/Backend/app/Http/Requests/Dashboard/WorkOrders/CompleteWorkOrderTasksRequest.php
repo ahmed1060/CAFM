@@ -18,7 +18,8 @@ class CompleteWorkOrderTasksRequest extends FormRequest
     {
         return [
             'tasks' => ['required', 'array', 'min:1'],
-            'tasks.*.maintenance_task_id' => ['required', 'integer', 'exists:maintenance_tasks,id'],
+            // P1-33 (INT-14): must be a task already on the work order; checked in the controller.
+            'tasks.*.maintenance_task_id' => ['required', 'integer', 'distinct'],
             'tasks.*.completed' => ['required', 'boolean'],
             'tasks.*.notes' => ['nullable', 'string', 'max:1000'],
         ];

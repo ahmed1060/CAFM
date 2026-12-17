@@ -146,11 +146,11 @@ class Site extends Model
     }
 
     /**
-     * Get the PPM checklists created/imported for the site.
+     * P1-33: the PPM checklists offered at this site (a checklist can be offered at several).
      */
-    public function checklists(): HasMany
+    public function checklists(): BelongsToMany
     {
-        return $this->hasMany(Checklist::class);
+        return $this->belongsToMany(Checklist::class, 'checklist_site')->withTimestamps();
     }
 
     /**

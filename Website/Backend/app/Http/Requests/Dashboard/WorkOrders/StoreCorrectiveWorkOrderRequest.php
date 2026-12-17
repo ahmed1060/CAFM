@@ -73,9 +73,9 @@ class StoreCorrectiveWorkOrderRequest extends FormRequest
             ],
             // P1-31 (D1): the category, from the chosen department's own list.
             'department_category_id' => ['nullable', 'integer', ActiveExists::departmentCategory($departmentId)],
-            'building_id' => ['nullable', 'integer', 'exists:buildings,id'],
-            'floor_id' => ['nullable', 'integer', 'exists:floors,id'],
-            'unit_id' => ['nullable', 'integer', 'exists:units,id'],
+            'building_id' => ['nullable', 'integer', ActiveExists::live('buildings')],
+            'floor_id' => ['nullable', 'integer', ActiveExists::live('floors')],
+            'unit_id' => ['nullable', 'integer', ActiveExists::live('units')],
             'sub_location' => ['nullable', 'string', 'max:255'],
             // P1-31 (D1): kept only for app versions already installed; mapped to department_id above.
             'service_type' => ['sometimes', 'nullable', 'integer', Rule::in(ServiceTypeEnum::all())],

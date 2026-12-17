@@ -149,7 +149,7 @@ class GeneratePpmWorkOrders extends Command
             ? $plan->next_due->toDateString()
             : (string) $plan->next_due;
 
-        $assets = $plan->assets()->get();
+        $assets = $this->assetsAtPlanSite($plan, $plan->assets()->get(), $dueDate);
         $assetsCount = $assets->count();
         $daysLate = $this->daysLate($dueDate, $asOfDate);
 
@@ -198,8 +198,27 @@ class GeneratePpmWorkOrders extends Command
         $departmentId = $this->resolvePlanDepartment($plan);
 
         $planChecklists = $plan->checklists()
-            ->with('maintenanceTasks:id,checklist_id')
+            ->with(['maintenanceTasks:id,checklist_id', 'sites:id'])
             ->get();
+
+        // P1-33 (INT-02): a checklist for another site is left out and logged.
+        if ($plan->site_id !== null) {
+            $planChecklists = $planChecklists->filter(function ($checklist) use ($plan, $dueDate) {
+                if ($checklist->sites->contains('id', (int) $plan->site_id)) {
+                    return true;
+                }
+
+                $this->warn("Checklist id={$checklist->id} is not offered at the site of PPM plan id={$plan->id}. Left out.");
+                Log::warning('ppm.generate.checklist_skipped', [
+                    'plan_id' => $plan->id,
+                    'checklist_id' => $checklist->id,
+                    'due_date' => $dueDate,
+                    'reason' => 'checklist_at_other_site',
+                ]);
+
+                return false;
+            })->values();
+        }
 
         $planName = $plan->getTranslation('name', 'en') ?: $plan->plan_number;
         $dueDateCarbon = Carbon::parse($dueDate)->startOfDay();
@@ -321,6 +340,32 @@ class GeneratePpmWorkOrders extends Command
         $this->advanceNextDue($plan, $asOfDate, 'processed', $context);
 
         return $createdCount > 0 ? 'created' : 'skipped';
+    }
+
+    /**
+     * P1-33 (INT-02): an asset at another site than the plan's gets no work order; it is logged.
+     */
+    private function assetsAtPlanSite(PpmPlan $plan, $assets, string $dueDate)
+    {
+        if ($plan->site_id === null) {
+            return $assets;
+        }
+
+        return $assets->filter(function (Asset $asset) use ($plan, $dueDate) {
+            if ((int) $asset->site_id === (int) $plan->site_id) {
+                return true;
+            }
+
+            $this->warn("Asset id={$asset->id} is not at the site of PPM plan id={$plan->id}. Skipped.");
+            Log::warning('ppm.generate.asset_skipped', [
+                'plan_id' => $plan->id,
+                'asset_id' => $asset->id,
+                'due_date' => $dueDate,
+                'reason' => 'asset_at_other_site',
+            ]);
+
+            return false;
+        })->values();
     }
 
     private function findCycleWorkOrder(PpmPlan $plan, Asset $asset, string $dueDate): ?WorkOrder

@@ -495,6 +495,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - The work-permit update reads the right route parameter.
   - Replace the remaining bare `exists:` rules on write paths with P1-07's factory.
 - **Effort:** M.
+- **Status (17 Dec 2026):** done in the P1-33 PR. PPM plans take only assets at their site and checklists offered at their site (store, update, import; the generator leaves others out and logs them). Asset categories have no loops, the right level under their parent, one chain on assets and checklists, and can't be deleted while used. Zones and units take their site from their building and move with it. Task endpoints touch only the order's own tasks and are locked in Pending review and Closed. The work-permit update reads `work_permit`. Every bare `exists:` on write paths uses `ActiveExists::live()` (no deleted rows, no archived sites). **Owner decision (17 Dec):** a checklist is offered at one or more sites (`checklist_site`, migration `2026_12_17_130000_create_checklist_site_table`); see DECISIONS D7.
 
 ### [ ] P1-34 Lifecycle consistency
 - **Closes:** INT-04, INT-05, INT-07, INT-09, INT-11, INT-12, INT-16, CLS-08, INT-18, INT-19, INT-22, INT-23 (plan 1.F).

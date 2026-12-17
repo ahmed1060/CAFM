@@ -107,6 +107,7 @@ class ChecklistController extends Controller
         $withRelations = [
             'category.parent.parent',
             'asset:id,serial_number,name,site_id',
+            'sites:id,name',
         ];
 
         if ($includeTasks) {
@@ -118,16 +119,19 @@ class ChecklistController extends Controller
             withCountRelations: $includeTasks ? [] : ['maintenanceTasks'],
             orderBy: 'created_at',
             orderType: 'desc',
-            callback: $this->mergeWithSiteScopeCallback(function ($query) use ($request) {
+            callback: function ($query) use ($request) {
+                ($this->getChecklistSiteScopeCallback())($query);
+
                 $user = $request->user();
 
                 if ($user?->isSuperAdmin()
                     && ! $request->filled('site_id')
                     && $user->current_site_id !== null
                 ) {
-                    $query->where('site_id', (int) $user->current_site_id);
+                    $siteId = (int) $user->current_site_id;
+                    $query->whereHas('sites', fn ($sites) => $sites->where('sites.id', $siteId));
                 }
-            })
+            }
         );
 
         return ChecklistResource::collection($checklists);
@@ -153,7 +157,7 @@ class ChecklistController extends Controller
         $siteScope($query);
 
         $checklists = Checklist::query()->whereNotNull('asset_id');
-        $siteScope($checklists);
+        ($this->getChecklistSiteScopeCallback())($checklists);
 
         if ($scope === 'linked') {
             $linkedAssetIds = (clone $checklists)
@@ -250,9 +254,9 @@ class ChecklistController extends Controller
     private function checklistsExportQuery(Request $request)
     {
         $query = Checklist::query();
-        ($this->getSiteScopeCallback())($query);
+        ($this->getChecklistSiteScopeCallback())($query);
 
-        foreach (['category_id', 'asset_id', 'frequency', 'site_id'] as $attribute) {
+        foreach (['category_id', 'asset_id', 'frequency'] as $attribute) {
             $value = $request->input($attribute);
             if ($value !== null && $value !== '') {
                 $query->where($attribute, $value);
@@ -278,11 +282,16 @@ class ChecklistController extends Controller
         $maintenanceTasks = $data['maintenance_tasks'] ?? [];
         unset($data['maintenance_tasks']);
 
-        $this->setSiteIdForCreate($data);
-        $this->checklistService->applySiteId($data);
-        $this->checklistService->validateAssetSite($data['asset_id'] ?? null, $data['site_id'] ?? null);
+        // P1-33: a checklist is offered at one or more sites (owner decision 17 Dec).
+        if (! isset($data['site_ids'])) {
+            $this->setSiteIdForCreate($data);
+        }
+        $siteIds = $this->checklistService->resolveSites(null, $data);
+        unset($data['site_ids']);
+        $data['site_id'] = $siteIds[0] ?? null;
 
         $checklist = $this->checklistService->create($data);
+        $checklist = $this->checklistService->syncSites($checklist, $siteIds);
 
         if (! empty($maintenanceTasks)) {
             $checklist->maintenanceTasks()->createMany($maintenanceTasks);
@@ -292,6 +301,7 @@ class ChecklistController extends Controller
             ChecklistResource::make($checklist->load([
                 'category.parent.parent',
                 'asset',
+                'sites:id,name',
                 'maintenanceTasks.taskGroup',
             ])),
             ['message' => 'Checklist created successfully'],
@@ -315,6 +325,7 @@ class ChecklistController extends Controller
         $this->checklistService->loadRelations($checklist, [
             'category.parent.parent',
             'asset',
+            'sites:id,name',
             'maintenanceTasks.taskGroup',
         ]);
 
@@ -332,19 +343,19 @@ class ChecklistController extends Controller
             return $this->showMessage('Checklist not found', 404);
         }
 
-        $this->authorizeSiteAccessFor($checklist);
+        $this->authorizeChecklistAccess($checklist, true);
 
         $data = $request->validated();
         $maintenanceTasks = $data['maintenance_tasks'] ?? null;
         unset($data['maintenance_tasks']);
 
-        $this->authorizeDestinationSite($data);
-        $this->checklistService->validateAssetSite(
-            array_key_exists('asset_id', $data) ? $data['asset_id'] : $checklist->asset_id,
-            array_key_exists('site_id', $data) ? $data['site_id'] : $checklist->site_id,
-        );
+        $this->checklistService->validateScope($checklist, $data);
+        $siteIds = $this->checklistService->resolveSites($checklist, $data);
+        unset($data['site_ids']);
+        $data['site_id'] = $siteIds[0] ?? null;
 
         $checklist = $this->checklistService->update($checklist, $data);
+        $checklist = $this->checklistService->syncSites($checklist, $siteIds);
 
         if (is_array($maintenanceTasks)) {
             $this->syncMaintenanceTasksForChecklist($checklist, $maintenanceTasks);
@@ -354,6 +365,7 @@ class ChecklistController extends Controller
             ChecklistResource::make($checklist->load([
                 'category.parent.parent',
                 'asset',
+                'sites:id,name',
                 'maintenanceTasks.taskGroup',
             ])),
             ['message' => 'Checklist updated successfully']
@@ -413,7 +425,7 @@ class ChecklistController extends Controller
             return $this->showMessage('Checklist not found', 404);
         }
 
-        $this->authorizeSiteAccessFor($checklist);
+        $this->authorizeChecklistAccess($checklist, true);
 
         $this->checklistService->delete($checklist);
 
@@ -434,7 +446,7 @@ class ChecklistController extends Controller
     public function stats(Request $request)
     {
         $baseQuery = Checklist::query();
-        ($this->getSiteScopeCallback())($baseQuery);
+        ($this->getChecklistSiteScopeCallback())($baseQuery);
 
         $totalTemplates = (clone $baseQuery)->count();
         $dailyChecks = (clone $baseQuery)->where('frequency', FrequencyEnum::DAILY)->count();

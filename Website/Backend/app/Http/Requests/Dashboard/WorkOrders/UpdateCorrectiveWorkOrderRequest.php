@@ -78,9 +78,9 @@ class UpdateCorrectiveWorkOrderRequest extends FormRequest
             'department_category_id' => ['nullable', 'integer', ActiveExists::departmentCategory(
                 $this->filled('department_id') ? $this->integer('department_id') : ($order?->department_id !== null ? (int) $order->department_id : null)
             )],
-            'building_id' => ['sometimes', 'integer', 'exists:buildings,id'],
-            'floor_id' => ['nullable', 'integer', 'exists:floors,id'],
-            'unit_id' => ['nullable', 'integer', 'exists:units,id'],
+            'building_id' => ['sometimes', 'integer', ActiveExists::live('buildings')],
+            'floor_id' => ['nullable', 'integer', ActiveExists::live('floors')],
+            'unit_id' => ['nullable', 'integer', ActiveExists::live('units')],
             'sub_location' => ['nullable', 'string', 'max:255'],
             // P1-31 (D1): kept only for app versions already installed; mapped to department_id.
             'service_type' => ['sometimes', 'nullable', 'integer', Rule::in(ServiceTypeEnum::all())],

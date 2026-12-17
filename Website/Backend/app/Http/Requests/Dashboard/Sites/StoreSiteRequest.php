@@ -31,7 +31,7 @@ class StoreSiteRequest extends FormRequest
     {
         return [
             // Company
-            'company_id' => ['required', 'integer', 'exists:companies,id'],
+            'company_id' => ['required', 'integer', ActiveExists::live('companies')],
 
             // Basic Information
             'name' => ['required', 'array'],

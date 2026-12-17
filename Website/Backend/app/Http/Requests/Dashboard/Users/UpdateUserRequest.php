@@ -39,7 +39,7 @@ class UpdateUserRequest extends FormRequest
         }
 
         return [
-            'company_id' => ['sometimes', 'nullable', 'integer', 'exists:companies,id'],
+            'company_id' => ['sometimes', 'nullable', 'integer', ActiveExists::live('companies')],
             'site_ids' => ['sometimes', 'nullable', 'array'],
             'site_ids.*' => ['integer', ActiveExists::site($this->integer('company_id') ?: null)],
             'current_site_id' => ['sometimes', 'nullable', 'integer', ActiveExists::site($this->integer('company_id') ?: null)],

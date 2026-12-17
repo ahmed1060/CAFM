@@ -6,6 +6,7 @@ use App\Imports\Concerns\ImportsRowRange;
 use App\Imports\Concerns\ReadsImportSpreadsheet;
 use App\Services\ChecklistTaskGroupService;
 use App\Services\MaintenanceTaskService;
+use App\Support\ActiveExists;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -257,7 +258,7 @@ class MaintenanceTaskTemplateImport
             'description' => ['nullable', 'string'],
             'required' => ['nullable', 'boolean'],
             'order' => ['nullable', 'integer', 'min:0'],
-            'task_group_id' => ['nullable', 'integer', 'exists:checklist_task_groups,id'],
+            'task_group_id' => ['nullable', 'integer', ActiveExists::live('checklist_task_groups')],
         ];
     }
 }

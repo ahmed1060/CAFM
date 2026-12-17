@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard\PpmPlans;
 
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ImportPpmPlansRequest extends FormRequest
@@ -18,7 +19,7 @@ class ImportPpmPlansRequest extends FormRequest
     {
         return [
             'file' => ['required', 'file', 'mimes:xlsx,xls', 'max:10240'],
-            'site_id' => ['required', 'integer', 'exists:sites,id'],
+            'site_id' => ['required', 'integer', ActiveExists::live('sites')],
         ];
     }
 

@@ -2,10 +2,11 @@
 
 namespace App\Imports;
 
-use App\Imports\Concerns\ImportsRowRange;
 use App\Enums\FrequencyEnum;
+use App\Imports\Concerns\ImportsRowRange;
 use App\Models\Asset;
 use App\Services\ChecklistService;
+use App\Support\ActiveExists;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -329,7 +330,7 @@ class ChecklistTemplateImport
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
             'name.ar' => ['required', 'string', 'max:255'],
-            'category_id' => ['nullable', 'integer', 'exists:asset_categories,id'],
+            'category_id' => ['nullable', 'integer', ActiveExists::live('asset_categories')],
             'asset_id' => ['nullable', 'integer', $assetRule],
             'site_id' => [Rule::requiredIf($allowedSiteIds !== null), 'nullable', 'integer', $siteRule],
             'frequency' => ['required', 'integer', Rule::in(FrequencyEnum::all())],

@@ -4,6 +4,7 @@ namespace App\Http\Requests\Dashboard\WorkPermits;
 
 use App\Enums\SafetyCategoryEnum;
 use App\Enums\WorkPermitWorkTypeEnum;
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -29,9 +30,9 @@ class StoreWorkPermitRequest extends FormRequest
                 Rule::requiredIf(fn () => $this->user()?->isSuperAdmin()),
                 'nullable',
                 'integer',
-                'exists:sites,id',
+                ActiveExists::live('sites'),
             ],
-            'asset_category_id' => ['required', 'integer', 'exists:asset_categories,id'],
+            'asset_category_id' => ['required', 'integer', ActiveExists::live('asset_categories')],
             'checklist_number' => ['nullable', 'string', 'max:255', 'unique:work_permits,checklist_number'],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],

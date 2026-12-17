@@ -795,7 +795,7 @@ class SiteScopedFullDataExport
             $writer,
             'Checklists',
             ['Site', 'Name EN', 'Name AR', 'Category', 'Frequency', 'Duration', 'Safety Notes', 'Created At'],
-            Checklist::query()->with('category:id,name')->whereIn('site_id', $siteIds),
+            Checklist::query()->with('category:id,name')->whereHas('sites', fn ($sites) => $sites->whereIn('sites.id', $siteIds)),
             fn (Checklist $c) => [
                 $this->siteNameById($c->site_id),
                 $this->t($c, 'name', 'en'),

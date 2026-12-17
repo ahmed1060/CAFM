@@ -45,7 +45,7 @@ class UpdateSiteRequest extends FormRequest
 
         return [
             // Company
-            'company_id' => ['sometimes', 'required', 'integer', 'exists:companies,id'],
+            'company_id' => ['sometimes', 'required', 'integer', ActiveExists::live('companies')],
 
             // Basic Information
             'name' => ['sometimes', 'required', 'array'],

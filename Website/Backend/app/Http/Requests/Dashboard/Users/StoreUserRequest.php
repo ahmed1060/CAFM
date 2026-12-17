@@ -33,7 +33,7 @@ class StoreUserRequest extends FormRequest
         $companyIds = UserCompanies::fromPayload($this->all());
 
         return [
-            'company_id' => ['sometimes', 'nullable', 'integer', 'exists:companies,id'],
+            'company_id' => ['sometimes', 'nullable', 'integer', ActiveExists::live('companies')],
             'site_ids' => ['sometimes', 'nullable', 'array'],
             'site_ids.*' => ['integer', ActiveExists::site($this->integer('company_id') ?: null)],
             'employee_id' => ['nullable', 'string', 'max:50'],

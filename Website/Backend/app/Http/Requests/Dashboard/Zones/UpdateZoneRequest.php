@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard\Zones;
 
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateZoneRequest extends FormRequest
@@ -22,8 +23,9 @@ class UpdateZoneRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'site_id' => ['sometimes', 'required', 'integer', 'exists:sites,id'],
-            'building_id' => ['sometimes', 'required', 'integer', 'exists:buildings,id'],
+            // P1-33 (INT-13): ignored; the zone takes its building's site.
+            'site_id' => ['sometimes', 'nullable', 'integer'],
+            'building_id' => ['sometimes', 'required', 'integer', ActiveExists::live('buildings')],
             'name' => ['sometimes', 'required', 'array'],
             'name.en' => ['required_with:name', 'string', 'max:255'],
             'name.ar' => ['required_with:name', 'string', 'max:255'],

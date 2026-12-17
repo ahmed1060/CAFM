@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Dashboard\SiteSlas;
 
 use App\Enums\ServiceTypeEnum;
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,7 +25,7 @@ class UpdateSiteServiceSlaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'site_id' => ['sometimes', 'required', 'integer', 'exists:sites,id'],
+            'site_id' => ['sometimes', 'required', 'integer', ActiveExists::live('sites')],
             // P1-31 (D1): the SLA is set per department. service_type is kept for app versions
             // already installed and is mapped to the company's same-named department (else Maintenance).
             'department_id' => ['sometimes', 'nullable', 'integer'],

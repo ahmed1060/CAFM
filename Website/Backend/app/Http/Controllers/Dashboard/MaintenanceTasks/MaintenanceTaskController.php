@@ -78,7 +78,7 @@ class MaintenanceTaskController extends Controller
     public function index(Request $request)
     {
         $checklistId = $request->query('checklist_id');
-        $siteScope = $this->getSiteScopeCallback('checklist');
+        $siteScope = $this->getChecklistSiteScopeCallback('checklist');
 
         $tasks = $this->maintenanceTaskService->list(
             withRelations: ['checklist'],
@@ -102,7 +102,7 @@ class MaintenanceTaskController extends Controller
     public function store(StoreMaintenanceTaskRequest $request)
     {
         $data = $request->validated();
-        $this->authorizeSiteAccessFor(Checklist::query()->findOrFail($data['checklist_id']));
+        $this->authorizeChecklistAccess(Checklist::query()->findOrFail($data['checklist_id']), true);
 
         // Set default order if not provided
         if (! isset($data['order'])) {
@@ -149,11 +149,15 @@ class MaintenanceTaskController extends Controller
             return $this->showMessage('Maintenance task not found', 404);
         }
 
-        $this->authorizeSiteAccessFor($task->checklist);
+        if ($task->checklist === null) {
+            $this->authorizeSiteAccessFor(null);
+        } else {
+            $this->authorizeChecklistAccess($task->checklist, true);
+        }
 
         $data = $request->validated();
         if (isset($data['checklist_id'])) {
-            $this->authorizeSiteAccessFor(Checklist::query()->findOrFail($data['checklist_id']));
+            $this->authorizeChecklistAccess(Checklist::query()->findOrFail($data['checklist_id']), true);
         }
 
         $task = $this->maintenanceTaskService->update($task, $data);
@@ -175,7 +179,11 @@ class MaintenanceTaskController extends Controller
             return $this->showMessage('Maintenance task not found', 404);
         }
 
-        $this->authorizeSiteAccessFor($task->checklist);
+        if ($task->checklist === null) {
+            $this->authorizeSiteAccessFor(null);
+        } else {
+            $this->authorizeChecklistAccess($task->checklist, true);
+        }
 
         $this->maintenanceTaskService->delete($task);
 

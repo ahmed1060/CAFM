@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard\Buildings;
 
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateBuildingRequest extends FormRequest
@@ -22,7 +23,7 @@ class UpdateBuildingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'site_id' => ['sometimes', 'required', 'integer', 'exists:sites,id'],
+            'site_id' => ['sometimes', 'required', 'integer', ActiveExists::live('sites')],
             'name' => ['sometimes', 'required', 'array'],
             'name.en' => ['required_with:name', 'string', 'max:255'],
             'name.ar' => ['required_with:name', 'string', 'max:255'],

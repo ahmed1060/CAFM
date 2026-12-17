@@ -111,7 +111,6 @@ class UnitController extends Controller
     public function store(StoreUnitRequest $request)
     {
         $data = $request->validated();
-        $this->setSiteIdForCreate($data);
 
         $building = $this->buildingService->findFirst(['id' => $data['building_id']], null, true);
         if (! $building) {
@@ -120,11 +119,8 @@ class UnitController extends Controller
 
         $this->authorizeSiteAccessFor($building);
 
-        if (empty($data['site_id'])) {
-            $data['site_id'] = $building->site_id;
-        } elseif ((int) $data['site_id'] !== (int) $building->site_id) {
-            return $this->showMessage('Site does not match the selected building.', 422);
-        }
+        // P1-33 (INT-13): a unit is in its building's site; a site sent by the client is ignored.
+        $data['site_id'] = (int) $building->site_id;
 
         $unit = $this->unitService->create($data);
         $this->unitService->loadRelations($unit, ['site', 'building', 'floor']);
@@ -159,18 +155,16 @@ class UnitController extends Controller
         $this->authorizeSiteAccessFor($unit);
 
         $data = $request->validated();
-        if (! request()->user()->isSuperAdminOrCompanyAdmin()) {
-            unset($data['site_id']);
-        }
-        $this->authorizeDestinationSite($data);
 
+        // P1-33 (INT-13): the site always follows the building.
+        unset($data['site_id']);
         if (array_key_exists('building_id', $data)) {
             $building = $this->buildingService->findFirst(['id' => $data['building_id']], null, true);
             if (! $building) {
                 return $this->showMessage('Building not found', 404);
             }
             $this->authorizeSiteAccessFor($building);
-            $data['site_id'] = $data['site_id'] ?? $building->site_id;
+            $data['site_id'] = (int) $building->site_id;
         }
 
         $unit = $this->unitService->update($unit, $data);

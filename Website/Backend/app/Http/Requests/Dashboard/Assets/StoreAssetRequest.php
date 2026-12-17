@@ -4,11 +4,16 @@ namespace App\Http\Requests\Dashboard\Assets;
 
 use App\Enums\MediaTypeEnum;
 use App\Enums\ServiceClassEnum;
+use App\Http\Requests\Concerns\ChecksCategoryChain;
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreAssetRequest extends FormRequest
 {
+    use ChecksCategoryChain;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -29,17 +34,17 @@ class StoreAssetRequest extends FormRequest
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
             'name.ar' => ['required', 'string', 'max:255'],
-            'category_id' => ['nullable', 'integer', 'exists:asset_categories,id'],
+            'category_id' => ['nullable', 'integer', ActiveExists::live('asset_categories')],
             'service_class' => ['nullable', 'integer', Rule::in(ServiceClassEnum::all())],
-            'sub_category_id' => ['nullable', 'integer', 'exists:asset_categories,id'],
-            'type_id' => ['nullable', 'integer', 'exists:asset_categories,id'],
+            'sub_category_id' => ['nullable', 'integer', ActiveExists::live('asset_categories')],
+            'type_id' => ['nullable', 'integer', ActiveExists::live('asset_categories')],
             'manufacturer' => ['nullable', 'string', 'max:255'],
             'model' => ['nullable', 'string', 'max:255'],
             'site_id' => [
                 \Illuminate\Validation\Rule::requiredIf(fn () => $this->user()?->isSuperAdmin()),
                 'nullable',
                 'integer',
-                'exists:sites,id',
+                ActiveExists::live('sites'),
             ],
             'location_details' => ['nullable', 'string', 'max:255'],
             'qr_code_url' => ['nullable', 'string', 'max:255'],
@@ -56,5 +61,14 @@ class StoreAssetRequest extends FormRequest
             'media.*.file_url' => ['required_with:media', 'string', 'max:2048'],
             'media.*.uploaded_at' => ['nullable', 'date'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            if ($validator->errors()->isEmpty()) {
+                $this->addCategoryChainErrors($validator);
+            }
+        });
     }
 }

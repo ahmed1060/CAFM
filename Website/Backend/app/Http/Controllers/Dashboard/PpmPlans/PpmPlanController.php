@@ -21,6 +21,7 @@ use App\Services\PpmPlanService;
 use App\Services\QueuedImportService;
 use App\Support\AssetCategoryHierarchy;
 use App\Support\PpmPlanDepartment;
+use App\Support\PpmPlanSiteLinks;
 use App\Support\PublicErrorMessage;
 use App\Support\TranslatableSearch;
 use App\Support\WorkOrderVisibility;
@@ -188,6 +189,13 @@ class PpmPlanController extends Controller
             $request->user(),
         );
 
+        // P1-33 (INT-02): the plan has a site, and its assets and checklists are at that site.
+        PpmPlanSiteLinks::assert(
+            isset($data['site_id']) ? (int) $data['site_id'] : null,
+            is_array($assetIds) ? $assetIds : [],
+            $checklistIds,
+        );
+
         $plan = $this->ppmPlanService->create($data);
 
         if (! empty($checklistIds)) {
@@ -271,6 +279,19 @@ class PpmPlanController extends Controller
         unset($data['checklist_ids']);
 
         $data = $this->ppmPlanService->withCheckedDepartment($plan, $data, $request->user());
+
+        // P1-33 (INT-02): after the update the plan still has a site, and the assets and
+        // checklists it keeps (sent now, or already linked) are at that site.
+        $siteId = array_key_exists('site_id', $data)
+            ? ($data['site_id'] !== null ? (int) $data['site_id'] : null)
+            : ($plan->site_id !== null ? (int) $plan->site_id : null);
+        PpmPlanSiteLinks::assert(
+            $siteId,
+            is_array($assetIds) && $assetIds !== []
+                ? $assetIds
+                : ($request->has('asset_ids') ? [] : $plan->assets()->pluck('assets.id')->all()),
+            is_array($checklistIds) ? $checklistIds : $plan->checklists()->pluck('ppm_checklists.id')->all(),
+        );
 
         $plan = $this->ppmPlanService->update($plan, $data);
 

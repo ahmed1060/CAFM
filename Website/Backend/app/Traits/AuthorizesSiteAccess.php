@@ -22,6 +22,13 @@ trait AuthorizesSiteAccess
 
         abort_if($model === null, 403, 'You do not have access to this resource.');
 
+        // P1-33: a checklist is offered at one or more sites; any one of them is enough to see it.
+        if ($model instanceof \App\Models\Checklist) {
+            $this->authorizeChecklistAccess($model);
+
+            return;
+        }
+
         if ($model instanceof \App\Models\Site) {
             $modelSiteId = (int) $model->id;
         } else {
@@ -47,5 +54,33 @@ trait AuthorizesSiteAccess
             && ! \App\Support\WorkOrderVisibility::canSeeDepartment($user, $model)) {
             abort(403, 'You do not have access to this PPM plan.');
         }
+    }
+
+    /**
+     * P1-33 (owner decision 17 Dec): seeing or using a checklist needs one of its sites.
+     * Changing it (or its tasks) needs every one of its sites, so a checklist shared across
+     * companies is changed by the super admin only. A checklist with no site is the super admin's.
+     */
+    protected function authorizeChecklistAccess(\App\Models\Checklist $checklist, bool $toChange = false): void
+    {
+        $user = request()->user();
+
+        if ($user->isSuperAdmin()) {
+            return;
+        }
+
+        $siteIds = $checklist->siteIds();
+
+        abort_if($siteIds === [], 403, 'You do not have access to this checklist.');
+
+        $allowed = array_values(array_filter($siteIds, fn (int $siteId) => Gate::allows('access-site', $siteId)));
+
+        if ($toChange) {
+            abort_if(count($allowed) !== count($siteIds), 403, 'This checklist is shared with sites you can\'t manage, so only the super admin can change it.');
+
+            return;
+        }
+
+        abort_if($allowed === [], 403, 'You do not have access to this checklist.');
     }
 }

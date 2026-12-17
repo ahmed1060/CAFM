@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Dashboard\WorkPermitTasks;
 
 use App\Enums\WorkPermitWorkTypeEnum;
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,7 +25,7 @@ class StoreWorkPermitTaskRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'work_permit_id' => ['required', 'integer', 'exists:work_permits,id'],
+            'work_permit_id' => ['required', 'integer', ActiveExists::live('work_permits')],
             'work_type' => ['nullable', 'integer', Rule::in(WorkPermitWorkTypeEnum::all())],
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
