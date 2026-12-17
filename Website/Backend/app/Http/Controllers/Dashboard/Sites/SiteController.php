@@ -15,13 +15,13 @@ use App\Exports\SiteScopedFullDataExport;
 use App\Exports\SiteTemplateExport;
 use App\Exports\StreamingXlsxXml;
 use App\Http\Controllers\Controller;
-use App\Jobs\GenerateSiteFullExportJob;
-use App\Models\ExportBatch;
 use App\Http\Requests\Dashboard\Sites\AssignSiteManagerRequest;
 use App\Http\Requests\Dashboard\Sites\ImportSitesRequest;
 use App\Http\Requests\Dashboard\Sites\StoreSiteRequest;
 use App\Http\Requests\Dashboard\Sites\UpdateSiteRequest;
 use App\Http\Resources\Dashboard\SiteResource;
+use App\Jobs\GenerateSiteFullExportJob;
+use App\Models\ExportBatch;
 use App\Models\Site;
 use App\Models\User;
 use App\Services\QueuedImportService;
@@ -213,11 +213,8 @@ class SiteController extends Controller
                 'options' => $options,
             ]);
 
-            // Force the default queue name — workers typically only listen to "default".
-            // Jobs on "exports" stay pending forever unless --queue=exports is set.
-            GenerateSiteFullExportJob::dispatch($batch->id)
-                ->onConnection(config('queue.default'))
-                ->onQueue('default');
+            // P1-37: the job puts itself on the exports queue (Horizon's supervisor-exports).
+            GenerateSiteFullExportJob::dispatch($batch->id);
         }
 
         return response()->json([

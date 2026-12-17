@@ -551,6 +551,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - **Backups:** `deploy/backup/` scripts (nightly encrypted `mysqldump` plus uploads, copied off-server, retention, failure alert, restore test).
 - **[Owner]:** the V2 server, accounts and secrets (PROD-08); fill the pipeline's secrets.
 - **Effort:** M–L.
+- **Status (17 Dec 2026):** Track A part done in the P1-37 PR: Horizon's `default` and `exports` supervisors, long jobs on the `exports` queue with their own `retry_after`, scheduler guards and no repeated summaries, a failed-job alert and clean-up, `/health`, rate limits in `config/api.php`, the error-tracking hook, safer logs, one CORS layer. The deploy workflow, backups, log rotation and the Sentry package are Track B's (on `phase1-moez`); the `.env.example` and deploy items left are on the after-Moez list.
 
 ### [ ] P1-38 V2 server configuration as code
 - **Closes:** PROD-01, PROD-02, PROD-05, PROD-06 (plan 1.I steps 2–5).

@@ -11,6 +11,7 @@ use App\Support\SiteNotificationRecipients;
 use App\Support\WorkOrderVisibility;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Daily summary and weekly report, one site at a time.
@@ -35,19 +36,50 @@ trait SendsSiteSummaries
     /** @return array{0: Carbon, 1: Carbon} */
     abstract protected function window(): array;
 
+    /**
+     * P1-37 (BE-13): a retry must not send a site's summary twice, so each site that went out is
+     * marked for its period (scheduled_summary_sends) and skipped from then on.
+     */
     public function handle(): void
     {
         [$start, $end] = $this->window();
+        $kind = $this->notificationKind();
+        $periodStart = $start->toDateString();
 
         Site::query()
             ->whereNotNull('notification_settings')
             ->where('notification_settings->' . $this->settingKey(), true)
             ->select(['id', 'company_id', 'name'])
-            ->chunkById(200, function ($sites) use ($start, $end) {
+            ->chunkById(200, function ($sites) use ($start, $end, $kind, $periodStart) {
+                $alreadySent = DB::table('scheduled_summary_sends')
+                    ->where('kind', $kind)
+                    ->where('period_start', $periodStart)
+                    ->whereIn('site_id', $sites->pluck('id'))
+                    ->pluck('site_id')
+                    ->map(fn ($id) => (int) $id)
+                    ->all();
+
                 foreach ($sites as $site) {
+                    if (in_array((int) $site->id, $alreadySent, true)) {
+                        continue;
+                    }
+
                     $this->sendForSite($site, $start, $end);
+
+                    DB::table('scheduled_summary_sends')->insertOrIgnore([
+                        'kind' => $kind,
+                        'site_id' => $site->id,
+                        'period_start' => $periodStart,
+                        'sent_at' => now(),
+                    ]);
                 }
             });
+    }
+
+    /** One run per summary kind at a time (ShouldBeUnique). */
+    public function uniqueId(): string
+    {
+        return $this->notificationKind();
     }
 
     private function sendForSite(Site $site, Carbon $start, Carbon $end): void

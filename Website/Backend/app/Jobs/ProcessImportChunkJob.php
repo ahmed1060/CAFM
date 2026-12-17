@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\ImportBatch;
 use App\Services\ImportBatchChunkResultStorage;
 use App\Services\ImportBatchRunner;
+use App\Support\LongJobQueue;
 use App\Support\PublicErrorMessage;
 use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
@@ -44,6 +45,9 @@ class ProcessImportChunkJob implements ShouldQueue
         public int $endRow,
     ) {
         $this->timeout = max(60, (int) config('imports.chunk_timeout', 600));
+
+        // P1-37 (PERF-12): imports run on the exports queue, away from notifications.
+        $this->onConnection(LongJobQueue::connection())->onQueue(LongJobQueue::queue());
     }
 
     public function handle(ImportBatchRunner $runner, ImportBatchChunkResultStorage $chunkResultStorage): void

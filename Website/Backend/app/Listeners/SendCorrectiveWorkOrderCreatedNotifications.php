@@ -17,6 +17,11 @@ class SendCorrectiveWorkOrderCreatedNotifications implements ShouldQueue
     /** P1-25 (DB-06): queue the job only once the change that raised the event has committed. */
     public bool $afterCommit = true;
 
+    /** P1-37 (BE-13): one try, so a retry never notifies the same people twice. */
+    public int $tries = 1;
+
+    public int $timeout = 120;
+
     public function handle(CorrectiveWorkOrderCreated $event): void
     {
         $workOrder = $event->workOrder;

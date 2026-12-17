@@ -6,6 +6,7 @@ use App\Enums\ExportBatchStatus;
 use App\Exports\OpenPpmDataExport;
 use App\Models\ExportBatch;
 use App\Models\User;
+use App\Support\LongJobQueue;
 use App\Support\OpenPpmExportQuery;
 use App\Support\PublicErrorMessage;
 use Illuminate\Bus\Queueable;
@@ -29,6 +30,8 @@ class GenerateOpenPpmExportJob implements ShouldQueue
 
     public function __construct(public int $exportBatchId)
     {
+        // P1-37 (PERF-12): long jobs run on the exports queue (Horizon's supervisor-exports).
+        $this->onConnection(LongJobQueue::connection())->onQueue(LongJobQueue::queue());
     }
 
     public function handle(OpenPpmDataExport $exporter): void

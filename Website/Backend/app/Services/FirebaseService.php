@@ -123,7 +123,8 @@ class FirebaseService
                 'status' => $errorStatus ?: 'unknown',
                 'fcm_error' => $fcmErrorCode,
                 'apns_reason' => $apnsReason,
-                'response' => $response,
+                // P1-37 (BE-23): the error message only, not the whole FCM response.
+                'error_message' => is_array($response) ? mb_substr((string) ($response['error']['message'] ?? ''), 0, 300) : null,
             ]);
         } catch (\Throwable $e) {
             Log::error('Error sending Firebase notification: ' . $e->getMessage(), [
