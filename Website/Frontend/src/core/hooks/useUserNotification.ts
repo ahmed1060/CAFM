@@ -4,6 +4,7 @@ import { getEcho } from "../websocket/echoClient";
 import { toaster } from "../components/ui/toaster";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
+import { createWorkOrderRefresher } from "./workOrderLiveUpdates";
 
 export const useUserNotification = () => {
   const { user, isAuthenticated } = useAuth();
@@ -31,8 +32,14 @@ export const useUserNotification = () => {
       });
     });
 
+    // PERF-FE-06: a work order this user can see was created, changed or deleted.
+    const workOrders = createWorkOrderRefresher(queryClient);
+    channel.listen(".WorkOrderChanged", () => workOrders.schedule());
+
     return () => {
       channel.stopListening(".UserNotificationCreated");
+      channel.stopListening(".WorkOrderChanged");
+      workOrders.cancel();
       echo.leave(channelName);
     };
   }, [user, isAuthenticated, i18n]);
