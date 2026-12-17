@@ -179,7 +179,7 @@ abstract class BaseRepository
             $cachedList = $this->getCachedValue($cacheKey);
 
             if ($cachedList !== null) {
-                Log::info('##### return list from cache with cache key ' . $cacheKey . ' and count is :' . count($cachedList));
+                Log::debug('repository.list_cache_hit', ['cache_key' => $cacheKey, 'count' => count($cachedList)]);
 
                 return $cachedList;
             }
@@ -198,7 +198,7 @@ abstract class BaseRepository
 
         // Store in cache if caching is enabled
         if ($this->useCache) {
-            Log::info('##### put new list from db to cache for table: ' . $cacheKey);
+            Log::debug('repository.list_cache_put', ['cache_key' => $cacheKey]);
             $this->putCacheValue($cacheKey, $result, $this->ttl);
         }
 

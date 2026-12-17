@@ -56,11 +56,12 @@ return [
             'throw' => false,
         ],
 
+        // P1-37 (OPS-14): uploads waiting to be attached. Private and with no URL: nothing ever
+        // linked to it (its old /storage URL pointed at a folder it does not live in).
         'tmp' => [
             'driver' => 'local',
             'root' => storage_path('app/tmp'),
-            'url' => env('APP_URL').'/storage',
-            'visibility' => 'public',
+            'visibility' => 'private',
             'throw' => false,
         ],
 

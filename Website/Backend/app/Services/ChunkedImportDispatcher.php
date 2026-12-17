@@ -5,10 +5,11 @@ namespace App\Services;
 use App\Enums\ImportBatchStatus;
 use App\Events\ImportBatchStatusUpdated;
 use App\Imports\Support\ImportChunkPlanner;
-use App\Jobs\FinalizeImportBatchJob;
 use App\Jobs\FailImportBatchJob;
+use App\Jobs\FinalizeImportBatchJob;
 use App\Jobs\ProcessImportChunkJob;
 use App\Models\ImportBatch;
+use App\Support\LongJobQueue;
 use App\Support\PublicErrorMessage;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
@@ -73,8 +74,11 @@ class ChunkedImportDispatcher
 
         $importBatchId = $batch->id;
 
+        // P1-37: a batch pushes its jobs on the batch's own connection and queue, not each job's.
         $laravelBatch = Bus::batch($jobs)
             ->name('import-batch-' . $batch->uuid)
+            ->onConnection(LongJobQueue::connection())
+            ->onQueue(LongJobQueue::queue())
             ->then(function () use ($importBatchId) {
                 FinalizeImportBatchJob::dispatch($importBatchId);
             })

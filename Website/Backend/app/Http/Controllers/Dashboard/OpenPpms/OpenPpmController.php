@@ -144,9 +144,8 @@ class OpenPpmController extends Controller
             'options' => $options,
         ]);
 
-        GenerateOpenPpmExportJob::dispatch($batch->id)
-            ->onConnection(config('queue.default'))
-            ->onQueue('default');
+        // P1-37: the job puts itself on the exports queue (Horizon's supervisor-exports).
+        GenerateOpenPpmExportJob::dispatch($batch->id);
 
         return response()->json([
             'message' => 'Export queued. Poll status, then download when completed.',

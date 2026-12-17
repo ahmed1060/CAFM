@@ -176,6 +176,24 @@ class NotificationAudienceTest extends TestCase
         $this->assertContains($supervisorByCurrentSite->id, $ids);
     }
 
+    public function test_a_retried_summary_does_not_send_a_site_twice(): void
+    {
+        $this->site->update(['notification_settings' => ['daily_summary' => true]]);
+        $supervisor = $this->makeUser(UserRoleEnum::SUPERVISOR);
+        $this->makeOrder(['created_at' => now()->subDay()]);
+
+        // P1-37 (BE-13): a second run for the same day (a retry) skips the site already sent.
+        (new SendDailySummaryNotifications())->handle();
+        (new SendDailySummaryNotifications())->handle();
+
+        $this->assertSame(1, $this->events()->filter(fn ($e) => $e->receiver->id === $supervisor->id)->count());
+        $this->assertDatabaseHas('scheduled_summary_sends', [
+            'kind' => \App\Support\NotificationSettings::KIND_DAILY_SUMMARY,
+            'site_id' => $this->site->id,
+            'period_start' => now()->subDay()->toDateString(),
+        ]);
+    }
+
     public function test_summaries_give_admins_and_supervisors_their_departments_and_site_managers_the_site(): void
     {
         $this->site->update(['notification_settings' => ['daily_summary' => true]]);

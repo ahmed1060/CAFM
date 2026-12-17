@@ -63,6 +63,9 @@ class ImportBatchTest extends TestCase
         Queue::assertPushed(ProcessImportBatchJob::class, function (ProcessImportBatchJob $job) use ($response) {
             return $job->importBatchId === (int) $response->json('import_batch.id');
         });
+
+        // P1-37 (PERF-12): imports run on the exports queue, away from notifications.
+        Queue::assertPushedOn('exports', ProcessImportBatchJob::class);
     }
 
     public function test_import_batch_show_allowed_for_owner(): void

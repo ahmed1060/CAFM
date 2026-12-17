@@ -39,7 +39,9 @@ return [
         'X-Export-Sheet-Count',
     ],
 
-    'max_age' => 0,
+    // P1-37 (OPS-14): this file is now the only CORS layer (the custom Cors middleware is gone);
+    // browsers may cache a preflight for a day, as the old middleware allowed.
+    'max_age' => 86400,
 
     'supports_credentials' => false,
 

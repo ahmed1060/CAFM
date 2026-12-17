@@ -716,8 +716,8 @@ class AssetController extends Controller
             Log::warning('Asset QR scan validation failed.', [
                 'user_id' => request()->user()?->id,
                 'asset_id_payload' => request()->input('asset_id'),
-                'latitude' => request()->input('latitude'),
-                'longitude' => request()->input('longitude'),
+                // P1-37 (BE-23): whether a location came with the scan, never the location itself.
+                'has_location' => request()->filled('latitude') && request()->filled('longitude'),
                 'exception' => $e::class,
                 'message' => $msg,
                 'errors' => $errors,
@@ -736,8 +736,8 @@ class AssetController extends Controller
             Log::warning('Asset QR scan authorization failed.', [
                 'user_id' => request()->user()?->id,
                 'asset_id_payload' => request()->input('asset_id'),
-                'latitude' => request()->input('latitude'),
-                'longitude' => request()->input('longitude'),
+                // P1-37 (BE-23): whether a location came with the scan, never the location itself.
+                'has_location' => request()->filled('latitude') && request()->filled('longitude'),
                 'exception' => $e::class,
                 'message' => $e->getMessage(),
             ]);
@@ -755,8 +755,8 @@ class AssetController extends Controller
             Log::warning('Asset QR scan HTTP exception.', [
                 'user_id' => request()->user()?->id,
                 'asset_id_payload' => request()->input('asset_id'),
-                'latitude' => request()->input('latitude'),
-                'longitude' => request()->input('longitude'),
+                // P1-37 (BE-23): whether a location came with the scan, never the location itself.
+                'has_location' => request()->filled('latitude') && request()->filled('longitude'),
                 'exception' => $e::class,
                 'status_code' => $e->getStatusCode(),
                 'message' => $e->getMessage(),
@@ -775,8 +775,8 @@ class AssetController extends Controller
             Log::error('Asset QR scan failed unexpectedly.', [
                 'user_id' => request()->user()?->id,
                 'asset_id_payload' => request()->input('asset_id'),
-                'latitude' => request()->input('latitude'),
-                'longitude' => request()->input('longitude'),
+                // P1-37 (BE-23): whether a location came with the scan, never the location itself.
+                'has_location' => request()->filled('latitude') && request()->filled('longitude'),
                 'exception' => $e::class,
                 'message' => $e->getMessage(),
             ]);

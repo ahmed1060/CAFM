@@ -31,6 +31,39 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Long jobs (P1-37)
+    |--------------------------------------------------------------------------
+    |
+    | Exports and imports go to the "exports" queue. With the redis driver they
+    | use the "redis-exports" connection (its own retry_after); with any other
+    | driver (sync in tests, database) they stay on the default connection.
+    |
+    */
+
+    'long_jobs' => [
+        'queue' => 'exports',
+        'redis_connection' => 'redis-exports',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Failed-job alert (P1-37)
+    |--------------------------------------------------------------------------
+    |
+    | queue:alert-failed-jobs reports an error (to the log and error tracking)
+    | when at least this many jobs failed in the last hour. Failed jobs older
+    | than prune_hours are removed every day.
+    |
+    */
+
+    'failed_alert' => [
+        'threshold' => 20,
+        'window_minutes' => 60,
+        'prune_hours' => 24 * 30,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Queue Connections
     |--------------------------------------------------------------------------
     |
@@ -77,11 +110,25 @@ return [
             'after_commit' => false,
         ],
 
+        // P1-37 (PERF-12): short jobs (notifications, system log, summaries). Horizon's
+        // supervisor-default stops a job after 300 s, so a crashed job is picked up again
+        // after 330 s instead of an hour.
         'redis' => [
             'driver' => 'redis',
             'connection' => 'default',
             'queue' => env('REDIS_QUEUE', 'default'),
-            // Must exceed longest job timeout (site full export = 3600s).
+            'retry_after' => 330,
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
+        // P1-37 (PERF-12, plan 1.I step 7): long jobs (site and open-PPM exports, imports) on
+        // their own queue and connection, so they never hold up the short ones. Horizon's
+        // supervisor-exports stops a job after 3600 s; retry_after stays above that.
+        'redis-exports' => [
+            'driver' => 'redis',
+            'connection' => 'default',
+            'queue' => 'exports',
             'retry_after' => 3700,
             'block_for' => null,
             'after_commit' => false,

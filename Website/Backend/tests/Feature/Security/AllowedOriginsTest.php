@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Security;
 
-use App\Http\Middleware\Cors;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -61,6 +60,6 @@ class AllowedOriginsTest extends TestCase
 
         $this->assertNotContains('*', $cors['allowed_origins']);
         $this->assertNotContains('*', $reverb['apps']['apps'][0]['allowed_origins']);
-        $this->assertFalse(Cors::allows('https://evil.example.test'));
+        $this->assertNotContains('https://evil.example.test', $cors['allowed_origins']);
     }
 }

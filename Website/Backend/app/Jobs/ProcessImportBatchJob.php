@@ -7,6 +7,7 @@ use App\Events\ImportBatchStatusUpdated;
 use App\Models\ImportBatch;
 use App\Services\ChunkedImportDispatcher;
 use App\Services\ImportBatchCompletionService;
+use App\Support\LongJobQueue;
 use App\Support\PublicErrorMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -32,6 +33,9 @@ class ProcessImportBatchJob implements ShouldQueue
     ) {
         // Planning + pushing many chunk jobs to Redis can exceed the old 120s limit on large files.
         $this->timeout = max(120, (int) config('imports.batch_dispatch_timeout', 600));
+
+        // P1-37 (PERF-12): imports run on the exports queue, away from notifications.
+        $this->onConnection(LongJobQueue::connection())->onQueue(LongJobQueue::queue());
     }
 
     public function handle(

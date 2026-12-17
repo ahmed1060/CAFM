@@ -76,6 +76,26 @@ class AssetQrScanProximityTest extends TestCase
             ->assertJsonPath('message', 'You are not near the site location.');
     }
 
+    public function test_a_failed_scan_is_logged_without_the_location(): void
+    {
+        $fixture = $this->createFixture(100);
+        Sanctum::actingAs($fixture['technician']);
+        \Illuminate\Support\Facades\Log::spy();
+
+        $this->postJson('/api/v1/assets/scan-qr', [
+            'asset_id' => $fixture['asset']->id,
+            'latitude' => 30.0464200,
+            'longitude' => 31.2357120,
+        ])->assertOk()->assertJsonPath('success', false);
+
+        // P1-37 (BE-23): the technician's location never goes into the log.
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')
+            ->withArgs(fn ($message, $context = []) => str_starts_with($message, 'Asset QR scan')
+                && ($context['has_location'] ?? null) === true
+                && ! array_key_exists('latitude', $context)
+                && ! array_key_exists('longitude', $context));
+    }
+
     public function test_scan_allowed_when_inside_larger_site_radius(): void
     {
         $fixture = $this->createFixture(500);

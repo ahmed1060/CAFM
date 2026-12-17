@@ -98,6 +98,8 @@ return [
 
     'waits' => [
         'redis:default' => 60,
+        // P1-37: exports wait behind each other by design; warn only after 10 minutes.
+        'redis-exports:exports' => 600,
     ],
 
     /*
@@ -196,34 +198,70 @@ return [
     |
     */
 
+    // P1-37 (plan 1.I step 7, snippet E): Horizon is the only queue consumer, with two
+    // supervisors. supervisor-default runs the short jobs (notifications, system log, daily and
+    // weekly summaries). supervisor-exports runs exports and imports alone (App\Support\LongJobQueue),
+    // so an hour-long export never delays a notification. Keep deploy/supervisor/cafm-horizon.ini's
+    // stopwaitsecs above the exports timeout, and redis-exports' retry_after in config/queue.php too.
     'defaults' => [
-        'supervisor-1' => [
+        'supervisor-default' => [
             'connection' => 'redis',
             'queue' => ['default'],
             'balance' => 'auto',
             'autoScalingStrategy' => 'time',
-            'maxProcesses' => 1,
+            'minProcesses' => 1,
+            'maxProcesses' => 3,
             'maxTime' => 0,
             'maxJobs' => 0,
             'memory' => 128,
+            'tries' => 3,
+            'backoff' => [10, 60, 300],
+            'timeout' => 300,
+            'nice' => 0,
+        ],
+        'supervisor-exports' => [
+            'connection' => 'redis-exports',
+            'queue' => ['exports'],
+            'balance' => 'simple',
+            'minProcesses' => 1,
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 1024,
             'tries' => 1,
-            'timeout' => 60,
+            'timeout' => 3600,
             'nice' => 0,
         ],
     ],
 
+    // The first key that matches APP_ENV wins; '*' covers staging and development servers.
     'environments' => [
         'production' => [
-            'supervisor-1' => [
-                'maxProcesses' => 10,
+            'supervisor-default' => [
+                'maxProcesses' => 5,
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
+            ],
+            'supervisor-exports' => [
+                'maxProcesses' => 2,
             ],
         ],
 
         'local' => [
-            'supervisor-1' => [
+            'supervisor-default' => [
+                'maxProcesses' => 2,
+            ],
+            'supervisor-exports' => [
+                'maxProcesses' => 1,
+            ],
+        ],
+
+        '*' => [
+            'supervisor-default' => [
                 'maxProcesses' => 3,
+            ],
+            'supervisor-exports' => [
+                'maxProcesses' => 1,
             ],
         ],
     ],
