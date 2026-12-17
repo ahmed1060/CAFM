@@ -2,12 +2,16 @@
 
 namespace Tests\Feature\Broadcasting;
 
+use App\Enums\ExportBatchStatus;
+use App\Enums\ExportBatchType;
 use App\Enums\UserRoleEnum;
+use App\Models\ExportBatch;
 use App\Models\Site;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -70,6 +74,28 @@ class ChannelAuthorizationTest extends TestCase
         // Even a super admin can't follow someone else's import.
         Sanctum::actingAs($this->member(UserRoleEnum::SUPER_ADMIN, Site::factory()->create()));
         $this->auth('private-import-batches.'.$this->user->id)->assertForbidden();
+    }
+
+    public function test_export_progress_is_private_to_the_user_who_started_it(): void
+    {
+        $batch = ExportBatch::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'user_id' => $this->user->id,
+            'type' => ExportBatchType::COMPANIES,
+            'status' => ExportBatchStatus::PENDING,
+            'options' => [],
+        ]);
+
+        Sanctum::actingAs($this->user);
+        $this->auth('private-export-batches.'.$batch->uuid)->assertOk();
+        $this->auth('private-export-batches.'.Str::uuid())->assertForbidden();
+
+        Sanctum::actingAs($this->otherUser);
+        $this->auth('private-export-batches.'.$batch->uuid)->assertForbidden();
+
+        // Even a super admin can't follow someone else's export.
+        Sanctum::actingAs($this->member(UserRoleEnum::SUPER_ADMIN, Site::factory()->create()));
+        $this->auth('private-export-batches.'.$batch->uuid)->assertForbidden();
     }
 
     public function test_a_guest_cannot_listen_on_any_channel(): void
