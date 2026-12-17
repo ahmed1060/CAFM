@@ -172,7 +172,10 @@
         "expected": "Expected",
         "actual": "Actual",
         "variance": "Variance",
-        "minutes_unit": "min"
+        "minutes_unit": "min",
+        "no_sla": "NO SLA",
+        "pending": "PENDING",
+        "no_target": "No SLA set"
       },
       "time_tracking": {
         "title": "Time Tracking",

@@ -7,6 +7,12 @@ import 'package:tameer_client/core/theme/app_colors.dart';
 import '../../../../domain/entities/manager/manager_report_response.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+/// P1-29: work with no SLA isn't counted as on time, so the SLA card says how much was left out.
+String slaKpiSubtitle(Kpis kpis) {
+  final noSla = kpis.noSlaCount ?? 0;
+  return noSla > 0 ? '$noSla done with no SLA' : 'maintenance only';
+}
+
 class ReportWidget extends StatefulWidget {
   final ManagerReportResponse report;
 
@@ -135,7 +141,7 @@ class _ReportWidgetState extends State<ReportWidget>  with SingleTickerProviderS
         _KpiCard(
           label: 'SLA compliance',
           value: '${kpis.slaCompliancePercent ?? 0}%',
-          sub: 'maintenance only',
+          sub: slaKpiSubtitle(kpis),
           accent: AppColors.success,
           icon: Icons.verified_outlined,
         ),

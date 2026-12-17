@@ -33,7 +33,12 @@ export default function LastperiodOverview({ kpis }: LastPeriodOverviewProps) {
       ...analyticsStats[3],
       value: kpis?.sla_compliance_percent ?? 0,
       description: t("reports_analytics.overview.sla_compliance.title"),
-      period: t("reports_analytics.overview.period"),
+      // P1-29: work with no SLA is not counted as on time; say how much was left out.
+      period: kpis?.no_sla_count
+        ? t("reports_analytics.overview.sla_compliance.no_sla", {
+            count: kpis.no_sla_count,
+          })
+        : t("reports_analytics.overview.period"),
     },
   ];
 

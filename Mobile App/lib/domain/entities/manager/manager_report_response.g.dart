@@ -59,6 +59,7 @@ Kpis _$KpisFromJson(Map<String, dynamic> json) => Kpis(
   completionRate: (json['completion_rate'] as num?)?.toInt(),
   avgResponseTimeMinutes: (json['avg_response_time_minutes'] as num?)?.toInt(),
   slaCompliancePercent: (json['sla_compliance_percent'] as num?)?.toInt(),
+  noSlaCount: (json['no_sla_count'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$KpisToJson(Kpis instance) => <String, dynamic>{
@@ -66,6 +67,7 @@ Map<String, dynamic> _$KpisToJson(Kpis instance) => <String, dynamic>{
   'completion_rate': instance.completionRate,
   'avg_response_time_minutes': instance.avgResponseTimeMinutes,
   'sla_compliance_percent': instance.slaCompliancePercent,
+  'no_sla_count': instance.noSlaCount,
 };
 
 MonthlyPerformanceTrends _$MonthlyPerformanceTrendsFromJson(
