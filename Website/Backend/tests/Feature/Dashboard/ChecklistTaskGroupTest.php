@@ -76,7 +76,7 @@ class ChecklistTaskGroupTest extends TestCase
 
         $actor->assignRole(UserRoleEnum::SUPER_ADMIN);
         $this->getJson($url)->assertOk();
-        $this->postJson('/api/v1/maintenance-tasks', $task)->assertOk();
+        $this->postJson('/api/v1/maintenance-tasks', $task)->assertCreated();
     }
 
     public function test_crud_checklist_task_groups_without_checklist_id(): void
@@ -90,7 +90,7 @@ class ChecklistTaskGroupTest extends TestCase
             'order' => 1,
         ]);
 
-        $create->assertOk()
+        $create->assertCreated()
             ->assertJsonPath('data.name.en', 'Safety');
 
         $this->assertDatabaseHas('checklist_task_groups', [
@@ -179,7 +179,7 @@ class ChecklistTaskGroupTest extends TestCase
             'order' => 1,
         ]);
 
-        $response->assertOk()
+        $response->assertCreated()
             ->assertJsonPath('data.task_group_id', $group->id)
             ->assertJsonPath('data.task_group.id', $group->id);
     }

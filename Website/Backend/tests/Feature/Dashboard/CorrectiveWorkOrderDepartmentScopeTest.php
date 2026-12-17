@@ -43,11 +43,13 @@ class CorrectiveWorkOrderDepartmentScopeTest extends TestCase
         ]);
 
         $maintenanceDept = Department::query()->create([
+            'company_id' => $company->id,
             'name' => ['en' => 'Maintenance', 'ar' => 'صيانة'],
             'active' => true,
         ]);
 
         $cleaningDept = Department::query()->create([
+            'company_id' => $company->id,
             'name' => ['en' => 'Cleaning', 'ar' => 'نظافة'],
             'active' => true,
         ]);

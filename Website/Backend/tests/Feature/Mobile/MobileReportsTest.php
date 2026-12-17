@@ -9,6 +9,7 @@ use App\Enums\UserStatusEnum;
 use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
 use App\Models\Company;
+use App\Models\Department;
 use App\Models\Site;
 use App\Models\User;
 use App\Models\WorkOrder;
@@ -39,7 +40,7 @@ class MobileReportsTest extends TestCase
             'two_factor_verified_at' => now(),
         ]);
         $user->assignRole(UserRoleEnum::SUPERVISOR);
-        $user->assignedSites()->attach($site->id, ['is_primary' => true, 'joined_at' => now()]);
+        $user->assignedSites()->syncWithoutDetaching([$site->id => ['is_primary' => true, 'joined_at' => now()]]);
 
         Sanctum::actingAs($user);
 
@@ -78,13 +79,21 @@ class MobileReportsTest extends TestCase
             'two_factor_verified_at' => now(),
         ]);
         $supervisor->assignRole(UserRoleEnum::SUPERVISOR);
-        $supervisor->assignedSites()->attach($siteA->id, ['is_primary' => true, 'joined_at' => now()]);
+        // P1-32: a supervisor sees only their own departments' orders.
+        $department = Department::query()->create([
+            'company_id' => $company->id,
+            'name' => ['en' => 'Maintenance', 'ar' => 'صيانة'],
+            'active' => true,
+        ]);
+        $supervisor->update(['department_id' => $department->id]);
+        $supervisor->assignedSites()->syncWithoutDetaching([$siteA->id => ['is_primary' => true, 'joined_at' => now()]]);
 
         Sanctum::actingAs($supervisor);
 
         // In-scope work order (siteA)
         WorkOrder::query()->create([
             'site_id' => $siteA->id,
+            'department_id' => $department->id,
             'building_id' => null,
             'floor_id' => null,
             'service_type' => 1,
@@ -104,6 +113,7 @@ class MobileReportsTest extends TestCase
         // Out-of-scope (siteB)
         WorkOrder::query()->create([
             'site_id' => $siteB->id,
+            'department_id' => $department->id,
             'building_id' => null,
             'floor_id' => null,
             'service_type' => 1,
@@ -142,7 +152,7 @@ class MobileReportsTest extends TestCase
             'two_factor_verified_at' => now(),
         ]);
         $user->assignRole(UserRoleEnum::SUPERVISOR);
-        $user->assignedSites()->attach($site->id, ['is_primary' => true, 'joined_at' => now()]);
+        $user->assignedSites()->syncWithoutDetaching([$site->id => ['is_primary' => true, 'joined_at' => now()]]);
 
         Sanctum::actingAs($user);
 

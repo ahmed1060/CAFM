@@ -199,8 +199,8 @@ class HomeDashboardTest extends TestCase
 
         $manager = User::factory()->create(['current_site_id' => $siteA->id, 'status' => UserStatusEnum::ACTIVE]);
         $manager->assignRole(UserRoleEnum::SITE_MANAGER);
-        $manager->assignedSites()->attach($siteA->id, ['is_primary' => true, 'joined_at' => now()]);
-        $manager->assignedSites()->attach($siteB->id, ['is_primary' => false, 'joined_at' => now()]);
+        $manager->assignedSites()->syncWithoutDetaching([$siteA->id => ['is_primary' => true, 'joined_at' => now()]]);
+        $manager->assignedSites()->syncWithoutDetaching([$siteB->id => ['is_primary' => false, 'joined_at' => now()]]);
 
         Sanctum::actingAs($manager);
 

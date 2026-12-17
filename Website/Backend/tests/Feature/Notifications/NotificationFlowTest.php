@@ -24,9 +24,11 @@ class NotificationFlowTest extends TestCase
             content: 'Test content'
         ));
 
+        // The title is stored per language; a plain string is saved in both.
         $this->assertDatabaseHas('notifications', [
             'user_id' => $receiver->id,
-            'title' => 'Test title',
+            'title->en' => 'Test title',
+            'title->ar' => 'Test title',
         ]);
     }
 

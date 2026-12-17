@@ -175,7 +175,7 @@ class SiteScopingTest extends TestCase
         $firstSiteId = $this->postJson('/api/v1/sites', [
             'company_id' => $company->id,
             'name' => ['en' => 'First site', 'ar' => 'First site'],
-        ])->assertOk()->json('data.id');
+        ])->assertCreated()->json('data.id');
 
         $legacyAdmin = $this->createUser(UserRoleEnum::ADMIN);
         $legacyAdmin->assignedSites()->attach($firstSiteId);
@@ -185,7 +185,7 @@ class SiteScopingTest extends TestCase
         $secondSiteId = $this->postJson('/api/v1/sites', [
             'company_id' => $company->id,
             'name' => ['en' => 'Second site', 'ar' => 'Second site'],
-        ])->assertOk()->json('data.id');
+        ])->assertCreated()->json('data.id');
 
         $this->assertSame([$firstSiteId, $secondSiteId], $admin->fresh()->getAssignedSiteIdsForListing());
         $this->assertTrue($legacyAdmin->hasAccessToSite($secondSiteId));

@@ -74,10 +74,10 @@ class SystemLogTest extends TestCase
         ]);
 
         $user = User::factory()->create(['current_site_id' => $site->id]);
-        $user->assignedSites()->attach($site->id, [
+        $user->assignedSites()->syncWithoutDetaching([$site->id => [
             'is_primary' => true,
             'joined_at' => now(),
-        ]);
+        ]]);
         $user->assignRole(UserRoleEnum::SITE_MANAGER);
 
         Sanctum::actingAs($user);
