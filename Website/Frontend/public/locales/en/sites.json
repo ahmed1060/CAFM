@@ -227,7 +227,15 @@
     "latitude": "Latitude",
     "longitude": "Longitude",
     "qr_scan_radius_meters": "QR Scan Radius (Meters)",
-    "back": "Back"
+    "back": "Back",
+    "departments": {
+      "title": "Departments offered",
+      "description": "New requests and SLAs at this site can only use the departments ticked here.",
+      "none": "This site's company has no departments yet.",
+      "none_selected": "No department is ticked, so no new request can be raised at this site.",
+      "inactive": "Inactive",
+      "save": "Save departments"
+    }
   },
   "messages": {
     "site_created_success": "Site created successfully",

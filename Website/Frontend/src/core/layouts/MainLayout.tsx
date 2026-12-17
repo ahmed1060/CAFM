@@ -16,6 +16,7 @@ const titles: Record<string, string> = {
   "/ppms/checklist": "PPMs Checklist",
   "/settings/general": "General Settings",
   "/settings/configuration": "Configuration",
+  "/settings/departments": "Departments",
   "/roles": "Roles",
   "/safety": "Safety",
   "/safety/incidents": "Incidents",

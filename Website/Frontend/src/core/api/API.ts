@@ -3,6 +3,13 @@ import { toaster } from "../components/ui/toaster";
 import i18n from "../lib/i18n";
 import { clearPendingToken, getPendingToken } from "@/dashboard/auth/pendingToken";
 
+declare module "axios" {
+  interface AxiosRequestConfig {
+    /** Skip the success toast: one action sends several requests and shows one message. */
+    quiet?: boolean;
+  }
+}
+
 const Axios = axios.create({
   // Empty VITE_BASE_URL: the API on the same origin, not "undefined/api/" (P1-22, FE-07).
   baseURL: `${import.meta.env.VITE_BASE_URL ?? ""}/api/`,
@@ -39,7 +46,7 @@ Axios.interceptors.request.use(
 // Add a response interceptor
 Axios.interceptors.response.use(
   function onFulfilled(response) {
-    if (response.data.message && response.config.method !== "get") {
+    if (response.data?.message && response.config.method !== "get" && !response.config.quiet) {
       toaster.create({
         title: i18n.t("toast.success"),
         description: response.data.message,

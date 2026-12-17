@@ -1,10 +1,12 @@
 import { HStack, Icon } from "@chakra-ui/react";
-import { LuSettings } from "react-icons/lu";
+import { LuSettings, LuUsersRound } from "react-icons/lu";
 import { GrSettingsOption } from "react-icons/gr";
 import { NavLink } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 
 export const TabBar = () => {
+  const { t } = useTranslation("settings");
   return (
     <HStack
       as="nav"
@@ -27,7 +29,7 @@ export const TabBar = () => {
             textDecoration: "none",
           })}>
           <Icon as={LuSettings} />
-          General Settings
+          {t("tabs.general")}
         </NavLink>
       </PermissionGuard>
       <PermissionGuard permission="settings.configuration">
@@ -45,7 +47,25 @@ export const TabBar = () => {
             textDecoration: "none",
           })}>
           <Icon as={GrSettingsOption} />
-          System Configuration
+          {t("tabs.configuration")}
+        </NavLink>
+      </PermissionGuard>
+      <PermissionGuard permission="departments.view_list">
+        <NavLink
+          to="/settings/departments"
+          style={({ isActive }) => ({
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            padding: "8px 16px",
+            color: isActive ? "var(--chakra-colors-brand-600)" : "inherit",
+            borderBottom: isActive
+              ? "2px solid var(--chakra-colors-brand-600)"
+              : "2px solid transparent",
+            textDecoration: "none",
+          })}>
+          <Icon as={LuUsersRound} />
+          {t("tabs.departments")}
         </NavLink>
       </PermissionGuard>
     </HStack>

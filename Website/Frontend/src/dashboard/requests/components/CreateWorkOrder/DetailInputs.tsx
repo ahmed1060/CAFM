@@ -22,7 +22,7 @@ import {
 import { LuRotateCcw } from "react-icons/lu";
 import type { CreateWorkOrderInputs } from "../../types/requests.types";
 import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
-import { localizedName, useGetDepartmentOptions } from "../../hooks/departmentOptionsQuery";
+import { localizedName, useGetDepartmentOptions, worksOnAssetsFor } from "../../hooks/departmentOptionsQuery";
 import { usePermissions } from "@/core/hooks/usePermissions";
 
 export default function DetailInputs() {
@@ -74,7 +74,9 @@ export default function DetailInputs() {
       value: String(category.id),
     })) || [];
   // Hard-service departments (maintenance) work on an asset; soft ones don't (contract C3).
-  const worksOnAssets = selectedDepartment?.class === "hard";
+  // The API sends service_class as a number; a department with no class set still may pick an
+  // asset, since the asset is optional.
+  const worksOnAssets = worksOnAssetsFor(selectedDepartment);
 
   const hasLocationSelection = Boolean(building_id || floor_id || unit_id);
 
