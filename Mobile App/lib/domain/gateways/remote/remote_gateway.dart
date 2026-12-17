@@ -293,6 +293,6 @@ abstract class RemoteGateway {
   @GET("${AppConstants.prefix}/notifications/unread-count")
   Future<HttpResponse<NotificationCountResponse>> getUnReadCount();
 
-  @GET("${AppConstants.prefix}/notifications/{id}")
+  @PATCH("${AppConstants.prefix}/notifications/{id}/read")
   Future<HttpResponse<GeneralResponse>> markNotificationAsRead(@Path("id") int id);
 }

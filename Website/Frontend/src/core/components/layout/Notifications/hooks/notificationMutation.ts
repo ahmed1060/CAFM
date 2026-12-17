@@ -27,14 +27,14 @@ export function useMarkAsRead() {
 
   // Shows the notification as read at once, in every cached page of the list (their keys are
   // ["notifications", page, per_page, is_read]), and puts the pages back if the call fails
-  // (P1-22, FE-11). The backend marks it read when the notification is opened (GET /{id}).
+  // (P1-22, FE-11). The backend marks it read with PATCH /{id}/read.
   return useMutation<
     GeneralResponseType<{ data: NotificationType[] }>,
     AxiosError,
     string,
     { previous: [QueryKey, NotificationsPage | InfinitePages | undefined][] }
   >({
-    mutationFn: (id) => notificationsApi.get(`/${id}`),
+    mutationFn: (id) => notificationsApi.patch(`/${id}/read`),
 
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: ["notifications"] });
