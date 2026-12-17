@@ -443,7 +443,7 @@ class UserController extends Controller
 
         $userIds = $users->pluck('id')->map(fn ($id) => (int) $id)->unique()->values()->all();
 
-        $completedByUser = WorkOrder::query()
+        $completedByUser = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('assigned_to', $userIds)
             ->where('status', WorkOrderStatusEnum::CLOSED)
             ->groupBy('assigned_to')
@@ -451,7 +451,7 @@ class UserController extends Controller
             ->get()
             ->keyBy(fn ($row) => (int) $row->user_id);
 
-        $activeByUser = WorkOrder::query()
+        $activeByUser = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('assigned_to', $userIds)
             ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
             ->groupBy('assigned_to')
@@ -459,7 +459,7 @@ class UserController extends Controller
             ->get()
             ->keyBy(fn ($row) => (int) $row->user_id);
 
-        $overdueByUser = WorkOrder::query()
+        $overdueByUser = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('assigned_to', $userIds)
             ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
             ->whereNotNull('target_resolution_at')
@@ -469,7 +469,7 @@ class UserController extends Controller
             ->get()
             ->keyBy(fn ($row) => (int) $row->user_id);
 
-        $avgByUser = WorkOrder::query()
+        $avgByUser = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('assigned_to', $userIds)
             ->whereNotNull('responded_at')
             ->whereNotNull('created_at')
@@ -524,7 +524,7 @@ class UserController extends Controller
             WorkOrderStatusEnum::REASSIGNED,
         ];
 
-        $statsByUser = WorkOrder::query()
+        $statsByUser = WorkOrder::query()->departmentVisibleTo()
             ->where('work_order_type', WorkOrderTypeEnum::CORRECTIVE)
             ->whereIn('assigned_to', $userIds)
             ->groupBy('assigned_to')

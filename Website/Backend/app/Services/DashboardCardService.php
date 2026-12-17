@@ -79,21 +79,21 @@ class DashboardCardService
             ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
             ->count();
 
-        $completedPpm = WorkOrder::query()
+        $completedPpm = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->where('work_order_type', WorkOrderTypeEnum::PPM)
             ->whereNotNull('completed_at')
             ->whereBetween('completed_at', [$dateRange['start'], $dateRange['end']])
             ->count();
 
-        $completedCorrective = WorkOrder::query()
+        $completedCorrective = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->where('work_order_type', WorkOrderTypeEnum::CORRECTIVE)
             ->whereNotNull('completed_at')
             ->whereBetween('completed_at', [$dateRange['start'], $dateRange['end']])
             ->count();
 
-        $ppmSlaBreaches = WorkOrder::query()
+        $ppmSlaBreaches = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->where('work_order_type', WorkOrderTypeEnum::PPM)
             ->whereNull('completed_at')
@@ -112,7 +112,7 @@ class DashboardCardService
             })
             ->count();
 
-        $correctiveSlaBreaches = WorkOrder::query()
+        $correctiveSlaBreaches = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->where('work_order_type', WorkOrderTypeEnum::CORRECTIVE)
             ->whereNull('completed_at')
@@ -204,7 +204,7 @@ class DashboardCardService
      */
     private function baseOpenPpmQuery(array $siteIds, int $serviceClass): Builder
     {
-        return WorkOrder::query()
+        return WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->where('work_order_type', WorkOrderTypeEnum::PPM)
             ->whereNotNull('ppm_plan_id')
@@ -223,7 +223,7 @@ class DashboardCardService
      */
     private function baseOpenCorrectiveQuery(array $siteIds): Builder
     {
-        return WorkOrder::query()
+        return WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->where('work_order_type', WorkOrderTypeEnum::CORRECTIVE)
             ->whereIn('status', [
@@ -263,7 +263,7 @@ class DashboardCardService
      */
     private function openPpmsPendingDetailsQuery(Request $request, array $siteIds, array $dateRange): Builder|QueryBuilder
     {
-        $query = WorkOrder::query()
+        $query = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->where('work_order_type', WorkOrderTypeEnum::PPM)
             ->whereNotNull('ppm_plan_id')
@@ -324,7 +324,7 @@ class DashboardCardService
      */
     private function completedDetailsQuery(Request $request, array $siteIds, array $dateRange, int $workOrderType): Builder|QueryBuilder
     {
-        $query = WorkOrder::query()
+        $query = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->where('work_order_type', $workOrderType)
             ->whereNotNull('completed_at')
@@ -349,7 +349,7 @@ class DashboardCardService
     {
         $dateColumn = $workOrderType === WorkOrderTypeEnum::PPM ? 'ppm_due_date' : 'target_resolution_at';
 
-        $query = WorkOrder::query()
+        $query = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->where('work_order_type', $workOrderType)
             ->whereNull('completed_at')

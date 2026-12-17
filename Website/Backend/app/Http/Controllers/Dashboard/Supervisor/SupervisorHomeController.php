@@ -39,7 +39,7 @@ class SupervisorHomeController extends Controller
 
         $teamMembersCount = $this->techniciansOnSiteQuery($siteId)->count();
 
-        $baseWorkOrders = WorkOrder::query()->where('site_id', $siteId);
+        $baseWorkOrders = WorkOrder::query()->departmentVisibleTo()->where('site_id', $siteId);
 
         $openTasksCount = (clone $baseWorkOrders)
             ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
@@ -53,7 +53,7 @@ class SupervisorHomeController extends Controller
             ->where('status', WorkOrderStatusEnum::CLOSED)
             ->count();
 
-        $unassignedTasks = WorkOrder::query()
+        $unassignedTasks = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->whereNull('assigned_to')
             ->with('site')
@@ -88,13 +88,13 @@ class SupervisorHomeController extends Controller
 
         $teamMembersCount = $this->techniciansOnSiteQuery($siteId)->count();
 
-        $tasksAssignedCount = WorkOrder::query()
+        $tasksAssignedCount = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->whereNotNull('assigned_to')
             ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
             ->count();
 
-        $tasksCompletedTotal = WorkOrder::query()
+        $tasksCompletedTotal = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->where('status', WorkOrderStatusEnum::CLOSED)
             ->count();
@@ -102,7 +102,7 @@ class SupervisorHomeController extends Controller
         $monthStart = now()->copy()->startOfMonth()->startOfDay();
         $monthEnd = now()->copy()->endOfMonth()->endOfDay();
 
-        $tasksCompletedThisMonth = WorkOrder::query()
+        $tasksCompletedThisMonth = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->where('status', WorkOrderStatusEnum::CLOSED)
             ->whereNotNull('completed_at')
@@ -146,7 +146,7 @@ class SupervisorHomeController extends Controller
             ->where('status', UserStatusEnum::ACTIVE)
             ->count();
 
-        $activeTasks = WorkOrder::query()
+        $activeTasks = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
             ->count();
@@ -208,7 +208,7 @@ class SupervisorHomeController extends Controller
             return $this->showMessage('Invalid filter. Allowed: all, unassigned, pending, done.', 422);
         }
 
-        $query = WorkOrder::query()
+        $query = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->with(['site', 'assignedTo'])
             ->orderByDesc('updated_at')
@@ -301,7 +301,7 @@ class SupervisorHomeController extends Controller
             return $this->showMessage('Forbidden.', Response::HTTP_FORBIDDEN);
         }
 
-        $workOrder = WorkOrder::query()
+        $workOrder = WorkOrder::query()->departmentVisibleTo()
             ->with(['site', 'assignedTo'])
             ->find($id);
 
@@ -375,7 +375,7 @@ class SupervisorHomeController extends Controller
         }
         $end = (clone $start)->endOfMonth()->endOfDay();
 
-        $createdThisMonthBase = WorkOrder::query()
+        $createdThisMonthBase = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->whereBetween('created_at', [$start, $end]);
 
@@ -390,7 +390,7 @@ class SupervisorHomeController extends Controller
             ? round(100 * $completedTasks / $totalTasks, 1)
             : 0.0;
 
-        $completedForAvg = WorkOrder::query()
+        $completedForAvg = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->whereBetween('created_at', [$start, $end])
             ->where('status', WorkOrderStatusEnum::CLOSED)
@@ -512,14 +512,14 @@ class SupervisorHomeController extends Controller
         $dayStart = $day->copy()->startOfDay();
         $dayEnd = $day->copy()->endOfDay();
 
-        $completed = WorkOrder::query()
+        $completed = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->where('status', WorkOrderStatusEnum::CLOSED)
             ->whereNotNull('completed_at')
             ->whereBetween('completed_at', [$dayStart, $dayEnd])
             ->count();
 
-        $total = WorkOrder::query()
+        $total = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->where(function ($q) use ($dayStart, $dayEnd) {
                 $q->whereBetween('target_resolution_at', [$dayStart, $dayEnd])

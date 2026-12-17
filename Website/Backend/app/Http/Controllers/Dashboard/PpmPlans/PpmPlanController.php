@@ -20,8 +20,10 @@ use App\Models\User;
 use App\Services\PpmPlanService;
 use App\Services\QueuedImportService;
 use App\Support\AssetCategoryHierarchy;
+use App\Support\PpmPlanDepartment;
 use App\Support\PublicErrorMessage;
 use App\Support\TranslatableSearch;
+use App\Support\WorkOrderVisibility;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -55,7 +57,7 @@ class PpmPlanController extends Controller
     public function index(Request $request)
     {
         $plans = $this->ppmPlanService->list(
-            withRelations: ['assets', 'site', 'creator', 'editor'],
+            withRelations: ['assets', 'site', 'creator', 'editor', 'department', 'departmentCategory'],
             orderBy: 'created_at',
             orderType: 'desc',
             callback: $this->ppmPlansIndexScopeCallback($request)
@@ -104,7 +106,7 @@ class PpmPlanController extends Controller
         $query = PpmPlan::query();
         ($this->ppmPlansIndexScopeCallback($request))($query);
 
-        foreach (['frequency', 'status', 'site_id', 'service_class'] as $attribute) {
+        foreach (['frequency', 'status', 'site_id', 'department_id', 'service_class'] as $attribute) {
             $value = $request->input($attribute);
             if ($value !== null && $value !== '') {
                 $query->where($attribute, $value);
@@ -152,7 +154,14 @@ class PpmPlanController extends Controller
             }
         };
 
-        return $this->mergeWithSiteScopeCallback($extra);
+        // P1-32 (D4): company admins and supervisors see only their own departments' plans.
+        $user = $request->user();
+        $scoped = function ($query) use ($extra, $user) {
+            $extra($query);
+            WorkOrderVisibility::scopeDepartment($query, $user);
+        };
+
+        return $this->mergeWithSiteScopeCallback($scoped);
     }
 
     /**
@@ -169,6 +178,15 @@ class PpmPlanController extends Controller
 
         // Set site_id for non-admin users
         $this->setSiteIdForCreate($data);
+
+        // P1-32 (D3): the department must fit the plan's site and the user's own departments.
+        $data['department_category_id'] = $data['department_category_id'] ?? null;
+        PpmPlanDepartment::assert(
+            (int) $data['department_id'],
+            $data['department_category_id'] !== null ? (int) $data['department_category_id'] : null,
+            isset($data['site_id']) ? (int) $data['site_id'] : null,
+            $request->user(),
+        );
 
         $plan = $this->ppmPlanService->create($data);
 
@@ -191,7 +209,7 @@ class PpmPlanController extends Controller
         }
 
         return $this->responseResource(
-            PpmPlanResource::make($plan->load(['assets', 'site', 'creator', 'editor'])),
+            PpmPlanResource::make($plan->load(['assets', 'site', 'creator', 'editor', 'department', 'departmentCategory'])),
             ['message' => 'PPM plan created successfully'],
             201
         );
@@ -216,6 +234,8 @@ class PpmPlanController extends Controller
             'site',
             'creator',
             'editor',
+            'department',
+            'departmentCategory',
             'assets',
             'assets.site',
             'assets.category',
@@ -250,6 +270,8 @@ class PpmPlanController extends Controller
         $checklistIds = $data['checklist_ids'] ?? null;
         unset($data['checklist_ids']);
 
+        $data = $this->ppmPlanService->withCheckedDepartment($plan, $data, $request->user());
+
         $plan = $this->ppmPlanService->update($plan, $data);
 
         // P1-28 (DB-09): a list that was sent replaces the old one, even when it is empty.
@@ -277,7 +299,7 @@ class PpmPlanController extends Controller
         }
 
         return $this->responseResource(
-            PpmPlanResource::make($plan->load(['assets', 'site', 'creator', 'editor'])),
+            PpmPlanResource::make($plan->load(['assets', 'site', 'creator', 'editor', 'department', 'departmentCategory'])),
             ['message' => 'PPM plan updated successfully']
         );
     }
@@ -329,7 +351,7 @@ class PpmPlanController extends Controller
         ]);
 
         return $this->responseResource(
-            PpmPlanResource::make($plan->load(['assets', 'site', 'creator', 'editor'])),
+            PpmPlanResource::make($plan->load(['assets', 'site', 'creator', 'editor', 'department', 'departmentCategory'])),
             ['message' => 'PPM plan renewed successfully']
         );
     }
@@ -391,7 +413,8 @@ class PpmPlanController extends Controller
             return $this->showMessage('PPM plan has no site assigned', 400);
         }
 
-        $departmentId = $request->input('department_id');
+        // P1-32 (B7): a plan with a department only offers that department's technicians.
+        $departmentId = $plan->department_id ?? $request->input('department_id');
 
         // Get all users assigned to this site via site_memberships
         // and filter by Technician role
@@ -428,7 +451,14 @@ class PpmPlanController extends Controller
      */
     public function stats()
     {
-        return $this->responseData($this->ppmPlanService->stats($this->getSiteScopeCallback()));
+        $user = request()->user();
+        $siteScope = $this->getSiteScopeCallback();
+
+        // P1-32 (D4): the same department scope as the list.
+        return $this->responseData($this->ppmPlanService->stats(function ($query) use ($siteScope, $user) {
+            $siteScope($query);
+            WorkOrderVisibility::scopeDepartment($query, $user);
+        }));
     }
 
     /**

@@ -69,6 +69,18 @@ class PpmPlanResource extends JsonResource
             'assign_due_days' => $this->assign_due_days !== null ? (int) $this->assign_due_days : null,
             'description' => $description,
             'site_id' => $this->site_id,
+            // P1-32 (D3): the department that does this plan's work, and its optional category.
+            'department_id' => $this->department_id,
+            'department' => $this->whenLoaded('department', fn () => $this->department ? [
+                'id' => $this->department->id,
+                'name' => $this->department->getTranslations('name'),
+                'code' => $this->department->code,
+            ] : null),
+            'department_category_id' => $this->department_category_id,
+            'department_category' => $this->whenLoaded('departmentCategory', fn () => $this->departmentCategory ? [
+                'id' => $this->departmentCategory->id,
+                'name' => $this->departmentCategory->getTranslations('name'),
+            ] : null),
             'service_class' => $this->service_class,
             'service_class_label' => $this->service_class !== null
                 ? (ServiceClassEnum::labels()[(int) $this->service_class] ?? null)

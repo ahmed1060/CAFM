@@ -18,6 +18,7 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\UsesMaintenanceDepartment;
 use Tests\TestCase;
 
 /**
@@ -31,6 +32,7 @@ use Tests\TestCase;
  */
 class UserListingTest extends TestCase
 {
+    use UsesMaintenanceDepartment;
     use RefreshDatabase;
 
     // -----------------------------------------------------------------------
@@ -495,9 +497,12 @@ class UserListingTest extends TestCase
         $admin = $this->createUser(UserRoleEnum::ADMIN, $site);
         $techA = $this->createUser(UserRoleEnum::TECHNICIAN, $site);
         $techB = $this->createUser(UserRoleEnum::TECHNICIAN, $site);
+        // P1-32 (D4): a company admin sees their own departments' work.
+        $departmentId = $this->putInMaintenance($site, $admin);
 
         $base = [
             'site_id' => $site->id,
+            'department_id' => $departmentId,
             'building_id' => null,
             'floor_id' => null,
             'service_type' => 1,

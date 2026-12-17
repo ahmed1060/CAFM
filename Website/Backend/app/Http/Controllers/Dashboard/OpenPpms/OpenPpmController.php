@@ -65,6 +65,7 @@ class OpenPpmController extends Controller
                 'ppmPlan' => fn ($q) => $q->withTrashed(),
                 'asset',
                 'site',
+                'department',
                 'assignedTo',
                 'systemLogs.actor',
             ])
@@ -195,6 +196,7 @@ class OpenPpmController extends Controller
                 'asset.workPermits',
                 'asset.workPermits.tasks',
                 'site',
+                'department',
                 'assignedTo',
             ])
             ->find($id);
@@ -215,7 +217,8 @@ class OpenPpmController extends Controller
     {
         $base = WorkOrder::query()
             ->where('work_order_type', \App\Enums\WorkOrderTypeEnum::PPM)
-            ->whereNotNull('ppm_plan_id');
+            ->whereNotNull('ppm_plan_id')
+            ->departmentVisibleTo($request->user());
 
         ($this->getSiteScopeCallback())($base);
 
@@ -350,7 +353,8 @@ class OpenPpmController extends Controller
             action: $action,
             assignedTo: isset($data['assigned_to']) ? (int) $data['assigned_to'] : null,
             actorId: (int) $user->id,
-            allowedSiteIds: $user->getAllowedSiteIds()
+            allowedSiteIds: $user->getAllowedSiteIds(),
+            actor: $user,
         );
 
         return $this->responseData([
@@ -495,7 +499,8 @@ class OpenPpmController extends Controller
     {
         $query = WorkOrder::query()
             ->where('work_order_type', WorkOrderTypeEnum::PPM)
-            ->whereNotNull('ppm_plan_id');
+            ->whereNotNull('ppm_plan_id')
+            ->departmentVisibleTo($request->user());
 
         ($this->getSiteScopeCallback())($query);
 

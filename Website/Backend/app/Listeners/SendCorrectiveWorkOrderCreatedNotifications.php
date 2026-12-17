@@ -26,10 +26,16 @@ class SendCorrectiveWorkOrderCreatedNotifications implements ShouldQueue
 
         $creator = $event->creator ?: User::find($workOrder->created_by);
 
-        $receivers = SiteNotificationRecipients::queryForSite((int) $workOrder->site_id)
+        // P1-32 (FRM-16): site managers, plus the supervisors and company admins of the
+        // request's department.
+        $receivers = SiteNotificationRecipients::queryForSiteAndDepartment(
+            (int) $workOrder->site_id,
+            $workOrder->department_id !== null ? (int) $workOrder->department_id : null,
+        )
             ->whereHas('roles', fn ($q) => $q->whereIn('name', [
                 UserRoleEnum::SUPERVISOR,
                 UserRoleEnum::SITE_MANAGER,
+                UserRoleEnum::ADMIN,
             ]))
             ->get();
 

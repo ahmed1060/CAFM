@@ -22,8 +22,8 @@ use App\Models\WorkOrder;
 use App\Services\AssetMediaService;
 use App\Services\AssetService;
 use App\Services\MediaService;
-use App\Support\TranslatableSearch;
 use App\Services\QueuedImportService;
+use App\Support\TranslatableSearch;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -285,7 +285,7 @@ class AssetController extends Controller
                 ]),
         ]);
 
-        $workOrdersBase = WorkOrder::query()->where('asset_id', $asset->id);
+        $workOrdersBase = WorkOrder::query()->departmentVisibleTo()->where('asset_id', $asset->id);
 
         $totalMaintenanceEvents = (clone $workOrdersBase)->count();
 

@@ -41,6 +41,10 @@ class StorePpmPlanRequest extends FormRequest
             'description.en' => ['required_with:description', 'string'],
             'description.ar' => ['required_with:description', 'string'],
             'site_id' => ['nullable', 'integer', 'exists:sites,id'],
+            // P1-32 (D3): the department that does the plan's work. Checked against the plan's
+            // site once the site is known (App\Support\PpmPlanDepartment).
+            'department_id' => ['required', 'integer'],
+            'department_category_id' => ['nullable', 'integer'],
             'service_class' => ['nullable', 'integer', Rule::in(ServiceClassEnum::all())],
             'asset_ids' => ['nullable', 'array'],
             'asset_ids.*' => ['integer', 'exists:assets,id'],

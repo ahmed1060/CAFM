@@ -77,6 +77,13 @@ class OpenPpmDetailResource extends JsonResource
 
             'asset' => AssetResource::make($this->whenLoaded('asset')),
             'site' => SiteResource::make($this->whenLoaded('site')),
+            // P1-32 (D3): the department (copied from the plan) and its optional category.
+            'department_id' => $this->department_id,
+            'department' => $this->whenLoaded('department', fn () => $this->department ? [
+                'id' => $this->department->id,
+                'name' => $this->department->getTranslations('name'),
+            ] : null),
+            'department_category_id' => $this->department_category_id,
             'assigned_to_user' => UserResource::make($this->whenLoaded('assignedTo')),
 
             'schedule' => [

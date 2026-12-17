@@ -52,4 +52,38 @@ class SiteNotificationRecipients
                 });
             });
     }
+
+    /**
+     * P1-32 (FRM-16, D4): the site's recipients who may see work in this department. Company
+     * admins and supervisors only hear about their own departments; site managers and super
+     * admins hear about every department at their site. With no department, department-scoped
+     * users hear nothing (they could not open the work order either).
+     *
+     * @return Builder<User>
+     */
+    public static function queryForSiteAndDepartment(int $siteId, ?int $departmentId): Builder
+    {
+        return self::queryForSite($siteId)->where(function (Builder $q) use ($departmentId) {
+            $q->whereDoesntHave('roles', fn ($r) => $r->whereIn('name', [UserRoleEnum::ADMIN, UserRoleEnum::SUPERVISOR]))
+                ->orWhereHas('roles', fn ($r) => $r->where('name', UserRoleEnum::SUPER_ADMIN));
+
+            if ($departmentId !== null) {
+                $q->orWhere('users.department_id', $departmentId)
+                    ->orWhereHas('assignedDepartments', fn ($d) => $d->where('departments.id', $departmentId));
+            }
+        });
+    }
+
+    /**
+     * Users who hold a permission through a role or directly.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public static function withPermission(Builder $query, string $permission): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->whereHas('roles.permissions', fn ($p) => $p->where('name', $permission))
+            ->orWhereHas('permissions', fn ($p) => $p->where('name', $permission)));
+    }
 }

@@ -8,8 +8,11 @@ use App\Enums\ServiceClassEnum;
 use App\Imports\Concerns\ImportsRowRange;
 use App\Models\Asset;
 use App\Models\Checklist;
+use App\Models\Department;
+use App\Models\User;
 use App\Services\PpmPlanService;
 use App\Support\AssetCategoryHierarchy;
+use App\Support\PpmPlanDepartment;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -20,7 +23,7 @@ class PpmPlanTemplateImport
 {
     use ImportsRowRange;
 
-    /** Template columns: A=Plan Number, B=Name EN, C=Name AR, D=Frequency, E=Status, F=Start Date, G=Asset Serial Number, H=Checklist ID/IDs, I=Service Class, J=Assign Due Days. Site ID from form data only. */
+    /** Template columns: A=Plan Number, B=Name EN, C=Name AR, D=Frequency, E=Status, F=Start Date, G=Asset Serial Number, H=Checklist ID/IDs, I=Service Class, J=Assign Due Days, K=Department (P1-32). Site ID from form data only. */
     private const SHEET_NAME = 'PPM Plans';
 
     /**
@@ -88,6 +91,9 @@ class PpmPlanTemplateImport
             $checklistIds = $mapped['checklist_ids'] ?? [];
             unset($mapped['checklist_ids']);
 
+            $departmentLabel = $mapped['department'] ?? null;
+            unset($mapped['department']);
+
             $data = $mapped;
             if (isset($options['site_id'])) {
                 $data['site_id'] = $options['site_id'];
@@ -104,10 +110,29 @@ class PpmPlanTemplateImport
                 continue;
             }
 
+            // P1-32 (B3): column K names a department the upload site offers.
+            $departmentId = $this->resolveDepartmentId($departmentLabel, (int) $data['site_id']);
+            $actor = isset($options['actor_id']) ? User::query()->find((int) $options['actor_id']) : null;
+            $departmentProblems = $departmentLabel === null
+                ? ['department_id' => 'The department (column K) is required.']
+                : ($departmentId === null
+                    ? ['department_id' => "No active department named \"{$departmentLabel}\" is offered at this site."]
+                    : PpmPlanDepartment::problems($departmentId, null, (int) $data['site_id'], $actor));
+            if ($departmentProblems !== []) {
+                $errors[] = [
+                    'row' => $rowNumber,
+                    'message' => implode(' ', $departmentProblems),
+                ];
+                $rowNumber++;
+
+                continue;
+            }
+
             try {
                 // P1-26: the person who ran the import is the plans' creator.
                 $plan = $this->ppmPlanService->create(array_merge($validator->validated(), [
                     'created_by' => isset($options['actor_id']) ? (int) $options['actor_id'] : null,
+                    'department_id' => $departmentId,
                 ]));
 
                 $assetIdsToSync = [];
@@ -175,7 +200,7 @@ class PpmPlanTemplateImport
     {
         $values = [];
         $colIndex = 0;
-        for ($col = 'A'; $col <= 'J'; $col++) {
+        for ($col = 'A'; $col <= 'K'; $col++) {
             $coord = $col . $row;
             if (in_array($colIndex, self::DATE_COLUMNS, true)) {
                 $values[] = $this->getCellFormattedValue($sheet, $coord);
@@ -245,6 +270,7 @@ class PpmPlanTemplateImport
         $checklistIds = $this->parseChecklistIds($row[7] ?? null);
         $serviceClass = $this->mapEnumValue($row[8] ?? null, $this->serviceClassLabelMap, ServiceClassEnum::all());
         $assignDueDays = $this->toInt($row[9] ?? null);
+        $department = $this->trim($row[10] ?? null);
 
         $nextDue = $startDate;
         if ($startDate !== null && $frequency !== null) {
@@ -279,6 +305,7 @@ class PpmPlanTemplateImport
             'asset_serial_number' => $assetSerialNumber !== '' ? $assetSerialNumber : null,
             'checklist_ids' => $checklistIds,
             'service_class' => $serviceClass,
+            'department' => $department !== '' ? $department : null,
         ];
 
         $filtered = array_filter($data, fn ($v) => $v !== null && $v !== '' && $v !== []);
@@ -421,6 +448,30 @@ class PpmPlanTemplateImport
         $key = strtolower(trim((string) $raw));
 
         return $labelMap[$key] ?? null;
+    }
+
+    /**
+     * P1-32: an active department that the site offers, by code or by English or Arabic name
+     * (any case).
+     */
+    private function resolveDepartmentId(?string $label, int $siteId): ?int
+    {
+        if ($label === null || $label === '') {
+            return null;
+        }
+
+        $needle = mb_strtolower(trim($label));
+        $id = Department::query()
+            ->where('active', true)
+            ->whereHas('sites', fn ($sites) => $sites->whereKey($siteId))
+            ->where(fn ($query) => $query
+                ->whereRaw('LOWER(code) = ?', [$needle])
+                ->orWhereRaw("LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.en'))) = ?", [$needle])
+                ->orWhereRaw("LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.ar'))) = ?", [$needle]))
+            ->orderBy('id')
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
     }
 
     private function validationRules(): array

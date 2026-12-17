@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Enums\PpmPlanStatusEnum;
-use App\Enums\ServiceTypeEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\WorkOrderPriorityEnum;
 use App\Models\Asset;
@@ -14,6 +13,8 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\WorkOrderService;
 use App\Support\AssetCategoryHierarchy;
+use App\Support\MaintenanceDepartment;
+use App\Support\PpmGenerationDigest;
 use App\Support\PpmSchedule;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -43,9 +44,12 @@ class GeneratePpmWorkOrders extends Command
 
     private WorkOrderService $workOrderService;
 
+    private PpmGenerationDigest $digest;
+
     public function handle(WorkOrderService $workOrderService): int
     {
         $this->workOrderService = $workOrderService;
+        $this->digest = new PpmGenerationDigest();
 
         $lockName = 'ppm_generate_work_orders';
         $lockSeconds = (int) $this->option('lock_seconds');
@@ -112,6 +116,11 @@ class GeneratePpmWorkOrders extends Command
                     }
                 }
             });
+
+            // P1-32 (FRM-16): one notice per site and department for the new orders.
+            $systemAccountId = $this->resolveCreatedBy();
+            $notices = $this->digest->send($systemAccountId !== null ? User::query()->find($systemAccountId) : null);
+            $this->info("Sent {$notices} new PPM notice(s).");
 
             $this->info(
                 "Done. Plans: {$createdPlans} created WOs, {$skippedPlans} skipped"
@@ -184,6 +193,10 @@ class GeneratePpmWorkOrders extends Command
             return 'held';
         }
 
+        // P1-32 (D3, D5): the work orders do the plan's department's work. A plan saved before
+        // departments were required gets its company's Maintenance department.
+        $departmentId = $this->resolvePlanDepartment($plan);
+
         $planChecklists = $plan->checklists()
             ->with('maintenanceTasks:id,checklist_id')
             ->get();
@@ -236,8 +249,8 @@ class GeneratePpmWorkOrders extends Command
                     'site_id' => $location['site_id'],
                     'building_id' => $location['building_id'],
                     'floor_id' => $location['floor_id'],
-                    'service_type' => ServiceTypeEnum::MAINTENANCE,
-                    'maintenance_category' => null,
+                    'department_id' => $departmentId,
+                    'department_category_id' => $plan->department_category_id,
                     'priority' => WorkOrderPriorityEnum::MEDIUM,
                     'description' => $description,
                     'created_by' => $createdBy,
@@ -253,6 +266,7 @@ class GeneratePpmWorkOrders extends Command
                     // P1-26 (BE-05): created through the service, which retries a wo_number clash
                     // and writes the history row and the system log with the order and its tasks.
                     $workOrder = $this->workOrderService->createPpm($data, $maintenanceTaskSyncData);
+                    $this->digest->add($workOrder);
                     $createdCount++;
                     $createdWorkOrdersCount++;
                     $this->info("Created work order for PPM plan {$plan->id}, asset {$asset->id}");
@@ -392,6 +406,25 @@ class GeneratePpmWorkOrders extends Command
      * P1-26 (BE-05): generated orders are created by the hidden System account, never by
      * whichever user row happens to come first (which could belong to another company).
      */
+    private function resolvePlanDepartment(PpmPlan $plan): ?int
+    {
+        if ($plan->department_id !== null) {
+            return (int) $plan->department_id;
+        }
+
+        $companyId = $plan->site?->company_id;
+        if ($companyId === null) {
+            return null;
+        }
+
+        $departmentId = MaintenanceDepartment::id((int) $companyId);
+        // Saved without touching updated_by: the generator is not an editor (P1-26).
+        PpmPlan::query()->whereKey($plan->id)->update(['department_id' => $departmentId]);
+        $plan->department_id = $departmentId;
+
+        return $departmentId;
+    }
+
     private function resolveCreatedBy(): ?int
     {
         return User::systemAccountId();

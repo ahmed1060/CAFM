@@ -41,6 +41,7 @@ class OpenPpmDataExport
             'Site ID',
             'Site Name EN',
             'Site Name AR',
+            'Department',
             'Asset ID',
             'Asset Name EN',
             'Asset Name AR',
@@ -78,6 +79,7 @@ class OpenPpmDataExport
             'id',
             'wo_number',
             'site_id',
+            'department_id',
             'asset_id',
             'ppm_plan_id',
             'work_order_type',
@@ -97,6 +99,7 @@ class OpenPpmDataExport
                 'ppmPlan' => fn ($q) => $q->withTrashed()->select('id', 'plan_number', 'name', 'frequency', 'service_class'),
                 'asset:id,name,serial_number',
                 'site:id,name,site_code',
+                'department' => fn ($q) => $q->withTrashed()->select('id', 'name'),
                 'assignedTo:id,first_name,middle_name,last_name',
             ])
             ->withCount('workOrderSpareParts')
@@ -236,6 +239,7 @@ class OpenPpmDataExport
             $workOrder->site_id,
             $siteName['en'],
             $siteName['ar'],
+            $workOrder->relationLoaded('department') ? ($workOrder->department?->getTranslation('name', 'en') ?? '') : '',
             $workOrder->asset_id,
             $assetName['en'],
             $assetName['ar'],

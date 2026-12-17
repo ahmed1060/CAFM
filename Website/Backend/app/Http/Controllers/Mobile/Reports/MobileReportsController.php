@@ -125,7 +125,7 @@ class MobileReportsController extends Controller
      */
     private function buildMonthlyOperationsPayload(array $siteIds, Carbon $start, Carbon $end): array
     {
-        $base = WorkOrder::query()
+        $base = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->whereBetween('created_at', [$start, $end]);
 
@@ -176,7 +176,7 @@ class MobileReportsController extends Controller
             'critical' => (clone $assetsBase)->where('status', AssetStatusEnum::CRITICAL)->count(),
         ];
 
-        $top = WorkOrder::query()
+        $top = WorkOrder::query()->departmentVisibleTo()
             ->selectRaw('asset_id, COUNT(*) as total')
             ->whereIn('site_id', $siteIds)
             ->whereNotNull('asset_id')
@@ -241,7 +241,7 @@ class MobileReportsController extends Controller
 
         $techIds = $technicians->pluck('id')->all();
 
-        $completed = WorkOrder::query()
+        $completed = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->whereIn('assigned_to', $techIds)
             ->whereNotNull('completed_at')
@@ -367,7 +367,7 @@ class MobileReportsController extends Controller
             $mStart = $cursor->copy()->startOfMonth()->startOfDay();
             $mEnd = $cursor->copy()->endOfMonth()->endOfDay();
 
-            $base = WorkOrder::query()
+            $base = WorkOrder::query()->departmentVisibleTo()
                 ->whereIn('site_id', $siteIds)
                 ->whereBetween('created_at', [$mStart, $mEnd]);
 
@@ -391,7 +391,7 @@ class MobileReportsController extends Controller
      */
     private function sitePerformance(array $siteIds, Carbon $start, Carbon $end): array
     {
-        $rows = WorkOrder::query()
+        $rows = WorkOrder::query()->departmentVisibleTo()
             ->selectRaw('site_id, COUNT(*) as total')
             ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as completed_count', [WorkOrderStatusEnum::CLOSED])
             ->whereIn('site_id', $siteIds)
@@ -400,7 +400,7 @@ class MobileReportsController extends Controller
             ->orderByDesc('total')
             ->get();
 
-        $slaRows = WorkOrder::query()
+        $slaRows = WorkOrder::query()->departmentVisibleTo()
             ->selectRaw('site_id, COUNT(*) as completed_total')
             ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL THEN 1 ELSE 0 END) as sla_total')
             ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL AND completed_at <= target_resolution_at THEN 1 ELSE 0 END) as sla_ok')
