@@ -256,7 +256,23 @@ Use a development site with a supervisor, an assigned technician, a client user,
 
 ### Deploy notes
 
+- P1-36 needs no migration and no setting. Creates now answer 201 instead of 200; after the phase1-moez merge, check that the web and mobile apps still show a create as saved.
+- P1-37 has one migration, `2026_12_17_160000_create_scheduled_summary_sends_table` (a new, empty table). Set `QUEUE_CONNECTION=redis` and `CACHE_DRIVER=redis` (the scheduler's one-server locks need a shared cache). Optional: `API_RATE_LIMIT_PER_MINUTE` (default 1000), `API_RATE_LIMIT_GUEST_PER_MINUTE` (default 60), `LOAD_TEST_IPS` (empty), `SESSION_SECURE_COOKIE` (on by default in production). After `config:cache`, run `php artisan horizon:terminate` so Supervisor starts Horizon with the new `default` and `exports` supervisors. Horizon is the only queue consumer: stop any separate `queue:work` program. Jobs already waiting on the old queue keep running.
+- P1-37 and P1-38, Track B parts (deploy workflow, release and rollback scripts, backups, log rotation, Sentry, and the nginx, firewall and MySQL files under `deploy/`) arrive with the phase1-moez merge. Install them by `deploy/README.md` then, and add `https://<dev-api-host>/health` to `HEALTH_URLS`.
+
 ### Checks
+
+- P1-36, server. Run the backend tests on MySQL 8 (`php vendor/bin/phpunit`): only the row in `test-baseline.md` fails, and it passes after the phase1-moez merge.
+- P1-37, server. `curl -i https://<dev-api-host>/health`: 200, `"status":"ok"`, `checks.horizon` is `running`, and `Cache-Control: no-store`. Stop Horizon: still 200 with `"status":"degraded"`. Stop Redis: 503 with `"status":"fail"`. Start both again.
+- P1-37, server. `sudo supervisorctl status` shows Horizon running and no `queue:work` program. `php artisan horizon:supervisors` lists `supervisor-default` and `supervisor-exports`.
+- P1-37, admin. Start a site full export of the biggest site, and an import of a large file: both run on the `exports` queue in Horizon and finish without failing, even past 5 minutes.
+- P1-37, server. `php artisan schedule:list` lists `horizon:snapshot`, `queue:alert-failed-jobs`, `queue:prune-failed` and `queue:prune-batches` are listed.
+- P1-37, server. Run the daily summary job twice for the same day (`php artisan schedule:test`, pick it twice): each person gets the summary once.
+- P1-37, server. With 20 failed jobs in the last hour (`php artisan tinker`, insert test rows into `failed_jobs`), run `php artisan queue:alert-failed-jobs`: the error shows in the log (and in Sentry once it is installed) with the count by job. Delete the test rows.
+- P1-37, browser. From the web app's origin, a request to the API carries one `Access-Control-Allow-Origin`, and a preflight has `Access-Control-Max-Age: 86400`. From another origin: no CORS header.
+- P1-37, server. Scan an asset QR away from the asset: the log line shows `has_location`, not the coordinates.
+- P1-38, after the phase1-moez merge: the 16 checks in `deploy/README.md` on the development server (PHP runs only through `index.php`, no phpMyAdmin, unknown hosts and the bare IP refused, real client IPs in the logs, firewall and MySQL bound to 127.0.0.1).
+- Stage focus: re-run `docs/review/14-production-checks.md` A1, B1 to B4 and C2 on the development server.
 
 ## Stage 7
 

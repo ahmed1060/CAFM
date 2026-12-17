@@ -567,6 +567,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Add `deploy/README.md` with every verification command from plan 1.I.
 - **[Owner]:** apply to the V2 server and run the verifications.
 - **Effort:** S–M.
+- **Status (17 Dec 2026):** done in Track B on `phase1-moez` (f2696bc); it lands with that branch's merge. Track A has no part. The Stage 6 deploy notes and checks are in `DEV-SERVER-TEST.md`.
 
 ### [ ] Stage 6 gate: dev-server test
 - **Agent, after the stage's last task:**
