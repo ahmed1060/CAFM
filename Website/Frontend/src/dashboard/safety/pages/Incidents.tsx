@@ -52,8 +52,7 @@ export default function Incidents() {
   };
 
   const { data: incidentsData, isLoading } = useGetIncidents(queryParams);
-  const { mutate: exportIncidents, isPending: isExporting } =
-    useExportIncidents();
+  const { startExport: exportIncidents, isExporting } = useExportIncidents();
 
   const handleFiltersChange = (newFilters: IncidentFiltersType) => {
     setFilters({
@@ -88,18 +87,7 @@ export default function Incidents() {
       delete exportParams.site_id;
     }
 
-    exportIncidents(exportParams, {
-      onSuccess: (response: { data: Blob }) => {
-        const url = window.URL.createObjectURL(new Blob([response.data]));
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", `incidents_${new Date().getTime()}.xlsx`);
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.URL.revokeObjectURL(url);
-      },
-    });
+    exportIncidents(exportParams);
   };
 
   const navItems = [

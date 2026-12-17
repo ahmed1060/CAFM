@@ -250,12 +250,17 @@
     "select_range": "Select  date range",
     "valid_range": "Valid Range",
     "invalid_range": "End date cannot be earlier than start date.",
+    "too_long_range": "The range can cover at most 24 months.",
     "presets": {
       "today": "Today",
       "this_week": "This Week",
       "this_month": "This Month",
       "this_year": "This Year"
     }
+  },
+  "list_export": {
+    "preparing": "Preparing your file. It downloads by itself when it is ready.",
+    "done": "Your file has downloaded."
   },
   "toast": {
     "success": "Done",

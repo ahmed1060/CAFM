@@ -57,25 +57,13 @@ export default function Companies() {
     });
   };
 
-  const { mutate: exportCompanies, isPending: isExporting } =
-    useExportCompanies();
+  const { startExport: exportCompanies, isExporting } = useExportCompanies();
 
   const handleExport = () => {
     const exportParams: any = { ...params };
     delete exportParams.page;
     delete exportParams.per_page;
-    exportCompanies(exportParams, {
-      onSuccess: (response: any) => {
-        const url = window.URL.createObjectURL(new Blob([response.data]));
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", `companies_${new Date().getTime()}.xlsx`);
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.URL.revokeObjectURL(url);
-      },
-    });
+    exportCompanies(exportParams);
   };
 
   const columns: ColumnProps<CompanyType>[] = [

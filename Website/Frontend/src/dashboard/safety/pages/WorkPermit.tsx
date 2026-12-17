@@ -43,8 +43,7 @@ export default function WorkPermit() {
   };
 
   const { data: workPermitsData, isLoading } = useGetWorkPermits(queryParams);
-  const { mutate: exportWorkPermits, isPending: isExporting } =
-    useExportWorkPermits();
+  const { startExport: exportWorkPermits, isExporting } = useExportWorkPermits();
 
   //  handle filters change function
   const handleFiltersChange = (newFilters: WorkPermitFiltersType) => {
@@ -71,21 +70,7 @@ export default function WorkPermit() {
     delete exportParams.per_page;
     if (!exportParams.site_id) delete exportParams.site_id;
 
-    exportWorkPermits(exportParams, {
-      onSuccess: (response: { data: Blob }) => {
-        const url = window.URL.createObjectURL(new Blob([response.data]));
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute(
-          "download",
-          `work_permits_${new Date().getTime()}.xlsx`,
-        );
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.URL.revokeObjectURL(url);
-      },
-    });
+    exportWorkPermits(exportParams);
   };
 
   const navItems = [

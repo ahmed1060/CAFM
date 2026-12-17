@@ -1,15 +1,18 @@
 import Axios from "@/core/api/API";
 import HttpClient from "@/core/api/HttpClient";
-import type { AxiosRequestConfig } from "axios";
+import type { AxiosRequestConfig, AxiosResponse } from "axios";
+import { asyncExportParams } from "@/core/api/listExport";
+import type { ExportInitiateResponse } from "@/core/types/export.types";
 
 class CompaniesApi extends HttpClient {
   constructor() {
     super("companies");
   }
-  exportCompanies(params: any) {
-    return Axios.get(this.baseUrl("/export"), {
-      params,
-      responseType: "blob",
+  exportCompanies(
+    params?: AxiosRequestConfig["params"],
+  ): Promise<AxiosResponse<ExportInitiateResponse>> {
+    return Axios.get<ExportInitiateResponse>(this.baseUrl("/export"), {
+      params: asyncExportParams(params),
     });
   }
 

@@ -57,7 +57,7 @@ export default function AssetsTable({
   const currentLang = i18n.language as "en" | "ar";
 
   const { mutate: deleteAsset, isPending: isDeleting } = useDeleteAsset();
-  const { mutate: exportAssets, isPending: isExporting } = useExportAssets();
+  const { startExport: exportAssets, isExporting } = useExportAssets();
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<AssetsType | null>(null);
 
@@ -65,18 +65,7 @@ export default function AssetsTable({
     const exportParams = { ...params };
     delete exportParams.page;
     delete exportParams.per_page;
-    exportAssets(exportParams, {
-      onSuccess: (response: any) => {
-        const url = window.URL.createObjectURL(new Blob([response.data]));
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", `assets_${new Date().getTime()}.xlsx`);
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.URL.revokeObjectURL(url);
-      },
-    });
+    exportAssets(exportParams);
   };
 
   const handleDeleteAsset = (id: number) => {
