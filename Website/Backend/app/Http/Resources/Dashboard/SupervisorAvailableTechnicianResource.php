@@ -21,6 +21,8 @@ class SupervisorAvailableTechnicianResource extends JsonResource
                     'en' => 'Technician',
                     'ar' => 'فني',
                 ],
+            // P1-42 (WO-10): every department of the technician; `specialty` stays for older apps.
+            'departments' => DepartmentSummaryResource::collection($this->resource->allDepartments())->resolve(),
             'active_tasks_count' => (int) ($this->active_tasks_count ?? 0),
             'availability_status' => 'available',
         ];

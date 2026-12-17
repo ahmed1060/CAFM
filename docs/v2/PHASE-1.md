@@ -626,6 +626,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - A technician's "specialty" shows all their departments.
   - Make `pint --test` and `npm run lint` blocking in CI once clean.
 - **Effort:** S–M.
+- **Status (17 Dec 2026):** the client half is done on `phase1-moez` (5d22262, Track B PR #45): enum labels come by id, the dead web maps and mobile enums are gone, and `npm run lint` blocks in CI. Track A's half: **WO-10:** the supervisor screens (`task-details` available technicians, `members`, the `analytics` team and the dashboard's top performers) send `departments: [{id, name}]` with every department of the technician (the `department_user` rows, then the old `users.department_id` if it is not among them); `specialty` and `title` stay for older apps. The web technician lists already get `departments` from `UserResource`. **HYG-02:** the unused `OpenPpmStatusEnum`, `SiteSlaConfig` model and `SiteSlaConfigSeeder` are removed (the `site_sla_configs` table stays: dropping it is a separate, owner-approved step), and the backend passes `pint --test` (36 files reformatted, none of them Track B's or V7's). Making `pint --test` blocking is a CI change, so it waits for the phase1-moez merge (after-merge list in PHASE-1-LOG).
 
 ### [ ] P1-43 Stage 7 gate and final dev-server test of Phase 1
 - **Closes:** decision P7. This is Stage 7's gate and the last test before merging into `main`.

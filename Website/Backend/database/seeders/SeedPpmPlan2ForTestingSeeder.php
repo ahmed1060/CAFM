@@ -34,7 +34,7 @@ class SeedPpmPlan2ForTestingSeeder extends DemoSeeder
         // Get or create PPM plan with ID = 2
         $plan = PpmPlan::find(2);
 
-        if (!$plan) {
+        if (! $plan) {
             // Create plan with ID = 2
             $plan = PpmPlan::create([
                 'id' => 2,
@@ -68,7 +68,7 @@ class SeedPpmPlan2ForTestingSeeder extends DemoSeeder
         // Attach assets that are not already linked
         $assetsToAttach = array_diff($assetIds, $currentAssetIds);
 
-        if (!empty($assetsToAttach)) {
+        if (! empty($assetsToAttach)) {
             $plan->assets()->attach($assetsToAttach);
             $this->command->info("Linked assets " . implode(', ', $assetsToAttach) . " to PPM plan ID = 2");
         } else {

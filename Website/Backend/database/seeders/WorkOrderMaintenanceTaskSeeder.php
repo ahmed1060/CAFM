@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Enums\WorkOrderTypeEnum;
-use App\Models\Checklist;
 use App\Models\MaintenanceTask;
 use App\Models\PpmPlan;
 use App\Models\User;

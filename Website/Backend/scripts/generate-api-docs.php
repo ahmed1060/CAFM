@@ -16,7 +16,7 @@ require __DIR__.'/../vendor/autoload.php';
 $app = require __DIR__.'/../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
-$generator = new ApiDocGenerator;
+$generator = new ApiDocGenerator();
 $spec = $generator->build();
 
 $json = json_encode($spec, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
@@ -432,7 +432,7 @@ final class ApiDocGenerator
 
         $model = $this->modelForController($class);
         if ($isCollection && $model !== null && property_exists($model, 'filterable')) {
-            $instance = new $model;
+            $instance = new $model();
             foreach ((array) $instance->filterable as $attribute) {
                 $names[(string) $attribute] = true;
             }
@@ -591,6 +591,7 @@ final class ApiDocGenerator
             if (! is_subclass_of($typeName, FormRequest::class)) {
                 continue;
             }
+
             try {
                 /** @var FormRequest $request */
                 $request = $typeName::create('/', 'POST');
@@ -1121,6 +1122,7 @@ final class ApiDocGenerator
                 $use = trim($use);
                 if (preg_match('/^(.+?)\s+as\s+(.+)$/', $use, $alias)) {
                     $map[trim($alias[2])] = trim($alias[1]);
+
                     continue;
                 }
                 $map[class_basename($use)] = $use;

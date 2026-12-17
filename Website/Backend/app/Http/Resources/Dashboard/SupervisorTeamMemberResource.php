@@ -24,6 +24,8 @@ class SupervisorTeamMemberResource extends JsonResource
                     'en' => 'Technician',
                     'ar' => 'فني',
                 ],
+            // P1-42 (WO-10): every department of the technician; `title` stays for older apps.
+            'departments' => DepartmentSummaryResource::collection($this->resource->allDepartments())->resolve(),
             'site' => $this->whenLoaded('supervisorSite', function () {
                 if (! $this->supervisorSite) {
                     return null;

@@ -288,3 +288,4 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - Run `php artisan ppm:generate-work-orders` (or wait for the schedule): orders are made once per asset and cycle, as before.
 - P1-41: the development server runs PHP 8.3 (`php -v`). After the phase1-moez merge, on the web: press Tab through the assets list, a building's floors and the notification bell; each one gets a visible focus ring and opens with Enter. A screen reader names the icon buttons (view, edit, delete).
 - P1-40, after the phase1-moez merge: open a site's buildings and floors on the web: each floor shows its unit count, and the browser's network tab shows no units request per floor. On the phone, scroll the task list and the notifications to the end: the next page loads.
+- P1-42: as a supervisor, open a task's assign screen, the team list and the analytics page: a technician in two departments shows both. A technician with one department shows just that one.
