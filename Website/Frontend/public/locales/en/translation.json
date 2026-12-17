@@ -52,6 +52,9 @@
   },
   "errors": {
     "failed_to_load": "Failed to load data. Please try again.",
+    "no_access_work_order": "You do not have access to this work order.",
+    "no_access_ppm_plan": "You do not have access to this PPM plan.",
+    "record_not_found": "This record doesn't exist or was deleted.",
     "something_went_wrong": "Something went wrong",
     "network": "Can't reach the server. Check your connection and try again.",
     "timeout": "The server took too long to answer. Try again.",

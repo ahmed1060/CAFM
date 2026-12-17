@@ -202,6 +202,17 @@
     "bulk_assign": "Bulk Assign ({{count}})",
     "delete_selected": "Delete Selected ({{count}})"
   },
+  "bulk_result": {
+    "title": "Orders not changed: {{count}} of {{total}}",
+    "reasons": {
+      "forbidden": "You don't have access to these orders: {{count}}",
+      "invalid_technician": "The technician isn't in the order's department: {{count}}",
+      "already_completed": "Already closed: {{count}}",
+      "assignment_expired": "The time to assign has passed: {{count}}",
+      "not_found": "No longer exist: {{count}}",
+      "error": "Something went wrong: {{count}}"
+    }
+  },
   "bulk_delete": {
     "title": "Confirm Deletion",
     "description": "Are you sure you want to delete the selected PPMs? This action cannot be undone."
@@ -295,9 +306,10 @@
       "description": "Import preventive maintenance plans from an Excel file.",
       "instructions_title": "Import Instructions",
       "instruction_1": "Download the template file and fill in PPM plan information",
-      "instruction_2": "Required fields: Plan Name, Frequency, Site, Start Date, Assets",
+      "instruction_2": "Required fields: Plan Name, Frequency, Site, Start Date, Assets, Department",
       "instruction_3": "Upload the completed Excel file",
       "instruction_4": "System will validate and import PPM plans automatically",
+      "instruction_5": "Department (column K): the department's English or Arabic name, or its code (for example Maintenance or MNT). The site must offer that department.",
       "download_template": "Download Template",
       "upload_label": "Drop an Excel file here or click to browse",
       "import_button": "Import",

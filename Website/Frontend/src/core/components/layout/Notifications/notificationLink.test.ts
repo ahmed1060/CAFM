@@ -15,4 +15,22 @@ describe("notificationPath", () => {
     expect(notificationPath({ reference_kind: "work_order", reference_id: 1 })).toBeNull();
     expect(notificationPath({ reference_kind: "incident", reference_id: 0 })).toBeNull();
   });
+
+  // P1-32: the "New PPM work orders" notice opens the site's orders waiting to be assigned.
+  it("opens the site's open PPM orders for the New PPM work orders notice", () => {
+    expect(
+      notificationPath({
+        reference_kind: "site",
+        reference_id: 9,
+        title: { en: "New PPM work orders", ar: "New PPM work orders" },
+      }),
+    ).toBe("/open-ppms?site_id=9&status=1");
+  });
+
+  it("opens the site page for any other notice about a site", () => {
+    expect(notificationPath({ reference_kind: "site", reference_id: 9 })).toBe("/sites/9");
+    expect(
+      notificationPath({ reference_kind: "site", reference_id: 9, title: { en: "Site archived", ar: "" } }),
+    ).toBe("/sites/9");
+  });
 });

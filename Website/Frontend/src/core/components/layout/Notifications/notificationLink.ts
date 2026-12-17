@@ -1,11 +1,21 @@
 import type { NotificationType } from "./types/notification.type";
 
+/** The English title of the server's "New PPM work orders" notice (P1-32, PpmGenerationDigest). */
+export const NEW_PPM_WORK_ORDERS_TITLE = "New PPM work orders";
+
+/** Open PPM status "Pending Assignment": the orders that notice asks someone to assign. */
+const PENDING_ASSIGNMENT = 1;
+
 /**
  * The screen a notification opens, from its reference kind (P1-35, contract C5).
  * Kinds without a screen (`other`, the old `work_order`) open nothing.
+ * The "New PPM work orders" notice is about a site, and opens that site's
+ * open PPM orders waiting to be assigned (P1-32).
  */
 export function notificationPath(
-  notification: Pick<NotificationType, "reference_kind" | "reference_id">,
+  notification: Pick<NotificationType, "reference_kind" | "reference_id"> & {
+    title?: Partial<NotificationType["title"]> | null;
+  },
 ): string | null {
   const id = notification.reference_id;
   if (!id) return null;
@@ -21,6 +31,9 @@ export function notificationPath(
     case "asset":
       return `/assets/${id}`;
     case "site":
+      if (notification.title?.en === NEW_PPM_WORK_ORDERS_TITLE) {
+        return `/open-ppms?site_id=${id}&status=${PENDING_ASSIGNMENT}`;
+      }
       return `/sites/${id}`;
     default:
       return null;
