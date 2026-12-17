@@ -10,6 +10,7 @@ import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import { useState } from "react";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { useDeletePPMChecklist } from "../hooks/ppmsMutations";
+import { checklistSiteNames, checklistSitesLabel } from "../utils/checklistSites";
 
 interface ChecklistTableProps {
   items: ChecklistType[];
@@ -85,6 +86,15 @@ export default function ChecklistTable({
       name: t("checklist_table.asset_name"),
       render: (item) => (
         <Text>{item.asset?.name?.[currentLang] || "- - - "}</Text>
+      ),
+    },
+    {
+      id: "sites",
+      name: t("checklist_table.sites"),
+      render: (item) => (
+        <Text title={checklistSiteNames(item.sites, currentLang).join(", ")}>
+          {checklistSitesLabel(item.sites, currentLang) || "- - -"}
+        </Text>
       ),
     },
     {

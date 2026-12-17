@@ -178,7 +178,8 @@
     "duration": "Duration",
     "tasks": "Tasks",
     "actions": "Actions",
-    "duration_placeholder": "{{count}} min"
+    "duration_placeholder": "{{count}} min",
+    "sites": "Sites"
   },
   "actions": {
     "add_plan": "Add PPM Plan",
@@ -404,7 +405,12 @@
     "no_categories": "No Categories",
     "assign_to_asset": "Assign to Asset",
     "no_asset": "No Asset",
-    "select_asset": "Select Asset"
+    "select_asset": "Select Asset",
+    "sites": "Sites",
+    "select_sites": "Select sites",
+    "sites_hint": "Leave empty to use your current site.",
+    "sites_required": "Pick at least one site.",
+    "sites_follow_asset": "An asset checklist is offered at the asset's own site."
   },
   "common_tools": {
     "multimeter": "Multimeter",

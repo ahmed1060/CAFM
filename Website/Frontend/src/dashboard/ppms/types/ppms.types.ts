@@ -159,6 +159,10 @@ export interface ChecklistFiltersType {
 export interface ChecklistType {
   id: number;
   ppm_plan_id: number | null;
+  /** P1-33: the first of the checklist's compounds. */
+  site_id?: number | null;
+  site_ids?: number[];
+  sites?: { id: number; name: { en: string; ar: string } }[];
   category_id: number;
   sub_category_id: number | null;
   asset_id: number | null;
@@ -388,6 +392,8 @@ export interface ChecklistFormValues {
   sub_category_id: number | undefined | null;
   asset_type_id: number | undefined | null;
   asset_id: number | undefined | null;
+  /** P1-33: the compounds a category checklist is offered at. */
+  site_ids: string[];
   tasks: ChecklistTaskFormValues[];
   required_tools: string[];
   safety_notes: string;

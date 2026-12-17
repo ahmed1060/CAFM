@@ -8,6 +8,9 @@ import AdditionalInfoSection from "./checklistForm/AdditionalInfoSection";
 import AssignToAssetsSection from "./checklistForm/AssignToAssetsSection";
 import BasicInfoSection from "./checklistForm/BasicInfoSection";
 import MaintenanceTasksSection from "./checklistForm/MaintenanceTasksSection";
+import { checklistSiteIdsPayload } from "../utils/checklistSites";
+import { usePermissions } from "@/core/hooks/usePermissions";
+import { isAxiosError } from "axios";
 
 interface PPMChecklistFormProps {
   id?: string | number;
@@ -23,6 +26,8 @@ export default function PPMChecklistForm({
   onSuccess,
 }: PPMChecklistFormProps) {
   const { data: checklistData, isLoading } = useGetChecklist(id!);
+  const { checkPermission } = usePermissions();
+  const canPickSites = checkPermission("sites.view_list");
   const { mutate: addChecklist, isPending: isAdding } = useAddChecklist();
   const { mutate: updateChecklist, isPending: isUpdating } = useUpdateChecklist(
     id || "",
@@ -39,13 +44,22 @@ export default function PPMChecklistForm({
       sub_category_id: null,
       asset_type_id: null,
       asset_id: null,
+      site_ids: [],
       tasks: [],
       required_tools: [],
       safety_notes: "",
     },
   });
 
-  const { reset } = methods;
+  const { reset, setError } = methods;
+
+  // P1-33: a 422 on the compounds goes under the picker as well as in the toast.
+  const showSiteError = (err: unknown) => {
+    if (!isAxiosError(err)) return;
+    const errors = err.response?.data?.errors as Record<string, string[]> | undefined;
+    const key = errors && Object.keys(errors).find((k) => k === "site_ids" || k.startsWith("site_ids."));
+    if (key && errors) setError("site_ids", { type: "server", message: errors[key][0] });
+  };
 
   useEffect(() => {
     if (checklistData?.data?.data) {
@@ -84,6 +98,7 @@ export default function PPMChecklistForm({
         sub_category_id: subCatId ?? undefined,
         asset_type_id: assetTypeId ?? undefined,
         asset_id: checklist.asset_id || null,
+        site_ids: (checklist.site_ids ?? []).map(String),
         tasks:
           checklist.maintenance_tasks?.map((t: any) => ({
             id: t.id,
@@ -118,6 +133,11 @@ export default function PPMChecklistForm({
       description: data.description,
       required_tools: data.required_tools,
       asset_id: data.asset_id,
+      site_ids: checklistSiteIdsPayload({
+        site_ids: data.site_ids,
+        asset_id: data.asset_id,
+        canPickSites,
+      }),
       asset_type_id: data.asset_type_id,
       sub_category_id: data.sub_category_id,
       maintenance_tasks: data.tasks.map((task, index) => ({
@@ -138,7 +158,7 @@ export default function PPMChecklistForm({
           const checklistId = response?.data?.data?.id ?? id;
           onSuccess?.(checklistId);
         },
-        onError: (err) => console.error("Update Checklist Error:", err),
+        onError: showSiteError,
       });
     } else {
       addChecklist(payload, {
@@ -146,7 +166,7 @@ export default function PPMChecklistForm({
           const checklistId = response?.data?.data?.id;
           onSuccess?.(checklistId);
         },
-        onError: (err) => console.error("Add Checklist Error:", err),
+        onError: showSiteError,
       });
     }
   };
@@ -187,7 +207,7 @@ export default function PPMChecklistForm({
           opacity={isPending ? 0.7 : 1}
           pointerEvents={isPending ? "none" : "auto"}>
           <BasicInfoSection />
-          <AssignToAssetsSection />
+          <AssignToAssetsSection isEdit={!!id} canPickSites={canPickSites} />
           <MaintenanceTasksSection />
           <AdditionalInfoSection />
         </VStack>

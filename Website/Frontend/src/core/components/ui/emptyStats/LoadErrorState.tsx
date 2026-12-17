@@ -5,7 +5,7 @@ import { loadErrorKind } from "@/core/utils/loadError";
 interface LoadErrorStateProps {
   error: unknown;
   /** What the page shows, so a 403 names it. */
-  record: "work_order" | "ppm_plan";
+  record: "work_order" | "ppm_plan" | "checklist";
   onBack: () => void;
 }
 
