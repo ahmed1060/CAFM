@@ -42,6 +42,15 @@ Shared log for Phase 1 on branch `v2-phase1`. Arafa (Ahmed Hossam) works on it w
 | 2026-12-10 | P1-07 | P1-07 calls for a cross-company department validation test, but `departments` currently has no company owner. P1-19 describes active departments as global for now, and P1-30 adds and backfills `departments.company_id`. May P1-07 validate department activity and soft deletion now and leave the company filter and its regression test to P1-30? | Owner approved on 2026-12-10. |
 | 2026-12-10 | P1-05 | Mobile signup offered Technician and Client User. Should self-registration become client-only? | Owner confirmed client-only self-registration on 2026-12-10. Technicians are created through staff user management. |
 
+## Owner decision (17 Dec): Track B is finished
+
+Moez has finished his Track B part. No more notes go to him. The web, mobile and other Track B work that Track A finds from now on is done by us **after phase1-moez is merged into v2-phase1**. Track it here:
+
+- Remove the client sign-up screens on web and mobile.
+- P1-27: the super admin's archived sites page (list, restore, delete for good).
+- P1-29: the company "Default SLA" settings screen, one row per priority with response and fix times during and after working hours (`GET/PUT /companies/{id}/default-slas`, edit needs `settings.general`); show "No SLA" where a request has no deadline, and use the new `no_sla_count` in reports.
+- Check that the web and mobile apps follow every entry in "Contract changes for Track B" below.
+
 ## Contract changes for Track B
 
 - 2026-12-15, P1-29: (1) **New company default SLA** (D5a): `GET /api/v1/companies/{id}/default-slas` returns `{ data: [ { priority, response_time_during_minutes, resolution_time_during_minutes, response_time_after_minutes, resolution_time_after_minutes } ] }` (empty at first). `PUT` the same path with `{ slas: [ ... ] }` replaces the whole set: a priority left out is removed, `[]` clears it; priorities 1–4, each once, minutes ≥ 1. View: super admin, the company's admin and its site managers; change: super admin and the company's admin (`settings.general`). The screen is Track B. (2) Reports add `no_sla_count`: analytics `kpis.no_sla_count`, mobile reports per technician and per site, mobile dashboard per site, supervisor home team rows. SLA percentages now count only requests that had an SLA; show "No SLA" when nothing was measured. (3) Corrective `PUT`: `department_id` can be changed but not cleared (422); a company admin or supervisor can move a request only into one of their own departments (422 `errors.department_id`); changing `priority` without `corrective_requests.change_priority` gets 422 `errors.priority`; moving away from Maintenance clears `maintenance_category`. Create refuses a priority outside 1–4. (4) Users: creating or editing an admin, supervisor or technician with no department gets 422 `errors.department_ids`; `POST /users/{id}/assign-departments` accepts `[]` (clears) for other roles. (5) Creating a site SLA that was deleted before now works instead of a 500.
