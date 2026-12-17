@@ -87,23 +87,11 @@ class StoreUserRequest extends FormRequest
                 return;
             }
 
-            if (in_array($role, [UserRoleEnum::SUPERVISOR, UserRoleEnum::SITE_MANAGER], true)) {
-                if (empty($siteIds) || ! is_array($siteIds)) {
-                    $validator->errors()->add('site_ids', 'At least one site must be assigned for supervisor and site manager roles.');
-                }
-
-                return;
-            }
-
-            if (in_array($role, [UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER], true)) {
-                if (empty($siteIds) || ! is_array($siteIds)) {
-                    $validator->errors()->add('site_ids', 'Exactly one site must be assigned for technician and client roles.');
-
-                    return;
-                }
-                if (count($siteIds) > 1) {
-                    $validator->errors()->add('site_ids', 'Technician and client users can only be assigned to exactly one site.');
-                }
+            // Owner decision (17 Dec): a technician or a client user may have more than one site,
+            // like a supervisor or a site manager.
+            $siteRoles = [UserRoleEnum::SUPERVISOR, UserRoleEnum::SITE_MANAGER, UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER];
+            if (in_array($role, $siteRoles, true) && (empty($siteIds) || ! is_array($siteIds))) {
+                $validator->errors()->add('site_ids', 'At least one site must be assigned for this role.');
             }
         });
     }

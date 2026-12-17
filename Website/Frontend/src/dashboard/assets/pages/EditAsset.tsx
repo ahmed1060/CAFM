@@ -2,6 +2,7 @@ import BaseSteps from "@/core/components/ui/steps/BaseSteps";
 import { Container, Box, VStack } from "@chakra-ui/react";
 import React from "react";
 import StepOne from "../components/registerNewAsset/StepOne";
+
 import StepTwo from "../components/registerNewAsset/StepTwo";
 import StepThree from "../components/registerNewAsset/StepThree";
 import {
@@ -19,6 +20,11 @@ import { useNavigate, useParams } from "react-router";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import PageHeader from "@/core/components/layout/pages/PageHeader";
 import type { AssetsType } from "../types/assets.types";
+
+// The edit page shows the asset's site read-only (P1-34).
+function StepOneEdit() {
+  return <StepOne isEdit />;
+}
 
 const assetSchema = z.object({
   category_id: z.string().min(1, "Category is required"),
@@ -107,7 +113,7 @@ function EditAssetForm({ asset }: { asset: AssetsType }) {
   const { handleSubmit, trigger } = methods;
   const steps = [
     {
-      Component: StepOne,
+      Component: StepOneEdit,
       title: t("modals.steps.step_1"),
       fields: [
         "category_id",

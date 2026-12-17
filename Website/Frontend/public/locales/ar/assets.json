@@ -90,7 +90,8 @@
       "notes": "ملاحظات إضافية",
       "asset_photos": "صور الأصل",
       "asset_documents": "مستندات الأصل",
-      "uploaded_media": "الوسائط المرفوعة"
+      "uploaded_media": "الوسائط المرفوعة",
+      "site_locked": "يبقى الأصل في موقعه، ولا يمكن تغيير الموقع."
     },
     "import_assets": {
       "title": "استيراد الأصول",

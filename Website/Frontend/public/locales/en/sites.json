@@ -115,7 +115,8 @@
       "required_manager_name": "Manager Name is required",
       "required_phone": "Phone is required",
       "invalid_email": "Invalid email"
-    }
+    },
+    "company_locked": "A site stays with its company. The company can't be changed."
   },
   "import_sites": {
     "title": "Import Sites",

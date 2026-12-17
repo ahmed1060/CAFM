@@ -16,7 +16,7 @@ import BaseField from "@/core/components/ui/form/BaseField";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { usePermissions } from "@/core/hooks/usePermissions";
 
-export default function StepOne() {
+export default function StepOne({ isEdit = false }: { isEdit?: boolean }) {
   const { t, i18n } = useTranslation("assets");
   const currentLang = i18n.language as "en" | "ar";
   const { id } = useParams();
@@ -196,19 +196,23 @@ export default function StepOne() {
           )}
         />
       )}
-      {!id && (
+      {/* P1-34 (INT-05): an asset never moves to another site, so the site is read-only on edit.
+          When a new asset is added from a site page, the route gives the site and the field stays hidden. */}
+      {(isEdit || !id) && (
         <Controller
           control={control}
           name="site_id"
           render={({ field }) => (
             <BaseField
               label={t("modals.form.site")}
+              helperText={isEdit ? t("modals.form.site_locked") : undefined}
               error={errors.site_id?.message}>
               <BaseSelect
                 loading={isFetchingSites}
                 options={sitesOptions || []}
                 placeholder={t("modals.form.site_placeholder")}
                 w="full"
+                disabled={isEdit}
                 value={field.value ? [field.value] : []}
                 onValueChange={(e) => field.onChange(e.value[0] ?? "")}
                 invalid={!!errors.site_id}

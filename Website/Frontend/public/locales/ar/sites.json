@@ -115,7 +115,8 @@
       "required_manager_name": "اسم المدير مطلوب",
       "required_phone": "رقم الهاتف مطلوب",
       "invalid_email": "البريد الإلكتروني غير صالح"
-    }
+    },
+    "company_locked": "يبقى الموقع تابعًا لشركته، ولا يمكن تغيير الشركة."
   },
   "import_sites": {
     "title": "استيراد المواقع",

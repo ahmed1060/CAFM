@@ -60,7 +60,8 @@ class UpdateUserRequest extends FormRequest
     }
 
     /**
-     * Enforce single-site rule for technician/client when site_ids is provided,
+     * Keep at least one site for a technician or client user when site_ids is provided
+     * (both may have more than one site, owner decision 17 Dec),
      * and enforce company_id for admin when reassigning.
      */
     public function withValidator($validator): void
@@ -104,13 +105,11 @@ class UpdateUserRequest extends FormRequest
                 return;
             }
 
-            if (in_array($role, [UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER], true)) {
-                if (is_array($siteIds) && count($siteIds) > 1) {
-                    $validator->errors()->add('site_ids', 'Technician and client users can only be assigned to exactly one site.');
-                }
-                if (is_array($siteIds) && count($siteIds) === 0) {
-                    $validator->errors()->add('site_ids', 'Exactly one site must be assigned for technician and client roles.');
-                }
+            // Owner decision (17 Dec): a technician or a client user may have more than one site,
+            // but sending an empty list can't leave them with none.
+            if (in_array($role, [UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER], true)
+                && is_array($siteIds) && count($siteIds) === 0) {
+                $validator->errors()->add('site_ids', 'At least one site must be assigned for this role.');
             }
         });
     }

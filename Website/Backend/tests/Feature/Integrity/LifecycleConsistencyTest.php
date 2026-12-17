@@ -270,16 +270,25 @@ class LifecycleConsistencyTest extends TestCase
         $this->assertSoftDeleted('users', ['id' => $deleted->id]);
     }
 
-    public function test_a_technician_can_be_given_only_one_site(): void
+    public function test_a_technician_and_a_client_can_have_more_than_one_site(): void
     {
+        // Owner decision (17 Dec): one technician can work in several sites at once,
+        // and one client can have several sites.
         $this->signInAsSuperAdmin();
-        $technician = $this->makeUser(UserRoleEnum::TECHNICIAN);
 
-        $this->postJson("/api/v1/users/{$technician->id}/assign-sites", ['site_ids' => [$this->site->id, $this->otherSite->id]])
-            ->assertStatus(422)->assertJsonValidationErrors('site_ids');
-        $this->postJson("/api/v1/users/{$technician->id}/assign-sites", ['site_ids' => [$this->otherSite->id]])
-            ->assertOk();
-        $this->assertSame($this->otherSite->id, (int) $technician->refresh()->current_site_id);
+        foreach ([UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER] as $role) {
+            $user = $this->makeUser($role);
+
+            $this->postJson("/api/v1/users/{$user->id}/assign-sites", ['site_ids' => [$this->site->id, $this->otherSite->id]])
+                ->assertOk();
+
+            $siteIds = $user->refresh()->assignedSites()->pluck('sites.id')->map(fn ($id) => (int) $id)->sort()->values()->all();
+            $expected = collect([$this->site->id, $this->otherSite->id])->sort()->values()->all();
+            $this->assertSame($expected, $siteIds, "{$role} keeps both sites");
+
+            $this->postJson("/api/v1/users/{$user->id}/assign-sites", ['site_ids' => []])
+                ->assertStatus(422)->assertJsonValidationErrors('site_ids');
+        }
     }
 
     // ---- INT-05 and INT-11: active plans have a schedule, and edits keep it right ----
