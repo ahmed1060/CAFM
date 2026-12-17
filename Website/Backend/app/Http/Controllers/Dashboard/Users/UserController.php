@@ -53,6 +53,7 @@ class UserController extends Controller
      *
      * Supports filters via query string:
      * - site_id
+     * - company_id (users of that company, by their company or one of its sites)
      * - department_id
      * - status
      * - role (Spatie role name: super_admin, admin, site_manager, supervisor, technician, client_user)
@@ -63,6 +64,7 @@ class UserController extends Controller
         $authUser = $request->user();
         $roleName = $this->normalizeRoleFilterInput($request);
         $requestedSiteId = $request->input('site_id');
+        $companyId = $request->filled('company_id') ? (int) $request->input('company_id') : null;
         if ($requestedSiteId === '' || $requestedSiteId === null) {
             $requestedSiteId = null;
         } else {
@@ -92,7 +94,7 @@ class UserController extends Controller
             orderBy: 'created_at',
             orderType: 'desc',
             enableDefaultSort: true,
-            callback: function ($query) use ($roleName, $requestedSiteId, $authUser, $allowedSiteIds) {
+            callback: function ($query) use ($roleName, $requestedSiteId, $authUser, $allowedSiteIds, $companyId) {
                 $query->whereDoesntHave('roles', function ($q) {
                     $q->where('name', UserRoleEnum::SUPER_ADMIN);
                 })->withoutSystemAccount();
@@ -114,6 +116,17 @@ class UserController extends Controller
                     $query->whereHas('roles', function ($q) use ($roleName) {
                         $q->where('name', $roleName);
                     });
+                }
+
+                // P1-35 follow-up: users of one company, by their company or by a site of it
+                // (the same test the site manager rule uses), so the site forms list only
+                // that company's site managers.
+                if ($companyId !== null) {
+                    $companySite = fn ($sites) => $sites->where('sites.company_id', $companyId);
+                    $query->where(fn ($users) => $users
+                        ->where('users.company_id', $companyId)
+                        ->orWhereHas('currentSiteById', $companySite)
+                        ->orWhereHas('assignedSites', $companySite));
                 }
             }
         );

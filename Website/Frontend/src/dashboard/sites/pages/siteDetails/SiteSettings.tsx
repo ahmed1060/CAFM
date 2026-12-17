@@ -21,7 +21,7 @@ import {
   siteStatusOptions,
   siteTypeOptions,
 } from "../../utils/sites.constants";
-import { useGetUsersList } from "../../../users/hooks/usersQueries";
+import { useCompanySiteManagerOptions } from "../../hooks/companySiteManagers";
 import {
   LuBuilding2,
   LuMapPin,
@@ -107,12 +107,9 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
   const { mutate: deactivateSite, isPending: isDeactivating } =
     useDeactivateSite(id!);
 
-  const { data: usersData } = useGetUsersList({ role: "site_manager" });
-  const siteManagers =
-    usersData?.data?.data?.map((u) => ({
-      label: u.full_name,
-      value: String(u.id),
-    })) || [];
+  // The company is read-only here, so the site manager list is the site's company's.
+  const { options: siteManagers, isLoading: isLoadingManagers } =
+    useCompanySiteManagerOptions(site.company_id);
 
   const { data: _companys, isLoading: companysLoading } = useGetCompanies({});
   const companys = _companys?.data?.data || [];
@@ -281,6 +278,7 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
                         error={errors.site_manager_id?.message}>
                         <BaseSelect
                           options={siteManagers}
+                          loading={isLoadingManagers}
                           value={field.value ? [String(field.value)] : []}
                           onValueChange={(e) =>
                             field.onChange(
