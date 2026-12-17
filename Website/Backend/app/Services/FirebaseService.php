@@ -3,10 +3,20 @@
 namespace App\Services;
 
 use Google\Client;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class FirebaseService
 {
+    public const ACCESS_TOKEN_CACHE_KEY = 'firebase:fcm_access_token';
+
+    /** Google tokens live one hour; reuse one for 55 minutes. */
+    public const ACCESS_TOKEN_TTL_SECONDS = 3300;
+
+    public const CONNECT_TIMEOUT_SECONDS = 5;
+
+    public const TIMEOUT_SECONDS = 10;
+
     /**
      * Send a push notification to a single device token via Firebase Cloud Messaging.
      *
@@ -64,6 +74,9 @@ class FirebaseService
             curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
+            // P1-39 (PERF-11): a slow FCM endpoint must not hang a queue worker.
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, self::CONNECT_TIMEOUT_SECONDS);
+            curl_setopt($ch, CURLOPT_TIMEOUT, self::TIMEOUT_SECONDS);
 
             $responseBody = curl_exec($ch);
 
@@ -86,36 +99,15 @@ class FirebaseService
 
             // Detect stale / unregistered tokens so callers can prune them.
             $errorStatus = $response['error']['status'] ?? '';
-            $fcmErrorCode = null;
-            $apnsReason = null;
 
-            foreach ($response['error']['details'] ?? [] as $detail) {
-                $type = $detail['@type'] ?? '';
-
-                if ($type === 'type.googleapis.com/google.firebase.fcm.v1.FcmError') {
-                    $fcmErrorCode = $detail['errorCode'] ?? null;
-                }
-
-                if ($type === 'type.googleapis.com/google.firebase.fcm.v1.ApnsError') {
-                    $apnsReason = $detail['reason'] ?? null;
-                }
+            // A rejected token is dropped from the cache so the next send fetches a new one.
+            if ($errorStatus === 'UNAUTHENTICATED') {
+                Cache::forget(self::ACCESS_TOKEN_CACHE_KEY);
             }
 
-            // Fallback for older response shapes that only include errorCode on the first detail.
-            if ($fcmErrorCode === null) {
-                $fcmErrorCode = $response['error']['details'][0]['errorCode'] ?? null;
-            }
+            [$fcmErrorCode, $apnsReason] = self::errorCodes($response);
 
-            $staleStatuses = ['UNREGISTERED', 'NOT_FOUND', 'INVALID_ARGUMENT'];
-            $staleFcmCodes = ['UNREGISTERED', 'NOT_FOUND', 'INVALID_ARGUMENT'];
-            // Token was minted for a different APNS environment (sandbox vs production).
-            $staleApnsReasons = ['BadEnvironmentKeyInToken'];
-
-            if (
-                in_array($errorStatus, $staleStatuses, true)
-                || in_array((string) $fcmErrorCode, $staleFcmCodes, true)
-                || in_array((string) $apnsReason, $staleApnsReasons, true)
-            ) {
+            if (self::isStaleTokenError($response)) {
                 $result['stale'] = true;
             }
 
@@ -136,9 +128,76 @@ class FirebaseService
     }
 
     /**
+     * @return array{0: ?string, 1: ?string} the FCM error code and the APNs reason, when present
+     */
+    private static function errorCodes(mixed $response): array
+    {
+        $fcmErrorCode = null;
+        $apnsReason = null;
+
+        foreach (is_array($response) ? ($response['error']['details'] ?? []) : [] as $detail) {
+            $type = $detail['@type'] ?? '';
+
+            if ($type === 'type.googleapis.com/google.firebase.fcm.v1.FcmError') {
+                $fcmErrorCode = $detail['errorCode'] ?? null;
+            }
+
+            if ($type === 'type.googleapis.com/google.firebase.fcm.v1.ApnsError') {
+                $apnsReason = $detail['reason'] ?? null;
+            }
+        }
+
+        // Fallback for older response shapes that only include errorCode on the first detail.
+        if ($fcmErrorCode === null && is_array($response)) {
+            $fcmErrorCode = $response['error']['details'][0]['errorCode'] ?? null;
+        }
+
+        return [$fcmErrorCode, $apnsReason];
+    }
+
+    /**
+     * True when FCM says the device token itself is dead, so the caller can delete it.
+     */
+    public static function isStaleTokenError(mixed $response): bool
+    {
+        $errorStatus = is_array($response) ? ($response['error']['status'] ?? '') : '';
+        [$fcmErrorCode, $apnsReason] = self::errorCodes($response);
+
+        // P1-39 (BE-12): INVALID_ARGUMENT also means a bad payload (for example a body that
+        // is too long), so it no longer deletes a working device token.
+        $staleCodes = ['UNREGISTERED', 'NOT_FOUND'];
+        // Token was minted for a different APNS environment (sandbox vs production).
+        $staleApnsReasons = ['BadEnvironmentKeyInToken'];
+
+        return in_array($errorStatus, $staleCodes, true)
+            || in_array((string) $fcmErrorCode, $staleCodes, true)
+            || in_array((string) $apnsReason, $staleApnsReasons, true);
+    }
+
+    /**
      * Retrieve an OAuth2 access token using the configured service account.
      */
     private static function getAccessToken(): ?string
+    {
+        // P1-39 (PERF-11): one token exchange per hour, not one per device.
+        $cached = Cache::get(self::ACCESS_TOKEN_CACHE_KEY);
+        if (is_string($cached) && $cached !== '') {
+            return $cached;
+        }
+
+        $token = self::fetchAccessToken();
+        if ($token !== null) {
+            Cache::put(self::ACCESS_TOKEN_CACHE_KEY, $token, self::ACCESS_TOKEN_TTL_SECONDS);
+        }
+
+        return $token;
+    }
+
+    /**
+     * Exchange the service-account assertion for a new access token. Kept separate so tests
+     * can count how often it runs.
+     */
+    protected static function fetchAccessToken(): ?string
     {
         try {
             $client = new Client();

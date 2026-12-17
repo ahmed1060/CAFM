@@ -125,7 +125,7 @@ class CorrectiveWorkOrderController extends Controller
         }
 
         $workOrders = $this->correctiveWorkOrderService->list(
-            withRelations: ['site', 'department', 'departmentCategory', 'building', 'floor', 'unit', 'reportedBy', 'assignedTo', 'systemLogs.actor'],
+            withRelations: ['site', 'department', 'departmentCategory', 'building', 'floor', 'unit', 'reportedBy', 'assignedTo', 'systemLogs.actor.roles'],
             orderBy: 'created_at',
             orderType: 'desc',
             callback: $callback
@@ -157,7 +157,7 @@ class CorrectiveWorkOrderController extends Controller
         $workOrder = $this->correctiveWorkOrderService->create($data);
 
         return $this->responseResource(
-            CorrectiveWorkOrderResource::make($workOrder->load(['site', 'department', 'departmentCategory', 'building', 'floor', 'unit', 'createdBy', 'reportedBy', 'systemLogs.actor'])),
+            CorrectiveWorkOrderResource::make($workOrder->load(['site', 'department', 'departmentCategory', 'building', 'floor', 'unit', 'createdBy', 'reportedBy', 'systemLogs.actor.roles'])),
             ['message' => 'Corrective work order created successfully'],
             201
         );
@@ -193,7 +193,7 @@ class CorrectiveWorkOrderController extends Controller
             'statusHistory.changedByUser',
             'sparePartsRequests.requestedByUser',
             'media',
-            'systemLogs.actor',
+            'systemLogs.actor.roles',
         ]);
 
         return CorrectiveWorkOrderResource::make($workOrder);
@@ -229,7 +229,7 @@ class CorrectiveWorkOrderController extends Controller
         $workOrder = $this->correctiveWorkOrderService->update($workOrder, $data);
 
         return $this->responseResource(
-            CorrectiveWorkOrderResource::make($workOrder->load(['site', 'building', 'floor', 'unit', 'createdBy', 'reportedBy', 'assignedTo', 'systemLogs.actor'])),
+            CorrectiveWorkOrderResource::make($workOrder->load(['site', 'building', 'floor', 'unit', 'createdBy', 'reportedBy', 'assignedTo', 'systemLogs.actor.roles'])),
             ['message' => 'Corrective work order updated successfully']
         );
     }
@@ -274,7 +274,7 @@ class CorrectiveWorkOrderController extends Controller
         $workOrder = $this->correctiveWorkOrderService->assign($workOrder, $assignedTo, $assignedBy);
 
         return $this->responseResource(
-            CorrectiveWorkOrderResource::make($workOrder->load(['site', 'building', 'floor', 'createdBy', 'reportedBy', 'assignedTo', 'assignment.assignedToUser', 'assignment.assignedByUser', 'statusHistory.changedByUser', 'systemLogs.actor'])),
+            CorrectiveWorkOrderResource::make($workOrder->load(['site', 'building', 'floor', 'createdBy', 'reportedBy', 'assignedTo', 'assignment.assignedToUser', 'assignment.assignedByUser', 'statusHistory.changedByUser', 'systemLogs.actor.roles'])),
             ['message' => 'Corrective work order assigned successfully']
         );
     }
@@ -489,7 +489,7 @@ class CorrectiveWorkOrderController extends Controller
             'assignment.assignedByUser',
             'statusHistory.changedByUser',
             'media',
-            'systemLogs.actor',
+            'systemLogs.actor.roles',
         ]);
 
         return $this->responseResource(
@@ -527,7 +527,7 @@ class CorrectiveWorkOrderController extends Controller
         // Latest 5 corrective work orders (for UI list), shaped like index endpoint
         $latestWorkOrders = CorrectiveWorkOrderListResource::collection(
             (clone $baseQuery)
-                ->with(['site', 'department', 'departmentCategory', 'building', 'floor', 'unit', 'reportedBy', 'assignedTo', 'systemLogs.actor'])
+                ->with(['site', 'department', 'departmentCategory', 'building', 'floor', 'unit', 'reportedBy', 'assignedTo', 'systemLogs.actor.roles'])
                 ->orderByDesc('created_at')
                 ->limit(5)
                 ->get()

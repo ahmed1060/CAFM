@@ -389,7 +389,7 @@ class WorkOrder extends Model
             return $this->systemLogs;
         }
 
-        return $this->systemLogs()->with('actor')->get();
+        return $this->systemLogs()->with('actor.roles')->get();
     }
 
     /**
@@ -405,12 +405,22 @@ class WorkOrder extends Model
      */
     public function notificationLogsForApiResponse()
     {
+        // P1-39 (PERF-07b): find the notifications through their indexed reference columns,
+        // then read their logs through the indexed subject columns. No JSON-path scan.
+        $notificationIds = Notification::withTrashed()
+            ->where('reference_type', self::class)
+            ->where('reference_id', (int) $this->id)
+            ->pluck('id');
+
+        if ($notificationIds->isEmpty()) {
+            return new \Illuminate\Database\Eloquent\Collection();
+        }
+
         return SystemLog::query()
-            ->where('action', SystemLogAction::NOTIFICATION_CREATED)
             ->where('subject_type', Notification::class)
-            ->where('new_values->reference->type', self::class)
-            ->where('new_values->reference->id', (int) $this->id)
-            ->with('actor')
+            ->whereIn('subject_id', $notificationIds)
+            ->where('action', SystemLogAction::NOTIFICATION_CREATED)
+            ->with('actor.roles')
             ->orderByDesc('id')
             ->get();
     }

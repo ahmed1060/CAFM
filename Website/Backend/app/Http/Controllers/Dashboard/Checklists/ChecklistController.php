@@ -150,7 +150,7 @@ class ChecklistController extends Controller
     {
         $searchKey = trim((string) $request->input('search_key', ''));
         $scope = strtolower(trim((string) $request->input('scope', 'all')));
-        $limit = min(max((int) $request->input('per_page', 100), 1), 200);
+        $limit = min(max((int) $request->input('per_page', 100), 1), 100);
 
         $query = Asset::query()->select(['id', 'serial_number', 'name', 'site_id']);
         $siteScope = $this->getSiteScopeCallback();

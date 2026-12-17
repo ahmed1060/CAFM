@@ -52,8 +52,8 @@ class SiteResource extends JsonResource
             'working_hours_end' => $this->working_hours_end ? (is_string($this->working_hours_end) ? $this->working_hours_end : $this->working_hours_end->format('H:i')) : null,
 
             // Computed counts
-            'zones_count' => $this->whenLoaded('zones', fn () => $this->zones->count()),
-            'users_count' => $this->whenLoaded('users', fn () => $this->users->count()),
+            'zones_count' => $this->when(isset($this->zones_count) || $this->relationLoaded('zones'), fn () => $this->zones_count ?? $this->zones->count()),
+            'users_count' => $this->when(isset($this->users_count) || $this->relationLoaded('users'), fn () => $this->users_count ?? $this->users->count()),
             'assets_count' => $this->when(isset($this->assets_count), fn () => $this->assets_count),
             'building_count' => $this->when(isset($this->building_count), fn () => $this->building_count),
             'active_assets_count' => $this->when(isset($this->active_assets_count), fn () => $this->active_assets_count),

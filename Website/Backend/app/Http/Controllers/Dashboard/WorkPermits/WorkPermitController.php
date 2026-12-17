@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dashboard\WorkPermits;
 
+use App\Enums\ExportBatchType;
 use App\Enums\ImportBatchType;
 use App\Enums\PermissionEnum;
 use App\Exports\WorkPermitDataExport;
@@ -17,14 +18,16 @@ use App\Models\WorkPermit;
 use App\Models\WorkPermitTask;
 use App\Services\QueuedImportService;
 use App\Services\WorkPermitService;
+use App\Support\QueuedListExport;
 use App\Support\TranslatableSearch;
+use App\Support\WritesListExport;
 use App\Traits\HandlesSiteScoping;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-class WorkPermitController extends Controller
+class WorkPermitController extends Controller implements WritesListExport
 {
     use HandlesSiteScoping;
 
@@ -111,7 +114,24 @@ class WorkPermitController extends Controller
     /**
      * Export work permits to Excel (same query-string filters as index). Pagination params are ignored.
      */
-    public function export(Request $request): BinaryFileResponse
+    public function export(Request $request): BinaryFileResponse|JsonResponse
+    {
+        // P1-39 (PERF-09): ?async=1 builds the file on the exports queue; poll the returned status_url.
+        if (QueuedListExport::wanted($request)) {
+            return QueuedListExport::queue($request, ExportBatchType::WORK_PERMITS);
+        }
+
+        $export = $this->writeExportFile($request);
+
+        return response()->download($export['path'], $export['filename'], [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * @return array{path: string, rows: int, filename: string}
+     */
+    public function writeExportFile(Request $request): array
     {
         $request->query->remove('page');
         $request->query->remove('per_page');
@@ -120,21 +140,17 @@ class WorkPermitController extends Controller
             withRelations: ['site', 'assets', 'tasks', 'createdBy'],
             orderBy: 'created_at',
             orderType: 'desc',
-            callback: $this->getSiteScopeCallback()
+            callback: $this->getSiteScopeCallback(),
+            paginate: false
         );
 
-        if ($workPermits instanceof LengthAwarePaginator) {
-            $workPermits = $workPermits->getCollection();
-        } else {
-            $workPermits = collect($workPermits);
-        }
-
         $path = $this->workPermitDataExport->build($workPermits);
-        $filename = 'work_permits_export_' . date('Y-m-d') . '.xlsx';
 
-        return response()->download($path, $filename, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ])->deleteFileAfterSend(true);
+        return [
+            'path' => $path,
+            'rows' => $this->workPermitDataExport->rowsWritten,
+            'filename' => 'work_permits_export_' . date('Y-m-d') . '.xlsx',
+        ];
     }
 
     /**

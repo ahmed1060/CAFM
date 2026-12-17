@@ -49,7 +49,8 @@ class WorkOrderMaintenanceTaskResource extends JsonResource
             'completed_at' => $completedAt,
             'completed_by' => $this->pivot->completed_by ?? null,
             'completed_by_user' => $this->when($this->pivot && $this->pivot->completed_by, function () {
-                return UserResource::make(\App\Models\User::find($this->pivot->completed_by));
+                // P1-39 (PERF-02c): each user read once per request, not once per task.
+                return UserResource::make(app(\App\Support\RequestUserLookup::class)->find((int) $this->pivot->completed_by));
             }),
             'notes' => $this->pivot->notes ?? null,
             'created_at' => $this->created_at?->toDateTimeString(),

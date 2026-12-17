@@ -277,5 +277,12 @@ Use a development site with a supervisor, an assigned technician, a client user,
 ## Stage 7
 
 ### Deploy notes
+- P1-39: one migration adds seven indexes (`2026_12_17_170000_add_hot_filter_indexes`). On a large `work_orders` or `notifications` table it can take a minute; run it outside working hours.
+- P1-39: lazy loading now writes a `lazy_loading` warning to the Laravel log on the development server (it never stops a request). Look through the log after the smoke test and send any warnings back as fixes.
 
 ### Checks
+- Open a list that has more than 100 rows without paging (for example assets): it shows the first 100, and paging still works.
+- Export assets with `?async=1`: the answer is 202, the status turns `completed`, and the file downloads. Export a large list without `?async=1`: it finishes without running out of memory.
+- Open Reports > Analytics twice with the same filters: the second load is fast. A custom range longer than 24 months shows an error.
+- Send a push notification to a phone: it arrives, and the log shows no repeated token requests.
+- Run `php artisan ppm:generate-work-orders` (or wait for the schedule): orders are made once per asset and cycle, as before.

@@ -33,7 +33,7 @@ class NotificationController extends Controller
     {
         $user = $request->user();
 
-        if ($notification->user_id !== $user->id && ! $notification->is_global) {
+        if ($notification->user_id !== $user->id) {
             abort(403, 'You are not allowed to view this notification.');
         }
 
@@ -50,11 +50,7 @@ class NotificationController extends Controller
     public function markMyNotificationsAsRead(Request $request)
     {
         $user = $request->user();
-        $notifications = $this->notificationService->listForUser($user);
-
-        if ($notifications->isNotEmpty()) {
-            $this->notificationService->markAsRead($user, $notifications->pluck('id')->all());
-        }
+        $this->notificationService->markAllAsRead($user);
 
         return NotificationResource::collection($this->notificationService->listForUser($user));
     }

@@ -6,20 +6,20 @@ use App\Enums\IncidentClassificationEnum;
 use App\Enums\IncidentSeverityEnum;
 use App\Enums\IncidentStatusEnum;
 use App\Models\Incident;
-use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class IncidentDataExport
 {
+    /** Rows written by the last build(), header not counted. */
+    public int $rowsWritten = 0;
+
     /**
      * @param  iterable<int, Incident>  $incidents
      */
     public function build(iterable $incidents): string
     {
-        $spreadsheet = new Spreadsheet();
-        $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Incidents');
+        // P1-39 (PERF-09): rows stream to disk, so a large export no longer sits in memory.
+        $writer = new StreamingXlsxWriter('Incidents');
+        $this->rowsWritten = 0;
 
         $headers = [
             'ID',
@@ -47,36 +47,13 @@ class IncidentDataExport
             'Updated At',
         ];
 
-        $rows = [$headers];
+        $writer->addRow($headers);
         foreach ($incidents as $incident) {
-            $rows[] = $this->rowFromIncident($incident);
+            $writer->addRow(array_map([SpreadsheetCellValue::class, 'forExport'], $this->rowFromIncident($incident)));
+            $this->rowsWritten++;
         }
 
-        $rows = array_map(
-            fn (array $row) => array_map([SpreadsheetCellValue::class, 'forExport'], $row),
-            $rows
-        );
-
-        $sheet->fromArray($rows, null, 'A1');
-
-        $lastCol = Coordinate::stringFromColumnIndex(count($headers));
-        $sheet->getStyle('A1:' . $lastCol . '1')->getFont()->setBold(true);
-        $sheet->freezePane('A2');
-
-        for ($i = 1; $i <= count($headers); $i++) {
-            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($i))->setAutoSize(true);
-        }
-
-        $tempPath = storage_path('app/temp/incidents_data_export_' . uniqid('', true) . '.xlsx');
-        if (! is_dir(dirname($tempPath))) {
-            mkdir(dirname($tempPath), 0755, true);
-        }
-
-        $writer = new Xlsx($spreadsheet);
-        $writer->setPreCalculateFormulas(false);
-        $writer->save($tempPath);
-
-        return $tempPath;
+        return $writer->closeAndSave(storage_path('app/temp/incidents_data_export_' . uniqid('', true) . '.xlsx'));
     }
 
     /**

@@ -17,6 +17,7 @@ use App\Http\Resources\Dashboard\OpenPpmFromWorkOrderResource;
 use App\Jobs\GenerateOpenPpmExportJob;
 use App\Models\ExportBatch;
 use App\Models\WorkOrder;
+use App\QueryBuilders\BaseQueryBuilder;
 use App\Services\WorkOrderService;
 use App\Support\AssignableTechnicianList;
 use App\Support\CorrectiveAssignableTechnicians;
@@ -67,13 +68,12 @@ class OpenPpmController extends Controller
                 'site',
                 'department',
                 'assignedTo',
-                'systemLogs.actor',
+                'systemLogs.actor.roles',
             ])
             ->orderBy('created_at', 'desc');
 
-        $workOrders = $request->has('page')
-            ? $query->paginate((int) $request->input('per_page', 15))
-            : $query->get();
+        // P1-39 (PERF-01, contract C6): always paged, per_page capped at 100.
+        $workOrders = $query->paginate(BaseQueryBuilder::listPerPage() ?? 15);
 
         return OpenPpmFromWorkOrderResource::collection($workOrders);
     }
@@ -400,7 +400,7 @@ class OpenPpmController extends Controller
             'assignedTo',
             'ppmPlan',
             'asset',
-            'systemLogs.actor',
+            'systemLogs.actor.roles',
         ]);
 
         return $this->responseResource(
@@ -437,7 +437,7 @@ class OpenPpmController extends Controller
             'assignedTo',
             'ppmPlan',
             'asset',
-            'systemLogs.actor',
+            'systemLogs.actor.roles',
         ]);
 
         return $this->responseResource(
@@ -480,7 +480,7 @@ class OpenPpmController extends Controller
             'assignedTo',
             'ppmPlan',
             'asset',
-            'systemLogs.actor',
+            'systemLogs.actor.roles',
         ]);
 
         return $this->responseResource(

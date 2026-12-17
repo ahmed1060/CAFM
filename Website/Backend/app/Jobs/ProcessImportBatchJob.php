@@ -82,6 +82,6 @@ class ProcessImportBatchJob implements ShouldQueue
             return;
         }
 
-        broadcast(new ImportBatchStatusUpdated($batch->fresh()));
+        ImportBatchStatusUpdated::broadcastSafely($batch->fresh());
     }
 }

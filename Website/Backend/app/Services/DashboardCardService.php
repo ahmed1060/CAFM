@@ -190,13 +190,10 @@ class DashboardCardService
      */
     private function paginateOrGet(Builder|QueryBuilder $query): LengthAwarePaginator|Collection
     {
-        if (request()->has('page')) {
-            $perPage = max(1, min(100, (int) request()->input('per_page', 15)));
+        // P1-39 (PERF-01, contract C6): card details are always paged, capped at 100 rows.
+        $perPage = max(1, min(100, (int) request()->input('per_page', request()->filled('page') ? 15 : 100)));
 
-            return $query->paginate($perPage);
-        }
-
-        return $query->get();
+        return $query->paginate($perPage);
     }
 
     /**
@@ -244,7 +241,7 @@ class DashboardCardService
     private function openPpmDetailsQuery(Request $request, array $siteIds, int $serviceClass, array $dateRange): Builder|QueryBuilder
     {
         $query = $this->baseOpenPpmQuery($siteIds, $serviceClass)
-            ->with(['ppmPlan', 'asset', 'site', 'assignedTo', 'systemLogs.actor'])
+            ->with(['ppmPlan', 'asset', 'site', 'assignedTo', 'systemLogs.actor.roles'])
             ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
             ->orderByDesc('created_at');
 
@@ -274,7 +271,7 @@ class DashboardCardService
                 WorkOrderStatusEnum::RESPONDING,
                 WorkOrderStatusEnum::IN_PROGRESS,
             ])
-            ->with(['ppmPlan', 'asset', 'site', 'assignedTo', 'systemLogs.actor'])
+            ->with(['ppmPlan', 'asset', 'site', 'assignedTo', 'systemLogs.actor.roles'])
             ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
             ->orderByDesc('created_at');
 
@@ -295,7 +292,7 @@ class DashboardCardService
     {
         $query = $this->baseOpenCorrectiveQuery($siteIds)
             ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
-            ->with(['reportedBy', 'assignedTo', 'systemLogs.actor', 'building', 'floor', 'unit', 'site'])
+            ->with(['reportedBy', 'assignedTo', 'systemLogs.actor.roles', 'building', 'floor', 'unit', 'site'])
             ->orderByDesc('created_at');
 
         if ($request->filled('status')) {

@@ -50,7 +50,7 @@ class WorkOrderController extends Controller
         $workOrderType = $request->input('work_order_type');
 
         $workOrders = $this->workOrderService->list(
-            withRelations: ['site', 'building', 'asset', 'assignedTo', 'ppmPlan', 'systemLogs.actor'],
+            withRelations: ['site', 'building', 'asset', 'assignedTo', 'ppmPlan', 'systemLogs.actor.roles'],
             orderBy: 'created_at',
             orderType: 'desc',
             callback: $this->mergeWithSiteScopeCallback(function ($query) use ($userId, $status, $workOrderType) {
@@ -114,7 +114,7 @@ class WorkOrderController extends Controller
             ->count();
 
         $recentQuery = WorkOrder::query()
-            ->with(['site', 'building', 'asset', 'assignedTo', 'ppmPlan', 'systemLogs.actor'])
+            ->with(['site', 'building', 'asset', 'assignedTo', 'ppmPlan', 'systemLogs.actor.roles'])
             ->where('assigned_to', $userId)
             ->where('status', '<>', WorkOrderStatusEnum::CLOSED)
             ->orderByDesc('updated_at')
@@ -446,7 +446,7 @@ class WorkOrderController extends Controller
             'assignment.assignedToUser',
             'assignment.assignedByUser',
             'ppmPlan',
-            'systemLogs.actor',
+            'systemLogs.actor.roles',
         ]);
 
         return $this->responseResource(

@@ -19,10 +19,13 @@ use App\Support\UserCompanies;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 
 class AnalyticsController extends Controller
 {
+    public const CACHE_SECONDS = 300;
+
     public function __construct()
     {
         $this->middleware('permission:'.PermissionEnum::ANALYTICS_VIEW);
@@ -36,6 +39,31 @@ class AnalyticsController extends Controller
             return $this->showMessage('Unauthenticated.', 401);
         }
 
+        // P1-39 (PERF-06): the same user asking for the same filters within five minutes gets
+        // the stored answer instead of a fresh run of every chart query.
+        $cacheKey = 'analytics:v1:'.$user->id.':'.sha1((string) json_encode(self::sortedQuery($request->query())));
+
+        return $this->responseData(
+            Cache::remember($cacheKey, self::CACHE_SECONDS, fn () => $this->payload($request, $user))
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $query
+     * @return array<string, mixed>
+     */
+    private static function sortedQuery(array $query): array
+    {
+        ksort($query);
+
+        return array_map(fn ($v) => is_array($v) ? self::sortedQuery($v) : $v, $query);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function payload(Request $request, User $user): array
+    {
         $scope = HomeDashboardScope::resolve($request, $user);
         $siteIds = $scope['site_ids'];
         $departmentIds = $this->resolveDepartmentIds($request);
@@ -50,7 +78,7 @@ class AnalyticsController extends Controller
         $availableWorkOrderTypes = $this->availableWorkOrderTypesPayload();
 
         if ($siteIds === []) {
-            return $this->responseData([
+            return [
                 'permissions' => $this->permissionsPayload($user),
                 'filters' => [
                     'available_companies' => $user->isSuperAdmin()
@@ -85,7 +113,7 @@ class AnalyticsController extends Controller
                 'service_type_performance' => [],
                 'department_performance' => [],
                 'top_technician_performance' => [],
-            ]);
+            ];
         }
 
         $base = WorkOrder::query()->departmentVisibleTo()
@@ -99,7 +127,13 @@ class AnalyticsController extends Controller
 
         $totalRequests = (clone $createdInPeriod)->count();
 
-        $completedCount = (clone $completedInPeriod)->count();
+        // P1-39 (PERF-06): one query for every completed-order KPI.
+        $completedStats = (clone $completedInPeriod)->toBase()
+            ->selectRaw('COUNT(*) as completed_count')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL THEN 1 ELSE 0 END) as sla_total')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL AND completed_at <= target_resolution_at THEN 1 ELSE 0 END) as sla_compliant')
+            ->first();
+        $completedCount = (int) ($completedStats->completed_count ?? 0);
         $completionRate = $totalRequests > 0 ? (int) round(($completedCount / $totalRequests) * 100) : 0;
 
         $avgResponseMinutes = (clone $createdInPeriod)
@@ -109,13 +143,10 @@ class AnalyticsController extends Controller
         $avgResponseMinutes = $avgResponseMinutes !== null ? (int) round((float) $avgResponseMinutes) : 0;
 
         // P1-29 (INT-10): work with no SLA is not "on time"; it is counted apart as no_sla_count.
-        $slaTotal = (clone $completedInPeriod)->whereNotNull('target_resolution_at')->count();
-        $slaCompliant = (clone $completedInPeriod)
-            ->whereNotNull('target_resolution_at')
-            ->whereColumn('completed_at', '<=', 'target_resolution_at')
-            ->count();
+        $slaTotal = (int) ($completedStats->sla_total ?? 0);
+        $slaCompliant = (int) ($completedStats->sla_compliant ?? 0);
         $slaCompliancePercent = $slaTotal > 0 ? (int) round(($slaCompliant / $slaTotal) * 100) : 0;
-        $noSlaCount = (clone $completedInPeriod)->whereNull('target_resolution_at')->count();
+        $noSlaCount = $completedCount - $slaTotal;
 
         $trends = $this->monthlyTrends($siteIds, $departmentIds, $workOrderTypes, $start, $end);
 
@@ -132,7 +163,7 @@ class AnalyticsController extends Controller
 
         $availableSites = $this->availableSitesPayload($user, $siteIds, $scope);
 
-        return $this->responseData([
+        return [
             'permissions' => $this->permissionsPayload($user),
             'filters' => [
                 'available_companies' => $availableCompanies,
@@ -166,7 +197,7 @@ class AnalyticsController extends Controller
             'service_type_performance' => $serviceTypePerformance,
             'department_performance' => $departmentPerformance,
             'top_technician_performance' => $topTechnicianPerformance,
-        ]);
+        ];
     }
 
     private function departmentExistsRule(?User $user): \Illuminate\Validation\Rules\Exists
@@ -317,37 +348,45 @@ class AnalyticsController extends Controller
      */
     private function monthlyTrends(array $siteIds, array $departmentIds, array $workOrderTypes, Carbon $start, Carbon $end): array
     {
-        $cursor = $start->copy()->startOfMonth();
-        $endMonth = $end->copy()->startOfMonth();
+        $rangeStart = $start->copy()->startOfMonth()->startOfDay();
+        $rangeEnd = $end->copy()->endOfMonth()->endOfDay();
+
+        // P1-39 (PERF-06): two grouped queries for the whole range instead of three per month.
+        $createdQuery = WorkOrder::query()->departmentVisibleTo()
+            ->whereIn('site_id', $siteIds)
+            ->whereBetween('created_at', [$rangeStart, $rangeEnd]);
+        $this->applyAnalyticsFilters($createdQuery, $departmentIds, $workOrderTypes);
+        $created = $createdQuery
+            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as ym")
+            ->selectRaw('SUM(CASE WHEN work_order_type = ? THEN 1 ELSE 0 END) as ppm_count', [WorkOrderTypeEnum::PPM])
+            ->selectRaw('SUM(CASE WHEN work_order_type = ? THEN 1 ELSE 0 END) as cm_count', [WorkOrderTypeEnum::CORRECTIVE])
+            ->groupBy('ym')
+            ->get()
+            ->keyBy('ym');
+
+        $completedQuery = WorkOrder::query()->departmentVisibleTo()
+            ->whereIn('site_id', $siteIds)
+            ->whereNotNull('completed_at')
+            ->whereBetween('completed_at', [$rangeStart, $rangeEnd]);
+        $this->applyAnalyticsFilters($completedQuery, $departmentIds, $workOrderTypes);
+        $completed = $completedQuery
+            ->selectRaw("DATE_FORMAT(completed_at, '%Y-%m') as ym, COUNT(*) as completed_count")
+            ->groupBy('ym')
+            ->pluck('completed_count', 'ym');
 
         $points = [];
-        while ($cursor->lte($endMonth)) {
-            $mStart = $cursor->copy()->startOfMonth()->startOfDay();
-            $mEnd = $cursor->copy()->endOfMonth()->endOfDay();
-
-            $base = WorkOrder::query()->departmentVisibleTo()
-                ->whereIn('site_id', $siteIds)
-                ->whereBetween('created_at', [$mStart, $mEnd]);
-            $this->applyAnalyticsFilters($base, $departmentIds, $workOrderTypes);
-
-            $ppm = (clone $base)->where('work_order_type', WorkOrderTypeEnum::PPM)->count();
-            $cm = (clone $base)->where('work_order_type', WorkOrderTypeEnum::CORRECTIVE)->count();
-
-            $completedQuery = WorkOrder::query()->departmentVisibleTo()
-                ->whereIn('site_id', $siteIds)
-                ->whereNotNull('completed_at')
-                ->whereBetween('completed_at', [$mStart, $mEnd]);
-            $this->applyAnalyticsFilters($completedQuery, $departmentIds, $workOrderTypes);
-            $completed = $completedQuery->count();
-
+        $cursor = $rangeStart->copy();
+        while ($cursor->lte($rangeEnd)) {
+            $ym = $cursor->format('Y-m');
+            $row = $created->get($ym);
             $points[] = [
-                'month' => $cursor->format('Y-m'),
-                'ppm_count' => $ppm,
-                'cm_count' => $cm,
-                'completed_count' => $completed,
+                'month' => $ym,
+                'ppm_count' => (int) ($row->ppm_count ?? 0),
+                'cm_count' => (int) ($row->cm_count ?? 0),
+                'completed_count' => (int) ($completed[$ym] ?? 0),
             ];
 
-            $cursor->addMonth();
+            $cursor->addMonthNoOverflow();
         }
 
         return $points;
@@ -461,34 +500,24 @@ class AnalyticsController extends Controller
             ['bucket' => '3d+', 'from' => 4321, 'to' => null],
         ];
 
+        // P1-39 (PERF-06): counted in SQL, one row back, instead of loading every completed order.
         $rowsQuery = WorkOrder::query()->departmentVisibleTo()
-            ->selectRaw('TIMESTAMPDIFF(MINUTE, created_at, completed_at) as diff_minutes')
             ->whereIn('site_id', $siteIds)
             ->whereNotNull('completed_at')
             ->whereBetween('completed_at', [$start, $end]);
         $this->applyAnalyticsFilters($rowsQuery, $departmentIds, $workOrderTypes);
-        $rows = $rowsQuery->get();
+        $diff = 'TIMESTAMPDIFF(MINUTE, created_at, completed_at)';
+        foreach ($buckets as $i => $b) {
+            $condition = $b['to'] === null
+                ? "{$diff} >= {$b['from']}"
+                : "{$diff} BETWEEN {$b['from']} AND {$b['to']}";
+            $rowsQuery->selectRaw("SUM(CASE WHEN {$condition} THEN 1 ELSE 0 END) as bucket_{$i}");
+        }
+        $row = $rowsQuery->toBase()->first();
 
-        $counts = array_fill(0, count($buckets), 0);
-        foreach ($rows as $r) {
-            $m = (int) ($r->diff_minutes ?? 0);
-            foreach ($buckets as $i => $b) {
-                $from = $b['from'];
-                $to = $b['to'];
-                if ($to === null) {
-                    if ($m >= $from) {
-                        $counts[$i]++;
-
-                        break;
-                    }
-                } else {
-                    if ($m >= $from && $m <= $to) {
-                        $counts[$i]++;
-
-                        break;
-                    }
-                }
-            }
+        $counts = [];
+        foreach ($buckets as $i => $b) {
+            $counts[$i] = (int) ($row->{"bucket_{$i}"} ?? 0);
         }
 
         $out = [];

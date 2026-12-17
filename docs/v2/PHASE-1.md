@@ -599,6 +599,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Push-token caching and timeouts.
   - Remove the dead `Redis::keys()` cache layer.
 - **Effort:** M–L.
+- **Status (17 Dec 2026):** server side done in the P1-39 PR. Seven indexes on the busy filter columns; every list is paged (100 rows when no page is asked for, `per_page` capped at 100); the dead `Redis::keys()` cache layer is gone; lazy loading throws in tests and logs a warning on the development server; the PPM generator reads each plan's existing orders in one query; analytics are grouped in SQL and cached for 5 minutes; notification, log and search queries use their indexes; the FCM token is cached and calls have time limits; import progress survives a broadcast failure; the five list exports stream to disk and take `?async=1` to run on the exports queue. The web and mobile parts are on the after-merge list in `PHASE-1-LOG.md`.
 
 ### [ ] P1-40 Web and mobile performance
 - **Closes:** PERF-FE-01…06, MOB-20, MOB-14, MOB-13.

@@ -44,8 +44,12 @@ class GeneratePpmWorkOrders extends Command
 
     private PpmGenerationDigest $digest;
 
+    /** @var array<int, array<int, int>> category id => its subtree ids as keys, filled per run */
+    private array $categoryScopes = [];
+
     public function handle(WorkOrderService $workOrderService): int
     {
+        $this->categoryScopes = [];
         $this->workOrderService = $workOrderService;
         $this->digest = new PpmGenerationDigest();
 
@@ -97,8 +101,8 @@ class GeneratePpmWorkOrders extends Command
                 $maxBacklogDays
             ) {
                 foreach ($plans as $plan) {
-                    $assetsCount = $plan->assets()->count();
-                    $this->info("Processing PPM plan ID={$plan->id}, next_due={$plan->next_due}, assets={$assetsCount}");
+                    // P1-39 (PERF-03): the asset count is logged by processPlan from the loaded assets.
+                    $this->info("Processing PPM plan ID={$plan->id}, next_due={$plan->next_due}");
 
                     $result = $this->processPlan($plan, $createdWorkOrders, $today, $maxBacklogDays);
 
@@ -231,11 +235,19 @@ class GeneratePpmWorkOrders extends Command
         $skippedCount = 0;
         $errorCount = 0;
 
+        // P1-39 (PERF-03): one query for every work order this cycle already has, not one per asset.
+        $existingCycleOrders = WorkOrder::withTrashed()
+            ->where('ppm_plan_id', $plan->id)
+            ->where('ppm_due_date', $dueDate)
+            ->whereIn('asset_id', $assets->pluck('id')->all())
+            ->get()
+            ->keyBy('asset_id');
+
         foreach ($assets as $asset) {
             try {
                 $maintenanceTaskSyncData = $this->buildMaintenanceTaskSyncDataForAsset($planChecklists, $asset);
 
-                $existingWo = $this->findCycleWorkOrder($plan, $asset, $dueDate);
+                $existingWo = $existingCycleOrders->get($asset->id);
 
                 if ($existingWo) {
                     $this->skipExistingCycle($existingWo, $plan, $asset, $dueDate, $maintenanceTaskSyncData);
@@ -546,6 +558,26 @@ class GeneratePpmWorkOrders extends Command
      * @param  \Illuminate\Support\Collection<int, \App\Models\Checklist>  $planChecklists
      * @return array<int, array<string, mixed>>
      */
+    /**
+     * Same rule as AssetCategoryHierarchy::checklistAppliesToAsset, with each category's subtree
+     * read once per run instead of once per asset and checklist (P1-39, PERF-03).
+     */
+    private function checklistAppliesToAsset($checklist, Asset $asset): bool
+    {
+        if ($checklist->asset_id !== null) {
+            return (int) $checklist->asset_id === (int) $asset->id;
+        }
+
+        if ($checklist->category_id === null || $asset->category_id === null) {
+            return false;
+        }
+
+        $categoryId = (int) $checklist->category_id;
+        $this->categoryScopes[$categoryId] ??= array_flip(AssetCategoryHierarchy::categoryIdsWithDescendants($categoryId));
+
+        return isset($this->categoryScopes[$categoryId][(int) $asset->category_id]);
+    }
+
     private function buildMaintenanceTaskSyncDataForAsset($planChecklists, Asset $asset): array
     {
         if ($planChecklists->isEmpty()) {
@@ -555,7 +587,7 @@ class GeneratePpmWorkOrders extends Command
         }
 
         $applicableChecklists = $planChecklists->filter(
-            fn ($checklist) => AssetCategoryHierarchy::checklistAppliesToAsset($checklist, $asset)
+            fn ($checklist) => $this->checklistAppliesToAsset($checklist, $asset)
         );
 
         if ($applicableChecklists->isEmpty()) {

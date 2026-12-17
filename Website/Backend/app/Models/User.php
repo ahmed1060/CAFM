@@ -375,7 +375,9 @@ class User extends Authenticatable
      */
     public function getAssignedSiteIdsForListing(): array
     {
-        $ids = $this->assignedSites()->get()->pluck('id')->map(fn ($id) => (int) $id)->all();
+        // P1-39 (PERF-14): one column straight from the pivot instead of whole site rows. Not
+        // remembered on the user, because sites are assigned and moved within one request.
+        $ids = $this->assignedSites()->pluck('sites.id')->map(fn ($id) => (int) $id)->all();
 
         if ($this->current_site_id !== null) {
             $current = (int) $this->current_site_id;
