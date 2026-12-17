@@ -6,8 +6,6 @@ use App\Enums\PpmPlanStatusEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\WorkOrderPriorityEnum;
 use App\Models\Asset;
-use App\Models\Building;
-use App\Models\Floor;
 use App\Models\PpmPlan;
 use App\Models\User;
 use App\Models\WorkOrder;
@@ -246,6 +244,21 @@ class GeneratePpmWorkOrders extends Command
                     continue;
                 }
 
+                // P1-34 (CLS-08): an asset that none of the plan's checklists covers would get a
+                // work order with no tasks, which nobody can complete. Skip it and log why.
+                if ($maintenanceTaskSyncData === []) {
+                    $this->warn("Asset id={$asset->id} has no checklist tasks in PPM plan id={$plan->id}. Skipped.");
+                    Log::warning('ppm.generate.asset_skipped', [
+                        'plan_id' => $plan->id,
+                        'asset_id' => $asset->id,
+                        'due_date' => $dueDate,
+                        'reason' => 'no_checklist_tasks',
+                    ]);
+                    $skippedCount++;
+
+                    continue;
+                }
+
                 $location = $this->resolveLocationForAsset($asset);
                 if (! $location) {
                     $this->warn("Asset id={$asset->id} has no site_id. Skipped.");
@@ -433,17 +446,12 @@ class GeneratePpmWorkOrders extends Command
             return null;
         }
 
-        // Assets don't store building/floor in this system. Derive them from the site when possible.
-        // If a site has multiple buildings/floors, we choose the first. If none exist, keep null.
-        $buildingId = (int) (Building::query()->where('site_id', $siteId)->orderBy('id')->value('id') ?? 0);
-        $floorId = $buildingId > 0
-            ? (int) (Floor::query()->where('building_id', $buildingId)->orderBy('id')->value('id') ?? 0)
-            : 0;
-
+        // P1-34 (INT-16, owner 2026-11-30): the location of a PPM work order is the site.
+        // Building and floor stay empty instead of the site's first building and floor.
         return [
             'site_id' => $siteId,
-            'building_id' => $buildingId > 0 ? $buildingId : null,
-            'floor_id' => $floorId > 0 ? $floorId : null,
+            'building_id' => null,
+            'floor_id' => null,
         ];
     }
 

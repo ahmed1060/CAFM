@@ -200,6 +200,7 @@ class ChecklistSitesTest extends TestCase
             'name' => ['en' => 'Monthly HVAC', 'ar' => 'تكييف شهري'],
             'frequency' => FrequencyEnum::MONTHLY,
             'status' => PpmPlanStatusEnum::ACTIVE,
+            'start_date' => '2026-12-17',
             'site_id' => $this->siteB->id,
             'department_id' => $maintenance,
         ];

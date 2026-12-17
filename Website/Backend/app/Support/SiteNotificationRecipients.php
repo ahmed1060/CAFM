@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\UserRoleEnum;
+use App\Enums\UserStatusEnum;
 use App\Models\Site;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,6 +25,9 @@ class SiteNotificationRecipients
         $companyId = Site::query()->whereKey($siteId)->value('company_id');
 
         return User::query()
+            // P1-34 (INT-18): only active accounts hear about the site (deleted ones are left out
+            // by the model's soft deletes).
+            ->where('users.status', UserStatusEnum::ACTIVE)
             ->where(function (Builder $outer) use ($siteId, $companyId) {
                 $outer->where(function (Builder $q) use ($siteId) {
                     $q->whereHas('roles', fn ($r) => $r->whereIn('name', [

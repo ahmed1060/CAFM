@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\WorkOrderTypeEnum;
+use App\Traits\OnlyNewAtOpenSites;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,14 +11,29 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\ValidationException;
 use Spatie\Translatable\HasTranslations;
 
 class Asset extends Model
 {
     use HasFactory;
+    use OnlyNewAtOpenSites;
     use HasTranslations;
     use UseBaseQueryBuilder;
     use SoftDeletes;
+
+    protected static function booted(): void
+    {
+        // P1-34 (INT-12, owner 17 Dec): an asset never moves to another site, whatever path
+        // tries it. The form request gives the friendly message; this is the last guard.
+        static::updating(function (Asset $asset): void {
+            if ($asset->isDirty('site_id') && $asset->getOriginal('site_id') !== null) {
+                throw ValidationException::withMessages([
+                    'site_id' => 'An asset stays at its site and can\'t be moved to another site.',
+                ]);
+            }
+        });
+    }
 
     /**
      * Translatable attributes.

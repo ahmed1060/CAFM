@@ -246,6 +246,7 @@ class UserService extends BaseService
     public function updateUser($user, array $data, ?string $roleName = null)
     {
         $oldStatus = $user->status;
+        $wasTechnician = $user->hasRole(UserRoleEnum::TECHNICIAN);
 
         // Extract site-assignment fields; null means "not provided, leave unchanged"
         $siteIds = array_key_exists('site_ids', $data) ? array_map('intval', (array) $data['site_ids']) : null;
@@ -303,6 +304,13 @@ class UserService extends BaseService
 
         if ($departmentIds !== null) {
             $this->assignDepartments($user, $departmentIds);
+        }
+
+        // P1-34 (INT-09): someone who can no longer work their orders hands them back to the queue.
+        if ($wasTechnician && $roleName !== null && $roleName !== UserRoleEnum::TECHNICIAN) {
+            app(WorkOrderService::class)->returnAssignedOrdersToQueue($user, null, 'technician_role_changed', auth()->user());
+        } elseif ((int) $user->status !== UserStatusEnum::ACTIVE && (int) $oldStatus === UserStatusEnum::ACTIVE) {
+            app(WorkOrderService::class)->returnAssignedOrdersToQueue($user, null, 'technician_not_active', auth()->user());
         }
 
         if (array_key_exists('status', $data) && $oldStatus !== $user->status) {
@@ -364,6 +372,7 @@ class UserService extends BaseService
     {
         $user->loadMissing('assignedSites');
         $this->companyQuotaService->assertAssignSitesDoesNotExceedUserQuotas($user, $siteIds);
+        $sitesBefore = $user->assignedSites->pluck('id')->map(fn ($id) => (int) $id)->all();
 
         // Sync sites to user via site_memberships pivot table
         $this->syncRelations($user, 'assignedSites', $siteIds);
@@ -377,6 +386,12 @@ class UserService extends BaseService
             ->map(fn ($id) => (int) $id)
             ->values()
             ->all();
+
+        // P1-34 (INT-09): open orders at sites the user just left go back to the queue.
+        $leftSiteIds = array_values(array_diff($sitesBefore, $membershipSiteIds));
+        if ($leftSiteIds !== []) {
+            app(WorkOrderService::class)->returnAssignedOrdersToQueue($user, $leftSiteIds, 'technician_left_site', auth()->user());
+        }
 
         if ($membershipSiteIds === []) {
             if ($user->current_site_id !== null) {
@@ -447,6 +462,17 @@ class UserService extends BaseService
     }
 
     /**
+     * P1-34 (INT-09): a deleted user's open work orders go back to the queue first.
+     */
+    public function delete($model, bool $force_delete = false)
+    {
+        DB::transaction(function () use ($model, $force_delete) {
+            app(WorkOrderService::class)->returnAssignedOrdersToQueue($model, null, 'technician_deleted', auth()->user());
+            parent::delete($model, $force_delete);
+        });
+    }
+
+    /**
      * Remove a site assignment from a user.
      *
      * @param \App\Models\User $user
@@ -458,11 +484,16 @@ class UserService extends BaseService
         // Detach specific site from user
         $user->assignedSites()->detach($siteId);
 
-        // If current_site_id was this site, clear it
-        if ($user->current_site_id === $siteId) {
-            $user->current_site_id = null;
+        // P1-34 (INT-09): a user whose current site was this one moves to another of their
+        // sites; only a user with no sites left has none.
+        if ((int) $user->current_site_id === $siteId) {
+            $user->current_site_id = $user->assignedSites()
+                ->orderBy('sites.id')
+                ->value('sites.id');
             $user->save();
         }
+
+        app(WorkOrderService::class)->returnAssignedOrdersToQueue($user, [$siteId], 'technician_left_site', auth()->user());
 
         // Also check if user is the site manager and remove them
         $site = Site::find($siteId);

@@ -20,6 +20,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\CoversPlanAssets;
 use Tests\TestCase;
 
 /**
@@ -33,6 +34,7 @@ use Tests\TestCase;
  */
 class SiteArchiveTest extends TestCase
 {
+    use CoversPlanAssets;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -165,8 +167,12 @@ class SiteArchiveTest extends TestCase
 
         $plans = [];
         foreach (array_keys($cases) as $i => $status) {
-            $siteId = $this->createSite($this->createCompany(), 'Site '.$status, $status);
+            // P1-34: nothing new is added at an inactive site, so the site gets its status after
+            // its plan and asset exist, as when a working site is deactivated.
+            $siteId = $this->createSite($this->createCompany(), 'Site '.$status);
             $plans[$status] = $this->createPlanWithAsset($siteId, 'PPM-30'.$i);
+            $this->coverPlanAssets($plans[$status]);
+            DB::table('sites')->where('id', $siteId)->update(['status' => $status]);
         }
 
         $this->artisan('ppm:generate-work-orders')->assertSuccessful();

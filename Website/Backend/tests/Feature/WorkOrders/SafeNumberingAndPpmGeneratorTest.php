@@ -290,6 +290,8 @@ class SafeNumberingAndPpmGeneratorTest extends TestCase
             'frequency' => FrequencyEnum::MONTHLY,
         ]);
         $plan->checklists()->attach($checklist->id);
+        // P1-33/P1-34: the checklist is offered at the plan's site, so the orders get its tasks.
+        $checklist->sites()->attach($siteId);
         MaintenanceTask::query()->create([
             'checklist_id' => $checklist->id,
             'name' => ['en' => 'Inspect filters'],

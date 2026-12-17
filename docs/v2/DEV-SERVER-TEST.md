@@ -222,6 +222,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 ### Deploy notes
 
 - P1-33 has one migration, `2026_12_17_130000_create_checklist_site_table`: it adds `checklist_site` and gives every checklist that has a site that same site (no other data changes). Checklists with no site get none and show to the super admin only until one is chosen.
+- P1-34 has one migration, `2026_12_17_140000_sync_spare_part_assets_with_work_orders`: it sets each spare part's asset to its work order's asset. After `php artisan migrate`, run `php artisan health:lifecycle`, then `php artisan health:lifecycle --fix`. Users who are suspended, inactive or technicians with two sites today keep their open orders until someone edits them; the health check does not touch them.
 
 ### Checks
 
@@ -234,6 +235,14 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-33, technician. Tick a PPM task, then send the order for review: ticking or unticking is refused. Try to tick a task that isn't on the order (by id): refused.
 - P1-33, admin. Edit a work permit and save without changing its number: it saves.
 - P1-33, admin. Pick a deleted asset or an archived site in any form (by id): refused.
+- P1-34, server. Before `--fix`, run `php artisan health:lifecycle` and note the counts. Run `php artisan health:lifecycle --fix`, then run it again: incidents with one possible site and active plans with a start date are fixed; anything left is listed for a person to fix.
+- P1-34, admin. Set a site to Inactive: its open orders can still be worked and closed, but a new request, asset, incident, PPM plan or permit there is refused, and so is moving one into it.
+- P1-34, admin. Change an asset's site, or a site's company: refused. Edit and save an asset without changing its site: it saves.
+- P1-34, supervisor. Suspend a technician with an open order: the order goes back to Submitted with no technician and a history line. Do the same with a role change, a delete and taking a site off the technician. Give a technician two sites: refused.
+- P1-34, supervisor. Change a PPM plan's frequency: the next due date moves to the new schedule from the start date. Create an active plan with no start date: refused. Add an asset that no checklist on the plan covers: refused.
+- P1-34, supervisor. Delete a plan whose orders are all Submitted or Assigned: the plan and those orders go, closed ones stay. Start one order of another plan, then delete that plan: refused.
+- P1-34, server. Run `php artisan ppm:generate-work-orders` with a due plan: new orders have the site and no building or floor; an asset no checklist covers is skipped and logged.
+- P1-34, admin. Change a work order's asset when it has spare parts: the parts show the new asset.
 
 ## Stage 6
 

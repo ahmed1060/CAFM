@@ -109,9 +109,15 @@ class ActiveReferenceValidationTest extends TestCase
                 ->assertUnprocessable()
                 ->assertJsonValidationErrors('asset_id');
 
-            $asset->update(['site_id' => $site->id]);
-            $this->putJson("/api/v1/corrective-work-orders/{$order->id}", ['asset_id' => $asset->id])->assertOk();
-            $this->assertEquals($asset->id, $order->refresh()->asset_id);
+            // P1-34: an asset never moves to another site, so the order takes an asset at its site.
+            $localAsset = Asset::query()->create([
+                'serial_number' => 'TEST-ASSET-LOCAL',
+                'name' => ['en' => 'Local asset', 'ar' => 'Local asset'],
+                'site_id' => $site->id,
+                'status' => AssetStatusEnum::OPERATIONAL,
+            ]);
+            $this->putJson("/api/v1/corrective-work-orders/{$order->id}", ['asset_id' => $localAsset->id])->assertOk();
+            $this->assertEquals($localAsset->id, $order->refresh()->asset_id);
         }
     }
 

@@ -501,6 +501,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Closes:** INT-04, INT-05, INT-07, INT-09, INT-11, INT-12, INT-16, CLS-08, INT-18, INT-19, INT-22, INT-23 (plan 1.F).
 - **Do:** follow plan 1.F steps 1–11. **L1:** generated PPM work orders leave building and floor empty, with the site as their location.
 - **Effort:** M–L.
+- **Status (17 Dec 2026):** done in the P1-34 PR. Incidents always have a site. An active PPM plan needs a start date, and a frequency or start-date change recomputes the next due date from the start date. An inactive site is read-only (D8), an asset never moves to another site (D9) and a site stays in its company (D12). Users who leave hand their open orders back to the queue, and a technician or client user has one site (D11). A permit edit keeps hand-picked assets. Every asset on a plan needs a checklist that covers it; the generator skips an uncovered asset and leaves building and floor empty (L1); a PPM order with no tasks can't be completed. Site notifications go to active users only. Deleting a plan removes its unstarted orders and is refused while any is started (D10). Spare parts follow their order's asset. New `php artisan health:lifecycle [--fix]` and migration `2026_12_17_140000_sync_spare_part_assets_with_work_orders`.
 
 ### [ ] P1-35 Notifications follow who can act
 - **Closes:** FRM-06, FRM-15, FRM-17, FRM-18, FRM-19, FRM-22, FRM-23 (plan 1.G).

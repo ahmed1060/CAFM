@@ -92,10 +92,12 @@ class WorkPermitService extends BaseService
         // Always update last_updated timestamp
         $data['last_updated'] = now();
 
-        $shouldResyncAssets = array_key_exists('asset_category_id', $data)
-            || array_key_exists('site_id', $data);
+        // P1-34 (INT-12): assets follow the category only when the category or site really
+        // changes; an edit form that sends the same values keeps every attached asset.
+        $categoryBefore = $workPermit->asset_category_id !== null ? (int) $workPermit->asset_category_id : null;
+        $siteBefore = $workPermit->site_id !== null ? (int) $workPermit->site_id : null;
 
-        return DB::transaction(function () use ($workPermit, $data, $tasks, $shouldResyncAssets) {
+        return DB::transaction(function () use ($workPermit, $data, $tasks, $categoryBefore, $siteBefore) {
             /** @var WorkPermit $workPermit */
             $workPermit = parent::update($workPermit, $data);
 
@@ -103,12 +105,55 @@ class WorkPermitService extends BaseService
                 $this->syncTasksReplace($workPermit, $tasks);
             }
 
-            if ($shouldResyncAssets) {
-                $this->syncAssetsFromAssetCategory($workPermit->fresh());
+            $fresh = $workPermit->fresh();
+            $categoryAfter = $fresh->asset_category_id !== null ? (int) $fresh->asset_category_id : null;
+            $siteAfter = $fresh->site_id !== null ? (int) $fresh->site_id : null;
+            if ($categoryAfter !== $categoryBefore || $siteAfter !== $siteBefore) {
+                $this->resyncAssetsKeepingManual($fresh, $categoryBefore, $siteBefore);
             }
 
             return $workPermit->fresh(['site', 'assetCategory', 'assets', 'tasks', 'createdBy']);
         });
+    }
+
+    /**
+     * P1-34 (INT-12): swap the old category's assets for the new category's and keep assets that
+     * were attached by hand, as long as they are at the permit's site.
+     */
+    private function resyncAssetsKeepingManual(WorkPermit $workPermit, ?int $categoryBefore, ?int $siteBefore): void
+    {
+        $current = $workPermit->assets()->pluck('assets.id')->map(fn ($id) => (int) $id)->all();
+        $fromOldCategory = $this->categoryAssetIds($categoryBefore, $siteBefore);
+        $manual = array_diff($current, $fromOldCategory);
+
+        if ($workPermit->site_id !== null && $manual !== []) {
+            $manual = Asset::query()->whereIn('id', $manual)->where('site_id', (int) $workPermit->site_id)
+                ->pluck('id')->map(fn ($id) => (int) $id)->all();
+        }
+
+        $fromNewCategory = $this->categoryAssetIds(
+            $workPermit->asset_category_id !== null ? (int) $workPermit->asset_category_id : null,
+            $workPermit->site_id !== null ? (int) $workPermit->site_id : null,
+        );
+
+        $workPermit->assets()->sync(array_values(array_unique(array_merge($fromNewCategory, $manual))));
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function categoryAssetIds(?int $categoryId, ?int $siteId): array
+    {
+        if ($categoryId === null) {
+            return [];
+        }
+
+        $query = Asset::query()->whereIn('category_id', AssetCategoryHierarchy::categoryIdsWithDescendants($categoryId));
+        if ($siteId !== null) {
+            $query->where('site_id', $siteId);
+        }
+
+        return $query->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
     /**

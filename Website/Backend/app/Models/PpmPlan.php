@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Scopes\HideArchivedSites;
 use App\Support\MaintenanceDepartment;
+use App\Traits\OnlyNewAtOpenSites;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +17,7 @@ use Spatie\Translatable\HasTranslations;
 class PpmPlan extends Model
 {
     use HasFactory;
+    use OnlyNewAtOpenSites;
     use HasTranslations;
     use UseBaseQueryBuilder;
     use SoftDeletes;

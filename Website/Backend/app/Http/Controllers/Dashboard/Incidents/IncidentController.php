@@ -24,6 +24,7 @@ use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class IncidentController extends Controller
@@ -106,7 +107,7 @@ class IncidentController extends Controller
         $mediaPayload = $data['media'] ?? [];
         unset($data['media']);
 
-        $data['site_id'] = $this->resolveAuthorizedSiteId($data['site_id'] ?? null);
+        $data['site_id'] = $this->requireIncidentSite($data['site_id'] ?? null);
         $data['reported_by_id'] = $request->user()->id;
 
         $incident = $this->incidentService->create($data);
@@ -154,7 +155,7 @@ class IncidentController extends Controller
             'occurred_at' => $validated['occurred_at'] ?? null,
         ];
 
-        $data['site_id'] = $this->resolveAuthorizedSiteId($data['site_id']);
+        $data['site_id'] = $this->requireIncidentSite($data['site_id']);
 
         $incident = $this->incidentService->create($data);
 
@@ -286,7 +287,7 @@ class IncidentController extends Controller
     public function import(ImportIncidentsRequest $request)
     {
         $options = [
-            'site_id' => $this->resolveAuthorizedSiteId($request->validated('site_id')),
+            'site_id' => $this->requireIncidentSite($request->validated('site_id')),
             'reported_by_id' => $request->user()?->id,
         ];
 
@@ -349,5 +350,18 @@ class IncidentController extends Controller
             'resolved' => $resolved,
             'this_month' => $thisMonth,
         ]);
+    }
+
+    /**
+     * INT-04: every incident belongs to a site, so the site's people see it and are told about it.
+     */
+    private function requireIncidentSite(?int $siteId): int
+    {
+        $resolved = $this->resolveAuthorizedSiteId($siteId);
+        if ($resolved === null) {
+            throw ValidationException::withMessages(['site_id' => 'Select a site.']);
+        }
+
+        return $resolved;
     }
 }

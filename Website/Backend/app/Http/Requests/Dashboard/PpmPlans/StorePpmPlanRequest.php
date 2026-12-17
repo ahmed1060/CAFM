@@ -33,7 +33,12 @@ class StorePpmPlanRequest extends FormRequest
             'name.ar' => ['required', 'string', 'max:255'],
             'frequency' => ['required', 'integer', Rule::in(FrequencyEnum::all())],
             'status' => ['required', 'integer', Rule::in(PpmPlanStatusEnum::all())],
-            'start_date' => ['nullable', 'date'],
+            // P1-34 (INT-05): an Active plan needs a date to run from, or it never runs.
+            'start_date' => [
+                Rule::requiredIf(fn () => (int) $this->input('status') === PpmPlanStatusEnum::ACTIVE && blank($this->input('next_due'))),
+                'nullable',
+                'date',
+            ],
             'next_due' => ['nullable', 'date'],
             'last_completed' => ['nullable', 'date'],
             'estimated_duration' => ['nullable', 'numeric', 'min:0'],
@@ -51,6 +56,16 @@ class StorePpmPlanRequest extends FormRequest
             'asset_ids.*' => ['integer', ActiveExists::live('assets')],
             'checklist_ids' => ['nullable', 'array'],
             'checklist_ids.*' => ['integer', ActiveExists::live('ppm_checklists')],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'start_date.required' => 'An active plan needs a start date.',
         ];
     }
 }
