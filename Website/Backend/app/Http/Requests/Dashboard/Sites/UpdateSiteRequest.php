@@ -45,7 +45,13 @@ class UpdateSiteRequest extends FormRequest
 
         return [
             // Company
-            'company_id' => ['sometimes', 'required', 'integer', ActiveExists::live('companies')],
+            // P1-34 (INT-19): a site stays in its company. The edit form may send the same company.
+            'company_id' => ['sometimes', 'required', 'integer', ActiveExists::live('companies'), function (string $attribute, mixed $value, \Closure $fail): void {
+                $currentCompanyId = Site::query()->whereKey($this->route('site'))->value('company_id');
+                if ($currentCompanyId !== null && (int) $value !== (int) $currentCompanyId) {
+                    $fail('A site stays in its company and can\'t be moved to another company.');
+                }
+            }],
 
             // Basic Information
             'name' => ['sometimes', 'required', 'array'],

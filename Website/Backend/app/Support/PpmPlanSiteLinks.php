@@ -53,6 +53,50 @@ final class PpmPlanSiteLinks
     }
 
     /**
+     * P1-34 (INT-16): the asset ids among these that none of the checklists covers. Such an
+     * asset would get PPM work orders with no tasks.
+     *
+     * @param  list<int>  $assetIds
+     * @param  list<int>  $checklistIds
+     * @return list<int>
+     */
+    public static function uncoveredAssetIds(array $assetIds, array $checklistIds): array
+    {
+        $assetIds = self::ids($assetIds);
+        if ($assetIds === []) {
+            return [];
+        }
+
+        $checklists = Checklist::query()->whereIn('id', self::ids($checklistIds))->get(['id', 'category_id', 'asset_id']);
+
+        return Asset::query()
+            ->whereIn('id', $assetIds)
+            ->get(['id', 'category_id'])
+            ->reject(fn (Asset $asset) => $checklists->contains(
+                fn (Checklist $checklist) => AssetCategoryHierarchy::checklistAppliesToAsset($checklist, $asset)
+            ))
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  list<int>  $assetIds
+     * @param  list<int>  $checklistIds
+     */
+    public static function assertAssetsCovered(array $assetIds, array $checklistIds): void
+    {
+        $uncovered = self::uncoveredAssetIds($assetIds, $checklistIds);
+        if ($uncovered !== []) {
+            throw ValidationException::withMessages([
+                'asset_ids' => 'Every asset needs a checklist in this plan that covers it. Not covered: '
+                    .count($uncovered).' asset(s).',
+            ]);
+        }
+    }
+
+    /**
      * The ids among these that are at the site (used by the import and the generator).
      *
      * @param  list<int>  $checklistIds

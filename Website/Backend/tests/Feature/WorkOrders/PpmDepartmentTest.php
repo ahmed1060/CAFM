@@ -35,6 +35,7 @@ use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Tests\Concerns\CoversPlanAssets;
 use Tests\TestCase;
 
 /**
@@ -43,6 +44,7 @@ use Tests\TestCase;
  */
 class PpmDepartmentTest extends TestCase
 {
+    use CoversPlanAssets;
     use RefreshDatabase;
 
     private Company $company;
@@ -90,6 +92,7 @@ class PpmDepartmentTest extends TestCase
         foreach (['AST-1', 'AST-2'] as $serial) {
             $plan->assets()->attach($this->makeAsset($serial)->id);
         }
+        $this->coverPlanAssets($plan);
 
         $this->artisan('ppm:generate-work-orders')->assertSuccessful();
 
@@ -387,6 +390,7 @@ class PpmDepartmentTest extends TestCase
             'name' => ['en' => 'Monthly cleaning', 'ar' => 'نظافة شهرية'],
             'frequency' => FrequencyEnum::MONTHLY,
             'status' => PpmPlanStatusEnum::ACTIVE,
+            'start_date' => '2026-12-17',
             'site_id' => $this->site->id,
         ], $overrides);
     }

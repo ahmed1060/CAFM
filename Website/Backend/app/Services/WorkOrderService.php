@@ -335,6 +335,88 @@ class WorkOrderService extends BaseService
     }
 
     /**
+     * P1-34 (INT-09): when a technician leaves a site, is suspended, deactivated or deleted, or
+     * stops being a technician, their open work orders go back to the queue: Submitted, nobody
+     * assigned, with a history row and a system log entry. A held order's SLA clock resumes.
+     *
+     * @param  int[]|null  $siteIds  only orders at these sites; null means every site
+     * @return int number of orders returned to the queue
+     */
+    public function returnAssignedOrdersToQueue(User $technician, ?array $siteIds, string $reason, ?User $actor = null): int
+    {
+        if ($siteIds === []) {
+            return 0;
+        }
+
+        $orders = WorkOrder::query()
+            ->where('assigned_to', $technician->id)
+            ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
+            ->whereNull('completed_at')
+            ->when($siteIds !== null, fn ($query) => $query->whereIn('site_id', $siteIds))
+            ->pluck('id');
+
+        $returned = 0;
+        foreach ($orders as $orderId) {
+            // With nobody signed in (a console command), the hidden System account signs the history row.
+            $changedBy = $actor?->id ?? User::systemAccountId();
+            $done = DB::transaction(function () use ($orderId, $technician, $reason, $actor, $changedBy) {
+                $locked = WorkOrder::query()->lockForUpdate()->find($orderId);
+                if ($locked === null
+                    || (int) $locked->assigned_to !== (int) $technician->id
+                    || (int) $locked->status === WorkOrderStatusEnum::CLOSED) {
+                    return false;
+                }
+                $before = $locked->systemLogSnapshot();
+
+                if ((int) $locked->status === WorkOrderStatusEnum::ON_HOLD) {
+                    $this->resumeSlaIfOnHold($locked);
+                    $locked = $locked->fresh();
+                }
+
+                WorkOrderAssignment::query()->where('work_order_id', $locked->id)->delete();
+                WorkOrderStatusHistory::create([
+                    'work_order_id' => $locked->id,
+                    'status' => WorkOrderStatusEnum::SUBMITTED,
+                    'changed_by' => $changedBy,
+                    'comments' => 'Unassigned: '.self::QUEUE_REASONS[$reason],
+                    'created_at' => now(),
+                ]);
+                $this->workOrderRepository->update($locked, [
+                    'assigned_to' => null,
+                    'status' => WorkOrderStatusEnum::SUBMITTED,
+                ]);
+                $after = $locked->fresh();
+
+                [$old, $new] = $this->systemLogService->diffAttributeSnapshots($before, $after->systemLogSnapshot());
+                $this->systemLogService->recordForSubject(
+                    SystemLogAction::WORK_ORDER_UPDATED,
+                    $after,
+                    $old,
+                    $new,
+                    ['reason' => $reason, 'technician_id' => (int) $technician->id],
+                    $actor?->id,
+                );
+
+                return true;
+            });
+
+            if ($done) {
+                $returned++;
+            }
+        }
+
+        return $returned;
+    }
+
+    /** @var array<string, string> */
+    public const QUEUE_REASONS = [
+        'technician_left_site' => 'the technician no longer works at this site.',
+        'technician_not_active' => 'the technician\'s account is no longer active.',
+        'technician_deleted' => 'the technician\'s account was deleted.',
+        'technician_role_changed' => 'the user is no longer a technician.',
+    ];
+
+    /**
      * Reassign work order to another technician.
      * Only updates the assigned technician, keeps current status, tracks in history.
      */
@@ -737,6 +819,11 @@ class WorkOrderService extends BaseService
         }
 
         $tasks = $workOrder->maintenanceTasks()->get();
+
+        // P1-34 (CLS-08): a PPM work order needs at least one checklist task to be completed.
+        if ($tasks->isEmpty()) {
+            $this->throwValidationException('This PPM work order has no checklist tasks. Add a checklist that covers this asset to its PPM plan first.');
+        }
 
         if ($tasks->isNotEmpty()) {
             foreach ($tasks as $task) {

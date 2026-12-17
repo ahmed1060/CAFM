@@ -96,12 +96,24 @@ class PpmPlanTemplateImport
             $departmentLabel = $mapped['department'] ?? null;
             unset($mapped['department']);
 
+            $unreadableStart = $mapped['start_date_unreadable'] ?? null;
+            unset($mapped['start_date_unreadable']);
+            if ($unreadableStart !== null) {
+                $errors[] = [
+                    'row' => $rowNumber,
+                    'message' => "The start date (column F) \"{$unreadableStart}\" is not a date.",
+                ];
+                $rowNumber++;
+
+                continue;
+            }
+
             $data = $mapped;
             if (isset($options['site_id'])) {
                 $data['site_id'] = $options['site_id'];
             }
 
-            $validator = Validator::make($data, $this->validationRules());
+            $validator = Validator::make($data, $this->validationRules(), ['start_date.required_if' => 'An active plan needs a start date (column F).']);
             if ($validator->fails()) {
                 $errors[] = [
                     'row' => $rowNumber,
@@ -128,6 +140,26 @@ class PpmPlanTemplateImport
                 $rowNumber++;
 
                 continue;
+            }
+
+            // P1-34 (INT-16): an asset named in column G needs a checklist in this row that covers it.
+            if (is_string($assetSerialNumber) && trim($assetSerialNumber) !== '') {
+                $serialAssetId = Asset::query()
+                    ->where('serial_number', trim($assetSerialNumber))
+                    ->when(isset($options['site_id']), fn ($query) => $query->where('site_id', $options['site_id']))
+                    ->value('id');
+                $rowChecklistIds = empty($checklistIds)
+                    ? []
+                    : PpmPlanSiteLinks::checklistsAtSite($checklistIds, (int) $data['site_id']);
+                if ($serialAssetId && PpmPlanSiteLinks::uncoveredAssetIds([(int) $serialAssetId], $rowChecklistIds) !== []) {
+                    $errors[] = [
+                        'row' => $rowNumber,
+                        'message' => "No checklist in this row covers the asset \"".trim($assetSerialNumber).'" (column G).',
+                    ];
+                    $rowNumber++;
+
+                    continue;
+                }
             }
 
             try {
@@ -265,6 +297,9 @@ class PpmPlanTemplateImport
         $frequency = $this->mapEnumValue($row[3], $this->frequencyLabelMap, FrequencyEnum::all());
         $status = $this->mapEnumValue($row[4], $this->statusLabelMap, PpmPlanStatusEnum::all());
         $startDate = $this->parseDate($row[5]);
+        // P1-34 (INT-05): a start date that can't be read is the row's error, not an empty date.
+        $rawStart = $this->trim($row[5] ?? null);
+        $startDateUnreadable = $startDate === null && $rawStart !== '' ? $rawStart : null;
         $assetSerialNumber = $this->trim($row[6] ?? null);
         $checklistIds = $this->parseChecklistIds($row[7] ?? null);
         $serviceClass = $this->mapEnumValue($row[8] ?? null, $this->serviceClassLabelMap, ServiceClassEnum::all());
@@ -305,6 +340,7 @@ class PpmPlanTemplateImport
             'checklist_ids' => $checklistIds,
             'service_class' => $serviceClass,
             'department' => $department !== '' ? $department : null,
+            'start_date_unreadable' => $startDateUnreadable,
         ];
 
         $filtered = array_filter($data, fn ($v) => $v !== null && $v !== '' && $v !== []);
@@ -482,7 +518,8 @@ class PpmPlanTemplateImport
             'name.ar' => ['required', 'string', 'max:255'],
             'frequency' => ['required', 'integer', Rule::in(FrequencyEnum::all())],
             'status' => ['required', 'integer', Rule::in(PpmPlanStatusEnum::all())],
-            'start_date' => ['nullable', 'date'],
+            // P1-34 (INT-05): an Active plan needs a start date (column F).
+            'start_date' => ['required_if:status,'.PpmPlanStatusEnum::ACTIVE, 'nullable', 'date'],
             'next_due' => ['nullable', 'date'],
             'last_completed' => ['nullable', 'date'],
             'assign_due_days' => ['nullable', 'integer', 'min:0', 'max:3660'],

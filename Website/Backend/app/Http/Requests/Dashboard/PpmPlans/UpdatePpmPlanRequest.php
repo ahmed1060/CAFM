@@ -49,7 +49,8 @@ class UpdatePpmPlanRequest extends FormRequest
             'description' => ['sometimes', 'nullable', 'array'],
             'description.en' => ['required_with:description', 'string'],
             'description.ar' => ['required_with:description', 'string'],
-            'site_id' => ['sometimes', 'nullable', 'integer', ActiveExists::live('sites')],
+            // P1-34 (INT-11): a plan always keeps a site.
+            'site_id' => ['sometimes', 'required', 'integer', ActiveExists::live('sites')],
             // P1-32 (D3): checked against the plan's site once it is known (App\Support\PpmPlanDepartment).
             'department_id' => ['sometimes', 'required', 'integer'],
             'department_category_id' => ['sometimes', 'nullable', 'integer'],

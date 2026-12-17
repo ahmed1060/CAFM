@@ -42,7 +42,14 @@ class UpdateAssetRequest extends FormRequest
             'type_id' => ['sometimes', 'nullable', 'integer', ActiveExists::live('asset_categories')],
             'manufacturer' => ['nullable', 'string', 'max:255'],
             'model' => ['nullable', 'string', 'max:255'],
-            'site_id' => ['sometimes', 'required', 'integer', ActiveExists::live('sites')],
+            // P1-34 (INT-12, owner 17 Dec): an asset never moves to another site. The edit form
+            // may send the same site.
+            'site_id' => ['sometimes', 'required', 'integer', ActiveExists::live('sites'), function (string $attribute, mixed $value, \Closure $fail) use ($assetId): void {
+                $currentSiteId = \App\Models\Asset::query()->whereKey($assetId)->value('site_id');
+                if ($currentSiteId !== null && (int) $value !== (int) $currentSiteId) {
+                    $fail('An asset stays at its site and can\'t be moved to another site.');
+                }
+            }],
             'location_details' => ['nullable', 'string', 'max:255'],
             'qr_code_url' => ['nullable', 'string', 'max:255'],
             'installation_date' => ['nullable', 'date'],

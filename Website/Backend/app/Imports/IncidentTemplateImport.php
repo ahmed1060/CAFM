@@ -356,7 +356,7 @@ class IncidentTemplateImport
             'violation' => ['nullable', 'boolean'],
             'escalation_required' => ['nullable', 'boolean'],
             'occurred_at' => ['nullable', 'date'],
-            'site_id' => ['nullable', 'integer', ActiveExists::live('sites')],
+            'site_id' => ['required', 'integer', ActiveExists::live('sites')],
             'reported_by_id' => ['nullable', 'integer', ActiveExists::live('users')],
         ];
     }

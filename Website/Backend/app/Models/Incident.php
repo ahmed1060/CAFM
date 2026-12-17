@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Scopes\HideArchivedSites;
+use App\Traits\OnlyNewAtOpenSites;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Incident extends Model
 {
     use HasFactory;
+    use OnlyNewAtOpenSites;
     use UseBaseQueryBuilder;
     use SoftDeletes;
 

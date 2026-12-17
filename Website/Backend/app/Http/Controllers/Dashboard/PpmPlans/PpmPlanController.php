@@ -195,6 +195,10 @@ class PpmPlanController extends Controller
             is_array($assetIds) ? $assetIds : [],
             $checklistIds,
         );
+        // P1-34 (INT-16): every asset chosen by hand needs a checklist that covers it.
+        if (is_array($assetIds) && $assetIds !== []) {
+            PpmPlanSiteLinks::assertAssetsCovered($assetIds, $checklistIds);
+        }
 
         $plan = $this->ppmPlanService->create($data);
 
@@ -292,6 +296,18 @@ class PpmPlanController extends Controller
                 : ($request->has('asset_ids') ? [] : $plan->assets()->pluck('assets.id')->all()),
             is_array($checklistIds) ? $checklistIds : $plan->checklists()->pluck('ppm_checklists.id')->all(),
         );
+
+        // P1-34 (INT-16): when the assets or checklists change, every asset the plan keeps
+        // needs a checklist that covers it. Edits that leave both alone are not blocked by
+        // older plans that break this rule.
+        if (is_array($assetIds) && $assetIds !== [] || is_array($checklistIds)) {
+            PpmPlanSiteLinks::assertAssetsCovered(
+                is_array($assetIds) && $assetIds !== []
+                    ? $assetIds
+                    : ($request->has('asset_ids') ? [] : $plan->assets()->pluck('assets.id')->all()),
+                is_array($checklistIds) ? $checklistIds : $plan->checklists()->pluck('ppm_checklists.id')->all(),
+            );
+        }
 
         $plan = $this->ppmPlanService->update($plan, $data);
 

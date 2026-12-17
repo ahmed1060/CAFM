@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\PpmPlanStatusEnum;
+use App\Enums\SystemLogAction;
+use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
 use App\Models\PpmPlan;
 use App\Models\User;
@@ -16,6 +18,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PpmPlanService extends BaseService
 {
@@ -100,6 +103,8 @@ class PpmPlanService extends BaseService
             $data['updated_by'] = Auth::id();
         }
 
+        $data = $this->rescheduleForUpdate($model, $data);
+
         $departmentBefore = [$model->department_id, $model->department_category_id];
         // An edit that leaves the department alone needs no work order changes.
         $plan = parent::update($model, $data);
@@ -111,6 +116,48 @@ class PpmPlanService extends BaseService
         }
 
         return $plan;
+    }
+
+    /**
+     * P1-34 (INT-22): deleting a plan takes its unstarted open work orders (Submitted or
+     * Assigned) with it. If any open order has been started (responding, in progress, on hold,
+     * reassigned, overdue or waiting for review), the delete is refused and nothing changes.
+     *
+     * @param  PpmPlan  $model
+     */
+    public function delete($model, bool $force_delete = false)
+    {
+        DB::transaction(function () use ($model, $force_delete) {
+            $openOrders = WorkOrder::query()
+                ->where('ppm_plan_id', $model->getKey())
+                ->where('work_order_type', WorkOrderTypeEnum::PPM)
+                ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
+                ->lockForUpdate()
+                ->get();
+
+            $unstarted = [WorkOrderStatusEnum::SUBMITTED, WorkOrderStatusEnum::ASSIGNED];
+            $started = $openOrders->reject(fn (WorkOrder $order) => in_array((int) $order->status, $unstarted, true));
+            if ($started->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'ppm_plan' => 'This PPM plan has '.$started->count().' work order(s) already started. Close them before deleting the plan.',
+                ]);
+            }
+
+            $logs = app(SystemLogService::class);
+            foreach ($openOrders as $order) {
+                $before = $order->systemLogSnapshot();
+                $order->delete();
+                $logs->recordForSubject(
+                    SystemLogAction::WORK_ORDER_DELETED,
+                    $order,
+                    $before,
+                    null,
+                    ['stream' => 'ppm', 'reason' => 'ppm_plan_deleted', 'ppm_plan_id' => (int) $model->getKey()]
+                );
+            }
+
+            parent::delete($model, $force_delete);
+        });
     }
 
     /**
@@ -145,6 +192,52 @@ class PpmPlanService extends BaseService
 
         if ($needsCheck) {
             PpmPlanDepartment::assert($departmentId, $categoryId, $siteId, $actor);
+        }
+
+        return $data;
+    }
+
+    /**
+     * P1-34 (INT-11): a new frequency or start date moves next_due to the new schedule, unless
+     * the edit sets next_due itself. (INT-05) An Active plan must end up with a next_due.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function rescheduleForUpdate(PpmPlan $plan, array $data): array
+    {
+        $frequency = array_key_exists('frequency', $data) && $data['frequency'] !== null
+            ? (int) $data['frequency']
+            : ($plan->frequency !== null ? (int) $plan->frequency : null);
+        $startDate = array_key_exists('start_date', $data)
+            ? (! empty($data['start_date']) ? Carbon::parse((string) $data['start_date'])->toDateString() : null)
+            : ($plan->start_date !== null ? Carbon::parse((string) $plan->start_date)->toDateString() : null);
+
+        $frequencyChanged = $frequency !== ($plan->frequency !== null ? (int) $plan->frequency : null);
+        $oldStart = $plan->start_date !== null ? Carbon::parse((string) $plan->start_date)->toDateString() : null;
+        $startChanged = $startDate !== $oldStart;
+        $nextDueSent = array_key_exists('next_due', $data) && ! empty($data['next_due']);
+
+        if (($frequencyChanged || $startChanged) && ! $nextDueSent && $frequency !== null) {
+            $anchor = $startDate
+                ?? ($plan->last_completed !== null ? Carbon::parse((string) $plan->last_completed)->toDateString() : null)
+                ?? ($plan->next_due !== null ? Carbon::parse((string) $plan->next_due)->toDateString() : null);
+            if ($anchor !== null) {
+                $data['next_due'] = $this->calculateNextDueFromStartDate($anchor, $frequency);
+            }
+        }
+
+        $status = array_key_exists('status', $data) ? (int) $data['status'] : (int) $plan->status;
+        $nextDue = array_key_exists('next_due', $data) ? $data['next_due'] : $plan->next_due;
+        // Only an edit of the schedule or the status is checked, so an older plan that breaks the
+        // rule can still be renamed (health:lifecycle --fix repairs those plans).
+        $touchesSchedule = array_intersect(['status', 'start_date', 'next_due', 'frequency'], array_keys($data)) !== [];
+        if ($touchesSchedule && $status === PpmPlanStatusEnum::ACTIVE && empty($nextDue)) {
+            if ($startDate !== null && $frequency !== null) {
+                $data['next_due'] = $this->calculateNextDueFromStartDate($startDate, $frequency);
+            } else {
+                throw ValidationException::withMessages(['start_date' => 'An active plan needs a start date.']);
+            }
         }
 
         return $data;

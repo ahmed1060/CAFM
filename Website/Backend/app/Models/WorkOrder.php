@@ -6,6 +6,7 @@ use App\Enums\SystemLogAction;
 use App\Enums\WorkOrderTypeEnum;
 use App\Models\Scopes\HideArchivedSites;
 use App\Support\NumberSequence;
+use App\Traits\OnlyNewAtOpenSites;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -20,6 +21,7 @@ use Illuminate\Support\Carbon;
 class WorkOrder extends Model
 {
     use HasFactory;
+    use OnlyNewAtOpenSites;
     use UseBaseQueryBuilder;
     use SoftDeletes;
 
@@ -132,6 +134,15 @@ class WorkOrder extends Model
             if ($plan?->department_id !== null) {
                 $workOrder->department_id = $plan->department_id;
                 $workOrder->department_category_id ??= $plan->department_category_id;
+            }
+        });
+
+        // P1-34 (INT-23): spare parts follow the work order's asset when the asset is corrected.
+        static::updated(function (WorkOrder $workOrder): void {
+            if ($workOrder->wasChanged('asset_id')) {
+                WorkOrderSparePart::query()
+                    ->where('work_order_id', $workOrder->id)
+                    ->update(['asset_id' => $workOrder->asset_id]);
             }
         });
     }
