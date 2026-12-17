@@ -18,6 +18,7 @@ use App\Models\WorkOrderStatusHistory;
 use App\Repositories\WorkOrderRepository;
 use App\Support\MaintenanceDepartment;
 use App\Support\SlaLookup;
+use App\Support\WorkOrderNotifier;
 use App\Support\WorkOrderTransitions;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
@@ -206,6 +207,9 @@ class CorrectiveWorkOrderService extends BaseService
             ['assigned_by' => $assignedByUserId]
         );
 
+        // P1-35 (FRM-17): the technician taken off hears about it too.
+        WorkOrderNotifier::technicianRemoved($fresh, $prevAssignedTo !== null ? (int) $prevAssignedTo : null, $assignedByUserId);
+
         return $fresh;
     }
 
@@ -260,6 +264,20 @@ class CorrectiveWorkOrderService extends BaseService
             ['assigned_to' => $fresh->assigned_to !== null ? (int) $fresh->assigned_to : null],
             ['reassigned_by' => $assignedByUserId]
         );
+
+        // P1-35 (FRM-17): both the new and the old technician hear about the change.
+        $newTechnician = User::find($assignedToUserId);
+        $sender = User::find($assignedByUserId);
+        if ($newTechnician && $sender && (int) $prevAssignedTo !== $assignedToUserId) {
+            event(new NotificationEvent(
+                receiver: $newTechnician,
+                sender: $sender,
+                title: 'Corrective work order assigned',
+                content: 'You have been assigned work order ' . $fresh->wo_number,
+                reference: $fresh
+            ));
+        }
+        WorkOrderNotifier::technicianRemoved($fresh, $prevAssignedTo !== null ? (int) $prevAssignedTo : null, $assignedByUserId);
 
         return $fresh;
     }
@@ -328,6 +346,8 @@ class CorrectiveWorkOrderService extends BaseService
                 $assignedByUserId,
                 User::class
             );
+
+            WorkOrderNotifier::sentBack($fresh, $remarks, $assignedByUserId);
 
             return $fresh;
         });
@@ -577,6 +597,8 @@ class CorrectiveWorkOrderService extends BaseService
             $notes !== null && $notes !== '' ? ['notes' => $notes] : null
         );
 
+        WorkOrderNotifier::pendingReview($workOrder);
+
         return $workOrder;
     }
 
@@ -672,6 +694,8 @@ class CorrectiveWorkOrderService extends BaseService
                 'reason' => $reason,
             ]
         );
+
+        WorkOrderNotifier::onHold($fresh, $reason);
 
         return $fresh;
     }
@@ -812,6 +836,8 @@ class CorrectiveWorkOrderService extends BaseService
             ['status' => (int) $workOrder->status]
         );
 
+        WorkOrderNotifier::closed($workOrder);
+
         return $workOrder;
     }
 
@@ -869,6 +895,8 @@ class CorrectiveWorkOrderService extends BaseService
                 'estimated_delivery' => $request->estimated_delivery,
             ]
         );
+
+        WorkOrderNotifier::sparePartsRequested($workOrder, $request, (int) $request->requested_by);
 
         return $request;
     }

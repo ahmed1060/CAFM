@@ -11,6 +11,8 @@ class NotificationReferenceKindEnum
     public const ASSET = 'asset';
     public const SITE = 'site';
     public const USER = 'user';
+    /** P1-35 (FRM-22): a new incident or an incident import opens the incident page. */
+    public const INCIDENT = 'incident';
     public const OTHER = 'other';
 
     /**
@@ -25,6 +27,7 @@ class NotificationReferenceKindEnum
             self::ASSET,
             self::SITE,
             self::USER,
+            self::INCIDENT,
             self::OTHER,
         ];
     }

@@ -79,7 +79,7 @@ class IncidentTemplateImport
             }
 
             try {
-                $incident = $this->incidentService->create($validator->validated());
+                $incident = $this->incidentService->create($validator->validated(), notify: false);
                 $created[] = [
                     'id' => $incident->id,
                     'incident_number' => $incident->incident_number,

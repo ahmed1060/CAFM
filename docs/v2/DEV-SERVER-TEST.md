@@ -223,6 +223,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 
 - P1-33 has one migration, `2026_12_17_130000_create_checklist_site_table`: it adds `checklist_site` and gives every checklist that has a site that same site (no other data changes). Checklists with no site get none and show to the super admin only until one is chosen.
 - P1-34 has one migration, `2026_12_17_140000_sync_spare_part_assets_with_work_orders`: it sets each spare part's asset to its work order's asset. After `php artisan migrate`, run `php artisan health:lifecycle`, then `php artisan health:lifecycle --fix`. Users who are suspended, inactive or technicians with two sites today keep their open orders until someone edits them; the health check does not touch them.
+- P1-35 has two migrations: `2026_12_17_150000_add_sla_breach_notified_to_work_orders` (two empty columns on `work_orders`) and `2026_12_17_150100_mark_incident_notifications_kind` (old incident notifications get the kind `incident`). The scheduler now runs `sla:alert-breaches` every 5 minutes, so the server's `schedule:run` cron and the queue workers must be running. Open orders that are already past their deadline alert once on the first run. For the spare-parts email, set the company's procurement email in its settings.
 
 ### Checks
 
@@ -243,6 +244,13 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-34, supervisor. Delete a plan whose orders are all Submitted or Assigned: the plan and those orders go, closed ones stay. Start one order of another plan, then delete that plan: refused.
 - P1-34, server. Run `php artisan ppm:generate-work-orders` with a due plan: new orders have the site and no building or floor; an asset no checklist covers is skipped and logged.
 - P1-34, admin. Change a work order's asset when it has spare parts: the parts show the new asset.
+- P1-35, admin. Pick a technician, or a site manager of another company, as a site's manager: refused. Pick a site manager of this company: they can open the site and get its notifications. Do the same through the site import.
+- P1-35, admin of company A with no tie to site X of company A: gets no notification or summary for site X.
+- P1-35, supervisor of Maintenance only. Turn on the daily summary for a site with Maintenance and Cleaning requests: the next morning's summary counts only Maintenance; the site manager's counts both. The sender shows as System.
+- P1-35, technician and supervisor. Finish a request: the department's supervisors get "waiting for review". Send it back: the technician gets the remarks. Move it to another technician: the old one is told. Put it on hold and close it: the client who asked is told each time, and nobody is told about their own action.
+- P1-35, technician. Ask for spare parts: the department's supervisors are told, and the company's procurement email gets the request.
+- P1-35, server. Let a request pass its response time with no response: within 5 minutes the technician and supervisors get "Response time missed", once. Turn the site's SLA breach alerts off: no alert.
+- P1-35, admin. Import 3 incidents for one site: one "Incidents imported" notification per person, not 3. Report one incident: company admins with the site are told too, and tapping it in an updated app opens the incident.
 
 ## Stage 6
 

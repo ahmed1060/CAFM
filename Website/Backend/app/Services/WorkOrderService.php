@@ -16,6 +16,7 @@ use App\Models\WorkOrderStatusHistory;
 use App\Repositories\WorkOrderRepository;
 use App\Rules\AssignableTechnicianRule;
 use App\Support\SlaLookup;
+use App\Support\WorkOrderNotifier;
 use App\Support\WorkOrderTransitions;
 use App\Support\WorkOrderVisibility;
 use Illuminate\Database\QueryException;
@@ -233,7 +234,11 @@ class WorkOrderService extends BaseService
             ));
         }
 
-        return $workOrder->fresh();
+        $fresh = $workOrder->fresh();
+        // P1-35 (FRM-17): the technician taken off hears about it too.
+        WorkOrderNotifier::technicianRemoved($fresh, $prevAssignedTo !== null ? (int) $prevAssignedTo : null, $assignedByUserId);
+
+        return $fresh;
     }
 
     /**
@@ -468,6 +473,20 @@ class WorkOrderService extends BaseService
             ['reassigned_by' => $assignedByUserId]
         );
 
+        // P1-35 (FRM-17): both the new and the old technician hear about the change.
+        $newTechnician = User::find($assignedToUserId);
+        $sender = User::find($assignedByUserId);
+        if ($newTechnician && $sender && (int) $prevAssignedTo !== $assignedToUserId) {
+            event(new NotificationEvent(
+                receiver: $newTechnician,
+                sender: $sender,
+                title: 'Work order assigned',
+                content: 'You have been assigned work order ' . $fresh->wo_number,
+                reference: $fresh
+            ));
+        }
+        WorkOrderNotifier::technicianRemoved($fresh, $prevAssignedTo !== null ? (int) $prevAssignedTo : null, $assignedByUserId);
+
         return $fresh;
     }
 
@@ -625,6 +644,8 @@ class WorkOrderService extends BaseService
             $notes !== null && $notes !== '' ? ['notes' => $notes] : null
         );
 
+        WorkOrderNotifier::closed($workOrder);
+
         return $workOrder;
     }
 
@@ -678,6 +699,8 @@ class WorkOrderService extends BaseService
             ['status' => (int) $workOrder->status],
             $notes !== null && $notes !== '' ? ['notes' => $notes] : null
         );
+
+        WorkOrderNotifier::pendingReview($workOrder);
 
         return $workOrder;
     }
@@ -752,6 +775,8 @@ class WorkOrderService extends BaseService
                 'reason' => $reason,
             ]
         );
+
+        WorkOrderNotifier::onHold($fresh, $reason);
 
         return $fresh;
     }
@@ -942,6 +967,8 @@ class WorkOrderService extends BaseService
             ])
         );
 
+        WorkOrderNotifier::onHold($workOrder->fresh(), $reason);
+
         return $workOrder;
     }
 
@@ -979,6 +1006,8 @@ class WorkOrderService extends BaseService
             ['status' => (int) $prevStatus],
             ['status' => (int) $workOrder->status]
         );
+
+        WorkOrderNotifier::closed($workOrder);
 
         return $workOrder;
     }

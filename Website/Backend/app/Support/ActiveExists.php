@@ -52,8 +52,11 @@ final class ActiveExists
     {
         $companySite = fn ($sites) => $sites->where('sites.company_id', $companyId);
 
+        // P1-35 (FRM-06): a site manager of this company, by their company or by a site of it.
+        // A brand-new company has no sites yet, so the company column alone must be enough.
         return self::userWithRole(UserRoleEnum::SITE_MANAGER, fn (EloquentBuilder $users) => $users
-            ->whereHas('currentSiteById', $companySite)
+            ->where('users.company_id', $companyId)
+            ->orWhereHas('currentSiteById', $companySite)
             ->orWhereHas('assignedSites', $companySite));
     }
 

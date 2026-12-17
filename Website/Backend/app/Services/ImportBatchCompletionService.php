@@ -40,6 +40,16 @@ class ImportBatchCompletionService
 
         $this->cleanup($batch);
         broadcast(new ImportBatchStatusUpdated($batch->fresh()));
+
+        // P1-35 (FRM-22): one notification per site for the whole incident import.
+        if ($batch->type === ImportBatchType::INCIDENTS) {
+            $incidentIds = array_values(array_filter(array_map(
+                fn ($row) => isset($row['id']) ? (int) $row['id'] : null,
+                $importResult['created'],
+            )));
+            $importedBy = $batch->user_id ?? $batch->options['reported_by_id'] ?? null;
+            app(IncidentService::class)->notifyImported($incidentIds, $importedBy !== null ? (int) $importedBy : null);
+        }
     }
 
     public function fail(ImportBatch $batch, string $message): void

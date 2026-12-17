@@ -69,7 +69,7 @@ class SiteTemplateImport
             $data = $this->mapRowToSiteData($rowData);
             $data['company_id'] = $companyId;
 
-            $validator = Validator::make($data, $this->validationRules());
+            $validator = Validator::make($data, $this->validationRules($companyId));
             if ($validator->fails()) {
                 $errors[] = [
                     'row' => $row,
@@ -297,7 +297,7 @@ class SiteTemplateImport
     /**
      * @return array<string, mixed>
      */
-    private function validationRules(): array
+    private function validationRules(int $companyId): array
     {
         return [
             'company_id' => ['required', 'integer', ActiveExists::live('companies')],
@@ -317,7 +317,7 @@ class SiteTemplateImport
             'country' => ['nullable', 'string', 'max:255'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
-            'site_manager_id' => ['nullable', 'integer', ActiveExists::live('users')],
+            'site_manager_id' => ['nullable', 'integer', ActiveExists::siteManager($companyId)],
             'contract_type' => ['nullable', 'integer', Rule::in(ContractTypeEnum::all())],
             'working_hours_type' => ['nullable', 'integer', Rule::in(WorkingHoursTypeEnum::all())],
             'working_hours_start' => ['nullable', 'date_format:H:i'],
