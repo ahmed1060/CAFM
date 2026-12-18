@@ -70,6 +70,7 @@
     "config": {
         "audit": {
             "ignore": {
+                "PKSA-1hwp-1kw4-h5vb": "laravel/reverb (high, no CVE): an unencodable client event stops every Reverb node in scaling mode. Fixed in 1.14.0, which needs Laravel 12. CAFM runs one Reverb node with REVERB_SCALING_ENABLED off, so the bug path is not in use. Remove when we upgrade to Laravel 12 (Phase 2).",
                 "PKSA-273f-gxck-7gpy": "Laravel 10 (high, CVE-2026-142612): Denial of service via crafted JSON request body. No fix in 10.x. Remove when we upgrade to Laravel 12 (Phase 2).",
                 "PKSA-7567-ypy7-f3yn": "Laravel 10 (high, CVE-2026-142610): Numeric validation can exhaust resources via extreme exponent input. No fix in 10.x. Remove when we upgrade to Laravel 12 (Phase 2).",
                 "PKSA-mdq4-51ck-6kdq": "Laravel 10 (high, CVE-2026-48019): Laravel CRLF injection in default email rule. No fix in 10.x. Remove when we upgrade to Laravel 12 (Phase 2).",

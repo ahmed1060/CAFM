@@ -40,7 +40,8 @@ jobs:
           php-version: '8.3'
           extensions: pdo_mysql, mbstring, xml, curl, zip, gd, intl, bcmath, imagick, redis
           tools: composer:v2
-          coverage: none
+          # P1-36: line coverage, reported in the job summary, never enforced.
+          coverage: pcov
       - run: composer validate
       - run: composer install --no-interaction --prefer-dist
       - name: Run PHPUnit and compare with the Phase 1 baseline
@@ -51,7 +52,7 @@ jobs:
           APP_KEY="base64:$(php -r 'echo base64_encode(random_bytes(32));')"
           export APP_KEY
           phpunit_status=0
-          php vendor/bin/phpunit --log-junit phpunit.junit.xml || phpunit_status=$?
+          php vendor/bin/phpunit --log-junit phpunit.junit.xml --coverage-clover coverage.clover.xml || phpunit_status=$?
           php ../../scripts/ci/compare-baseline.php phpunit.junit.xml "$phpunit_status"
       - name: Upload PHPUnit report
         if: ${{ !cancelled() }}
@@ -59,6 +60,24 @@ jobs:
         with:
           name: backend-phpunit
           path: Website/Backend/phpunit.junit.xml
+      - name: Coverage summary (report only, P1-36)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          {
+            echo '### Backend coverage'
+            echo '| Part | Covered | Percent |'
+            echo '| --- | --- | --- |'
+            python3 ../../scripts/ci/coverage-summary.py 'Backend (app/)' coverage.clover.xml
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: Website/Backend/coverage.clover.xml
+          if-no-files-found: ignore
       - name: Composer audit (all advisories, report only)
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -91,6 +110,28 @@ jobs:
       - run: npm run build
       - name: Unit and component tests (Vitest, P1-36)
         run: npm test
+      - name: Coverage (report only, P1-36)
+        # Runs the same tests again with coverage. The provider is installed here, at the
+        # installed Vitest's own version, and not saved to package.json; nothing fails on it.
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          npm install --no-save "@vitest/coverage-v8@$(node -p "require('vitest/package.json').version")"
+          npx vitest run --coverage.enabled --coverage.provider=v8 --coverage.reporter=lcov --coverage.reporter=text-summary --coverage.reportsDirectory=coverage --coverage.include='src/**'
+          {
+            echo '### Web coverage'
+            echo '| Part | Covered | Percent |'
+            echo '| --- | --- | --- |'
+            python3 ../../scripts/ci/coverage-summary.py 'Web (src/)' coverage/lcov.info
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: Website/Frontend/coverage/lcov.info
+          if-no-files-found: ignore
       - name: ESLint (errors fail; warnings are reported)
         # P1-42: blocking since the last errors were fixed (2026-12-16).
         if: ${{ !cancelled() }}
@@ -148,4 +189,22 @@ jobs:
           flutter-version: '3.35.7'
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
-      - run: flutter test
+      - run: flutter test --coverage
+      - name: Coverage summary (report only, P1-36)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          {
+            echo '### Mobile coverage'
+            echo '| Part | Covered | Percent |'
+            echo '| --- | --- | --- |'
+            python3 ../scripts/ci/coverage-summary.py 'Mobile (lib/)' coverage/lcov.info
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-coverage
+          path: Mobile App/coverage/lcov.info
+          if-no-files-found: ignore
