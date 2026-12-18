@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import usersApi from "@/dashboard/users/api/users.api";
+import { fetchAllPages, type PageResponse } from "@/core/api/allPages";
 import type { GeneralResponseType, MetaType } from "@/core/types/types";
 import type { UsersType } from "@/dashboard/users/types/users.types";
 
@@ -15,7 +16,6 @@ export function companySiteManagersParams(companyId: number) {
     role: "site_manager",
     status: ACTIVE_STATUS,
     company_id: companyId,
-    per_page: 100,
   };
 }
 
@@ -28,7 +28,11 @@ export function useCompanySiteManagerOptions(
     GeneralResponseType<{ data: UsersType[]; meta: MetaType }>
   >({
     queryKey: ["users", "company-site-managers", id],
-    queryFn: () => usersApi.get("", companySiteManagersParams(id)),
+    queryFn: () =>
+      fetchAllPages<UsersType>(
+        (page) => usersApi.get<PageResponse<UsersType>>("", page),
+        companySiteManagersParams(id),
+      ) as Promise<GeneralResponseType<{ data: UsersType[]; meta: MetaType }>>,
     enabled: id > 0,
   });
 

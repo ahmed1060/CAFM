@@ -21,7 +21,7 @@ import {
 import BaseField from "@/core/components/ui/form/BaseField";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { useAddSite, useAddSiteSLA } from "../../hooks/sitesMutations";
-import { useGetCompanies } from "@/dashboard/companies/hooks/companiesQueries";
+import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
 import { useCompanySiteManagerOptions } from "../../hooks/companySiteManagers";
 import { siteTypeOptions } from "../../utils/sites.constants";
 
@@ -88,7 +88,7 @@ interface AddSiteFormProps {
 export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
   const { t } = useTranslation("sites");
   const { data: companiesData, isLoading: isLoadingCompanies } =
-    useGetCompanies({});
+    useGetAllCompanies({});
   const { mutate: mutateSite, isPending: isSitePending } = useAddSite();
   const { mutate: mutateSLA, isPending: isSLAPending } = useAddSiteSLA();
 

@@ -23,7 +23,7 @@ import { useAppDispatch } from "@/core/hooks/redux.hooks";
 import { setIsSubmitting } from "@/core/store/slices/saveChangesSlice";
 import { useEditCompany } from "../hooks/companiesMutations";
 import { useMemo } from "react";
-import { useGetUsersList } from "@/dashboard/users/hooks/usersQueries";
+import { useGetAllUsers } from "@/dashboard/users/hooks/usersQueries";
 import { useNavigate } from "react-router";
 
 export default function EditCompanyForm({ company }: { company: CompanyType }) {
@@ -32,7 +32,7 @@ export default function EditCompanyForm({ company }: { company: CompanyType }) {
   const { mutate } = useEditCompany();
   const navigate = useNavigate();
 
-  const { data: adminsData, isLoading: isLoadingAdmins } = useGetUsersList({
+  const { data: adminsData, isLoading: isLoadingAdmins } = useGetAllUsers({
     role: "admin",
   });
 

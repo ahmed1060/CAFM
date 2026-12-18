@@ -16,7 +16,7 @@ import {
   companyTypeOptions,
 } from "../utils/company.constants";
 import { useAddCompany } from "../hooks/companiesMutations";
-import { useGetUsersList } from "@/dashboard/users/hooks/usersQueries";
+import { useGetAllUsers } from "@/dashboard/users/hooks/usersQueries";
 import { useMemo } from "react";
 
 interface AddCompanyFormProps {
@@ -33,7 +33,7 @@ export default function AddCompanyForm({
   const { t } = useTranslation(["companies", "validation", "translation"]);
   const { mutate, isPending } = useAddCompany();
 
-  const { data: adminsData, isLoading: isLoadingAdmins } = useGetUsersList({
+  const { data: adminsData, isLoading: isLoadingAdmins } = useGetAllUsers({
     role: "admin",
   });
 

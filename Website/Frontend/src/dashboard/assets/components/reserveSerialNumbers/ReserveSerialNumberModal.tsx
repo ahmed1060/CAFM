@@ -8,7 +8,7 @@ import {
   useGetAssetCategories,
   useGetAssetsTemplate,
 } from "../../hooks/assetsQueries";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { usePermissions } from "@/core/hooks/usePermissions";
@@ -38,7 +38,7 @@ export default function ReserveSerialNumberModal() {
   });
 
   const { data, isFetching: isFetchingCategories } = useGetAssetCategories({});
-  const { data: sitesData, isFetching: isFetchingSites } = useGetSites(
+  const { data: sitesData, isFetching: isFetchingSites } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),

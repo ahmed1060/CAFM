@@ -1,5 +1,5 @@
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -25,7 +25,7 @@ export default function ImportPpmChecklistsModal({
   const [isSuccess, setIsSuccess] = useState(false);
   const { checkPermission } = usePermissions();
 
-  const { data: sitesData, isLoading: isLoadingSites } = useGetSites(
+  const { data: sitesData, isLoading: isLoadingSites } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),

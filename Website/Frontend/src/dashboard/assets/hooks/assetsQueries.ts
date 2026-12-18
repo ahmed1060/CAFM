@@ -8,6 +8,7 @@ import type {
   CategoryType,
 } from "../types/assets.types";
 import assetCategoriesApi from "../api/assetCategories.api";
+import { fetchAllPages, type PageResponse } from "@/core/api/allPages";
 
 export function useGetAssetsTemplate(
   enabled = false,
@@ -52,5 +53,14 @@ export function useGetAssetCategories(
   });
 }
 
-
-
+/** Every asset matching the filters, for a picker (all pages, not the first 100). */
+export function useGetAllAssets(params: AxiosRequestConfig["params"], options = {}) {
+  return useQuery<GeneralResponseType<{ data: AssetsType[]; meta: MetaType }>>({
+    queryKey: ["assets", "all", params],
+    queryFn: () =>
+      fetchAllPages<AssetsType>((page) => assetsApi.get<PageResponse<AssetsType>>("", page), params) as Promise<
+        GeneralResponseType<{ data: AssetsType[]; meta: MetaType }>
+      >,
+    ...options,
+  });
+}

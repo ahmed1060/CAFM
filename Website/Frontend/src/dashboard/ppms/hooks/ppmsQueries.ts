@@ -18,6 +18,7 @@ import type {
   OpenPPMSparePartType,
 } from "../types/ppms.types";
 import type { GeneralResponseType, MetaType } from "@/core/types/types";
+import { fetchAllPages, type PageResponse } from "@/core/api/allPages";
 import { useParams } from "react-router";
 
 // Open PPMs
@@ -122,6 +123,18 @@ export function useGetChecklists(params: AxiosRequestConfig["params"]) {
   return useQuery<GeneralResponseType<{ data: any[]; meta: MetaType }>>({
     queryKey: ["checklists", params],
     queryFn: () => checklistApi.get("", params),
+  });
+}
+
+/** Every checklist matching the filters, for a picker (all pages, not the first 100). */
+export function useGetAllChecklists(params: AxiosRequestConfig["params"], options = {}) {
+  return useQuery<GeneralResponseType<{ data: any[]; meta: MetaType }>>({
+    queryKey: ["checklists", "all", params],
+    queryFn: () =>
+      fetchAllPages<any>((page) => checklistApi.get<PageResponse<any>>("", page), params) as Promise<
+        GeneralResponseType<{ data: any[]; meta: MetaType }>
+      >,
+    ...options,
   });
 }
 

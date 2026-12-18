@@ -23,7 +23,7 @@ import BaseField from "@/core/components/ui/form/BaseField";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { useUpdateSite } from "../hooks/sitesMutations";
 import { useGetSiteDetails } from "../hooks/sitesQueries";
-import { useGetCompanies } from "@/dashboard/companies/hooks/companiesQueries";
+import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
 import { useParams, useNavigate } from "react-router";
 import TopBar from "@/core/components/layout/pages/Topbar";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
@@ -81,7 +81,7 @@ export default function EditSite() {
     id!,
   );
   const { data: companiesData, isLoading: isLoadingCompanies } =
-    useGetCompanies({});
+    useGetAllCompanies({});
   const { mutate: updateSite, isPending: isUpdating } = useUpdateSite(id!);
   const site = siteResponse?.data?.data;
   // The company is read-only here, so the site manager list is the site's company's.

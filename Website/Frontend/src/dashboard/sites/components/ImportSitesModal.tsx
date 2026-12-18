@@ -2,7 +2,7 @@ import BaseAlert from "@/core/components/ui/Alerts/BaseAlert";
 import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import BaseFileUpload from "@/core/components/ui/form/BaseFileUpload";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
-import { useGetCompanies } from "@/dashboard/companies/hooks/companiesQueries";
+import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
 import { Button, HStack, List, VStack } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,9 +25,7 @@ export default function ImportSitesModal({ params }: ImportSitesModalProps) {
   const [isSuccess, setIsSuccess] = useState(false);
 
   const { data: companiesData, isLoading: isLoadingCompanies } =
-    useGetCompanies({
-      per_page: 1000,
-    });
+    useGetAllCompanies({});
 
   useEffect(() => {
     if (params.company_id) {
