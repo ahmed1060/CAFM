@@ -34,6 +34,9 @@ ManagerReportResponse _$ManagerReportResponseFromJson(
   serviceTypePerformance: (json['service_type_performance'] as List<dynamic>?)
       ?.map((e) => ServiceTypePerformance.fromJson(e as Map<String, dynamic>))
       .toList(),
+  departmentPerformance: (json['department_performance'] as List<dynamic>?)
+      ?.map((e) => ServiceTypePerformance.fromJson(e as Map<String, dynamic>))
+      .toList(),
   topTechnicianPerformance:
       (json['top_technician_performance'] as List<dynamic>?)
           ?.map(
@@ -51,6 +54,7 @@ Map<String, dynamic> _$ManagerReportResponseToJson(
   'priority_distribution': instance.priorityDistribution,
   'resolution_time_distribution': instance.resolutionTimeDistribution,
   'service_type_performance': instance.serviceTypePerformance,
+  'department_performance': instance.departmentPerformance,
   'top_technician_performance': instance.topTechnicianPerformance,
 };
 

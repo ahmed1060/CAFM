@@ -11,12 +11,16 @@ OrdersResponse _$OrdersResponseFromJson(Map<String, dynamic> json) =>
       requests: (json['data'] as List<dynamic>?)
           ?.map((e) => Order.fromJson(e as Map<String, dynamic>))
           .toList(),
+      metaData: json['meta'] == null
+          ? null
+          : MetaData.fromJson(json['meta'] as Map<String, dynamic>),
       message: json['message'] as String?,
     );
 
 Map<String, dynamic> _$OrdersResponseToJson(OrdersResponse instance) =>
     <String, dynamic>{
       'data': instance.requests?.map((e) => e.toJson()).toList(),
+      'meta': instance.metaData?.toJson(),
       'message': instance.message,
     };
 

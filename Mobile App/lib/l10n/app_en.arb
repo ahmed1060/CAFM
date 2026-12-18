@@ -238,6 +238,7 @@
   "department": "Department",
   "selectDepartment": "Select Department",
   "select_department_message": "Please select a department",
+  "select_category_message": "Please select a category",
   "contact_information": "Contact Information",
   "termsAndConditions": "Terms & Conditions",
   "lastUpdated": "Last updated: April 27, 2026",

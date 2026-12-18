@@ -1529,6 +1529,12 @@ abstract class AppLocalizations {
   /// **'Please select a department'**
   String get select_department_message;
 
+  /// No description provided for @select_category_message.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a category'**
+  String get select_category_message;
+
   /// No description provided for @contact_information.
   ///
   /// In en, this message translates to:

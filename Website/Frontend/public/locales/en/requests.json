@@ -110,7 +110,7 @@
           "select_site": "Select Site...",
           "select_asset": "Select Asset ⟶ Serial ...",
           "sub_location": "e.g. Room / Area / Zone",
-          "select_category": "Select Category (optional)"
+          "select_category": "Select Category"
         },
         "submit": "Submit Work Order",
         "cancel": "Cancel",
@@ -125,6 +125,7 @@
         "type_required": "Work order type is required",
         "department_required": "Department is required",
         "maintenance_category_required": "Maintenance category is required",
+        "category_required": "Category is required",
         "asset_required": "Asset is required",
         "description_required": "Description is required",
         "building_required": "Building is required",

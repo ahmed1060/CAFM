@@ -130,7 +130,8 @@ class WorkOrderDepartment {
               ? Name(en: raw, ar: raw)
               : null,
       code: json['code'] as String?,
-      serviceClass: json['class'] as String?,
+      // The API sends the class as `service_class`, a number (P1-31).
+      serviceClass: (json['service_class'] ?? json['class'])?.toString(),
     );
   }
 

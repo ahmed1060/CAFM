@@ -24,6 +24,7 @@ import type { CreateWorkOrderInputs } from "../../types/requests.types";
 import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { localizedName, useGetDepartmentOptions, worksOnAssetsFor } from "../../hooks/departmentOptionsQuery";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { validateCategory } from "../../utils/categoryRequired";
 
 export default function DetailInputs() {
   const { t, i18n } = useTranslation("requests");
@@ -231,11 +232,20 @@ export default function DetailInputs() {
         )}
       />
 
-      {/* category of the chosen department, optional (contract C3) */}
+      {/* category of the chosen department: required when the department has categories,
+          like the server's rule (contract C3) */}
       {categoryOptions.length > 0 && (
         <Controller
           control={control}
           name="department_category_id"
+          rules={{
+            validate: (value) =>
+              validateCategory(
+                categoryOptions.length,
+                value,
+                t("corrective.create.validation.category_required"),
+              ),
+          }}
           render={({ field }) => (
             <BaseField
               label={t("corrective.create.form.category")}

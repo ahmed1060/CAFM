@@ -3,12 +3,13 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:injectable/injectable.dart';
+import 'package:injectable/injectable.dart' hide Order;
 import 'package:tameer_client/core/utils/response_extension.dart';
 import 'package:tameer_client/domain/entities/general_response.dart';
 import 'package:tameer_client/domain/entities/orders/complete_order_dto.dart';
 import 'package:tameer_client/domain/entities/orders/complete_order_response.dart';
 import 'package:tameer_client/domain/entities/orders/incident_dto.dart';
+import 'package:tameer_client/domain/entities/orders/order.dart' show Order;
 import 'package:tameer_client/domain/entities/orders/technician_performance.dart';
 import 'package:tameer_client/domain/entities/orders/technician_stats.dart';
 import 'package:tameer_client/domain/entities/requests/building_response.dart';
@@ -154,9 +155,25 @@ class RequestRepositoryImpl extends RequestRepository {
 
   @override
   Future<OrdersResponse> getTechnicianOrders(int? workOrderType) async {
-    return await _remoteGateway
-        .getTechnicianOrders(workOrderType)
-        .getDateOrThrowException();
+    // The server sends at most 100 orders a page (P1-39), so read every page,
+    // up to 50 pages (5,000 orders), like the web pickers.
+    const perPage = 100;
+    const maxPages = 50;
+    final orders = <Order>[];
+    OrdersResponse? last;
+    for (var page = 1; page <= maxPages; page++) {
+      last = await _remoteGateway
+          .getTechnicianOrders(workOrderType, page, perPage)
+          .getDateOrThrowException();
+      orders.addAll(last.requests ?? const <Order>[]);
+      final lastPage = last.metaData?.lastPage ?? page;
+      if (page >= lastPage) break;
+    }
+    return OrdersResponse(
+      requests: orders,
+      metaData: last?.metaData,
+      message: last?.message,
+    );
   }
 
   @override
