@@ -110,7 +110,7 @@
           "select_site": "اختر الموقع...",
           "select_asset": "اختر الأصل ⟶ التسلسل...",
           "sub_location": "مثال: غرفة / منطقة / نطاق",
-          "select_category": "اختر الفئة (اختياري)"
+          "select_category": "اختر الفئة"
         },
         "submit": "إرسال طلب العمل",
         "cancel": "إلغاء",
@@ -125,6 +125,7 @@
         "type_required": "نوع طلب العمل مطلوب",
         "department_required": "القسم مطلوب",
         "maintenance_category_required": "فئة الصيانة مطلوبة",
+        "category_required": "الفئة مطلوبة",
         "asset_required": "الأصل مطلوب",
         "description_required": "الوصف مطلوب",
         "building_required": "المبنى مطلوب",

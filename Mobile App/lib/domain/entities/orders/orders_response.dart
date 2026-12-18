@@ -7,9 +7,11 @@ part 'orders_response.g.dart';
 class OrdersResponse {
   @JsonKey(name: 'data')
   final List<Order>? requests;
+  @JsonKey(name: 'meta')
+  final MetaData? metaData;
   final String? message;
 
-  const OrdersResponse({this.requests, this.message});
+  const OrdersResponse({this.requests, this.metaData, this.message});
 
   factory OrdersResponse.fromJson(Map<String, dynamic> json) =>
       _$OrdersResponseFromJson(json);

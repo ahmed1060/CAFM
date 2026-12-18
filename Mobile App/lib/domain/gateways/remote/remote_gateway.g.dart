@@ -655,10 +655,14 @@ class _RemoteGateway implements RemoteGateway {
   @override
   Future<HttpResponse<OrdersResponse>> getTechnicianOrders(
     int? workOrderType,
+    int? page,
+    int? perPage,
   ) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
       r'work_order_type': workOrderType,
+      r'page': page,
+      r'per_page': perPage,
     };
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};

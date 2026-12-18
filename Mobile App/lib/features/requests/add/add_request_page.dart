@@ -324,6 +324,15 @@ class _AddRequestPageState extends State<AddRequestPage> {
               );
               return;
             }
+            // The server asks for a category when the department has any (contract C3).
+            if ((selectedDepartment?.categories ?? const <DepartmentCategory>[])
+                    .isNotEmpty &&
+                selectedCategory == null) {
+              AlertMessages(context).showWarningDialog(
+                AppLocalizations.of(context)!.select_category_message,
+              );
+              return;
+            }
             if (_selectedPriority == null) {
               AlertMessages(context).showWarningDialog(
                 AppLocalizations.of(context)!.select_priority_message,
@@ -418,7 +427,7 @@ class _AddRequestPageState extends State<AddRequestPage> {
     );
   }
 
-  /// The chosen department's categories, when it has any; optional (contract C3).
+  /// The chosen department's categories, when it has any; one must be picked (contract C3).
   Widget _buildDepartmentCategory(BuildContext context) {
     final categories = selectedDepartment?.categories ?? const <DepartmentCategory>[];
     if (categories.isEmpty) return const SizedBox.shrink();

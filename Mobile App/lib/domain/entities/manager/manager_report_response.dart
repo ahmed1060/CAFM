@@ -15,6 +15,10 @@ class ManagerReportResponse {
   final List<ResolutionTimeDistribution>? resolutionTimeDistribution;
   @JsonKey(name: 'service_type_performance')
   final List<ServiceTypePerformance>? serviceTypePerformance;
+  // One row per department (P1-31). service_type_performance only counts
+  // requests made before departments, so the report shows this list.
+  @JsonKey(name: 'department_performance')
+  final List<ServiceTypePerformance>? departmentPerformance;
   @JsonKey(name: 'top_technician_performance')
   final List<TopTechnicianPerformance>? topTechnicianPerformance;
 
@@ -25,6 +29,7 @@ class ManagerReportResponse {
     this.priorityDistribution,
     this.resolutionTimeDistribution,
     this.serviceTypePerformance,
+    this.departmentPerformance,
     this.topTechnicianPerformance,
   });
 

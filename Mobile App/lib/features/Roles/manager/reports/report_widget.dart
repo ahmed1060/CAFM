@@ -13,6 +13,15 @@ String slaKpiSubtitle(Kpis kpis) {
   return noSla > 0 ? '$noSla done with no SLA' : 'maintenance only';
 }
 
+/// P1-31: departments replaced service types, and service_type_performance only counts
+/// requests made before them. An older server sends no department rows, so fall back.
+List<ServiceTypePerformance> performanceRows(ManagerReportResponse report) {
+  final departments = report.departmentPerformance ?? const <ServiceTypePerformance>[];
+  return departments.isNotEmpty
+      ? departments
+      : (report.serviceTypePerformance ?? const <ServiceTypePerformance>[]);
+}
+
 class ReportWidget extends StatefulWidget {
   final ManagerReportResponse report;
 
@@ -66,9 +75,9 @@ class _ReportWidgetState extends State<ReportWidget>  with SingleTickerProviderS
                   const SizedBox(height: 12),
                   _buildResolutionTime(report.resolutionTimeDistribution ?? []),
                   const SizedBox(height: 24),
-                  _buildSectionTitle('Service performance'),
+                  _buildSectionTitle('Department performance'),
                   const SizedBox(height: 12),
-                  _buildServicePerformance(report.serviceTypePerformance ?? []),
+                  _buildServicePerformance(performanceRows(report)),
                   const SizedBox(height: 24),
                   _buildSectionTitle('Top technicians'),
                   const SizedBox(height: 12),
@@ -310,7 +319,7 @@ class _ReportWidgetState extends State<ReportWidget>  with SingleTickerProviderS
             children: [
               Expanded(
                 flex: 3,
-                child: Text('Service', style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: AppColors.textTertiary, letterSpacing: 0.4)),
+                child: Text('Department', style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: AppColors.textTertiary, letterSpacing: 0.4)),
               ),
               Expanded(
                 child: Text('Req.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: AppColors.textTertiary, letterSpacing: 0.4)),

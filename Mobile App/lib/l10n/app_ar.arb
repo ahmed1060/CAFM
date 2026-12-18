@@ -238,6 +238,7 @@
   "department": "القسم",
   "selectDepartment": "اختر القسم",
   "select_department_message": "يرجى اختيار القسم",
+  "select_category_message": "يرجى اختيار الفئة",
   "contact_information": "بيانات الاتصال",
   "termsAndConditions": "الشروط والأحكام",
   "lastUpdated": "آخر تحديث: 27 أبريل 2026",

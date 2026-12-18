@@ -728,6 +728,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get select_department_message => 'يرجى اختيار القسم';
 
   @override
+  String get select_category_message => 'يرجى اختيار الفئة';
+
+  @override
   String get contact_information => 'بيانات الاتصال';
 
   @override

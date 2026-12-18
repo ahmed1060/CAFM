@@ -148,9 +148,12 @@ abstract class RemoteGateway {
 
   // Technician
 
+  // Paged like every list (P1-39): the caller reads each page up to `meta.last_page`.
   @GET("${AppConstants.prefix}/work-orders/my-assigned")
   Future<HttpResponse<OrdersResponse>> getTechnicianOrders(
     @Query("work_order_type") int? workOrderType,
+    @Query("page") int? page,
+    @Query("per_page") int? perPage,
   );
 
   @GET("${AppConstants.prefix}/work-orders/my-assigned/stats")

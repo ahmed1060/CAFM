@@ -728,6 +728,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get select_department_message => 'Please select a department';
 
   @override
+  String get select_category_message => 'Please select a category';
+
+  @override
   String get contact_information => 'Contact Information';
 
   @override
