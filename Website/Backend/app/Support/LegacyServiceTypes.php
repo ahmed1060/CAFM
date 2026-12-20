@@ -15,12 +15,20 @@ use Illuminate\Support\Facades\DB;
  */
 final class LegacyServiceTypes
 {
-    /** @var array<int, array{en: string, ar: string, code: string, class: int}> */
+    /**
+     * `match` lists the English department names that count as the service type, in order of
+     * preference (owner, 20 Dec 2026: Cleaning is House Keeping, Landscape is Agriculture).
+     * Without it the type's own `en` name is used.
+     *
+     * @var array<int, array{en: string, ar: string, code: string, class: int, match?: list<string>}>
+     */
     public const TYPES = [
         ServiceTypeEnum::MAINTENANCE => ['en' => 'Maintenance', 'ar' => 'الصيانة', 'code' => 'MNT', 'class' => ServiceClassEnum::HARD],
-        ServiceTypeEnum::CLEANING => ['en' => 'Cleaning', 'ar' => 'تنظيف', 'code' => 'CLN', 'class' => ServiceClassEnum::SOFT],
+        ServiceTypeEnum::CLEANING => ['en' => 'Cleaning', 'ar' => 'تنظيف', 'code' => 'HK', 'class' => ServiceClassEnum::SOFT,
+            'match' => ['House Keeping', 'Housekeeping', 'Cleaning']],
         ServiceTypeEnum::PEST_CONTROL => ['en' => 'Pest Control', 'ar' => 'مكافحة آفات', 'code' => 'PST', 'class' => ServiceClassEnum::SOFT],
-        ServiceTypeEnum::LANDSCAPE => ['en' => 'Landscape', 'ar' => 'تنسيق حدائق', 'code' => 'LND', 'class' => ServiceClassEnum::SOFT],
+        ServiceTypeEnum::LANDSCAPE => ['en' => 'Landscape', 'ar' => 'تنسيق حدائق', 'code' => 'AGR', 'class' => ServiceClassEnum::SOFT,
+            'match' => ['Agriculture', 'Landscape']],
         ServiceTypeEnum::SECURITY => ['en' => 'Security', 'ar' => 'أمن', 'code' => 'SEC', 'class' => ServiceClassEnum::SOFT],
         ServiceTypeEnum::TRANSPORTATION => ['en' => 'Transportation', 'ar' => 'نقل', 'code' => 'TRN', 'class' => ServiceClassEnum::SOFT],
     ];
@@ -37,14 +45,15 @@ final class LegacyServiceTypes
     ];
 
     /**
-     * The company's department for an old service type: the live department with the same
-     * English name (active first), otherwise the company's Maintenance department. With
-     * $create, Maintenance is created when missing; without it, the answer may be null.
+     * The company's department for an old service type: the live department with one of the
+     * type's English names (first name first, active first), otherwise the company's
+     * Maintenance department. With $create, Maintenance is created when missing; without it,
+     * the answer may be null.
      */
     public static function departmentId(int $companyId, int $serviceType, bool $create = true): ?int
     {
-        $name = self::TYPES[$serviceType]['en'] ?? null;
-        if ($name !== null) {
+        $type = self::TYPES[$serviceType] ?? null;
+        foreach ($type['match'] ?? ($type !== null ? [$type['en']] : []) as $name) {
             $id = self::findByName('departments', 'company_id', $companyId, $name, activeFirst: true);
             if ($id !== null) {
                 return $id;

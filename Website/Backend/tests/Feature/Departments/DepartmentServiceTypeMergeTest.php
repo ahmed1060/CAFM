@@ -20,6 +20,7 @@ use App\Models\Site;
 use App\Models\SiteServiceSla;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Support\LegacyServiceTypes;
 use App\Support\MaintenanceDepartment;
 use Carbon\Carbon;
 use Database\Seeders\RolePermissionSeeder;
@@ -298,14 +299,15 @@ class DepartmentServiceTypeMergeTest extends TestCase
         $migration->up();
         $migration->up(); // running it again changes nothing
 
-        $landscape = Department::query()->where('company_id', $this->company->id)->where('code', 'LND')->firstOrFail();
-        $this->assertSame('Landscape', $landscape->getTranslation('name', 'en'));
-        $this->assertSame(ServiceClassEnum::SOFT, (int) $landscape->service_class);
+        // A company with no department for Landscape gets an Agriculture department (owner, 20 Dec 2026).
+        $agriculture = Department::query()->where('company_id', $this->company->id)->where('code', 'AGR')->firstOrFail();
+        $this->assertSame('Agriculture', $agriculture->getTranslation('name', 'en'));
+        $this->assertSame(ServiceClassEnum::SOFT, (int) $agriculture->service_class);
         $this->assertSame('MNT', $this->maintenance->fresh()->code);
-        $this->assertSame('CLN', $this->cleaning->fresh()->code);
+        $this->assertSame('HK', $this->cleaning->fresh()->code);
         $this->assertSame(7, $this->maintenance->categories()->count());
 
-        $this->assertSame($landscape->id, (int) $sla->fresh()->department_id);
+        $this->assertSame($agriculture->id, (int) $sla->fresh()->department_id);
         $this->assertSame($this->category($this->maintenance, 'Electrical')->id, (int) $electrical->fresh()->department_category_id);
         $this->assertSame(3, DB::table('department_site')->where('site_id', $this->site->id)->count());
 
@@ -322,6 +324,35 @@ class DepartmentServiceTypeMergeTest extends TestCase
             ->assertSuccessful();
         $csv = Storage::disk('local')->get('reports/mismatches.csv');
         $this->assertStringContainsString($mismatch->wo_number, $csv);
+    }
+
+    public function test_house_keeping_and_agriculture_stand_for_cleaning_and_landscape(): void
+    {
+        // Owner, 20 Dec 2026: no second Cleaning or Landscape department next to House Keeping and Agriculture.
+        $other = Company::query()->create(['name' => 'Gardenia FM', 'type' => CompanyTypeEnum::CORPORATION]);
+        $site = $this->makeSite($other);
+        $houseKeeping = Department::query()->create(['company_id' => $other->id, 'name' => ['en' => 'House Keeping', 'ar' => 'نظافه'], 'active' => true]);
+        $agriculture = Department::query()->create(['company_id' => $other->id, 'name' => ['en' => 'Agriculture', 'ar' => 'زراعه'], 'active' => true]);
+
+        // Installed apps that still send a service type.
+        $this->assertSame($houseKeeping->id, LegacyServiceTypes::departmentId($other->id, ServiceTypeEnum::CLEANING, create: false));
+        $this->assertSame($agriculture->id, LegacyServiceTypes::departmentId($other->id, ServiceTypeEnum::LANDSCAPE, create: false));
+
+        // The release migration on legacy data.
+        $order = $this->makeOrder(['site_id' => $site->id, 'department_id' => $houseKeeping->id, 'service_type' => ServiceTypeEnum::CLEANING]);
+        $sla = SiteServiceSla::query()->create($this->slaRow(['site_id' => $site->id, 'service_type' => ServiceTypeEnum::LANDSCAPE]));
+        DB::table('site_service_slas')->where('id', $sla->id)->update(['department_id' => null]);
+        DB::table('departments')->whereIn('id', [$houseKeeping->id, $agriculture->id])->update(['code' => null, 'service_class' => null]);
+
+        $migration = require database_path('migrations/2026_12_17_110100_move_service_types_to_departments.php');
+        $migration->up();
+
+        $this->assertSame('HK', $houseKeeping->fresh()->code);
+        $this->assertSame('AGR', $agriculture->fresh()->code);
+        $this->assertSame(ServiceClassEnum::SOFT, (int) $houseKeeping->fresh()->service_class);
+        $this->assertSame(0, Department::query()->where('company_id', $other->id)->whereIn('name->en', ['Cleaning', 'Landscape'])->count());
+        $this->assertSame($agriculture->id, (int) $sla->fresh()->department_id);
+        $this->assertFalse(DB::table('work_order_department_mismatches')->where('work_order_id', $order->id)->exists());
     }
 
     /** @param array<string, mixed> $overrides */

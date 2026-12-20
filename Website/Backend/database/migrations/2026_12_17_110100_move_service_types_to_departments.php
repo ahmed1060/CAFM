@@ -24,14 +24,27 @@ use Illuminate\Support\Facades\DB;
  *
  * The names, codes and categories are written out here, not read from app code, so this
  * migration does not change when the app does. Running it again changes nothing.
+ *
+ * Owner decision (20 Dec 2026, P1-43 rehearsal): Cleaning is the company's House Keeping
+ * department and Landscape its Agriculture department. They are found by those names (or the
+ * old ones), coded HK and AGR, and a company that has none gets one with the new name. Without
+ * this a company with House Keeping got a second, new Cleaning department.
  */
 return new class () extends Migration {
-    /** @var array<int, array{en: string, ar: string, code: string, class: int}> */
+    /**
+     * `en`/`ar` name the old service type (the mismatch report uses `en`). `department` is the
+     * department's name when one has to be created, and `match` the English department names
+     * that count as this service type (any case).
+     *
+     * @var array<int, array{en: string, ar: string, code: string, class: int, department?: array{en: string, ar: string}, match?: list<string>}>
+     */
     private const SERVICE_TYPES = [
         1 => ['en' => 'Maintenance', 'ar' => 'الصيانة', 'code' => 'MNT', 'class' => 2],
-        2 => ['en' => 'Cleaning', 'ar' => 'تنظيف', 'code' => 'CLN', 'class' => 1],
+        2 => ['en' => 'Cleaning', 'ar' => 'تنظيف', 'code' => 'HK', 'class' => 1,
+            'department' => ['en' => 'House Keeping', 'ar' => 'نظافة'], 'match' => ['House Keeping', 'Housekeeping', 'Cleaning']],
         3 => ['en' => 'Pest Control', 'ar' => 'مكافحة آفات', 'code' => 'PST', 'class' => 1],
-        4 => ['en' => 'Landscape', 'ar' => 'تنسيق حدائق', 'code' => 'LND', 'class' => 1],
+        4 => ['en' => 'Landscape', 'ar' => 'تنسيق حدائق', 'code' => 'AGR', 'class' => 1,
+            'department' => ['en' => 'Agriculture', 'ar' => 'زراعة'], 'match' => ['Agriculture', 'Landscape']],
         5 => ['en' => 'Security', 'ar' => 'أمن', 'code' => 'SEC', 'class' => 1],
         6 => ['en' => 'Transportation', 'ar' => 'نقل', 'code' => 'TRN', 'class' => 1],
     ];
@@ -86,14 +99,14 @@ return new class () extends Migration {
             if ($type === null || $row->company_id === null) {
                 continue;
             }
-            if ($this->departmentId((int) $row->company_id, $type['en']) !== null) {
+            if ($this->departmentId((int) $row->company_id, $type) !== null) {
                 continue;
             }
             DB::table('departments')->insert([
                 'company_id' => (int) $row->company_id,
                 'code' => $this->freeCode((int) $row->company_id, $type['code']),
                 'service_class' => $type['class'],
-                'name' => json_encode(['en' => $type['en'], 'ar' => $type['ar']], JSON_UNESCAPED_UNICODE),
+                'name' => json_encode($type['department'] ?? ['en' => $type['en'], 'ar' => $type['ar']], JSON_UNESCAPED_UNICODE),
                 'active' => true,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -104,9 +117,10 @@ return new class () extends Migration {
     private function setCodesAndClasses(): void
     {
         foreach (self::SERVICE_TYPES as $type) {
+            $names = $this->names($type);
             $departments = DB::table('departments')
                 ->whereNotNull('company_id')
-                ->whereRaw("LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.en'))) = ?", [mb_strtolower($type['en'])])
+                ->whereRaw("LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.en'))) IN (".implode(',', array_fill(0, count($names), '?')).')', $names)
                 ->get(['id', 'company_id', 'code', 'service_class']);
 
             foreach ($departments as $department) {
@@ -206,7 +220,7 @@ return new class () extends Migration {
         foreach ($slas as $sla) {
             $type = self::SERVICE_TYPES[(int) $sla->service_type] ?? null;
             $departmentId = $type !== null && $sla->company_id !== null
-                ? $this->departmentId((int) $sla->company_id, $type['en'])
+                ? $this->departmentId((int) $sla->company_id, $type)
                 : null;
 
             if ($departmentId === null) {
@@ -249,7 +263,7 @@ return new class () extends Migration {
             $type = self::SERVICE_TYPES[(int) $order->service_type] ?? null;
             $departmentName = (string) (json_decode((string) $order->department_name, true)['en'] ?? '');
 
-            if ($type !== null && mb_strtolower(trim($departmentName)) === mb_strtolower($type['en'])) {
+            if ($type !== null && in_array(mb_strtolower(trim($departmentName)), $this->names($type), true)) {
                 continue;
             }
 
@@ -270,18 +284,38 @@ return new class () extends Migration {
         }
     }
 
-    /** The company's live department with this English name (any case), lowest id first. */
-    private function departmentId(int $companyId, string $name): ?int
+    /**
+     * The English department names (lower case) that count as this service type, in order of
+     * preference.
+     *
+     * @return list<string>
+     */
+    private function names(array $type): array
     {
-        $id = DB::table('departments')
-            ->where('company_id', $companyId)
-            ->whereNull('deleted_at')
-            ->whereRaw("LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.en'))) = ?", [mb_strtolower($name)])
-            ->orderByDesc('active')
-            ->orderBy('id')
-            ->value('id');
+        return array_values(array_unique(array_map('mb_strtolower', $type['match'] ?? [$type['en']])));
+    }
 
-        return $id !== null ? (int) $id : null;
+    /**
+     * The company's live department for this service type: the first name in its list that the
+     * company has (any case), active first, then lowest id.
+     */
+    private function departmentId(int $companyId, array $type): ?int
+    {
+        foreach ($this->names($type) as $name) {
+            $id = DB::table('departments')
+                ->where('company_id', $companyId)
+                ->whereNull('deleted_at')
+                ->whereRaw("LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.en'))) = ?", [$name])
+                ->orderByDesc('active')
+                ->orderBy('id')
+                ->value('id');
+
+            if ($id !== null) {
+                return (int) $id;
+            }
+        }
+
+        return null;
     }
 
     /** The code, or the code with a number after it when the company already uses it. */
