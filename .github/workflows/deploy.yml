@@ -7,7 +7,7 @@
 # around them if asked), an atomic switch of the `current` symlink, Horizon and Reverb restarted.
 # A rollback switches back to the previous release with deploy/rollback.sh.
 #
-# Automatic deploys (owner and Arafa, 20 Dec 2026): every push to v2-phase1 (a merged pull request)
+# Automatic deploys (owner and Arafa, 20 Dec 2026): every push to v2 (a merged pull request)
 # deploys itself to "development". That environment is the internal development server: its job runs
 # on the self-hosted runner installed there as the deploy user (labels self-hosted, cafm-dev), which
 # builds and activates the release locally, with no SSH and nothing opened to the internet
@@ -42,12 +42,11 @@ on:
         description: Maintenance mode while migrations run (only for migrations the live code can't work with)
         type: boolean
         default: false
-  # A merge into v2-phase1 goes to the development server by itself. With no inputs, the jobs
+  # A merge into v2 goes to the development server by itself. With no inputs, the jobs
   # below read environment "development", action "deploy" and no maintenance mode.
-  # v2: the branch's new name (owner and Arafa, 20 Dec 2026). A merge that changes only
-  # documentation deploys nothing.
+  # A merge that changes only documentation deploys nothing.
   push:
-    branches: [v2-phase1, v2]
+    branches: [v2]
     paths-ignore:
       - 'docs/**'
       - '**/*.md'

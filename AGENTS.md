@@ -14,16 +14,16 @@ The live system (**V1**) is run by an outside vendor from their own repository a
 
 | Track | Who | Branch |
 |---|---|---|
-| Phase 1 (this work) | Arafa (Ahmed Hossam) with Codex | `v2-phase1`, which merges into `main` **first** |
+| Phase 1 (this work) | Arafa (Ahmed Hossam) with Codex | `v2`, which merges into `main` **first** |
 | Phase 2, with the V7 demo items (Vitality client, January 2027 visit) | Moez with Claude | `v7-industrial` (Moez's Phase 2 branch), which merges into `main` **after** Phase 1. Don't touch it |
 | Review and plan documents | — | `claude/serene-clarke-kgbolo`, merged into `main` before work starts |
 
 **Branch rules:** `docs/v2/BRANCHING.md`. In short:
 
-- merge `main` into `v2-phase1` whenever `main` changes
-- never merge the Phase 2 branch into `v2-phase1`
+- merge `main` into `v2` whenever `main` changes
+- never merge the Phase 2 branch into `v2`
 - never merge into `main` before the Phase 1 exit gate
-- the final pull request `v2-phase1` → `main` is reviewed by Moez
+- the final pull request `v2` → `main` is reviewed by Moez
 
 ## Read first (in this order)
 
@@ -65,7 +65,7 @@ The live system (**V1**) is run by an outside vendor from their own repository a
    - in `docs/v2/DEV-SERVER-TEST.md`, in the current stage's section: add the manual checks for what this task changed (the role, the app (web or mobile), the steps and the expected result) and, under "Deploy notes", anything the deploy needs (a migration that changes existing data, a one-time command, a new environment variable, a worker or scheduler change). The owner tests by hand only on the development server at the stage gate (decision P7), so this is how nothing gets missed. Skip the checks only for tasks with nothing visible to test, and say so in the log. Use placeholders such as `<dev-api-host>`, never real hosts, IPs or passwords
    - in `PHASE-1.md`, tick the task
    - in `docs/review/12-fix-plan-addendum.md` (section 6) or `PROJECT_REVIEW.md`, tick the finding IDs closed
-7. Commit with the subject `P1-xx: <what changed>`, with the closed finding IDs in the body. Open or update the pull request into `v2-phase1`.
+7. Commit with the subject `P1-xx: <what changed>`, with the closed finding IDs in the body. Open or update the pull request into `v2`.
 8. **If that was the stage's last task, do its stage gate** (in `PHASE-1.md`): complete the stage's section of `DEV-SERVER-TEST.md`, write "Stage N ready for the dev-server test" in the log, and stop. Don't start the next stage until the owner writes "Stage N passed" under "Stage sign-off". While you wait, fix only the problems the owner records for that stage (`Stage N fix: <what>`, each with a test).
 
 ## Stop and ask the owner (don't guess) when
@@ -82,7 +82,7 @@ Write the question in the log under "Questions for the owner", leave the task cl
 
 ## Commands
 
-**Where they run.** Phase 1 is developed and tested in **Codex cloud**, with the environment from `docs/v2/CODEX-SETUP.md` (decision P7). Run the commands below directly. **Each stage of `PHASE-1.md` ends with a gate:** the owner deploys `v2-phase1` to the development server and tests it with that stage's section of `docs/v2/DEV-SERVER-TEST.md`. You prepare that section and then stop; you never deploy anything (rule 1). **Never set `DB_DATABASE` as an environment variable:** it would override the test database, and the tests wipe their database on every run (the P1-00 guard stops this).
+**Where they run.** Phase 1 is developed and tested in **Codex cloud**, with the environment from `docs/v2/CODEX-SETUP.md` (decision P7). Run the commands below directly. **Each stage of `PHASE-1.md` ends with a gate:** the owner deploys `v2` to the development server and tests it with that stage's section of `docs/v2/DEV-SERVER-TEST.md`. You prepare that section and then stop; you never deploy anything (rule 1). **Never set `DB_DATABASE` as an environment variable:** it would override the test database, and the tests wipe their database on every run (the P1-00 guard stops this).
 
 The backend runs from `Website/Backend`. Setup is in `docs/v2/CODEX-SETUP.md`. The tests use the MySQL database `tameer_test` (`phpunit.xml`; `DB_USERNAME`/`DB_PASSWORD` come from the environment) and wipe it on every run (`RefreshDatabase`), so never point them at a database with real data. If MySQL isn't running, start it first: `service mysql start`.
 
