@@ -7,9 +7,16 @@
 # around them if asked), an atomic switch of the `current` symlink, Horizon and Reverb restarted.
 # A rollback switches back to the previous release with deploy/rollback.sh.
 #
+# Automatic deploys (owner and Arafa, 20 Dec 2026): every push to v2-phase1 (a merged pull request)
+# deploys itself to "development". That environment is the internal development server: its job runs
+# on the self-hosted runner installed there as the deploy user (labels self-hosted, cafm-dev), which
+# builds and activates the release locally, with no SSH and nothing opened to the internet
+# (deploy/README.md, "Automatic deploys"). Every other environment is deployed by hand over SSH.
+#
 # Each GitHub environment (Settings → Environments; give "production" required reviewers, so
 # every production run waits for an approval) holds:
-#   secrets  DEPLOY_SSH_KEY       private key of the deploy user (its own key, used only here)
+#   secrets  DEPLOY_SSH_KEY       private key of the deploy user (its own key, used only here;
+#                                 not needed for "development", which runs on the server itself)
 #            DEPLOY_KNOWN_HOSTS   the server's host key line(s), from `ssh-keyscan` checked against
 #                                 the server's own fingerprint once (deploy/README.md, "Deploys")
 #   vars     DEPLOY_HOST, DEPLOY_USER, DEPLOY_PORT (22), DEPLOY_PATH (/var/www/cafm)
@@ -35,29 +42,34 @@ on:
         description: Maintenance mode while migrations run (only for migrations the live code can't work with)
         type: boolean
         default: false
+  # A merge into v2-phase1 goes to the development server by itself. With no inputs, the jobs
+  # below read environment "development", action "deploy" and no maintenance mode.
+  push:
+    branches: [v2-phase1]
 
 permissions:
   contents: read
 
 concurrency:
-  group: deploy-${{ inputs.environment }}
+  group: deploy-${{ inputs.environment || 'development' }}
   cancel-in-progress: false
 
 jobs:
   ci:
     name: CI
-    if: inputs.action == 'deploy'
+    if: (inputs.action || 'deploy') == 'deploy'
     uses: ./.github/workflows/ci.yml
 
   deploy:
     name: Deploy
     needs: ci
-    if: inputs.action == 'deploy'
-    runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}
+    if: (inputs.action || 'deploy') == 'deploy'
+    # "development" runs on the runner installed on the development server itself.
+    runs-on: ${{ (inputs.environment || 'development') == 'development' && fromJSON('["self-hosted","cafm-dev"]') || 'ubuntu-latest' }}
+    environment: ${{ inputs.environment || 'development' }}
     env:
-      TARGET_ENV: ${{ inputs.environment }}
-      MAINTENANCE: ${{ inputs.maintenance }}
+      TARGET_ENV: ${{ inputs.environment || 'development' }}
+      MAINTENANCE: ${{ inputs.maintenance || false }}
       DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
       DEPLOY_USER: ${{ vars.DEPLOY_USER }}
       DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
@@ -76,17 +88,27 @@ jobs:
         run: echo "RELEASE_ID=$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::12}" >> "$GITHUB_ENV"
 
       - uses: shivammathur/setup-php@v2
+        if: runner.environment == 'github-hosted'
         with:
           php-version: '8.3'
           extensions: pdo_mysql, mbstring, xml, curl, zip, gd, intl, bcmath, imagick, redis
           tools: composer:v2
           coverage: none
 
+      - name: Server's own PHP, Composer and Node (self-hosted runner)
+        if: runner.environment == 'self-hosted'
+        run: |
+          # The server already runs PHP 8.3 with the app's extensions; Node is the deploy user's.
+          echo "$HOME/.local/node24/bin" >> "$GITHUB_PATH"
+          php -v | head -n 1
+          composer --version
+
       - name: Backend, production dependencies
         working-directory: Website/Backend
         run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
       - uses: actions/setup-node@v4
+        if: runner.environment == 'github-hosted'
         with:
           node-version: '22'
           cache: npm
@@ -114,6 +136,7 @@ jobs:
           ls -lh "$RUNNER_TEMP/release.tgz"
 
       - name: SSH key and pinned host key
+        if: runner.environment == 'github-hosted'
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
@@ -136,7 +159,18 @@ jobs:
           } > ~/.ssh/config
           chmod 600 ~/.ssh/config
 
+      - name: Activate the release on this server (self-hosted runner)
+        if: runner.environment == 'self-hosted'
+        run: |
+          # The runner is the deploy user on the server itself: unpack and run release.sh here.
+          maintenance_flag=""
+          if [ "$MAINTENANCE" = "true" ]; then maintenance_flag="--maintenance"; fi
+          mkdir -p "$DEPLOY_PATH/releases/$RELEASE_ID"
+          tar -xzf "$RUNNER_TEMP/release.tgz" -C "$DEPLOY_PATH/releases/$RELEASE_ID"
+          CAFM_ROOT="$DEPLOY_PATH" bash "$DEPLOY_PATH/releases/$RELEASE_ID/deploy/release.sh" "$RELEASE_ID" $maintenance_flag
+
       - name: Upload and activate the release
+        if: runner.environment == 'github-hosted'
         run: |
           # The paths and the release id are meant to expand here, on the runner (SC2029).
           maintenance_flag=""
@@ -168,13 +202,13 @@ jobs:
           fi
 
       - name: Remove the SSH key
-        if: always()
+        if: always() && runner.environment == 'github-hosted'
         run: rm -f ~/.ssh/deploy_key ~/.ssh/config
 
   rollback:
     name: Roll back
     if: inputs.action == 'rollback'
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.environment == 'development' && fromJSON('["self-hosted","cafm-dev"]') || 'ubuntu-latest' }}
     environment: ${{ inputs.environment }}
     env:
       DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
@@ -182,7 +216,12 @@ jobs:
       DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
       DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/var/www/cafm' }}
     steps:
+      - name: Switch back on this server (self-hosted runner)
+        if: runner.environment == 'self-hosted'
+        run: CAFM_ROOT="$DEPLOY_PATH" bash "$DEPLOY_PATH/current/deploy/rollback.sh"
+
       - name: SSH key and pinned host key
+        if: runner.environment == 'github-hosted'
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
@@ -204,11 +243,12 @@ jobs:
           chmod 600 ~/.ssh/config
 
       - name: Switch back to the previous release
+        if: runner.environment == 'github-hosted'
         run: |
           # The path is meant to expand here, on the runner.
           # shellcheck disable=SC2029
           ssh cafm-target "CAFM_ROOT='$DEPLOY_PATH' bash '$DEPLOY_PATH/current/deploy/rollback.sh'"
 
       - name: Remove the SSH key
-        if: always()
+        if: always() && runner.environment == 'github-hosted'
         run: rm -f ~/.ssh/deploy_key ~/.ssh/config
