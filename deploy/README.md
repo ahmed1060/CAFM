@@ -178,6 +178,29 @@ Actions → Deploy → the environment, **rollback**. It switches `current` back
 
 Code only: if the newer release changed the schema in a way the older code can't read, also restore the database from the `predeploy/` backup taken just before it (as in "Restore by hand" below).
 
+### Automatic deploys (development)
+
+Every push to `v2-phase1` (a merged pull request) runs the Deploy workflow into the `development` environment by itself (owner and Arafa, 20 Dec 2026). The development server is on the company network, out of reach of GitHub's runners, so that job runs on a **self-hosted runner installed on the server as the `deploy` user**, with the labels `self-hosted` and `cafm-dev`. It builds the release with the server's PHP 8.3, Composer and the deploy user's Node (`~/.local/node24`), unpacks it into `releases/` and runs `release.sh` locally: no SSH, no inbound port. Rollback for `development` runs there too. Production stays manual, over SSH, with required reviewers.
+
+Install the runner once, on the server, as the `deploy` user. The registration token comes from the repository's Settings → Actions → Runners → New self-hosted runner (an admin's, valid one hour; never commit it):
+
+```sh
+sudo install -d -o deploy -g deploy /opt/actions-runner
+cd /opt/actions-runner
+# Download the Linux x64 runner named on that page, check its SHA-256 as the page shows, then:
+sudo -u deploy tar -xzf actions-runner-linux-x64-<version>.tar.gz
+sudo ./bin/installdependencies.sh
+sudo -u deploy ./config.sh --url https://github.com/<owner>/<repo> --token <registration-token> \
+    --name <server-name> --labels cafm-dev --work _work --unattended
+# SELinux: systemd may only start the runner from files labelled bin_t.
+sudo semanage fcontext -a -t bin_t '/opt/actions-runner/runsvc\.sh'
+sudo semanage fcontext -a -t bin_t '/opt/actions-runner/bin(/.*)?'
+sudo restorecon -R /opt/actions-runner
+sudo ./svc.sh install deploy && sudo ./svc.sh start
+```
+
+The `development` environment needs no SSH secrets. Its variables: `VITE_BASE_URL` (the server's web address), `VITE_REVERB_APP_KEY` (`REVERB_APP_KEY` from `shared/.env`), `VITE_REVERB_HOST` (the server's host or IP), `VITE_REVERB_PORT=80` and `VITE_REVERB_SCHEME=http` (no TLS on the internal server), `HEALTH_URLS` (`http://<host>/health http://<host>/login`). Limit the environment's deployment branches to `v2-phase1` and `main`.
+
 ## Processes
 
 ```sh
