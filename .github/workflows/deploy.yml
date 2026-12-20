@@ -44,8 +44,13 @@ on:
         default: false
   # A merge into v2-phase1 goes to the development server by itself. With no inputs, the jobs
   # below read environment "development", action "deploy" and no maintenance mode.
+  # v2: the branch's new name (owner and Arafa, 20 Dec 2026). A merge that changes only
+  # documentation deploys nothing.
   push:
-    branches: [v2-phase1]
+    branches: [v2-phase1, v2]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
 
 permissions:
   contents: read
