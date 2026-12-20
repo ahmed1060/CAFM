@@ -8,6 +8,9 @@ interface ImportMetaEnv {
   /** Reverb (websockets): the public app key and host. */
   readonly VITE_REVERB_APP_KEY?: string;
   readonly VITE_REVERB_HOST?: string;
+  /** Reverb port and scheme; default 443 and https. An internal server without TLS uses http. */
+  readonly VITE_REVERB_PORT?: string;
+  readonly VITE_REVERB_SCHEME?: string;
 }
 
 interface ImportMeta {
