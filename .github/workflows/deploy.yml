@@ -99,9 +99,14 @@ jobs:
         if: runner.environment == 'self-hosted'
         run: |
           # The server already runs PHP 8.3 with the app's extensions; Node is the deploy user's.
+          # Composer is in /usr/local/bin, which the runner service's PATH leaves out. GITHUB_PATH
+          # reaches the next steps only, so this step sets PATH for its own checks too.
+          echo "/usr/local/bin" >> "$GITHUB_PATH"
           echo "$HOME/.local/node24/bin" >> "$GITHUB_PATH"
+          export PATH="/usr/local/bin:$HOME/.local/node24/bin:$PATH"
           php -v | head -n 1
           composer --version
+          node -v
 
       - name: Backend, production dependencies
         working-directory: Website/Backend
