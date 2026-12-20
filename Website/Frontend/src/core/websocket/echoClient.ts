@@ -11,16 +11,34 @@ let echo: Echo<"reverb"> | null = null;
 
 const authEndpoint = `${import.meta.env.VITE_BASE_URL ?? ""}/broadcasting/auth`;
 
+type ReverbSettings = Pick<
+  ImportMetaEnv,
+  "VITE_REVERB_HOST" | "VITE_REVERB_PORT" | "VITE_REVERB_SCHEME"
+>;
+
+/**
+ * Where the websocket connects. wss on 443 unless the build says otherwise: an internal
+ * development server without TLS sets VITE_REVERB_SCHEME=http (port 80 unless VITE_REVERB_PORT).
+ */
+export function reverbConnection(env: ReverbSettings) {
+  const tls = (env.VITE_REVERB_SCHEME ?? "https") !== "http";
+  const port = Number(env.VITE_REVERB_PORT) || (tls ? 443 : 80);
+  return {
+    // `||`, not `??`: an unset GitHub variable reaches the build as an empty string.
+    wsHost: env.VITE_REVERB_HOST || "ws.hemaiah.app",
+    wsPort: port,
+    wssPort: port,
+    forceTLS: tls,
+  };
+}
+
 function createEcho(): Echo<"reverb"> {
   (window as unknown as { Pusher: typeof Pusher }).Pusher = Pusher;
 
   return new Echo({
     broadcaster: "reverb",
-    key: import.meta.env.VITE_REVERB_APP_KEY ?? "tameer_reverb_key",
-    wsHost: import.meta.env.VITE_REVERB_HOST ?? "ws.hemaiah.app",
-    wsPort: 443,
-    wssPort: 443,
-    forceTLS: true,
+    key: import.meta.env.VITE_REVERB_APP_KEY || "tameer_reverb_key",
+    ...reverbConnection(import.meta.env),
     enabledTransports: ["ws", "wss"],
     authorizer: (channel: { name: string }) => ({
       authorize: (
