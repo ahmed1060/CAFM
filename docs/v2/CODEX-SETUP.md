@@ -6,12 +6,12 @@ What Codex will read: `AGENTS.md` at the repository root, which Codex loads auto
 
 ## 1. Branches (once)
 
-The branch model and merge order are in `docs/v2/BRANCHING.md`: Phase 1 (`v2-phase1`, you with Codex) merges into `main` **first**, and Phase 2 (Moez's `v7-industrial`) merges **after**.
+The branch model and merge order are in `docs/v2/BRANCHING.md`: Phase 1 (`v2`, you with Codex) merges into `main` **first**, and Phase 2 (Moez's `v7-industrial`) merges **after**.
 
 1. **Done 10 Dec:** the review branch was merged into `main` ([ahmed1060/CAFM#1](https://github.com/ahmed1060/CAFM/pull/1)).
-2. **Done 10 Dec:** `v2-phase1` was created from that `main`. In Codex, every task runs on **`v2-phase1`**, and each task's pull request goes into `v2-phase1`.
+2. **Done 10 Dec:** `v2` was created from that `main`. In Codex, every task runs on **`v2`**, and each task's pull request goes into `v2`.
 3. Ask Moez to merge that `main` into `v7-industrial`, so both branches start from the same plan, roles and tests.
-4. During Phase 1, merge `main` into `v2-phase1` whenever `main` changes, and never merge `v7-industrial` into it. At the end, open a pull request `v2-phase1` → `main` for Moez to review.
+4. During Phase 1, merge `main` into `v2` whenever `main` changes, and never merge `v7-industrial` into it. At the end, open a pull request `v2` → `main` for Moez to review.
 
 ## 2. The Codex environment
 
@@ -78,7 +78,7 @@ DB_PASSWORD=cafm
 Phase 1 is developed and tested in Codex cloud (decision P7), and Codex runs the automated tests on every task. Phase 1 has eight stages, and **each one ends with a gate** where you test on the development server:
 
 1. Codex finishes the stage, completes that stage's section of `docs/v2/DEV-SERVER-TEST.md` (deploy notes and checks), writes "Stage N ready for the dev-server test" in `PHASE-1-LOG.md`, and stops.
-2. You run "Every deploy" (backup first, deploy `v2-phase1`, migrations, cache and worker restarts, web build, rollback plan), then the stage's deploy notes, its checks and the smoke test per role.
+2. You run "Every deploy" (backup first, deploy `v2`, migrations, cache and worker restarts, web build, rollback plan), then the stage's deploy notes, its checks and the smoke test per role.
 3. You record problems under "Dev-server test results" in the log, and Codex fixes them as `Stage N fix: ...`, each with a test.
 4. When everything passes, you write "Stage N passed" under "Stage sign-off", and Codex moves on to the next stage.
 
@@ -103,12 +103,12 @@ Codex cloud is at **chatgpt.com/codex** and needs a ChatGPT plan that includes C
    - **Agent internet access:** On, common dependencies, `GET`/`HEAD`/`OPTIONS` only
    - PHP version **8.3** and Node **22**, if the settings offer a choice
    - Save.
-3. **Start the first task.** On the Codex home page, choose the `CAFM v2` environment and the branch **`v2-phase1`**, paste the first prompt from section 4, and press **Code** (not Ask).
+3. **Start the first task.** On the Codex home page, choose the `CAFM v2` environment and the branch **`v2`**, paste the first prompt from section 4, and press **Code** (not Ask).
 4. **Check the setup.** Open the task's logs. The setup script runs first and must end without errors. If it stops, send the error to Claude or fix the script in the environment settings and start the task again.
 5. **Review the result.** When Codex finishes, read its summary, the diff and the test output. The backend suite must show no failure that isn't in `docs/v2/test-baseline.md`. If Codex asks a question, answer it in the same task, and also write the answer in `docs/v2/DECISIONS.md`.
-6. **Create the pull request.** Press **Create PR**. On GitHub, check that the base branch is **`v2-phase1`** (change it if not), review and **merge it**.
-7. **Start the next task only after merging.** Every Codex task starts from `v2-phase1` as it is on GitHub, so an unmerged pull request is invisible to the next task. Start a new task on `v2-phase1` with the "next task" prompt from section 4.
-8. **At the end of a stage,** Codex writes "Stage N ready for the dev-server test" and stops. Deploy and test as described in section 2 ("Testing on the development server"). Record problems in `PHASE-1-LOG.md`, or "Stage N passed" when everything passes, by editing the file on GitHub and committing directly to `v2-phase1`. Then use the matching prompt from section 4.
+6. **Create the pull request.** Press **Create PR**. On GitHub, check that the base branch is **`v2`** (change it if not), review and **merge it**.
+7. **Start the next task only after merging.** Every Codex task starts from `v2` as it is on GitHub, so an unmerged pull request is invisible to the next task. Start a new task on `v2` with the "next task" prompt from section 4.
+8. **At the end of a stage,** Codex writes "Stage N ready for the dev-server test" and stops. Deploy and test as described in section 2 ("Testing on the development server"). Record problems in `PHASE-1-LOG.md`, or "Stage N passed" when everything passes, by editing the file on GitHub and committing directly to `v2`. Then use the matching prompt from section 4.
 
 Before the first task:
 
@@ -121,7 +121,7 @@ Codex reads `AGENTS.md` by itself in every task, so after the first task the pro
 **First task:**
 
 ```text
-You are implementing Phase 1 of the CAFM V2 plan on branch v2-phase1.
+You are implementing Phase 1 of the CAFM V2 plan on branch v2.
 Read AGENTS.md completely, then docs/v2/DECISIONS.md, docs/v2/PHASE-1.md, docs/v2/PHASE-1-LOG.md and docs/v2/test-baseline.md.
 In this Codex task, do only task P1-00 (decision P7: develop and test in this cloud environment; you never deploy anything), following the working loop in AGENTS.md, then stop and summarise.
 Read every finding a task closes in docs/review/ before changing code, add the tests first, keep the backend suite free of new failures against docs/v2/test-baseline.md, and add the task's manual checks to docs/v2/DEV-SERVER-TEST.md.

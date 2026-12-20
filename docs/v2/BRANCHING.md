@@ -1,23 +1,25 @@
 # Branches and merge order (owner, 10 Dec 2026)
 
+**Renamed 20 Dec 2026 (owner and Arafa):** the Phase 1 branch `v2-phase1` is now **`v2`**. Older logs and decisions keep the old name. A merge into `v2` deploys itself to the development server (`deploy/README.md`, "Automatic deploys").
+
 Two developers build V2 in parallel, each on their own branch. **Phase 1 merges into `main` first; Phase 2 merges after it.**
 
 | Branch | Who | What | Merges into `main` |
 |---|---|---|---|
 | `main` | — | The stable base. Only reviewed pull requests, plus the owner's small app fixes | — |
-| `v2-phase1` | Arafa (Ahmed Hossam), with Codex | Phase 1: `docs/v2/PHASE-1.md` | **First**, when the Phase 1 exit gate passes |
+| `v2` | Arafa (Ahmed Hossam), with Codex | Phase 1: `docs/v2/PHASE-1.md` | **First**, when the Phase 1 exit gate passes |
 | `v7-industrial` (Moez's Phase 2 branch; another name may be used if Moez's log says so) | Moez, with Claude | Phase 2 of the plan, together with the V7 demo items (`docs/v7/WORKLOG.md` there) | **Second**, after `main` (with Phase 1) has been merged into it |
 
 **Order:**
 
-1. `v2-phase1` → `main` (pull request, Moez reviews).
+1. `v2` → `main` (pull request, Moez reviews).
 2. `main` → the Phase 2 branch (Moez merges it in and resolves conflicts on his side).
 3. The Phase 2 branch → `main` (pull request, Arafa reviews).
 
 ## Start (once)
 
 1. Merge the review branch `claude/serene-clarke-kgbolo` into `main` by pull request. It carries the plan, `AGENTS.md`, `docs/v2/` and the role and test alignment, and it merges cleanly with `main` (checked 10 Dec).
-2. **Arafa:** create `v2-phase1` from that `main`.
+2. **Arafa:** create `v2` from that `main`.
 3. **Moez:** merge that `main` into `v7-industrial`, so the Phase 2 branch has the same plan documents, the role alignment, the test fixes and the mobile-folder move (`Mobile App/tameer_client/` → `Mobile App/`).
 
 ## While both phases run
@@ -26,8 +28,8 @@ Two developers build V2 in parallel, each on their own branch. **Phase 1 merges 
 |---|---|
 | **Neither branch merges into `main` early.** Small, urgent app fixes for the owner may still go to `main`. | Keeps the merge order |
 | **Both branches merge `main` in whenever `main` changes.** | Small conflicts often, instead of one big one at the end |
-| **Optional, recommended:** Moez merges `v2-phase1` into the Phase 2 branch **at Phase 1 stage boundaries** (when a whole stage in `PHASE-1.md` is ticked and the owner has signed it off after the dev-server test), never in the middle of a task. | Phase 2 then builds on the fixed code, and its final merge only has to resolve the last stage |
-| **`v2-phase1` never merges the Phase 2 branch.** | Phase 1 must be able to merge without Phase 2 |
+| **Optional, recommended:** Moez merges `v2` into the Phase 2 branch **at Phase 1 stage boundaries** (when a whole stage in `PHASE-1.md` is ticked and the owner has signed it off after the dev-server test), never in the middle of a task. | Phase 2 then builds on the fixed code, and its final merge only has to resolve the last stage |
+| **`v2` never merges the Phase 2 branch.** | Phase 1 must be able to merge without Phase 2 |
 | **Migrations are only added, never edited.** A Phase 2 migration that needs a Phase 1 table or column (for example `departments.company_id`, `department_categories`) is created **after** that Phase 1 stage is merged in, so its timestamp sorts after it. | Fresh databases run migrations in timestamp order |
 | **Permissions change only through migrations,** using the helper from P1-03 (`RolePermissions::grant/revoke`). Both branches keep `PermissionEnum::for*Role()` in step with their migrations. | Both branches touch roles |
 | **Each branch keeps its own test baseline:** `docs/v2/test-baseline.md` for Phase 1, `docs/v7/test-baseline.md` for the Phase 2 branch. | Each side proves it added no failure |
@@ -49,9 +51,9 @@ Phase 2 can start now, but these parts change underneath it during Phase 1. Buil
 
 ## Finishing Phase 1 (merge ①)
 
-1. The exit gate in `PHASE-1.md` passes; CI is green on `v2-phase1`.
-2. Merge `main` into `v2-phase1` once more; CI green again.
-3. Open a pull request `v2-phase1` → `main`. **Moez reviews it.**
+1. The exit gate in `PHASE-1.md` passes; CI is green on `v2`.
+2. Merge `main` into `v2` once more; CI green again.
+3. Open a pull request `v2` → `main`. **Moez reviews it.**
 4. After it's merged, tell Moez, so he can do merge ②.
 
 ## Finishing Phase 2 (merges ② and ③)

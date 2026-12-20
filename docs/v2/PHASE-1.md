@@ -2,10 +2,10 @@
 
 **Goal:** make the current system safe, correct and testable, and prepare V2's own environment, so Phase 2 and 3 can build on it.
 **Effort:** about 16–22 developer-weeks, plus the owner's dev-server testing at the eight stage gates (about half a day to a day each, more for Stage 4) and the fixes it turns up.
-**Branch:** `v2-phase1`.
+**Branch:** `v2`.
 **Rules:** `AGENTS.md`. **Decisions:** `DECISIONS.md` (don't re-decide).
 
-**How to use this list.** Work top to bottom; a stage's tasks can run in any order once their dependencies are done. **Owner decision 15 Dec 2026: one dev-server test after all of Phase 1; the stage gates below no longer stop the work, and their checks run together after P1-43 (see `DECISIONS.md` P7).** Originally, **each stage ended with a gate:** the owner deploys `v2-phase1` to the development server and tests it, and the next stage starts only after the owner signs the stage off (decision P7). Each task lists:
+**How to use this list.** Work top to bottom; a stage's tasks can run in any order once their dependencies are done. **Owner decision 15 Dec 2026: one dev-server test after all of Phase 1; the stage gates below no longer stop the work, and their checks run together after P1-43 (see `DECISIONS.md` P7).** Originally, **each stage ended with a gate:** the owner deploys `v2` to the development server and tests it, and the next stage starts only after the owner signs the stage off (decision P7). Each task lists:
 
 | Field | Meaning |
 |---|---|
@@ -51,7 +51,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 ### [x] P1-02 CI on every pull request, and a frontend that builds on Linux
 - **Closes:** OPS-01, OPS-12, OPS-13, FE-02, part of HYG-02.
 - **Do:**
-  - Add `.github/workflows/ci.yml`. It runs on pull requests to `v2-phase1` and `main`.
+  - Add `.github/workflows/ci.yml`. It runs on pull requests to `v2` and `main`.
   - **Backend job:** PHP 8.2 with the same extensions as the Codex cloud setup script (`docs/v2/CODEX-SETUP.md`), including `imagick`, and a MySQL 8.0 service; `composer validate`; `composer install`; `phpunit` with a JUnit report; a small script (`scripts/ci/compare-baseline.php` or shell) that **fails only on tests not in `docs/v2/test-baseline.md`**; `composer audit --locked` and `pint --test` report only, until P1-15 and P1-42.
   - **Frontend job:** Node 22: `npm ci`, `npx tsc -b`, `npm run build` (both must pass), `npm run lint` report only.
   - **Mobile job:** `flutter analyze` and `flutter test`, report only until P1-36.
@@ -636,7 +636,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Add a **"Full Phase 1 regression"** section: every check from Stages 0–7 grouped **by role** (super admin, admin, site manager, supervisor, technician, client user) and by app (web, mobile), plus the smoke test.
   - Add a **"Full upgrade rehearsal"** section: restore the backup taken before the Stage 0 deploy into a **separate** database on the development server, run all of Phase 1's migrations and data steps in one go, and compare record counts per table before and after. This is what V1's data will go through at the V2 release (`docs/review/12-fix-plan-addendum.md` section 7).
   - Never put real hostnames, IP addresses, passwords or keys in the file: use placeholders such as `<dev-api-host>`.
-- **Do (owner):** deploy the final `v2-phase1`, run the full regression and the upgrade rehearsal, and record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Do (owner):** deploy the final `v2`, run the full regression and the upgrade rehearsal, and record problems in `PHASE-1-LOG.md` under "Dev-server test results".
 - **Then (agent):** fix each recorded problem as its own small commit `P1-43: <fix>` with a test, and the owner re-checks it.
 - **Done when:** every check passes on the development server, or the owner has accepted it in writing in the log, and the owner writes "Stage 7 passed" and "Phase 1 passed" under "Stage sign-off".
 - **Effort:** S for the agent's documents; the owner's test time and the fixes depend on what's found.
@@ -651,4 +651,4 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - [ ] CI green on MySQL 8 on every pull request; `test-baseline.md` empty or every row justified.
 - [ ] **Every stage signed off** (Stages 0–7 "passed" in `PHASE-1-LOG.md`), and **P1-43 passed**: the full regression and the full upgrade rehearsal on the development server, including the server checks from `docs/review/14-production-checks.md` (A1, B1–B4, C2). **[Owner]**
 - [ ] `PROJECT_REVIEW.md` and `docs/review/12-fix-plan-addendum.md` section 6 show the closed findings ticked.
-- [ ] **Merge ① (`docs/v2/BRANCHING.md`):** `main` merged into `v2-phase1` once more, CI green, then a pull request `v2-phase1` → `main` **reviewed by Moez**. After it is merged, tell Moez so the Phase 2 branch can bring `main` in.
+- [ ] **Merge ① (`docs/v2/BRANCHING.md`):** `main` merged into `v2` once more, CI green, then a pull request `v2` → `main` **reviewed by Moez**. After it is merged, tell Moez so the Phase 2 branch can bring `main` in.

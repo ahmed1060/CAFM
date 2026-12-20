@@ -1,6 +1,6 @@
 # CAFM V2 release manual (Phase 1)
 
-This manual is for releasing `v2-phase1` to a V2 server by hand: first to the development server, then the same steps again to production after the dev-server test. Each step says what it does, the command, how to check that it worked, and what to do if it fails. Do the steps in order and don't skip one.
+This manual is for releasing `v2` to a V2 server by hand: first to the development server, then the same steps again to production after the dev-server test. Each step says what it does, the command, how to check that it worked, and what to do if it fails. Do the steps in order and don't skip one.
 
 Later these steps run automatically through a GitHub runner on the server (see the last section). Until then, this is the way.
 
@@ -102,7 +102,7 @@ journalctl -u cafm-backup -n 20
 **What:** the code with its production packages and the web app, packed the same way the Deploy workflow packs it. Do this on your computer (PHP 8.3 with Composer, and Node 22).
 
 ```sh
-git clone --branch v2-phase1 https://github.com/ahmed1060/CAFM.git cafm-release && cd cafm-release
+git clone --branch v2 https://github.com/ahmed1060/CAFM.git cafm-release && cd cafm-release
 git log --oneline -1    # write down the commit
 (cd Website/Backend && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader)
 (cd Website/Frontend && npm ci && VITE_BASE_URL=https://<api-host> VITE_LICENSE_KEY=<license-key> npm run build)
