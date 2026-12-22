@@ -2777,6 +2777,36 @@ abstract class AppLocalizations {
   /// **'A note is required when the machine is picked from the list on this site.'**
   String get machineNoteRequired;
 
+  /// No description provided for @requestDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind of work'**
+  String get requestDomain;
+
+  /// No description provided for @requestDomainFacility.
+  ///
+  /// In en, this message translates to:
+  /// **'Facility'**
+  String get requestDomainFacility;
+
+  /// No description provided for @requestDomainIndustrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Industrial'**
+  String get requestDomainIndustrial;
+
+  /// No description provided for @requestDomainRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Facility or Industrial for this request.'**
+  String get requestDomainRequired;
+
+  /// No description provided for @machineRequiredIndustrial.
+  ///
+  /// In en, this message translates to:
+  /// **'An Industrial request on this department needs its machine. Pick it from the list or scan it.'**
+  String get machineRequiredIndustrial;
+
   /// No description provided for @machineScanRequired.
   ///
   /// In en, this message translates to:

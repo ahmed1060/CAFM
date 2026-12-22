@@ -1358,5 +1358,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get machineNoteRequired => 'الملاحظة مطلوبة عند اختيار الماكينة من القائمة في هذا الموقع.';
 
   @override
+  String get requestDomain => 'نوع الشغل';
+
+  @override
+  String get requestDomainFacility => 'مرافق';
+
+  @override
+  String get requestDomainIndustrial => 'صناعي';
+
+  @override
+  String get requestDomainRequired => 'اختار مرافق أو صناعي للطلب ده.';
+
+  @override
+  String get machineRequiredIndustrial => 'الطلب الصناعي في القسم ده محتاج الماكينة. اختارها من القائمة أو امسحها.';
+
+  @override
   String get machineScanRequired => 'هذا الموقع يتطلب مسح ملصق QR للماكينة. اضغط مسح لاختيارها.';
 }

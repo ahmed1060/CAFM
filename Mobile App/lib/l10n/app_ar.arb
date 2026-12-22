@@ -459,5 +459,10 @@
   "machineNoteHelp": "هذا الموقع يتطلب مسح ملصق QR للماكينة. إذا اخترتها من القائمة، اكتب السبب (مثلاً ملصق تالف).",
   "machineNotePlaceholder": "مثال: الملصق تالف",
   "machineNoteRequired": "الملاحظة مطلوبة عند اختيار الماكينة من القائمة في هذا الموقع.",
+  "requestDomain": "نوع الشغل",
+  "requestDomainFacility": "مرافق",
+  "requestDomainIndustrial": "صناعي",
+  "requestDomainRequired": "اختار مرافق أو صناعي للطلب ده.",
+  "machineRequiredIndustrial": "الطلب الصناعي في القسم ده محتاج الماكينة. اختارها من القائمة أو امسحها.",
   "machineScanRequired": "هذا الموقع يتطلب مسح ملصق QR للماكينة. اضغط مسح لاختيارها."
 }

@@ -64,10 +64,16 @@ Map<String, dynamic> _$OpenWorkOrderToJson(OpenWorkOrder instance) =>
     };
 
 AssetOptionsMeta _$AssetOptionsMetaFromJson(Map<String, dynamic> json) =>
-    AssetOptionsMeta(requireMachineScan: json['require_machine_scan'] as bool?);
+    AssetOptionsMeta(
+      requireMachineScan: json['require_machine_scan'] as bool?,
+      siteDomain: (json['site_domain'] as num?)?.toInt(),
+    );
 
 Map<String, dynamic> _$AssetOptionsMetaToJson(AssetOptionsMeta instance) =>
-    <String, dynamic>{'require_machine_scan': instance.requireMachineScan};
+    <String, dynamic>{
+      'require_machine_scan': instance.requireMachineScan,
+      'site_domain': instance.siteDomain,
+    };
 
 AssetOptionsResponse _$AssetOptionsResponseFromJson(
   Map<String, dynamic> json,

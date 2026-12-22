@@ -1358,5 +1358,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get machineNoteRequired => 'A note is required when the machine is picked from the list on this site.';
 
   @override
+  String get requestDomain => 'Kind of work';
+
+  @override
+  String get requestDomainFacility => 'Facility';
+
+  @override
+  String get requestDomainIndustrial => 'Industrial';
+
+  @override
+  String get requestDomainRequired => 'Choose Facility or Industrial for this request.';
+
+  @override
+  String get machineRequiredIndustrial => 'An Industrial request on this department needs its machine. Pick it from the list or scan it.';
+
+  @override
   String get machineScanRequired => 'This site requires scanning the machine\'s QR sticker. Tap Scan to choose it.';
 }

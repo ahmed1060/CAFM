@@ -34,6 +34,11 @@ class RequestDto {
   @JsonKey(name: 'machine_note', includeIfNull: false)
   final String? machineNote;
 
+  /// Site domain (Dec 22): on a Both site with no machine, the user picks Facility (1) or
+  /// Industrial (2). Sent only then.
+  @JsonKey(name: 'request_domain', includeIfNull: false)
+  final int? requestDomain;
+
   const RequestDto({
     this.siteId,
     this.buildingId,
@@ -47,6 +52,7 @@ class RequestDto {
     this.assetId,
     this.scanToken,
     this.machineNote,
+    this.requestDomain,
   });
 
   factory RequestDto.fromJson(Map<String, dynamic> json) =>

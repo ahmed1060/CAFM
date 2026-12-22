@@ -6,6 +6,7 @@ import 'package:tameer_client/core/di/injection_container.dart';
 import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/domain/entities/requests/department_response.dart';
 import 'package:tameer_client/domain/entities/requests/request_dto.dart';
+import 'package:tameer_client/domain/respositories/request_repo.dart';
 import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
 import 'package:tameer_client/features/general_components/alert_messages.dart';
 import 'package:tameer_client/features/general_components/overlay_loading.dart';
@@ -46,12 +47,26 @@ class _AddRequestPageState extends State<AddRequestPage> {
   DepartmentCategory? selectedCategory;
   MachineSelection _machine = const MachineSelection();
   final _machineNoteController = TextEditingController();
+  // Site domain (Dec 22): read once from /assets/options; a Both site asks for the request's
+  // domain when no machine is chosen.
+  int? _siteDomain;
+  int? _requestDomain;
 
   @override
   void initState() {
     super.initState();
     requestBloc.add(const GetBuildingsEvent());
     requestBloc.add(const GetDepartmentsEvent());
+    _loadSiteDomain();
+  }
+
+  Future<void> _loadSiteDomain() async {
+    try {
+      final response = await getIt<RequestRepository>().getAssetOptions(limit: 1);
+      if (mounted) setState(() => _siteDomain = response.meta?.siteDomain);
+    } catch (_) {
+      // The server applies the rule on submit either way.
+    }
   }
   @override
   void dispose() {
@@ -203,6 +218,7 @@ class _AddRequestPageState extends State<AddRequestPage> {
                     _buildDepartment(context),
                     _buildDepartmentCategory(context),
                     _buildMachine(context),
+                    _buildRequestDomain(context),
                     const SizedBox(height: 16),
 
                     // Priority
@@ -340,6 +356,7 @@ class _AddRequestPageState extends State<AddRequestPage> {
               return;
             }
             if (!_machineReady(context)) return;
+            if (!_domainReady(context)) return;
             if (_selectedPriority == null) {
               AlertMessages(context).showWarningDialog(
                 AppLocalizations.of(context)!.select_priority_message,
@@ -367,6 +384,10 @@ class _AddRequestPageState extends State<AddRequestPage> {
               machineNote: _machine.asset == null || _machineNoteController.text.trim().isEmpty
                   ? null
                   : _machineNoteController.text.trim(),
+              requestDomain:
+                  MachineRules.asksDomain(siteDomain: _siteDomain, asset: _machine.asset)
+                      ? _requestDomain
+                      : null,
             );
             requestBloc.add(CreateRequestEvent(requestDto));
           },
@@ -450,8 +471,59 @@ class _AddRequestPageState extends State<AddRequestPage> {
       department: department,
       roleId: context.read<AuthBloc>().user?.roleId,
       noteController: _machineNoteController,
-      onChanged: (selection) => _machine = selection,
+      onChanged: (selection) => setState(() => _machine = selection),
     );
+  }
+
+  /// On a Both site with no machine, Facility or Industrial (decision #11).
+  Widget _buildRequestDomain(BuildContext context) {
+    if (!MachineRules.asksDomain(siteDomain: _siteDomain, asset: _machine.asset)) {
+      return const SizedBox.shrink();
+    }
+    final strings = AppLocalizations.of(context)!;
+    Widget choice(int value, String label) => ChoiceChip(
+          label: Text(label),
+          selected: _requestDomain == value,
+          onSelected: (_) => setState(() => _requestDomain = value),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(strings.requestDomain, style: const TextStyle(color: AppColors.textPrimary)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              choice(MachineRules.domainFacility, strings.requestDomainFacility),
+              choice(MachineRules.domainIndustrial, strings.requestDomainIndustrial),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The domain is chosen where asked, and an Industrial Hard request has its machine. The
+  /// server applies the same rules; this saves a failed send.
+  bool _domainReady(BuildContext context) {
+    final strings = AppLocalizations.of(context)!;
+    if (MachineRules.asksDomain(siteDomain: _siteDomain, asset: _machine.asset) &&
+        _requestDomain == null) {
+      AlertMessages(context).showWarningDialog(strings.requestDomainRequired);
+      return false;
+    }
+    if (MachineRules.needsMachine(
+      siteDomain: _siteDomain,
+      chosenDomain: _requestDomain,
+      department: selectedDepartment,
+      asset: _machine.asset,
+    )) {
+      AlertMessages(context).showWarningDialog(strings.machineRequiredIndustrial);
+      return false;
+    }
+    return true;
   }
 
   /// A machine picked from the list on a scan-only site: staff need a note, others must scan.

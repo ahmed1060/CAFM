@@ -104,6 +104,40 @@ void main() {
     expect(MachineRules.parseAssetId(''), isNull);
     expect(MachineRules.parseAssetId(null), isNull);
   });
+
+  // Site domain (Dec 22, decision #11).
+  test('the options meta carries the site domain', () {
+    expect(AssetOptionsMeta.fromJson({'site_domain': 3}).siteDomain, 3);
+    expect(AssetOptionsMeta.fromJson({}).siteDomain, isNull);
+  });
+
+  test('only a Both site with no machine asks for the kind of work', () {
+    expect(MachineRules.asksDomain(siteDomain: MachineRules.siteBoth, asset: null), isTrue);
+    expect(MachineRules.asksDomain(siteDomain: MachineRules.siteBoth, asset: facility), isFalse);
+    expect(MachineRules.asksDomain(siteDomain: MachineRules.siteFacility, asset: null), isFalse);
+    expect(MachineRules.asksDomain(siteDomain: MachineRules.siteIndustrial, asset: null), isFalse);
+    expect(MachineRules.asksDomain(siteDomain: null, asset: null), isFalse);
+  });
+
+  test('an Industrial Hard request needs its machine; Facility and Soft stay as before', () {
+    bool needs(int? site, int? chosen, Department dept, AssetOption? asset) => MachineRules.needsMachine(
+          siteDomain: site,
+          chosenDomain: chosen,
+          department: dept,
+          asset: asset,
+        );
+    expect(needs(MachineRules.siteIndustrial, null, hard, null), isTrue);
+    expect(needs(MachineRules.siteBoth, MachineRules.domainIndustrial, hard, null), isTrue);
+    expect(needs(MachineRules.siteBoth, MachineRules.domainFacility, hard, null), isFalse);
+    expect(needs(MachineRules.siteFacility, null, hard, null), isFalse);
+    expect(needs(MachineRules.siteIndustrial, null, soft, null), isFalse);
+    expect(needs(MachineRules.siteIndustrial, null, hard, industrial), isFalse);
+  });
+
+  test('the request domain is sent only when set', () {
+    expect(const RequestDto(requestDomain: 2).toJson()['request_domain'], 2);
+    expect(const RequestDto().toJson().containsKey('request_domain'), isFalse);
+  });
 }
 
 class _JsonAdapter implements HttpClientAdapter {

@@ -461,5 +461,10 @@
   "machineNoteHelp": "This site requires scanning the machine's QR sticker. If you picked it from the list, say why (for example a damaged sticker).",
   "machineNotePlaceholder": "e.g. sticker damaged",
   "machineNoteRequired": "A note is required when the machine is picked from the list on this site.",
+  "requestDomain": "Kind of work",
+  "requestDomainFacility": "Facility",
+  "requestDomainIndustrial": "Industrial",
+  "requestDomainRequired": "Choose Facility or Industrial for this request.",
+  "machineRequiredIndustrial": "An Industrial request on this department needs its machine. Pick it from the list or scan it.",
   "machineScanRequired": "This site requires scanning the machine's QR sticker. Tap Scan to choose it."
 }

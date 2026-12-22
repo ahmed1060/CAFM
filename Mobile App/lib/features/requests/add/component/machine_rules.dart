@@ -39,6 +39,42 @@ class MachineRules {
       scanRequired(siteRequiresScan: siteRequiresScan, department: department, asset: asset) &&
       (scanToken == null || scanToken.isEmpty);
 
+  // Site domain (Dec 22), as on the server's SiteDomainEnum.
+  static const int siteFacility = 1;
+  static const int siteIndustrial = 2;
+  static const int siteBoth = 3;
+
+  /// Request domain values, as the server's AssetDomainEnum.
+  static const int domainFacility = 1;
+  static const int domainIndustrial = 2;
+
+  /// Decision #11: only a Both site with no machine asks which kind of work this is.
+  static bool asksDomain({required int? siteDomain, required AssetOption? asset}) =>
+      siteDomain == siteBoth && asset == null;
+
+  /// The request is Industrial: its machine is, or with no machine the site is Industrial, or
+  /// the user chose Industrial on a Both site.
+  static bool isIndustrialRequest({
+    required int? siteDomain,
+    required int? chosenDomain,
+    required AssetOption? asset,
+  }) {
+    if (asset != null) return asset.isIndustrial;
+    if (siteDomain == siteIndustrial) return true;
+    return siteDomain == siteBoth && chosenDomain == domainIndustrial;
+  }
+
+  /// An Industrial request on a Hard department needs its machine; Facility stays as in v2.
+  static bool needsMachine({
+    required int? siteDomain,
+    required int? chosenDomain,
+    required Department? department,
+    required AssetOption? asset,
+  }) =>
+      asset == null &&
+      department?.isHard == true &&
+      isIndustrialRequest(siteDomain: siteDomain, chosenDomain: chosenDomain, asset: asset);
+
   /// The QR sticker holds the asset id as plain digits (AssetService::generateAndSaveQrCode).
   static int? parseAssetId(String? raw) {
     final value = raw?.trim() ?? '';

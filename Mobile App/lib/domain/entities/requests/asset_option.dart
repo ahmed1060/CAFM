@@ -113,7 +113,11 @@ class AssetOptionsMeta {
   @JsonKey(name: 'require_machine_scan')
   final bool? requireMachineScan;
 
-  const AssetOptionsMeta({this.requireMachineScan});
+  /// The site's domain (Dec 22): 1 Facility, 2 Industrial, 3 Both.
+  @JsonKey(name: 'site_domain')
+  final int? siteDomain;
+
+  const AssetOptionsMeta({this.requireMachineScan, this.siteDomain});
 
   factory AssetOptionsMeta.fromJson(Map<String, dynamic> json) =>
       _$AssetOptionsMetaFromJson(json);
