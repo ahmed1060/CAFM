@@ -74,7 +74,9 @@
       "ontime_completion": "الإكمال في الوقت المحدد",
       "delayed": "المتأخرة",
       "average_duration": "متوسط المدة"
-    }
+    },
+    "created_by": "أنشأها",
+    "updated_by": "آخر تعديل بواسطة"
   },
   "checklist_header": {
     "title": "قوائم الفحص",
@@ -113,7 +115,7 @@
     "all_status": "جميع الحالات",
     "all_frequencies": "جميع التكرارات",
     "all_sites": "جميع المواقع",
-    "search_checklists":"البحث حسب اسم قائمة المراجعة",
+    "search_checklists": "البحث حسب اسم قائمة المراجعة",
     "category": "تصفية حسب الفئة",
     "all_categories": "جميع الفئات",
     "service_type": "اختر نوع الخدمة",
@@ -124,7 +126,9 @@
     "all_assets": "قطع الغيار",
     "with_spare_part": "مع قطع غيار",
     "without_spare_part": "بدون قطع غيار",
-    "search_open_ppms": "البحث برقم أمر العمل، الأصول، اسم الموقع..."
+    "search_open_ppms": "البحث برقم أمر العمل، الأصول، اسم الموقع...",
+    "department": "القسم",
+    "all_departments": "كل الأقسام"
   },
   "frequencies": {
     "daily": "يومي",
@@ -162,7 +166,8 @@
     "location": "الموقع",
     "completion": "الإنجاز",
     "tasks": "مهام",
-    "unassigned": "غير معين"
+    "unassigned": "غير معين",
+    "department": "القسم"
   },
   "checklist_table": {
     "checklist_name": "اسم قائمة الفحص",
@@ -173,7 +178,8 @@
     "duration": "المدة",
     "tasks": "المهام",
     "actions": "الإجراءات",
-    "duration_placeholder": "{{count}} دقيقة"
+    "duration_placeholder": "{{count}} دقيقة",
+    "sites": "المواقع"
   },
   "actions": {
     "add_plan": "إضافة خطة PPM",
@@ -196,6 +202,17 @@
     "export": "تصدير البيانات",
     "bulk_assign": "تعيين جماعي ({{count}})",
     "delete_selected": "حذف المحدد ({{count}})"
+  },
+  "bulk_result": {
+    "title": "طلبات لم تتغير: {{count}} من {{total}}",
+    "reasons": {
+      "forbidden": "ليس لديك صلاحية على هذه الطلبات: {{count}}",
+      "invalid_technician": "الفني ليس من قسم الطلب: {{count}}",
+      "already_completed": "مغلقة بالفعل: {{count}}",
+      "assignment_expired": "انتهى وقت الإسناد: {{count}}",
+      "not_found": "لم تعد موجودة: {{count}}",
+      "error": "حدث خطأ: {{count}}"
+    }
   },
   "bulk_delete": {
     "title": "تأكيد الحذف",
@@ -272,8 +289,13 @@
       "assign_due_days_integer": "مهلة التعيين يجب أن تكون رقماً صحيحاً",
       "frequency_required": "التكرار مطلوب",
       "category_required": "الفئة مطلوبة اختر فئة أو أصلاً",
-      "tasks_count": "{{count}} مهام"
-    }
+      "tasks_count": "{{count}} مهام",
+      "department_required": "القسم مطلوب"
+    },
+    "department": "القسم",
+    "department_placeholder": "اختر القسم",
+    "category": "الفئة",
+    "category_placeholder": "اختر الفئة (اختياري)"
   },
   "ppm_plans": {
     "actions": {
@@ -282,14 +304,15 @@
     },
     "import_ppm_plans": {
       "title": "استيراد خطط PPM",
-      "description": "استيراد خطط الصيانة الوقائية من ملف CSV أو Excel.",
+      "description": "استيراد خطط الصيانة الوقائية من ملف Excel.",
       "instructions_title": "تعليمات الاستيراد",
       "instruction_1": "قم بتنزيل ملف القالب وتعبئة معلومات خطط PPM",
-      "instruction_2": "الحقول المطلوبة: اسم الخطة، التكرار، الموقع، تاريخ البدء، الأصول",
-      "instruction_3": "قم بتحميل ملف CSV أو Excel المكتمل",
+      "instruction_2": "الحقول المطلوبة: اسم الخطة، التكرار، الموقع، تاريخ البدء، الأصول، القسم",
+      "instruction_3": "قم بتحميل ملف Excel المكتمل",
       "instruction_4": "سيقوم النظام بالتحقق واستيراد خطط PPM تلقائياً",
+      "instruction_5": "القسم (العمود K): اسم القسم بالإنجليزية أو العربية، أو الكود الخاص به (مثل Maintenance أو MNT). ويجب أن يكون القسم متاحاً في الموقع.",
       "download_template": "تنزيل النموذج",
-      "upload_label": "قم بإسقاط ملف CSV أو Excel هنا أو انقر للتصفح",
+      "upload_label": "قم بإسقاط ملف Excel هنا أو انقر للتصفح",
       "import_button": "استيراد",
       "cancel_button": "إلغاء",
       "created_count": "تم الإنشاء بنجاح",
@@ -305,14 +328,14 @@
     },
     "import_ppm_checklists": {
       "title": "استيراد قوائم الفحص",
-      "description": "استيراد قوائم فحص الصيانة الوقائية من ملف CSV أو Excel.",
+      "description": "استيراد قوائم فحص الصيانة الوقائية من ملف Excel.",
       "instructions_title": "تعليمات الاستيراد",
       "instruction_1": "قم بتنزيل ملف القالب وتعبئة معلومات القائمة",
       "instruction_2": "الحقول المطلوبة: اسم القائمة، الفئة، التكرار، الموقع، الأصول",
-      "instruction_3": "قم بتحميل ملف CSV أو Excel المكتمل",
+      "instruction_3": "قم بتحميل ملف Excel المكتمل",
       "instruction_4": "سيقوم النظام بالتحقق واستيراد القوائم تلقائياً",
       "download_template": "تنزيل النموذج",
-      "upload_label": "قم بإسقاط ملف CSV أو Excel هنا أو انقر للتصفح",
+      "upload_label": "قم بإسقاط ملف Excel هنا أو انقر للتصفح",
       "import_button": "استيراد",
       "cancel_button": "إلغاء",
       "created_count": "تم الإنشاء بنجاح",
@@ -346,14 +369,14 @@
     "no_groups_warning": "لا توجد مجموعات مهام. يرجى إنشاء مجموعة مهام واحدة على الأقل لإضافة المهام.",
     "import_tasks": {
       "title": "استيراد المهام",
-      "description": "استيراد مهام الصيانة من ملف CSV أو Excel.",
+      "description": "استيراد مهام الصيانة من ملف Excel.",
       "instructions_title": "تعليمات الاستيراد",
       "instruction_1": "قم بتنزيل ملف النموذج وتعبئة معلومات المهام",
       "instruction_2": "الحقول المطلوبة: اسم المهمة (عربي / إنجليزي)، مجموعة المهام، حالة الإلزامية",
-      "instruction_3": "قم برفع ملف CSV أو Excel بعد إكماله",
+      "instruction_3": "قم برفع ملف Excel بعد إكماله",
       "instruction_4": "سيقوم النظام بالتحقق من صحة البيانات واستيراد المهام تلقائياً",
       "download_template": "تصدير النموذج",
-      "upload_label": "اسحب وأفلت ملف CSV أو Excel هنا أو اضغط للاختيار",
+      "upload_label": "اسحب وأفلت ملف Excel هنا أو اضغط للاختيار",
       "import_button": "استيراد المهام",
       "cancel_button": "إلغاء",
       "done_button": "تم"
@@ -382,7 +405,12 @@
     "no_categories": "لا توجد فئات",
     "assign_to_asset": "التعيين لأصل",
     "no_asset": "لا يوجد أصل",
-    "select_asset": "اختر أصل"
+    "select_asset": "اختر أصل",
+    "sites": "المواقع",
+    "select_sites": "اختر المواقع",
+    "sites_hint": "اتركه فارغًا لاستخدام موقعك الحالي.",
+    "sites_required": "اختر موقعًا واحدًا على الأقل.",
+    "sites_follow_asset": "قائمة الفحص الخاصة بأصل تُستخدم في موقع هذا الأصل."
   },
   "common_tools": {
     "multimeter": "مقياس متعدد (Multimeter)",
@@ -399,5 +427,11 @@
     "description": "هذا الإجراء لا يمكن التراجع عنه.",
     "confirmation_text": "هل أنت متأكد أنك تريد حذف",
     "remove_message": "سيؤدي هذا إلى إزالته من النظام."
+  },
+  "delete_plan_dialog": {
+    "title": "حذف خطة PPM",
+    "description": "هذا الإجراء لا يمكن التراجع عنه.",
+    "confirmation_text": "هل أنت متأكد أنك تريد حذف خطة PPM هذه؟",
+    "open_orders_note": "تُحذف مع الخطة أوامر العمل المفتوحة المقدَّمة أو المُسندة. وإذا بدأ تنفيذ أي أمر عمل من أوامرها، فلا يمكن حذف الخطة حتى يتم إغلاقه."
   }
 }

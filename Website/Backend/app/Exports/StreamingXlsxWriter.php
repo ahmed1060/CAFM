@@ -74,6 +74,7 @@ class StreamingXlsxWriter
         $zip = new \ZipArchive();
         if ($zip->open($destinationPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
             $this->cleanup();
+
             throw new \RuntimeException('Unable to create XLSX zip archive.');
         }
 
@@ -91,17 +92,20 @@ class StreamingXlsxWriter
         if ($realPath === false || ! is_file($realPath)) {
             $zip->close();
             $this->cleanup();
+
             throw new \RuntimeException('Temporary worksheet file is missing for XLSX export.');
         }
 
         if (! $zip->addFile($realPath, 'xl/worksheets/sheet1.xml')) {
             $zip->close();
             $this->cleanup();
+
             throw new \RuntimeException('Unable to add worksheet to XLSX archive.');
         }
 
         if (! $zip->close()) {
             $this->cleanup();
+
             throw new \RuntimeException('Unable to finalize XLSX zip archive.');
         }
 

@@ -51,6 +51,40 @@ class RunningHoursSchedule
         return $plan->hours_interval !== null || $plan->calendar_every !== null;
     }
 
+    /**
+     * Merge decision #12 (owner, Dec 22): a plan counted per machine (running hours or a calendar
+     * limit) may hold Industrial assets only. Facility assets keep classic plans.
+     *
+     * @param  array<int, int|string>  $assetIds  the assets the plan will hold
+     * @return string|null  the problem, or null when the plan is fine
+     */
+    public static function facilityAssetProblem(bool $machineSchedule, array $assetIds): ?string
+    {
+        if (! $machineSchedule || $assetIds === []) {
+            return null;
+        }
+
+        $facility = Asset::query()
+            ->whereIn('id', array_map('intval', $assetIds))
+            ->where('asset_domain', '!=', \App\Enums\AssetDomainEnum::INDUSTRIAL)
+            ->orderBy('serial_number')
+            ->pluck('serial_number')
+            ->all();
+
+        return $facility === []
+            ? null
+            : 'A running-hours or calendar-limit schedule is for Industrial assets only; these assets are Facility: '.implode(', ', $facility).'.';
+    }
+
+    /** @throws \Illuminate\Validation\ValidationException */
+    public static function assertIndustrialOnly(bool $machineSchedule, array $assetIds): void
+    {
+        $problem = self::facilityAssetProblem($machineSchedule, $assetIds);
+        if ($problem !== null) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['hours_interval' => $problem]);
+        }
+    }
+
     /** Running hours / Calendar / Whichever first, or null for a classic plan. */
     public static function triggerLabel(PpmPlan $plan): ?string
     {
@@ -473,7 +507,13 @@ class RunningHoursSchedule
         $plan = $schedule->plan;
         $asset = $schedule->asset;
         $siteId = (int) $asset->site_id;
-        $createdBy = User::query()->value('id'); // V7-TEMP(P1-26): as the classic generator does
+        // Merge #15 (owner, Dec 22): as Phase 1's classic generator, the hidden System account creates
+        // the order and the order takes the plan's department (an old plan with none: Maintenance, P1-29).
+        $createdBy = User::systemAccountId();
+        $companyId = $plan->department_id === null ? \App\Models\Site::query()->whereKey($siteId)->value('company_id') : null;
+        $departmentId = $plan->department_id !== null
+            ? (int) $plan->department_id
+            : ($companyId !== null ? \App\Support\MaintenanceDepartment::id((int) $companyId) : null);
         if ($siteId <= 0 || ! $createdBy) {
             Log::warning('ppm.running_hours.skipped', ['schedule_id' => $schedule->id, 'site_id' => $siteId]);
 
@@ -499,6 +539,8 @@ class RunningHoursSchedule
             'building_id' => $buildingId,
             'floor_id' => $floorId,
             'service_type' => ServiceTypeEnum::MAINTENANCE,
+            'department_id' => $departmentId,
+            'department_category_id' => $plan->department_category_id,
             'priority' => WorkOrderPriorityEnum::MEDIUM,
             'description' => "PPM: {$plan->plan_number} – {$name} ({$why})",
             'status' => WorkOrderStatusEnum::SUBMITTED,

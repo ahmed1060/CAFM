@@ -2,6 +2,7 @@
 
 namespace App\Services\Industrial;
 
+use App\Enums\AssetDomainEnum;
 use App\Enums\AssetStatusEnum;
 use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
@@ -19,6 +20,7 @@ use Illuminate\Validation\ValidationException;
  * - Last maintenance = completion date of its latest PPM. Next maintenance = due date of its earliest
  *   open PPM, an overdue one included.
  * - An asset with no PPM work order keeps the dates typed in its form or template.
+ * - Industrial assets only (merge decision, Dec 22): Facility assets keep Phase 1's manual status.
  *
  * V7-TEMP(P1-25): called from WorkOrderObserver for now. When Phase 1's work-order state machine
  * (P1-25) is merged in, call refresh() from its transitions instead and drop the observer.
@@ -49,7 +51,9 @@ class AssetMaintenanceState
         }
 
         $asset = Asset::query()->find($assetId);
-        if (! $asset) {
+        // Merge decision (owner, Dec 22): the automatic status and dates apply to Industrial assets
+        // only; a Facility asset keeps Phase 1's manual status and dates.
+        if (! $asset || ! $asset->isIndustrial()) {
             return;
         }
 
@@ -115,6 +119,44 @@ class AssetMaintenanceState
     }
 
     /**
+     * The open work (In progress or On hold) on each of these assets that is Industrial, for the
+     * warning a new request shows (merge decision, Dec 22: warn, and the user chooses whether to go
+     * on). Facility assets are left out. Two queries for the whole list.
+     *
+     * @param  array<int, int>  $assetIds
+     * @return array<int, array{id: int, wo_number: ?string, status: int, work_order_type: int}>
+     */
+    public function openWorkFor(array $assetIds): array
+    {
+        $industrial = $assetIds === [] ? [] : Asset::query()
+            ->whereIn('id', $assetIds)
+            ->where('asset_domain', AssetDomainEnum::INDUSTRIAL)
+            ->pluck('id')
+            ->all();
+        if ($industrial === []) {
+            return [];
+        }
+
+        $open = [];
+        WorkOrder::query()
+            ->whereIn('asset_id', $industrial)
+            ->whereIn('status', self::ACTIVE_WORK)
+            ->whereNull('completed_at')
+            ->orderBy('id')
+            ->get(['id', 'wo_number', 'status', 'work_order_type', 'asset_id'])
+            ->each(function (WorkOrder $wo) use (&$open) {
+                $open[(int) $wo->asset_id] ??= [
+                    'id' => (int) $wo->id,
+                    'wo_number' => $wo->wo_number,
+                    'status' => (int) $wo->status,
+                    'work_order_type' => (int) $wo->work_order_type,
+                ];
+            });
+
+        return $open;
+    }
+
+    /**
      * Refuse what the work orders decide when it is sent by hand (create or update of an asset).
      *
      * @param  array<string, mixed>  $data  validated request data
@@ -123,6 +165,13 @@ class AssetMaintenanceState
      */
     public function guardManualFields(array $data, ?Asset $existing = null): void
     {
+        // Merge decision (owner, Dec 22): the lock applies to Industrial assets only (the domain
+        // sent, else the asset's own; a new asset with none is Facility).
+        $domain = (int) ($data['asset_domain'] ?? $existing?->asset_domain ?? AssetDomainEnum::FACILITY);
+        if ($domain !== AssetDomainEnum::INDUSTRIAL) {
+            return;
+        }
+
         $errors = [];
 
         if (array_key_exists('status', $data) && $data['status'] !== null && $data['status'] !== '') {

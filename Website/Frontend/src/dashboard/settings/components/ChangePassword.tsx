@@ -74,21 +74,12 @@ export default function ChangePassword() {
                 variant="subtle"
                 {...register("newPassword", {
                   required: "New password is required",
+                  // The backend's rule, the same on web and mobile: at least 8
+                  // characters (P1-23, FRM-07). The server's 422 message shows if it
+                  // ever asks for more.
                   minLength: {
                     value: 8,
                     message: "Minimum 8 characters required",
-                  },
-                  validate: {
-                    uppercase: (value) =>
-                      /[A-Z]/.test(value) ||
-                      "At least one uppercase letter required",
-
-                    number: (value) =>
-                      /[0-9]/.test(value) || "At least one number required",
-
-                    special: (value) =>
-                      /[!@#$%^&*(),.?":{}|<>]/.test(value) ||
-                      "At least one special character required",
                   },
                 })}
               />

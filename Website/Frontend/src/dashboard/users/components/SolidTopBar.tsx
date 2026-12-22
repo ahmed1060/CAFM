@@ -8,6 +8,7 @@ interface SolidTopBarProps {
 }
 import { IoArrowBack } from "react-icons/io5";
 import { useNavigate } from "react-router";
+import { a11yLabel } from "@/core/utils/a11y";
 
 export default function SolidTopBar({
   title,
@@ -35,7 +36,7 @@ export default function SolidTopBar({
           gap={3}
           flexDirection={i18n.language === "ar" ? "row-reverse" : "row"}
         >
-          <Button
+          <Button aria-label={a11yLabel("back")}
             variant="ghost"
             size="md"
             _hover={{ bg: "gray.100" }}

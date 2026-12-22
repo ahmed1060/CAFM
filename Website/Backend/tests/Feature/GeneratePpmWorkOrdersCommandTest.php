@@ -44,41 +44,28 @@ class GeneratePpmWorkOrdersCommandTest extends TestCase
      */
     public function test_ppm_cycle_unique_constraint_prevents_duplicates(): void
     {
-        $this->markTestSkipped('Requires migrated DB with work_orders and ppm_plans. Run after migrate.');
+        // One order per plan, asset and due date (uq_work_orders_ppm_asset_cycle).
+        $fixture = $this->createDuePlanFixture();
 
-        $planId = 1;
-        $dueDate = now()->toDateString();
-
-        WorkOrder::create([
-            'ppm_plan_id' => $planId,
-            'ppm_due_date' => $dueDate,
-            'work_order_type' => \App\Enums\WorkOrderTypeEnum::PPM,
-            'site_id' => 1,
-            'building_id' => 1,
-            'floor_id' => 1,
-            'service_type' => 1,
-            'priority' => 3,
+        $row = fn (string $number): array => [
+            'ppm_plan_id' => $fixture['plan']->id,
+            'asset_id' => $fixture['asset']->id,
+            'ppm_due_date' => $fixture['due_date'],
+            'work_order_type' => WorkOrderTypeEnum::PPM,
+            'site_id' => $fixture['site_id'],
+            'building_id' => $fixture['building_id'],
+            'floor_id' => $fixture['floor_id'],
+            'priority' => WorkOrderPriorityEnum::LOW,
             'description' => 'PPM test',
-            'status' => 1,
-            'created_by' => 1,
-            'wo_number' => 'WO-2026-001',
-        ]);
+            'status' => WorkOrderStatusEnum::SUBMITTED,
+            'created_by' => $fixture['user']->id,
+            'wo_number' => $number,
+        ];
+
+        WorkOrder::query()->create($row('WO-2026-001'));
 
         $this->expectException(\Illuminate\Database\UniqueConstraintViolationException::class);
-        WorkOrder::create([
-            'ppm_plan_id' => $planId,
-            'ppm_due_date' => $dueDate,
-            'work_order_type' => \App\Enums\WorkOrderTypeEnum::PPM,
-            'site_id' => 1,
-            'building_id' => 1,
-            'floor_id' => 1,
-            'service_type' => 1,
-            'priority' => 3,
-            'description' => 'PPM test 2',
-            'status' => 1,
-            'created_by' => 1,
-            'wo_number' => 'WO-2026-002',
-        ]);
+        WorkOrder::query()->create($row('WO-2026-002'));
     }
 
     public function test_command_creates_ppm_work_order_with_plan_maintenance_tasks(): void
@@ -342,6 +329,7 @@ class GeneratePpmWorkOrdersCommandTest extends TestCase
         $plan->assets()->attach($asset->id);
 
         $checklist = Checklist::query()->create([
+            'site_id' => $siteId,
             'category_id' => $categoryId,
             'name' => ['en' => 'Cooling Checklist'],
             'frequency' => FrequencyEnum::MONTHLY,
@@ -461,12 +449,14 @@ class GeneratePpmWorkOrdersCommandTest extends TestCase
         $plan->assets()->attach([$hvacAsset->id, $electricalAsset->id]);
 
         $hvacChecklist = Checklist::query()->create([
+            'site_id' => $siteId,
             'category_id' => $hvacCategoryId,
             'name' => ['en' => 'HVAC Checklist'],
             'frequency' => FrequencyEnum::MONTHLY,
         ]);
 
         $electricalChecklist = Checklist::query()->create([
+            'site_id' => $siteId,
             'category_id' => $electricalCategoryId,
             'name' => ['en' => 'Electrical Checklist'],
             'frequency' => FrequencyEnum::MONTHLY,

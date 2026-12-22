@@ -3,12 +3,16 @@
 namespace App\Http\Requests\Dashboard\Checklists;
 
 use App\Enums\FrequencyEnum;
+use App\Http\Requests\Concerns\ChecksCategoryChain;
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class StoreChecklistRequest extends FormRequest
 {
+    use ChecksCategoryChain;
+
     protected function prepareForValidation(): void
     {
         if ($this->has('asset_type_id') && ! $this->has('type_id')) {
@@ -17,7 +21,7 @@ class StoreChecklistRequest extends FormRequest
     }
 
     /**
-     * Determine if the user is authorized to make this request. 
+     * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
     {
@@ -35,28 +39,31 @@ class StoreChecklistRequest extends FormRequest
             'category_id' => [
                 'nullable',
                 'integer',
-                'exists:asset_categories,id',
+                ActiveExists::live('asset_categories'),
             ],
             'asset_id' => [
                 'nullable',
                 'integer',
-                'exists:assets,id',
+                ActiveExists::live('assets'),
             ],
-            'site_id' => ['nullable', 'integer', 'exists:sites,id'],
+            'site_id' => ['nullable', 'integer', ActiveExists::live('sites')],
+            // P1-33: a category checklist can be offered at one or more sites.
+            'site_ids' => ['sometimes', 'array', 'min:1'],
+            'site_ids.*' => ['integer', 'distinct', ActiveExists::live('sites')],
             'sub_category_id' => [
                 'nullable',
                 'integer',
-                'exists:asset_categories,id',
+                ActiveExists::live('asset_categories'),
             ],
             'type_id' => [
                 'nullable',
                 'integer',
-                'exists:asset_categories,id',
+                ActiveExists::live('asset_categories'),
             ],
             'asset_type_id' => [
                 'nullable',
                 'integer',
-                'exists:asset_categories,id',
+                ActiveExists::live('asset_categories'),
             ],
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
@@ -74,7 +81,7 @@ class StoreChecklistRequest extends FormRequest
             'maintenance_tasks.*.description' => ['nullable', 'string'],
             'maintenance_tasks.*.required' => ['required', 'boolean'],
             'maintenance_tasks.*.order' => ['required', 'integer', 'min:1'],
-            'maintenance_tasks.*.task_group_id' => ['nullable', 'integer', 'exists:checklist_task_groups,id'],
+            'maintenance_tasks.*.task_group_id' => ['nullable', 'integer', ActiveExists::live('checklist_task_groups')],
         ];
     }
 
@@ -90,6 +97,10 @@ class StoreChecklistRequest extends FormRequest
 
             if (count($filledCategoryFields) > 0 && $hasAsset) {
                 $validator->errors()->add('asset_id', 'Use either a category or asset_id, not both.');
+            }
+
+            if (count($filledCategoryFields) > 0 && $validator->errors()->isEmpty()) {
+                $this->addCategoryChainErrors($validator);
             }
         });
     }

@@ -5,15 +5,16 @@ namespace Database\Seeders;
 use App\Enums\CompanyIndustryEnum;
 use App\Enums\CompanyTypeEnum;
 use App\Models\Company;
-use Illuminate\Database\Seeder;
 
-class CompanySeeder extends Seeder
+class CompanySeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         // Example logistics company (matching the UI screenshot concept)
         $deltaLogistics = Company::create([
             'name' => 'Delta Logistics Egypt',

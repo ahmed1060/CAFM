@@ -2,12 +2,17 @@
 
 namespace Tests\Feature\Dashboard;
 
+use App\Enums\CompanyTypeEnum;
 use App\Enums\FrequencyEnum;
+use App\Enums\PermissionEnum;
+use App\Enums\SiteStatusEnum;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Models\Checklist;
 use App\Models\ChecklistTaskGroup;
+use App\Models\Company;
 use App\Models\MaintenanceTask;
+use App\Models\Site;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,12 +23,14 @@ class ChecklistTaskGroupTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function actingAdmin(): User
+    private function actingAdmin(?Site $site = null): User
     {
         $this->seed(RolePermissionSeeder::class);
 
         $admin = User::factory()->create([
             'status' => UserStatusEnum::ACTIVE,
+            'company_id' => $site?->company_id,
+            'current_site_id' => $site?->id,
         ]);
         $admin->assignRole(UserRoleEnum::ADMIN);
         Sanctum::actingAs($admin);
@@ -31,24 +38,59 @@ class ChecklistTaskGroupTest extends TestCase
         return $admin;
     }
 
-    private function createChecklist(): Checklist
+    private function createChecklist(?Site $site = null): Checklist
     {
         return Checklist::query()->create([
             'name' => ['en' => 'HVAC Checklist', 'ar' => 'قائمة HVAC'],
             'frequency' => FrequencyEnum::MONTHLY,
+            'site_id' => $site?->id,
         ]);
+    }
+
+    private function createSite(): Site
+    {
+        $company = Company::query()->create([
+            'name' => 'Test Company',
+            'type' => CompanyTypeEnum::CORPORATION,
+        ]);
+
+        return Site::query()->create([
+            'company_id' => $company->id,
+            'name' => ['en' => 'Test Site', 'ar' => 'Test Site'],
+            'status' => SiteStatusEnum::ACTIVE,
+        ]);
+    }
+
+    public function test_only_super_admins_can_open_and_add_tasks_to_a_checklist_with_no_site(): void
+    {
+        $actor = $this->actingAdmin($this->createSite());
+        $checklist = $this->createChecklist();
+        $url = '/api/v1/checklists/'.$checklist->id;
+        $task = [
+            'checklist_id' => $checklist->id,
+            'name' => ['en' => 'Test task', 'ar' => 'Test task'],
+        ];
+
+        $this->getJson($url)->assertForbidden();
+        $this->postJson('/api/v1/maintenance-tasks', $task)->assertForbidden();
+
+        $actor->assignRole(UserRoleEnum::SUPER_ADMIN);
+        $this->getJson($url)->assertOk();
+        $this->postJson('/api/v1/maintenance-tasks', $task)->assertCreated();
     }
 
     public function test_crud_checklist_task_groups_without_checklist_id(): void
     {
-        $this->actingAdmin();
+        $actor = $this->actingAdmin();
+        $this->postJson('/api/v1/checklist-task-groups')->assertForbidden();
+        $actor->assignRole(UserRoleEnum::SUPER_ADMIN);
 
         $create = $this->postJson('/api/v1/checklist-task-groups', [
             'name' => ['en' => 'Safety', 'ar' => 'سلامة'],
             'order' => 1,
         ]);
 
-        $create->assertOk()
+        $create->assertCreated()
             ->assertJsonPath('data.name.en', 'Safety');
 
         $this->assertDatabaseHas('checklist_task_groups', [
@@ -77,8 +119,9 @@ class ChecklistTaskGroupTest extends TestCase
 
     public function test_checklist_show_returns_tasks_grouped(): void
     {
-        $this->actingAdmin();
-        $checklist = $this->createChecklist();
+        $site = $this->createSite();
+        $this->actingAdmin($site);
+        $checklist = $this->createChecklist($site);
 
         $group = ChecklistTaskGroup::query()->create([
             'name' => ['en' => 'Safety', 'ar' => 'سلامة'],
@@ -119,8 +162,9 @@ class ChecklistTaskGroupTest extends TestCase
 
     public function test_maintenance_task_accepts_task_group_id(): void
     {
-        $this->actingAdmin();
-        $checklist = $this->createChecklist();
+        $site = $this->createSite();
+        $this->actingAdmin($site)->givePermissionTo(PermissionEnum::PPM_CREATE_PLAN);
+        $checklist = $this->createChecklist($site);
 
         $group = ChecklistTaskGroup::query()->create([
             'name' => ['en' => 'Electrical', 'ar' => 'كهرباء'],
@@ -135,7 +179,7 @@ class ChecklistTaskGroupTest extends TestCase
             'order' => 1,
         ]);
 
-        $response->assertOk()
+        $response->assertCreated()
             ->assertJsonPath('data.task_group_id', $group->id)
             ->assertJsonPath('data.task_group.id', $group->id);
     }

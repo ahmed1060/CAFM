@@ -16,7 +16,7 @@ require __DIR__.'/../vendor/autoload.php';
 $app = require __DIR__.'/../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
-$generator = new ApiDocGenerator;
+$generator = new ApiDocGenerator();
 $spec = $generator->build();
 
 $json = json_encode($spec, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
@@ -27,7 +27,6 @@ if ($json === false) {
 
 $targets = [
     dirname(__DIR__).'/docs/api/openapi.json',
-    dirname(__DIR__).'/public/api-docs/openapi.json',
 ];
 
 foreach ($targets as $target) {
@@ -47,7 +46,7 @@ foreach ($spec['paths'] as $pathItem) {
     $operations += count($pathItem);
 }
 
-echo "Wrote {$operations} operations to docs/api/openapi.json and public/api-docs/openapi.json\n";
+echo "Wrote {$operations} operations to docs/api/openapi.json\n";
 
 final class ApiDocGenerator
 {
@@ -96,7 +95,6 @@ final class ApiDocGenerator
         'Spare parts' => 'Spare parts recorded against a work order.',
         'Assets' => 'Asset register, QR codes, media, related PPM plans, and import/export.',
         'Imports and exports' => 'Status of queued spreadsheet imports and exports.',
-        'Development' => 'Local helpers for mail and Reverb. Do not call these from production clients.',
     ];
 
     /**
@@ -150,7 +148,7 @@ final class ApiDocGenerator
                         'type' => 'http',
                         'scheme' => 'bearer',
                         'bearerFormat' => 'Sanctum personal access token',
-                        'description' => 'Token returned by POST /v1/auth/login. Send it as `Authorization: Bearer {token}`.',
+                        'description' => 'Token returned after login or successful two-factor verification. Send it as `Authorization: Bearer {token}`.',
                     ],
                 ],
                 'parameters' => [
@@ -267,10 +265,6 @@ final class ApiDocGenerator
         if ($permissions !== []) {
             $descriptionParts[] = 'Permission: `'.implode('`, `', $permissions).'`. Super admin bypasses permission checks.';
         }
-        if ($tag === 'Development') {
-            $descriptionParts[] = 'Development helper. It is not part of the supported client contract.';
-        }
-
         $operation = [
             'tags' => [$tag],
             'summary' => $summary,
@@ -438,7 +432,7 @@ final class ApiDocGenerator
 
         $model = $this->modelForController($class);
         if ($isCollection && $model !== null && property_exists($model, 'filterable')) {
-            $instance = new $model;
+            $instance = new $model();
             foreach ((array) $instance->filterable as $attribute) {
                 $names[(string) $attribute] = true;
             }
@@ -597,6 +591,7 @@ final class ApiDocGenerator
             if (! is_subclass_of($typeName, FormRequest::class)) {
                 continue;
             }
+
             try {
                 /** @var FormRequest $request */
                 $request = $typeName::create('/', 'POST');
@@ -998,7 +993,16 @@ final class ApiDocGenerator
             || in_array($method, ['downloadTemplate', 'export', 'exportFull', 'download', 'downloadQrCode'], true)
         );
 
-        if ($fileDownload) {
+        if ($class === \App\Http\Controllers\Website\Auth\AuthController::class && in_array($method, ['login', 'verifyTwoFactorCode'], true)) {
+            $responses[$success] = [
+                'description' => 'Sign-in response. A pending token is valid only for the two-factor challenge.',
+                'content' => [
+                    'application/json' => [
+                        'schema' => ['$ref' => '#/components/schemas/AuthSession'],
+                    ],
+                ],
+            ];
+        } elseif ($fileDownload) {
             $responses[$success] = [
                 'description' => 'File download. Import templates and exports are Excel workbooks (`.xlsx`). QR downloads are images.',
                 'content' => [
@@ -1118,6 +1122,7 @@ final class ApiDocGenerator
                 $use = trim($use);
                 if (preg_match('/^(.+?)\s+as\s+(.+)$/', $use, $alias)) {
                     $map[trim($alias[2])] = trim($alias[1]);
+
                     continue;
                 }
                 $map[class_basename($use)] = $use;
@@ -1360,7 +1365,6 @@ final class ApiDocGenerator
             'spare-parts' => 'Spare parts',
             'assets', 'asset-media' => 'Assets',
             'import-batches', 'exports' => 'Imports and exports',
-            'test-notification-mail', 'test-reverb' => 'Development',
             default => Str::headline($segment),
         };
     }
@@ -1413,6 +1417,16 @@ final class ApiDocGenerator
     private function sharedSchemas(): array
     {
         return [
+            'AuthSession' => [
+                'type' => 'object',
+                'required' => ['user', 'token', 'two_factor_required', 'message'],
+                'properties' => [
+                    'user' => ['$ref' => '#/components/schemas/WebsiteUserResource'],
+                    'token' => ['type' => 'string'],
+                    'two_factor_required' => ['type' => 'boolean'],
+                    'message' => ['type' => 'string'],
+                ],
+            ],
             'Message' => [
                 'type' => 'object',
                 'properties' => [
@@ -1478,13 +1492,13 @@ Authorization: Bearer {token}
 Accept: application/json
 ```
 
-Login can also register a push token. Send `X-FCM-Token`, and optionally `X-Platform` and `X-Device-Name`.
+Sign-in can also register a push token. Send `X-FCM-Token` and optionally `X-Platform` and `X-Device-Name` on the request that completes sign-in.
 
-If the company requires two-factor authentication, `two_factor_required` is true. Call `POST /v1/auth/2fa/send`, then `POST /v1/auth/2fa/verify` with the code.
+When `two_factor_required` is true, login emails a code and returns a pending token. Send the pending bearer token to `POST /v1/auth/2fa/verify` with the code. A successful response returns a replacement token and `two_factor_required: false`. Use the pending token to resend a code or sign out. Other authenticated routes return HTTP 403 until verification. Codes expire after 10 minutes, pending tokens after 15 minutes, and five failed attempts within 15 minutes trigger HTTP 429.
 
 Password reset has three steps: `POST /v1/auth/forgot-password` (always responds the same way, so it does not reveal whether the email exists), `POST /v1/auth/verify-reset-otp`, then `POST /v1/auth/reset-password` with the `reset_token`.
 
-Registration (`POST /v1/auth/register`) creates an account that stays under review until an administrator activates it. Load the site list for that form from `GET /v1/auth/sites`.
+Registration (`POST /v1/auth/register`) creates a `client_user` account that stays under review until an approver activates it. The server ignores `role` if an older client sends it. Load the site list for that form from `GET /v1/auth/sites`.
 
 ## Language
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard\Users;
 
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AssignSitesRequest extends FormRequest
@@ -23,7 +24,7 @@ class AssignSitesRequest extends FormRequest
     {
         return [
             'site_ids' => ['required', 'array'],
-            'site_ids.*' => ['required', 'integer', 'exists:sites,id'],
+            'site_ids.*' => ['required', 'integer', ActiveExists::live('sites')],
         ];
     }
 }

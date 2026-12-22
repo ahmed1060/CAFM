@@ -145,10 +145,20 @@ class IndustrialTemplatesTest extends TestCase
         $site = $this->makeSite();
         $machine = $this->makeMachine($site);
         $this->makeUser(UserRoleEnum::SUPERVISOR, $site);
+        $this->makeDepartment($site);
+        // Phase 1 (P1-34): an asset in column G needs a checklist in the row that covers it.
+        $checklist = \App\Models\Checklist::query()->create([
+            'site_id' => $site->id,
+            'asset_id' => $machine->id,
+            'name' => ['en' => 'Seamer checks', 'ar' => 'Seamer checks'],
+            'frequency' => \App\Enums\FrequencyEnum::MONTHLY,
+        ]);
+        $checklist->sites()->syncWithoutDetaching([$site->id]);
         $file = $this->sheet('PPM Plans', [
-            ['B' => 'Seamer 500 h or 1 month', 'C' => 'Seamer 500 h', 'D' => 'Monthly', 'E' => 'Active', 'F' => '2026-12-01',
-                'G' => $machine->serial_number, 'K' => 500, 'L' => 1, 'M' => '2026-11-20', 'N' => 14900],
-            ['B' => 'Classic', 'C' => 'Classic', 'D' => 'Monthly', 'E' => 'Active', 'F' => '2026-12-20'],
+            ['B' => 'Seamer 500 h or 1 month', 'C' => 'Seamer 500 h', 'D' => 'Monthly', 'E' => 'Active', 'F' => '2026-12-01', 'K' => 'Maintenance',
+                // Merge decision #9: K is Phase 1's Department, the machine columns are L-O.
+                'G' => $machine->serial_number, 'H' => $checklist->id, 'L' => 500, 'M' => 1, 'N' => '2026-11-20', 'O' => 14900],
+            ['B' => 'Classic', 'C' => 'Classic', 'D' => 'Monthly', 'E' => 'Active', 'F' => '2026-12-20', 'K' => 'Maintenance'],
         ]);
 
         $result = app(PpmPlanTemplateImport::class)->import($file, ['site_id' => $site->id]);
@@ -169,7 +179,7 @@ class IndustrialTemplatesTest extends TestCase
 
         $this->assertStringStartsWith('Asset Domain', (string) $assets->getCell('N1')->getValue());
         $this->assertStringStartsWith('Counter Reading Date', (string) $assets->getCell('V1')->getValue());
-        $this->assertStringStartsWith('Every (running hours', (string) $plans->getCell('K1')->getValue());
-        $this->assertStringStartsWith('Last done hours', (string) $plans->getCell('N1')->getValue());
+        $this->assertStringStartsWith('Every (running hours', (string) $plans->getCell('L1')->getValue());
+        $this->assertStringStartsWith('Last done hours', (string) $plans->getCell('O1')->getValue());
     }
 }

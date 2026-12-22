@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard\WorkPermits;
 
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AttachAssetsRequest extends FormRequest
@@ -23,7 +24,7 @@ class AttachAssetsRequest extends FormRequest
     {
         return [
             'asset_ids' => ['required', 'array', 'min:1'],
-            'asset_ids.*' => ['required', 'integer', 'exists:assets,id'],
+            'asset_ids.*' => ['required', 'integer', ActiveExists::live('assets')],
         ];
     }
 }

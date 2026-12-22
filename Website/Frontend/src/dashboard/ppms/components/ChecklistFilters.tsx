@@ -14,7 +14,7 @@ import type {
 } from "../types/ppms.types";
 import {
   useGetAssetCategories,
-  useGetAssets,
+  useGetAllAssets,
 } from "@/dashboard/assets/hooks/assetsQueries";
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
 
@@ -33,7 +33,7 @@ export default function ChecklistFilters({
   const { data: categories, isFetching: isFetchingCategories } =
     useGetAssetCategories({});
 
-  const { data: assets, isFetching: assetsLoading } = useGetAssets({
+  const { data: assets, isFetching: assetsLoading } = useGetAllAssets({
     site_id: siteId || "",
   });
 

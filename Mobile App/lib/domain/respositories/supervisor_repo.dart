@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
+import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/core/utils/response_extension.dart';
 import 'package:tameer_client/domain/entities/general_response.dart';
 import 'package:tameer_client/domain/entities/orders/complete_order_dto.dart';
@@ -41,7 +42,7 @@ abstract class SupervisorRepository {
 
   Future<TaskResponse> getTaskDetails(int id);
 
-  Future<GeneralResponse> assignTask(int id, int assignTo);
+  Future<GeneralResponse> assignTask(int id, int assignTo, {int? workOrderType});
 }
 
 @Singleton(as: SupervisorRepository)
@@ -82,10 +83,15 @@ class SupervisorRepositoryImpl extends SupervisorRepository {
   }
 
   @override
-  Future<GeneralResponse> assignTask(int id, int assignTo) async {
-    return await _remoteGateway.assignTask(id, {
-      "assigned_to": assignTo,
-    }).getDateOrThrowException();
+  Future<GeneralResponse> assignTask(int id, int assignTo, {int? workOrderType}) async {
+    final body = {"assigned_to": assignTo};
+    // Corrective work orders have their own assign endpoint (P1-20, API-01).
+    if (workOrderType == WorkOrderTypeEnum.corrective.id) {
+      return await _remoteGateway
+          .assignCorrectiveTask(id, body)
+          .getDateOrThrowException();
+    }
+    return await _remoteGateway.assignTask(id, body).getDateOrThrowException();
   }
 
   @override

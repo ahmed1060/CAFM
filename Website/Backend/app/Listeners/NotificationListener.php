@@ -28,6 +28,17 @@ class NotificationListener implements ShouldQueue
 {
     use InteractsWithQueue;
 
+    /** P1-25 (DB-06): queue the job only once the change that raised the event has committed. */
+    public bool $afterCommit = true;
+
+    /**
+     * P1-37 (BE-13): one try. The notification row is written first, so a retry would show it
+     * twice; a failed push or e-mail is logged instead (see the catch in handle()).
+     */
+    public int $tries = 1;
+
+    public int $timeout = 120;
+
     public function __construct(
         private NotificationService $notificationService,
         private DeviceTokenService $deviceTokenService,
@@ -275,6 +286,7 @@ class NotificationListener implements ShouldQueue
             \App\Models\Asset::class => NotificationReferenceKindEnum::ASSET,
             \App\Models\Site::class => NotificationReferenceKindEnum::SITE,
             \App\Models\User::class => NotificationReferenceKindEnum::USER,
+            \App\Models\Incident::class => NotificationReferenceKindEnum::INCIDENT,
             default => NotificationReferenceKindEnum::OTHER,
         };
     }

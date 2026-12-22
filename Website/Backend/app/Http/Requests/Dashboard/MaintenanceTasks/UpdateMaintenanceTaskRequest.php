@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard\MaintenanceTasks;
 
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateMaintenanceTaskRequest extends FormRequest
@@ -22,8 +23,8 @@ class UpdateMaintenanceTaskRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'checklist_id' => ['sometimes', 'required', 'integer', 'exists:ppm_checklists,id'],
-            'task_group_id' => ['sometimes', 'nullable', 'integer', 'exists:checklist_task_groups,id'],
+            'checklist_id' => ['sometimes', 'required', 'integer', ActiveExists::live('ppm_checklists')],
+            'task_group_id' => ['sometimes', 'nullable', 'integer', ActiveExists::live('checklist_task_groups')],
             'name' => ['sometimes', 'required', 'array'],
             'name.en' => ['required_with:name', 'string', 'max:255'],
             'name.ar' => ['required_with:name', 'string', 'max:255'],

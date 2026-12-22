@@ -5,6 +5,8 @@ import type { SiteType } from "@/dashboard/sites/types/sites.types";
 export interface BuildingType {
   id: number;
   site_id: number;
+  /** From the building list (withCount): no per-row floors query is needed (PERF-FE-03). */
+  floors_count?: number;
   name: {
     ar: string;
     en: string;
@@ -41,11 +43,12 @@ export interface TimeTrackingType {
   frozen_minutes: number;
 }
 
+// P1-29: every field is null when the request has no SLA target; met is null until there is a result.
 export interface SLAMetricsType {
-  expected_minutes: number;
-  actual_minutes: number;
-  variance_minutes: number;
-  met: boolean;
+  expected_minutes: number | null;
+  actual_minutes: number | null;
+  variance_minutes: number | null;
+  met: boolean | null;
 }
 
 export interface SLAPerformanceType {
@@ -84,6 +87,9 @@ export interface CorrectiveRequestType {
   wo_number: string;
   service_type: number;
   maintenance_category: number | null;
+  // Contract C3 (P1-31): the department is the type, with an optional category.
+  department?: { id: number; name: string | { en?: string; ar?: string }; code?: string; class?: "soft" | "hard" } | null;
+  department_category?: { id: number; name: string | { en?: string; ar?: string } } | null;
   priority: number;
   status: number;
   description: string;
@@ -176,11 +182,12 @@ export type CreateWorkOrderInputs = {
   floor_id: number | undefined;
   unit_id?: number | undefined;
   sub_location: string;
-  service_type: number;
-  department_id?: number | undefined;
+  // The department is the request's type, its category optional (P1-31, contract C3): the
+  // fixed Soft/Hard type and maintenance-category lists are gone.
+  department_id: number;
+  department_category_id?: number | null;
   priority: number;
   description: string;
-  maintenance_category: number;
   asset_id: number | null;
   // V7 / CAFM Industrial (S2, decision M2): why the machine was picked, not scanned
   machine_note?: string;

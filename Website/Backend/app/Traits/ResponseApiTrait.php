@@ -34,8 +34,9 @@ trait ResponseApiTrait
             $resource->additional($additional);
         }
 
+        // P1-36: honour the status the caller asks for (201 on create).
         return $resource->response()
-            ->setStatusCode(200);
+            ->setStatusCode((int) $status);
     }
 
     /**

@@ -2,13 +2,12 @@
 
 namespace App\Models;
 
-use App\Models\MaintenanceTask;
 use App\Traits\UseBaseQueryBuilder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Translatable\HasTranslations;
 
@@ -89,6 +88,35 @@ class Checklist extends Model
     public function site(): BelongsTo
     {
         return $this->belongsTo(Site::class, 'site_id');
+    }
+
+    /**
+     * P1-33: a checklist saved with a site (seeders, imports, older code paths) is always
+     * offered at that site, so checklist_site never misses ppm_checklists.site_id.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (Checklist $checklist) {
+            if ($checklist->site_id !== null && ($checklist->wasRecentlyCreated || $checklist->wasChanged('site_id'))) {
+                $checklist->sites()->syncWithoutDetaching([(int) $checklist->site_id]);
+            }
+        });
+    }
+
+    /**
+     * P1-33 (owner decision 17 Dec): the sites this checklist is offered at. site_id holds the first.
+     */
+    public function sites(): BelongsToMany
+    {
+        return $this->belongsToMany(Site::class, 'checklist_site')->withTimestamps();
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function siteIds(): array
+    {
+        return $this->sites()->pluck('sites.id')->map(fn ($id) => (int) $id)->sort()->values()->all();
     }
 
     /**

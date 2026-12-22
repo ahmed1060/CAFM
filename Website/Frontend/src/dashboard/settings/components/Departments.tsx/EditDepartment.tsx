@@ -1,9 +1,18 @@
 import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
-import { Button, Field, HStack, Input } from "@chakra-ui/react";
+import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
+import { Button, HStack, Text } from "@chakra-ui/react";
 import { useForm } from "react-hook-form";
-import type { DepartmentsTypes } from "@/dashboard/users/types/users.types";
-import { useEffect } from "react";
-import { useUpdateDepartment } from "../../hooks/settingsMutations";
+import { useTranslation } from "react-i18next";
+import type { DepartmentCategoryType, DepartmentsTypes } from "@/dashboard/users/types/users.types";
+import { useGetDepartmentCategories } from "@/dashboard/users/hooks/departmentsQueries";
+import { useSaveDepartment } from "../../hooks/settingsMutations";
+import DepartmentSettingsFields from "../DepartmentSettings/DepartmentSettingsFields";
+import {
+  departmentFormValues,
+  departmentPayload,
+  type DepartmentFormValues,
+} from "../DepartmentSettings/departmentForm";
+import { useDepartmentCompanies } from "../DepartmentSettings/useDepartmentCompanies";
 
 interface EditDepartmentProps {
   isOpen: boolean;
@@ -11,110 +20,88 @@ interface EditDepartmentProps {
   department: DepartmentsTypes | null;
 }
 
-export default function EditDepartment({
-  isOpen,
-  setIsOpen,
+export default function EditDepartment({ isOpen, setIsOpen, department }: EditDepartmentProps) {
+  const { t } = useTranslation("settings");
+  // Categories come from their own endpoint: the list doesn't carry them, and inactive ones count.
+  const { data: categories, isLoading } = useGetDepartmentCategories(department?.id, { enabled: isOpen });
+
+  return (
+    <BaseDialog
+      title={t("departments.edit_title")}
+      description={t("departments.edit_description")}
+      open={isOpen}
+      onOpenChange={(details) => setIsOpen(details.open)}>
+      {!department ? null : isLoading || !categories ? (
+        <BaseLoader minH="200px" w="full" />
+      ) : (
+        // Keyed so the form starts fresh for each department and each load of its categories.
+        <EditDepartmentForm
+          key={`${department.id}:${categories.map((category) => category.id).join(",")}`}
+          department={department}
+          categories={categories}
+          onDone={() => setIsOpen(false)}
+          cancelLabel={t("forms.common.cancel")}
+          saveLabel={t("departments.save")}
+        />
+      )}
+    </BaseDialog>
+  );
+}
+
+function EditDepartmentForm({
   department,
-}: EditDepartmentProps) {
-  const { mutate, isPending } = useUpdateDepartment(department?.id || "");
+  categories,
+  onDone,
+  cancelLabel,
+  saveLabel,
+}: {
+  department: DepartmentsTypes;
+  categories: DepartmentCategoryType[];
+  onDone: () => void;
+  cancelLabel: string;
+  saveLabel: string;
+}) {
+  const { t } = useTranslation("settings");
+  const { mutate, isPending } = useSaveDepartment();
+  const { isSuperAdmin, companyName } = useDepartmentCompanies();
 
   const {
     handleSubmit,
     register,
-    reset,
+    control,
     formState: { errors },
-  } = useForm({
-    defaultValues: {
-      name: department?.name["en"] || "",
-      name_ar: department?.name["ar"] || "",
-    },
+  } = useForm<DepartmentFormValues>({
+    defaultValues: departmentFormValues(department, categories),
   });
 
-  useEffect(() => {
-    if (department) {
-      reset({ name: department.name["en"], name_ar: department.name["ar"] });
-    }
-  }, [department, reset]);
-
-  const onSubmit = (data: { name: string; name_ar: string }) => {
-    if (!department?.id) return;
-
-    const payload = {
-      name: {
-        en: data.name,
-        ar: data.name_ar,
+  const onSubmit = (data: DepartmentFormValues) => {
+    mutate(
+      {
+        id: department.id,
+        payload: departmentPayload(data),
+        originalCategories: categories,
+        categories: data.categories,
       },
-    };
-
-    mutate(payload, {
-      onSuccess: () => {
-        setIsOpen(false);
-        reset();
-      },
-    });
+      { onSuccess: onDone },
+    );
   };
 
   return (
-    <BaseDialog
-      title="Edit Department"
-      description="Modify the department name."
-      open={isOpen}
-      onOpenChange={(details) => {
-        setIsOpen(details.open);
-        reset();
-      }}
-    >
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <Field.Root invalid={!!errors.name}>
-          <Field.Label>Department Name English *</Field.Label>
-          <Input
-            variant="subtle"
-            placeholder="Enter Department Name"
-            type="text"
-            {...register("name", {
-              required: "Department name in English is required",
-            })}
-          />
-          {errors.name && (
-            <Field.ErrorText>{errors.name.message}</Field.ErrorText>
-          )}
-        </Field.Root>
-        <Field.Root invalid={!!errors.name_ar}>
-          <Field.Label>Department Name Arabic *</Field.Label>
-          <Input
-            variant="subtle"
-            placeholder="ادخل اسم القسم"
-            type="text"
-            {...register("name_ar", {
-              required: "Department name in Arabic is required",
-            })}
-          />
-          {errors.name_ar && (
-            <Field.ErrorText>{errors.name_ar.message}</Field.ErrorText>
-          )}
-        </Field.Root>
-        <HStack justifyContent="flex-end" gap={3} mt={5}>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setIsOpen(false);
-              reset();
-            }}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            variant="solid"
-            size="sm"
-            loading={isPending}
-            disabled={isPending}
-          >
-            Update Department
-          </Button>
-        </HStack>
-      </form>
-    </BaseDialog>
+    <form onSubmit={handleSubmit(onSubmit)}>
+      {isSuperAdmin && department.company_id != null && (
+        <Text fontSize="sm" color="fg.muted" mb={3}>
+          {t("departments.form.company")}: {companyName(department.company_id) ?? `#${department.company_id}`}
+        </Text>
+      )}
+      <DepartmentSettingsFields control={control} register={register} errors={errors} />
+      <HStack justifyContent="flex-end" gap={3} mt={5}>
+        <Button variant="outline" size="sm" onClick={onDone} disabled={isPending}>
+          {cancelLabel}
+        </Button>
+        <Button type="submit" variant="solid" size="sm" loading={isPending} disabled={isPending}>
+          {saveLabel}
+        </Button>
+      </HStack>
+    </form>
   );
 }

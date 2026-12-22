@@ -64,6 +64,7 @@ Team _$TeamFromJson(Map<String, dynamic> json) => Team(
   specialty: json['specialty'] == null
       ? null
       : Name.fromJson(json['specialty'] as Map<String, dynamic>),
+  departments: departmentsFromJson(json['departments']),
   totalTasks: (json['total_tasks'] as num?)?.toInt(),
   onTimeCount: (json['on_time_count'] as num?)?.toInt(),
   delayedCount: (json['delayed_count'] as num?)?.toInt(),

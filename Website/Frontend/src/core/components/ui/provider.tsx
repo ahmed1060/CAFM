@@ -2,7 +2,7 @@
 
 import { ChakraProvider } from "@chakra-ui/react";
 import { ColorModeProvider, type ColorModeProviderProps } from "./color-mode";
-import theme from "@/core/theme/theme";
+import theme from "@/core/Theme/theme";
 import { Toaster } from "./toaster";
 
 export function Provider(props: ColorModeProviderProps) {

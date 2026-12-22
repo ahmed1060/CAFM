@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, Outlet } from "react-router";
 import { companiesRoutes } from "@/dashboard/companies/routes/companies_routes";
 import { assetsRoutes } from "@/dashboard/assets/routes/assets_routes";
 import { ppmsRoutes } from "@/dashboard/ppms/routes/ppms_route";
@@ -17,6 +17,7 @@ import OTPPage from "@/dashboard/auth/pages/OTPPage";
 import ProtectedRoute from "./ProtectedRoutes";
 import PublicRoute from "./PublicRoutes";
 import NotFound from "../components/ui/NotFound";
+import RouteError from "./RouteError";
 
 const protectedRoutes = [
   {
@@ -44,6 +45,7 @@ const protectedRoutes = [
 const router = createBrowserRouter([
   {
     element: <PublicRoute />,
+    errorElement: <RouteError />,
     children: [
       {
         path: "/login",
@@ -57,11 +59,18 @@ const router = createBrowserRouter([
   },
   {
     element: <ProtectedRoute routes={protectedRoutes} />,
+    errorElement: <RouteError />,
     children: [
       {
         element: <MainLayout />,
-
-        children: protectedRoutes,
+        children: [
+          {
+            // A failing page shows RouteError inside the layout, so the sidebar stays (FE-06).
+            element: <Outlet />,
+            errorElement: <RouteError />,
+            children: protectedRoutes,
+          },
+        ],
       },
     ],
   },

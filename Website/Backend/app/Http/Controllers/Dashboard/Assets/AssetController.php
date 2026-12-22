@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard\Assets;
 
 use App\Enums\AssetStatusEnum;
+use App\Enums\ExportBatchType;
 use App\Enums\ImportBatchType;
 use App\Enums\PermissionEnum;
 use App\Enums\WorkOrderTypeEnum;
@@ -23,20 +24,24 @@ use App\Services\AssetMediaService;
 use App\Services\AssetService;
 use App\Services\Industrial\AssetMaintenanceState;
 use App\Services\Industrial\IndustrialAssetGuard;
-use App\Support\TranslatableSearch;
+use App\Services\MediaService;
 use App\Services\QueuedImportService;
+use App\Support\AssetCategoryHierarchy;
+use App\Support\QueuedListExport;
+use App\Support\TranslatableSearch;
+use App\Support\WritesListExport;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-class AssetController extends Controller
+class AssetController extends Controller implements WritesListExport
 {
     use HandlesSiteScoping;
 
@@ -90,7 +95,24 @@ class AssetController extends Controller
      * Export assets to Excel using the same filters as index (query string: site_id, company_id, category_id,
      * sub_category_id, type_id, status, search_key, etc.). Pagination params are ignored so all matching rows export.
      */
-    public function export(Request $request): BinaryFileResponse
+    public function export(Request $request): BinaryFileResponse|JsonResponse
+    {
+        // P1-39 (PERF-09): ?async=1 builds the file on the exports queue; poll the returned status_url.
+        if (QueuedListExport::wanted($request)) {
+            return QueuedListExport::queue($request, ExportBatchType::ASSETS);
+        }
+
+        $export = $this->writeExportFile($request);
+
+        return response()->download($export['path'], $export['filename'], [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * @return array{path: string, rows: int, filename: string}
+     */
+    public function writeExportFile(Request $request): array
     {
         $request->query->remove('page');
         $request->query->remove('per_page');
@@ -101,20 +123,16 @@ class AssetController extends Controller
             orderType: 'desc',
             enableDefaultSort: true,
             callback: $this->assetsIndexScopeCallback($request),
+            paginate: false
         );
 
-        if ($assets instanceof LengthAwarePaginator) {
-            $assets = $assets->getCollection();
-        } else {
-            $assets = collect($assets);
-        }
-
         $path = $this->assetDataExport->build($assets);
-        $filename = 'assets_export_' . date('Y-m-d') . '.xlsx';
 
-        return response()->download($path, $filename, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ])->deleteFileAfterSend(true);
+        return [
+            'path' => $path,
+            'rows' => $this->assetDataExport->rowsWritten,
+            'filename' => 'assets_export_' . date('Y-m-d') . '.xlsx',
+        ];
     }
 
     /**
@@ -181,24 +199,13 @@ class AssetController extends Controller
     }
 
     /**
-     * Get category ID and all its descendant category IDs (recursive).
+     * Get category ID and all its descendant category IDs (P1-33: loop-safe).
      *
-     * @param int $categoryId
      * @return array<int>
      */
     private function getCategoryWithDescendants(int $categoryId): array
     {
-        $ids = [$categoryId];
-
-        // Get direct children
-        $children = AssetCategory::where('parent_id', $categoryId)->pluck('id')->toArray();
-
-        // Recursively get descendants of each child
-        foreach ($children as $childId) {
-            $ids = array_merge($ids, $this->getCategoryWithDescendants($childId));
-        }
-
-        return $ids;
+        return AssetCategoryHierarchy::categoryIdsWithDescendants($categoryId);
     }
 
     /**
@@ -234,18 +241,25 @@ class AssetController extends Controller
         // V7 / CAFM Industrial (S2): Under Maintenance comes from work orders only.
         app(AssetMaintenanceState::class)->guardManualFields($data);
 
-        $asset = $this->assetService->create($data);
+        // P1-25 (BE-04): the asset and its photos are saved together; a bad photo leaves no asset behind.
+        $asset = DB::transaction(function () use ($data, $mediaItems) {
+            $asset = $this->assetService->create($data);
 
-        if (is_array($mediaItems) && ! empty($mediaItems)) {
-            foreach ($mediaItems as $item) {
-                $payload = $item;
-                $payload['asset_id'] = $asset->id;
-                $payload['uploaded_by'] = Auth::id();
-                $payload['uploaded_at'] = $payload['uploaded_at'] ?? now();
+            if (is_array($mediaItems) && ! empty($mediaItems)) {
+                foreach ($mediaItems as $item) {
+                    $payload = $item;
+                    $payload['asset_id'] = $asset->id;
+                    $payload['uploaded_by'] = Auth::id();
+                    $payload['uploaded_at'] = $payload['uploaded_at'] ?? now();
 
-                $this->assetMediaService->create($payload);
+                    $this->assetMediaService->create($payload);
+                }
             }
 
+            return $asset;
+        });
+
+        if (is_array($mediaItems) && ! empty($mediaItems)) {
             $asset->loadMissing(['media', 'media.uploader']);
         }
 
@@ -293,7 +307,7 @@ class AssetController extends Controller
                 ]),
         ]);
 
-        $workOrdersBase = WorkOrder::query()->where('asset_id', $asset->id);
+        $workOrdersBase = WorkOrder::query()->departmentVisibleTo()->where('asset_id', $asset->id);
 
         $totalMaintenanceEvents = (clone $workOrdersBase)->count();
 
@@ -374,10 +388,12 @@ class AssetController extends Controller
 
         $data = $request->validated();
         $mediaItems = $data['media'] ?? null;
-        unset($data['media']);
+        $removedMediaIds = array_values(array_unique(array_map('intval', $data['removed_media_ids'] ?? [])));
+        unset($data['media'], $data['removed_media_ids']);
         if (! request()->user()->isSuperAdminOrCompanyAdmin()) {
             unset($data['site_id']);
         }
+        $this->authorizeDestinationSite($data);
 
         $this->resolveAssetCategoryIdFromRequest($data);
 
@@ -388,18 +404,29 @@ class AssetController extends Controller
 
         $asset = $this->assetService->update($asset, $data);
 
+        // FRM-05: photos removed in the form are deleted; photos sent back are not duplicated.
+        if ($removedMediaIds !== []) {
+            $asset->media()->whereKey($removedMediaIds)->get()->each->delete();
+        }
+
         if (is_array($mediaItems) && ! empty($mediaItems)) {
+            $existing = $asset->media()->pluck('file_url')->all();
             foreach ($mediaItems as $item) {
+                $incoming = (string) ($item['file_url'] ?? '');
+                if (collect($existing)->contains(fn ($stored) => MediaService::isSameFile($incoming, $stored))) {
+                    continue;
+                }
+
                 $payload = $item;
                 $payload['asset_id'] = $asset->id;
                 $payload['uploaded_by'] = Auth::id();
                 $payload['uploaded_at'] = $payload['uploaded_at'] ?? now();
 
-                $this->assetMediaService->create($payload);
+                $existing[] = $this->assetMediaService->create($payload)->file_url;
             }
         }
 
-        $asset->loadMissing(['media', 'media.uploader']);
+        $asset->load(['media', 'media.uploader']);
 
         return $this->responseResource(
             AssetResource::make($asset),
@@ -478,10 +505,7 @@ class AssetController extends Controller
     {
         $user = $request->user();
 
-        $siteId = $request->validated('site_id');
-        if ($siteId === null && $user && ! $user->isSuperAdminOrCompanyAdmin()) {
-            $siteId = $user->current_site_id;
-        }
+        $siteId = $this->resolveAuthorizedSiteId($request->validated('site_id'));
 
         $options = array_filter(['site_id' => $siteId]);
 
@@ -721,8 +745,8 @@ class AssetController extends Controller
             Log::warning('Asset QR scan validation failed.', [
                 'user_id' => request()->user()?->id,
                 'asset_id_payload' => request()->input('asset_id'),
-                'latitude' => request()->input('latitude'),
-                'longitude' => request()->input('longitude'),
+                // P1-37 (BE-23): whether a location came with the scan, never the location itself.
+                'has_location' => request()->filled('latitude') && request()->filled('longitude'),
                 'exception' => $e::class,
                 'message' => $msg,
                 'errors' => $errors,
@@ -741,8 +765,8 @@ class AssetController extends Controller
             Log::warning('Asset QR scan authorization failed.', [
                 'user_id' => request()->user()?->id,
                 'asset_id_payload' => request()->input('asset_id'),
-                'latitude' => request()->input('latitude'),
-                'longitude' => request()->input('longitude'),
+                // P1-37 (BE-23): whether a location came with the scan, never the location itself.
+                'has_location' => request()->filled('latitude') && request()->filled('longitude'),
                 'exception' => $e::class,
                 'message' => $e->getMessage(),
             ]);
@@ -760,8 +784,8 @@ class AssetController extends Controller
             Log::warning('Asset QR scan HTTP exception.', [
                 'user_id' => request()->user()?->id,
                 'asset_id_payload' => request()->input('asset_id'),
-                'latitude' => request()->input('latitude'),
-                'longitude' => request()->input('longitude'),
+                // P1-37 (BE-23): whether a location came with the scan, never the location itself.
+                'has_location' => request()->filled('latitude') && request()->filled('longitude'),
                 'exception' => $e::class,
                 'status_code' => $e->getStatusCode(),
                 'message' => $e->getMessage(),
@@ -780,8 +804,8 @@ class AssetController extends Controller
             Log::error('Asset QR scan failed unexpectedly.', [
                 'user_id' => request()->user()?->id,
                 'asset_id_payload' => request()->input('asset_id'),
-                'latitude' => request()->input('latitude'),
-                'longitude' => request()->input('longitude'),
+                // P1-37 (BE-23): whether a location came with the scan, never the location itself.
+                'has_location' => request()->filled('latitude') && request()->filled('longitude'),
                 'exception' => $e::class,
                 'message' => $e->getMessage(),
             ]);

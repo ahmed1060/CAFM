@@ -51,8 +51,16 @@ function formatGroupHeading(group: string) {
   return humanizeSegment((group || "other").trim());
 }
 
+/** Labels for permissions whose name alone doesn't say enough (P1-18, contract C1). */
+const PERMISSION_LABELS: Record<string, string> = {
+  "work_orders.execute": "Execute (start, hold, resume, complete) own work orders",
+  "work_orders.act_on_behalf": "Act on behalf of the assignee",
+};
+
 /** Shorter row label when permissions are already under a group card (drops `group.` prefix). */
 function formatPermissionLabelWithinGroup(p: Permission) {
+  const known = PERMISSION_LABELS[p.name.trim()];
+  if (known) return known;
   const g = (p.group || "").trim();
   const name = p.name.trim();
   if (g && name.startsWith(`${g}.`)) {

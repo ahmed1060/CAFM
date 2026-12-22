@@ -22,11 +22,9 @@ Register, sign in, password reset, profile, sessions, and the current site.
 | POST | `/v1/auth/logout` | Bearer | — | Logout user. |
 | GET | `/v1/auth/profile` | Bearer | — | Get authenticated user. |
 | PUT | `/v1/auth/profile` | Bearer | — | Update authenticated user profile fields. |
-| POST | `/v1/auth/register` | Public | — | Register a new user. |
 | POST | `/v1/auth/reset-password` | Public | — | Send reset link (email only) or set a new password (email + reset token + password). |
 | GET | `/v1/auth/security-overview` | Bearer | — | Get authentication/security overview for the mobile security screen. |
 | DELETE | `/v1/auth/sessions` | Bearer | — | Revoke a specific session token for the authenticated user. |
-| GET | `/v1/auth/sites` | Public | — | List sites for registration (Select Site step). |
 | POST | `/v1/auth/verify-reset-otp` | Public | — | Step 2 — Verify the OTP and receive a short-lived reset token (valid 15 min). |
 | PATCH | `/v1/me` | Bearer | — | Set current site for non-admin (for list/create scope). |
 
@@ -36,6 +34,7 @@ Temporary file uploads. Store the returned path, then attach it when creating a 
 
 | Method | Path | Auth | Permission | Summary |
 | --- | --- | --- | --- | --- |
+| GET | `/v1/media/file` | Public | — | Show |
 | POST | `/v1/media/upload` | Bearer | — | Upload a single temporary file. |
 | POST | `/v1/media/upload-multiple` | Bearer | — | Upload multiple temporary files. |
 
@@ -45,7 +44,7 @@ Home dashboard cards and analytics for the web dashboard.
 
 | Method | Path | Auth | Permission | Summary |
 | --- | --- | --- | --- | --- |
-| GET | `/v1/reports/analytics` | Bearer | — | GET /v1/reports/analytics |
+| GET | `/v1/reports/analytics` | Bearer | `analytics.view` | GET /v1/reports/analytics |
 | GET | `/v1/reports/dashboard` | Bearer | — | GET /v1/reports/dashboard |
 | GET | `/v1/reports/dashboard/cards/{card_key}/details` | Bearer | — | GET /v1/reports/dashboard/cards/{card_key}/details |
 
@@ -67,7 +66,7 @@ Client companies, stats, and export.
 | --- | --- | --- | --- | --- |
 | GET | `/v1/companies` | Bearer | `companies.view_list` | Display a listing of companies. |
 | POST | `/v1/companies` | Bearer | `companies.create` | Store a newly created company. |
-| GET | `/v1/companies/export` | Bearer | — | Export companies to Excel (same columns as index). |
+| GET | `/v1/companies/export` | Bearer | `companies.view_list` | Export companies to Excel (same columns as index). |
 | GET | `/v1/companies/stats` | Bearer | `companies.view_list` | Get company statistics for dashboard cards. |
 | GET | `/v1/companies/{company}` | Bearer | `companies.configure_settings` | Display the specified company. |
 | PUT | `/v1/companies/{company}` | Bearer | `companies.configure_settings` | Update the specified company. |
@@ -109,12 +108,12 @@ Response and resolution targets for a site, service type, and priority.
 
 | Method | Path | Auth | Permission | Summary |
 | --- | --- | --- | --- | --- |
-| GET | `/v1/site-service-slas` | Bearer | — | Display a listing of SLA configurations. |
-| POST | `/v1/site-service-slas` | Bearer | — | Store a newly created SLA configuration. |
-| GET | `/v1/site-service-slas/{site_service_sla}` | Bearer | — | Display the specified SLA configuration. |
-| PUT | `/v1/site-service-slas/{site_service_sla}` | Bearer | — | Update the specified SLA configuration. |
-| PATCH | `/v1/site-service-slas/{site_service_sla}` | Bearer | — | Update the specified SLA configuration. |
-| DELETE | `/v1/site-service-slas/{site_service_sla}` | Bearer | — | Remove the specified SLA configuration. |
+| GET | `/v1/site-service-slas` | Bearer | `sites.edit` | Display a listing of SLA configurations. |
+| POST | `/v1/site-service-slas` | Bearer | `sites.edit` | Store a newly created SLA configuration. |
+| GET | `/v1/site-service-slas/{site_service_sla}` | Bearer | `sites.edit` | Display the specified SLA configuration. |
+| PUT | `/v1/site-service-slas/{site_service_sla}` | Bearer | `sites.edit` | Update the specified SLA configuration. |
+| PATCH | `/v1/site-service-slas/{site_service_sla}` | Bearer | `sites.edit` | Update the specified SLA configuration. |
+| DELETE | `/v1/site-service-slas/{site_service_sla}` | Bearer | `sites.edit` | Remove the specified SLA configuration. |
 
 ## Zones
 
@@ -122,12 +121,12 @@ Zones inside a site.
 
 | Method | Path | Auth | Permission | Summary |
 | --- | --- | --- | --- | --- |
-| GET | `/v1/zones` | Bearer | — | Display a listing of zones. |
-| POST | `/v1/zones` | Bearer | — | Store a newly created zone. |
-| GET | `/v1/zones/{zone}` | Bearer | — | Display the specified zone. |
-| PUT | `/v1/zones/{zone}` | Bearer | — | Update the specified zone. |
-| PATCH | `/v1/zones/{zone}` | Bearer | — | Update the specified zone. |
-| DELETE | `/v1/zones/{zone}` | Bearer | — | Remove the specified zone. |
+| GET | `/v1/zones` | Bearer | `sites.view_list`, `sites.edit` | Display a listing of zones. |
+| POST | `/v1/zones` | Bearer | `sites.edit` | Store a newly created zone. |
+| GET | `/v1/zones/{zone}` | Bearer | `sites.view_list`, `sites.edit` | Display the specified zone. |
+| PUT | `/v1/zones/{zone}` | Bearer | `sites.edit` | Update the specified zone. |
+| PATCH | `/v1/zones/{zone}` | Bearer | `sites.edit` | Update the specified zone. |
+| DELETE | `/v1/zones/{zone}` | Bearer | `sites.edit` | Remove the specified zone. |
 
 ## Buildings
 
@@ -135,16 +134,16 @@ Buildings, their floors and units, and spreadsheet import.
 
 | Method | Path | Auth | Permission | Summary |
 | --- | --- | --- | --- | --- |
-| GET | `/v1/buildings` | Bearer | — | Display a listing of buildings. |
-| POST | `/v1/buildings` | Bearer | — | Store a newly created building. |
-| POST | `/v1/buildings/import` | Bearer | — | Import buildings from template. |
-| GET | `/v1/buildings/template` | Bearer | — | Download Excel template for bulk building import. |
-| GET | `/v1/buildings/{building}` | Bearer | — | Display the specified building. |
-| PUT | `/v1/buildings/{building}` | Bearer | — | Update the specified building. |
-| PATCH | `/v1/buildings/{building}` | Bearer | — | Update the specified building. |
-| DELETE | `/v1/buildings/{building}` | Bearer | — | Remove the specified building. |
-| GET | `/v1/buildings/{building}/floors` | Bearer | — | List floors for a building (building must exist and belong to user's site). |
-| GET | `/v1/buildings/{building}/units` | Bearer | — | List units for a building. |
+| GET | `/v1/buildings` | Bearer | `sites.view_list`, `sites.edit` | Display a listing of buildings. |
+| POST | `/v1/buildings` | Bearer | `sites.view_list`, `sites.edit` | Store a newly created building. |
+| POST | `/v1/buildings/import` | Bearer | `sites.view_list`, `sites.edit` | Import buildings from template. |
+| GET | `/v1/buildings/template` | Bearer | `sites.view_list`, `sites.edit` | Download Excel template for bulk building import. |
+| GET | `/v1/buildings/{building}` | Bearer | `sites.view_list`, `sites.edit` | Display the specified building. |
+| PUT | `/v1/buildings/{building}` | Bearer | `sites.view_list`, `sites.edit` | Update the specified building. |
+| PATCH | `/v1/buildings/{building}` | Bearer | `sites.view_list`, `sites.edit` | Update the specified building. |
+| DELETE | `/v1/buildings/{building}` | Bearer | `sites.view_list`, `sites.edit` | Remove the specified building. |
+| GET | `/v1/buildings/{building}/floors` | Bearer | `sites.view_list`, `sites.edit` | List floors for a building (building must exist and belong to user's site). |
+| GET | `/v1/buildings/{building}/units` | Bearer | `sites.view_list`, `sites.edit` | List units for a building. |
 
 ## Floors
 
@@ -152,15 +151,15 @@ Floors inside a building, and spreadsheet import.
 
 | Method | Path | Auth | Permission | Summary |
 | --- | --- | --- | --- | --- |
-| GET | `/v1/floors` | Bearer | — | Display a listing of floors, scoped by building->site. |
-| POST | `/v1/floors` | Bearer | — | Store |
-| POST | `/v1/floors/import` | Bearer | — | Import floors from template. |
-| GET | `/v1/floors/template` | Bearer | — | Download Excel template for bulk floor import. |
-| GET | `/v1/floors/{floor}` | Bearer | — | Show |
-| PUT | `/v1/floors/{floor}` | Bearer | — | Update |
-| PATCH | `/v1/floors/{floor}` | Bearer | — | Update |
-| DELETE | `/v1/floors/{floor}` | Bearer | — | Destroy |
-| GET | `/v1/floors/{floor}/units` | Bearer | — | List units on this floor. |
+| GET | `/v1/floors` | Bearer | `sites.view_list`, `sites.edit` | Display a listing of floors, scoped by building->site. |
+| POST | `/v1/floors` | Bearer | `sites.edit` | Store |
+| POST | `/v1/floors/import` | Bearer | `sites.edit` | Import floors from template. |
+| GET | `/v1/floors/template` | Bearer | `sites.edit` | Download Excel template for bulk floor import. |
+| GET | `/v1/floors/{floor}` | Bearer | `sites.view_list`, `sites.edit` | Show |
+| PUT | `/v1/floors/{floor}` | Bearer | `sites.edit` | Update |
+| PATCH | `/v1/floors/{floor}` | Bearer | `sites.edit` | Update |
+| DELETE | `/v1/floors/{floor}` | Bearer | `sites.edit` | Destroy |
+| GET | `/v1/floors/{floor}/units` | Bearer | `sites.edit` | List units on this floor. |
 
 ## Units
 
@@ -168,14 +167,14 @@ Units (spaces) inside a floor or building, and spreadsheet import.
 
 | Method | Path | Auth | Permission | Summary |
 | --- | --- | --- | --- | --- |
-| GET | `/v1/units` | Bearer | — | List units. |
-| POST | `/v1/units` | Bearer | — | Store |
-| POST | `/v1/units/import` | Bearer | — | Import units from template. |
-| GET | `/v1/units/template` | Bearer | — | Download Excel template for bulk unit import. |
-| GET | `/v1/units/{unit}` | Bearer | — | Show |
-| PUT | `/v1/units/{unit}` | Bearer | — | Update |
-| PATCH | `/v1/units/{unit}` | Bearer | — | Update |
-| DELETE | `/v1/units/{unit}` | Bearer | — | Destroy |
+| GET | `/v1/units` | Bearer | `sites.view_list`, `sites.edit` | List units. |
+| POST | `/v1/units` | Bearer | `sites.edit` | Store |
+| POST | `/v1/units/import` | Bearer | `sites.edit` | Import units from template. |
+| GET | `/v1/units/template` | Bearer | `sites.edit` | Download Excel template for bulk unit import. |
+| GET | `/v1/units/{unit}` | Bearer | `sites.view_list`, `sites.edit` | Show |
+| PUT | `/v1/units/{unit}` | Bearer | `sites.edit` | Update |
+| PATCH | `/v1/units/{unit}` | Bearer | `sites.edit` | Update |
+| DELETE | `/v1/units/{unit}` | Bearer | `sites.edit` | Destroy |
 
 ## Departments
 
@@ -183,12 +182,12 @@ Departments used to scope work and users.
 
 | Method | Path | Auth | Permission | Summary |
 | --- | --- | --- | --- | --- |
-| GET | `/v1/departments` | Bearer | — | Display a listing of departments. |
-| POST | `/v1/departments` | Bearer | — | Store a newly created department. |
-| GET | `/v1/departments/{department}` | Bearer | — | Display the specified department. |
-| PUT | `/v1/departments/{department}` | Bearer | — | Update the specified department. |
-| PATCH | `/v1/departments/{department}` | Bearer | — | Update the specified department. |
-| DELETE | `/v1/departments/{department}` | Bearer | — | Remove the specified department. |
+| GET | `/v1/departments` | Bearer | `departments.view_list` | Display a listing of departments. |
+| POST | `/v1/departments` | Bearer | `departments.create` | Store a newly created department. |
+| GET | `/v1/departments/{department}` | Bearer | `departments.view_details` | Display the specified department. |
+| PUT | `/v1/departments/{department}` | Bearer | `departments.edit` | Update the specified department. |
+| PATCH | `/v1/departments/{department}` | Bearer | `departments.edit` | Update the specified department. |
+| DELETE | `/v1/departments/{department}` | Bearer | `departments.delete` | Remove the specified department. |
 
 ## Users
 
@@ -201,7 +200,7 @@ User accounts, site and department assignment, status, and technician lookup.
 | POST | `/v1/users/bulk-activate` | Bearer | `users.activate` | Bulk activate users and email random passwords. |
 | GET | `/v1/users/stats` | Bearer | `users.view_list` | Get user statistics for dashboard cards. |
 | GET | `/v1/users/technicians` | Bearer | `users.view_list` | List technicians following existing list/scoping rules. |
-| POST | `/v1/users/{id}/assign-departments` | Bearer | — | Assign multiple departments to a user. |
+| POST | `/v1/users/{id}/assign-departments` | Bearer | `users.edit` | Assign multiple departments to a user. |
 | POST | `/v1/users/{id}/assign-sites` | Bearer | `users.assign_to_site` | Assign multiple sites to a user (for Site Manager and Supervisor roles). |
 | DELETE | `/v1/users/{userId}/sites/{siteId}` | Bearer | `users.assign_to_site` | Remove a site assignment from a user. |
 | GET | `/v1/users/{user}` | Bearer | `users.view_details` | Display the specified user. |
@@ -270,12 +269,12 @@ Global asset category tree (category, sub-category, type).
 
 | Method | Path | Auth | Permission | Summary |
 | --- | --- | --- | --- | --- |
-| GET | `/v1/asset-categories` | Bearer | — | List categories with optional filters. |
-| POST | `/v1/asset-categories` | Bearer | — | Store a new category/subcategory/type. |
-| GET | `/v1/asset-categories/{asset_category}` | Bearer | — | Display a single asset category. |
-| PUT | `/v1/asset-categories/{asset_category}` | Bearer | — | Update the specified asset category. |
-| PATCH | `/v1/asset-categories/{asset_category}` | Bearer | — | Update the specified asset category. |
-| DELETE | `/v1/asset-categories/{asset_category}` | Bearer | — | Remove the specified asset category. |
+| GET | `/v1/asset-categories` | Bearer | `assets.view_list`, `assets.view_details` | List categories with optional filters. |
+| POST | `/v1/asset-categories` | Bearer | `assets.view_list`, `assets.view_details` | Store a new category/subcategory/type. |
+| GET | `/v1/asset-categories/{asset_category}` | Bearer | `assets.view_list`, `assets.view_details` | Display a single asset category. |
+| PUT | `/v1/asset-categories/{asset_category}` | Bearer | `assets.view_list`, `assets.view_details` | Update the specified asset category. |
+| PATCH | `/v1/asset-categories/{asset_category}` | Bearer | `assets.view_list`, `assets.view_details` | Update the specified asset category. |
+| DELETE | `/v1/asset-categories/{asset_category}` | Bearer | `assets.view_list`, `assets.view_details` | Remove the specified asset category. |
 
 ## Reference data
 
@@ -296,7 +295,7 @@ Preventive maintenance plans, renewal, technicians, and import/export.
 | POST | `/v1/ppm-plans` | Bearer | `ppm.create_plan` | Store a newly created PPM plan. |
 | GET | `/v1/ppm-plans/export` | Bearer | `ppm.view_list` | Export PPM plans to Excel (same filters/scoping as index). |
 | POST | `/v1/ppm-plans/import` | Bearer | `ppm.create_plan` | Upload filled PPM plan template (Excel) and create plans. |
-| GET | `/v1/ppm-plans/stats` | Bearer | `ppm.view_list` | Get statistics for PPM plans. |
+| GET | `/v1/ppm-plans/stats` | Bearer | `ppm.view_list` | Get PPM plan statistics using the same site scope as the list. |
 | GET | `/v1/ppm-plans/template` | Bearer | `ppm.create_plan` | Download Excel template for filling PPM plan data. |
 | POST | `/v1/ppm-plans/{id}/renew` | Bearer | `ppm.create_plan` | Renew a completed PPM plan: - sets status back to ACTIVE - recalculates next_due from last_completed (fallback: today) - does not create work orders immediately |
 | GET | `/v1/ppm-plans/{id}/technicians` | Bearer | `ppm.view_details` | Get technicians for a PPM plan (users with Technician role assigned to the plan's site). |
@@ -315,10 +314,12 @@ Generated PPM work orders: list, hold, progress, and completion.
 | POST | `/v1/open-ppms/bulk` | Bearer | — | Bulk assign open PPMs to a technician, or bulk delete them. |
 | GET | `/v1/open-ppms/export` | Bearer | `ppm.view_list` | Export Open PPMs as Excel (same filters as index). |
 | GET | `/v1/open-ppms/stats` | Bearer | `ppm.view_list` | Stats for Open PPM dashboard cards (work_orders where work_order_type = PPM). |
+| GET | `/v1/open-ppms/technicians` | Bearer | `work_orders.assign` | List technicians for open PPM assignment UI. |
 | GET | `/v1/open-ppms/{id}` | Bearer | `ppm.view_details` | Show one open PPM by work order id (work_order_type = PPM, with checklist and tasks). |
 | POST | `/v1/open-ppms/{id}/complete` | Bearer | `work_orders.edit` | Complete open PPM (closed). |
 | POST | `/v1/open-ppms/{id}/set-on-hold` | Bearer | `work_orders.edit` | Set open PPM work order on hold (reason + remarks required). |
 | POST | `/v1/open-ppms/{id}/set-on-progress` | Bearer | `work_orders.edit` | Resume an open PPM work order from on-hold back to in-progress. |
+| GET | `/v1/open-ppms/{id}/technicians` | Bearer | `work_orders.assign` | List technicians for a specific open PPM (assign screen). |
 
 ## Incidents
 
@@ -326,10 +327,10 @@ Incident reports, media, contributing factors, and import/export.
 
 | Method | Path | Auth | Permission | Summary |
 | --- | --- | --- | --- | --- |
-| GET | `/v1/incidents` | Bearer | `incidents.view_list` | Display a listing of the resource. |
+| GET | `/v1/incidents` | Bearer | `incidents.view_list` | Display a listing of incidents. |
 | POST | `/v1/incidents` | Bearer | `incidents.create` | Store a newly created resource in storage. |
 | GET | `/v1/incidents/contributing-factors` | Bearer | `incidents.view_list` | Get list of contributing factors (fixed list for frontend). |
-| GET | `/v1/incidents/export` | Bearer | `incidents.view_list` | Export incidents to CSV (same query-string filters/scope as index). |
+| GET | `/v1/incidents/export` | Bearer | `incidents.view_list` | Export incidents to Excel (same query-string filters/scope as index). |
 | POST | `/v1/incidents/import` | Bearer | `incidents.import_bulk` | Upload filled incident template (Excel) and create incidents. |
 | GET | `/v1/incidents/stats` | Bearer | `incidents.view_list` | Get incident statistics for dashboard cards. |
 | GET | `/v1/incidents/template` | Bearer | `incidents.import_bulk` | Download Excel template for filling incident data. |
@@ -345,16 +346,16 @@ Maintenance checklists and the assets they can be filtered against.
 
 | Method | Path | Auth | Permission | Summary |
 | --- | --- | --- | --- | --- |
-| GET | `/v1/checklists` | Bearer | — | Display a listing of checklists. |
-| POST | `/v1/checklists` | Bearer | — | Store a newly created checklist. |
-| GET | `/v1/checklists/export` | Bearer | — | Export checklists to CSV (same query-string filters as index). |
-| GET | `/v1/checklists/filter-assets` | Bearer | — | Assets for checklist dropdowns (create/edit form or list filter). |
-| POST | `/v1/checklists/import` | Bearer | — | Upload filled checklist template (Excel) and create checklists in ppm_checklists table. |
-| GET | `/v1/checklists/stats` | Bearer | — | Get statistics for checklists (templates) grouped by frequency. |
-| GET | `/v1/checklists/template` | Bearer | — | Download Excel template for filling PPM checklist data. |
-| GET | `/v1/checklists/{checklist}` | Bearer | — | Display the specified checklist. |
-| DELETE | `/v1/checklists/{checklist}` | Bearer | — | Remove the specified checklist. |
-| PUT | `/v1/checklists/{checklist}` | Bearer | — | Update the specified checklist. |
+| GET | `/v1/checklists` | Bearer | `ppm.create_plan` | Display a listing of checklists. |
+| POST | `/v1/checklists` | Bearer | `ppm.create_plan` | Store a newly created checklist. |
+| GET | `/v1/checklists/export` | Bearer | `ppm.create_plan` | Export checklists to CSV (same query-string filters as index). |
+| GET | `/v1/checklists/filter-assets` | Bearer | `ppm.create_plan` | Assets for checklist dropdowns (create/edit form or list filter). |
+| POST | `/v1/checklists/import` | Bearer | `ppm.create_plan` | Upload filled checklist template (Excel) and create checklists in ppm_checklists table. |
+| GET | `/v1/checklists/stats` | Bearer | `ppm.create_plan` | Get statistics for checklists (templates) grouped by frequency. |
+| GET | `/v1/checklists/template` | Bearer | `ppm.create_plan` | Download Excel template for filling PPM checklist data. |
+| GET | `/v1/checklists/{checklist}` | Bearer | `ppm.create_plan` | Display the specified checklist. |
+| DELETE | `/v1/checklists/{checklist}` | Bearer | `ppm.create_plan` | Remove the specified checklist. |
+| PUT | `/v1/checklists/{checklist}` | Bearer | `ppm.create_plan` | Update the specified checklist. |
 
 ## Checklist task groups
 
@@ -375,14 +376,14 @@ Tasks that belong to a checklist.
 
 | Method | Path | Auth | Permission | Summary |
 | --- | --- | --- | --- | --- |
-| GET | `/v1/maintenance-tasks` | Bearer | — | Display a listing of maintenance tasks. |
-| POST | `/v1/maintenance-tasks` | Bearer | — | Store a newly created maintenance task. |
-| POST | `/v1/maintenance-tasks/import` | Bearer | — | Upload filled maintenance task template (Excel) and create tasks in maintenance_tasks table. |
-| GET | `/v1/maintenance-tasks/template` | Bearer | — | Download Excel template for filling maintenance task data. |
-| GET | `/v1/maintenance-tasks/{maintenance_task}` | Bearer | — | Display the specified maintenance task. |
-| PUT | `/v1/maintenance-tasks/{maintenance_task}` | Bearer | — | Update the specified maintenance task. |
-| PATCH | `/v1/maintenance-tasks/{maintenance_task}` | Bearer | — | Update the specified maintenance task. |
-| DELETE | `/v1/maintenance-tasks/{maintenance_task}` | Bearer | — | Remove the specified maintenance task. |
+| GET | `/v1/maintenance-tasks` | Bearer | `ppm.create_plan` | Display a listing of maintenance tasks. |
+| POST | `/v1/maintenance-tasks` | Bearer | `ppm.create_plan` | Store a newly created maintenance task. |
+| POST | `/v1/maintenance-tasks/import` | Bearer | `ppm.create_plan` | Upload filled maintenance task template (Excel) and create tasks in maintenance_tasks table. |
+| GET | `/v1/maintenance-tasks/template` | Bearer | `ppm.create_plan` | Download Excel template for filling maintenance task data. |
+| GET | `/v1/maintenance-tasks/{maintenance_task}` | Bearer | `ppm.create_plan` | Display the specified maintenance task. |
+| PUT | `/v1/maintenance-tasks/{maintenance_task}` | Bearer | `ppm.create_plan` | Update the specified maintenance task. |
+| PATCH | `/v1/maintenance-tasks/{maintenance_task}` | Bearer | `ppm.create_plan` | Update the specified maintenance task. |
+| DELETE | `/v1/maintenance-tasks/{maintenance_task}` | Bearer | `ppm.create_plan` | Remove the specified maintenance task. |
 
 ## Work permits
 
@@ -392,7 +393,7 @@ Permits to work, including the assets covered by a permit.
 | --- | --- | --- | --- | --- |
 | GET | `/v1/work-permits` | Bearer | `work_permits.view_list` | Display a listing of work permits. |
 | POST | `/v1/work-permits` | Bearer | `work_permits.create` | Store a newly created work permit. |
-| GET | `/v1/work-permits/export` | Bearer | `work_permits.view_list` | Export work permits to CSV (same query-string filters as index). |
+| GET | `/v1/work-permits/export` | Bearer | `work_permits.view_list` | Export work permits to Excel (same query-string filters as index). |
 | POST | `/v1/work-permits/import` | Bearer | `work_permits.import_bulk` | Import work permits from uploaded Excel template. |
 | GET | `/v1/work-permits/stats` | Bearer | `work_permits.view_list` | Get work permit statistics for dashboard cards. |
 | GET | `/v1/work-permits/template` | Bearer | `work_permits.import_bulk` | Download Excel template for work permits import. |
@@ -442,6 +443,7 @@ Corrective requests and their assignment, hold, completion, and close flow.
 | POST | `/v1/corrective-work-orders/{id}/spare-parts-requests` | Bearer | `corrective_requests.upload_attachment` | Create a spare parts request for a corrective work order. |
 | GET | `/v1/corrective-work-orders/{id}/spare-parts-requests` | Bearer | `corrective_requests.view_details` | Get all spare parts requests for a corrective work order. |
 | POST | `/v1/corrective-work-orders/{id}/start` | Bearer | `corrective_requests.change_status` | Start work (status in_progress). |
+| GET | `/v1/corrective-work-orders/{id}/technicians` | Bearer | `corrective_requests.assign` | List technicians for a specific corrective (assign screen). |
 
 ## Work orders
 
@@ -477,13 +479,13 @@ Asset register, QR codes, media, related PPM plans, and import/export.
 
 | Method | Path | Auth | Permission | Summary |
 | --- | --- | --- | --- | --- |
-| GET | `/v1/asset-media` | Bearer | — | Display a listing of asset media. |
-| POST | `/v1/asset-media` | Bearer | — | Store a newly created asset media record. |
-| POST | `/v1/asset-media/bulk` | Bearer | — | Store multiple asset media records. |
-| GET | `/v1/asset-media/{asset_medium}` | Bearer | — | Display the specified asset media. |
-| PUT | `/v1/asset-media/{asset_medium}` | Bearer | — | Update the specified asset media. |
-| PATCH | `/v1/asset-media/{asset_medium}` | Bearer | — | Update the specified asset media. |
-| DELETE | `/v1/asset-media/{asset_medium}` | Bearer | — | Remove the specified asset media. |
+| GET | `/v1/asset-media` | Bearer | `assets.view_list`, `assets.view_details`, `assets.edit` | Display a listing of asset media. |
+| POST | `/v1/asset-media` | Bearer | `assets.view_list`, `assets.view_details`, `assets.edit` | Store a newly created asset media record. |
+| POST | `/v1/asset-media/bulk` | Bearer | `assets.view_list`, `assets.view_details`, `assets.edit` | Store multiple asset media records. |
+| GET | `/v1/asset-media/{asset_medium}` | Bearer | `assets.view_list`, `assets.view_details`, `assets.edit` | Display the specified asset media. |
+| PUT | `/v1/asset-media/{asset_medium}` | Bearer | `assets.view_list`, `assets.view_details`, `assets.edit` | Update the specified asset media. |
+| PATCH | `/v1/asset-media/{asset_medium}` | Bearer | `assets.view_list`, `assets.view_details`, `assets.edit` | Update the specified asset media. |
+| DELETE | `/v1/asset-media/{asset_medium}` | Bearer | `assets.view_list`, `assets.view_details`, `assets.edit` | Remove the specified asset media. |
 | GET | `/v1/assets` | Bearer | `assets.view_list` | Display a listing of assets. |
 | POST | `/v1/assets` | Bearer | `assets.register` | Store a newly created asset. |
 | GET | `/v1/assets/export` | Bearer | `assets.export` | Export assets to Excel using the same filters as index (query string: site_id, company_id, category_id, sub_category_id, type_id, status, search_key, etc.). |
@@ -495,7 +497,7 @@ Asset register, QR codes, media, related PPM plans, and import/export.
 | PUT | `/v1/assets/{asset}` | Bearer | `assets.edit` | Update the specified asset. |
 | PATCH | `/v1/assets/{asset}` | Bearer | `assets.edit` | Update the specified asset. |
 | DELETE | `/v1/assets/{asset}` | Bearer | `assets.delete` | Remove the specified asset. |
-| POST | `/v1/assets/{asset}/media` | Bearer | — | Store multiple asset media records for a single asset. |
+| POST | `/v1/assets/{asset}/media` | Bearer | `assets.view_list`, `assets.view_details`, `assets.edit` | Store multiple asset media records for a single asset. |
 | GET | `/v1/assets/{asset}/ppm-plans` | Bearer | `assets.view_details` | PPM plans associated with this asset (asset_ppm_plan). |
 | GET | `/v1/assets/{asset}/qr-code` | Bearer | `assets.view_details` | Download the asset QR code as a PNG file. |
 
@@ -508,13 +510,4 @@ Status of queued spreadsheet imports and exports.
 | GET | `/v1/exports/{uuid}` | Bearer | — | Show |
 | GET | `/v1/exports/{uuid}/download` | Bearer | — | Download |
 | GET | `/v1/import-batches/{uuid}` | Bearer | — | Poll import batch status and result (same payload shape as synchronous import when completed). |
-
-## Development
-
-Local helpers for mail and Reverb. Do not call these from production clients.
-
-| Method | Path | Auth | Permission | Summary |
-| --- | --- | --- | --- | --- |
-| GET | `/v1/test-notification-mail` | Public | — | GET /v1/test-notification-mail |
-| GET | `/v1/test-reverb` | Public | — | GET /v1/test-reverb |
 

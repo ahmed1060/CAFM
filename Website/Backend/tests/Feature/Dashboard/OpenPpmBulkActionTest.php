@@ -22,10 +22,12 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\UsesMaintenanceDepartment;
 use Tests\TestCase;
 
 class OpenPpmBulkActionTest extends TestCase
 {
+    use UsesMaintenanceDepartment;
     use RefreshDatabase;
 
     /**
@@ -51,6 +53,7 @@ class OpenPpmBulkActionTest extends TestCase
             'status' => UserStatusEnum::ACTIVE,
         ]);
         $admin->assignRole(UserRoleEnum::ADMIN);
+        $this->putInMaintenance($site, $admin);
         $admin->assignedSites()->syncWithoutDetaching([
             $site->id => ['is_primary' => true, 'joined_at' => now()],
         ]);
@@ -60,6 +63,7 @@ class OpenPpmBulkActionTest extends TestCase
             'status' => UserStatusEnum::ACTIVE,
         ]);
         $technician->assignRole(UserRoleEnum::TECHNICIAN);
+        $this->putInMaintenance($site, $technician);
         $technician->assignedSites()->syncWithoutDetaching([
             $site->id => ['is_primary' => true, 'joined_at' => now()],
         ]);
@@ -90,6 +94,43 @@ class OpenPpmBulkActionTest extends TestCase
             'wo_number' => 'WO-' . Str::upper(Str::random(8)),
             'work_order_type' => WorkOrderTypeEnum::PPM,
         ], $overrides));
+    }
+
+    public function test_bulk_assignment_validates_the_technician_for_each_order_site(): void
+    {
+        $fixture = $this->createFixture();
+        $actor = $fixture['admin'];
+        $actor->syncRoles([UserRoleEnum::SUPER_ADMIN]);
+        Sanctum::actingAs($actor);
+
+        $otherCompany = Company::query()->create([
+            'name' => 'Other Test Company',
+            'type' => CompanyTypeEnum::CORPORATION,
+        ]);
+        $otherSite = Site::query()->create([
+            'company_id' => $otherCompany->id,
+            'name' => ['en' => 'Other site', 'ar' => 'Other site'],
+            'status' => SiteStatusEnum::ACTIVE,
+        ]);
+        $otherPlan = $fixture['plan']->replicate();
+        $otherPlan->fill(['plan_number' => 'OTHER-BULK-PLAN', 'site_id' => $otherSite->id, 'department_id' => null])->save();
+
+        $local = $this->createOpenPpm($fixture['site'], $actor, $fixture['plan']);
+        $remote = $this->createOpenPpm($otherSite, $actor, $otherPlan);
+        $payload = ['assigned_to' => $fixture['technician']->id];
+
+        $this->postJson("/api/v1/work-orders/{$remote->id}/assign", $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('assigned_to');
+
+        $this->postJson('/api/v1/open-ppms/bulk', $payload + [
+            'action' => 'assign',
+            'ids' => [$local->id, $remote->id],
+        ])->assertOk()
+            ->assertJsonPath('succeeded', [$local->id])
+            ->assertJsonPath('failed', [['id' => $remote->id, 'reason' => 'invalid_technician']]);
+
+        $this->assertNull($remote->refresh()->assigned_to);
     }
 
     public function test_bulk_assign_open_ppms_to_technician(): void

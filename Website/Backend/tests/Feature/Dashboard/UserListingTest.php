@@ -18,6 +18,7 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\UsesMaintenanceDepartment;
 use Tests\TestCase;
 
 /**
@@ -31,6 +32,7 @@ use Tests\TestCase;
  */
 class UserListingTest extends TestCase
 {
+    use UsesMaintenanceDepartment;
     use RefreshDatabase;
 
     // -----------------------------------------------------------------------
@@ -434,9 +436,12 @@ class UserListingTest extends TestCase
         $site = $this->createSite();
         $admin = $this->createUser(UserRoleEnum::ADMIN, $site);
         $tech = $this->createUser(UserRoleEnum::TECHNICIAN, $site);
+        // P1-32 (D4): a company admin sees their own departments' work.
+        $departmentId = $this->putInMaintenance($site, $admin);
 
         $base = [
             'site_id' => $site->id,
+            'department_id' => $departmentId,
             'building_id' => null,
             'floor_id' => null,
             'service_type' => 1,
@@ -448,30 +453,31 @@ class UserListingTest extends TestCase
             'work_order_type' => WorkOrderTypeEnum::CORRECTIVE,
         ];
 
+        // created_at is not fillable, so set it unguarded: response time counts from it.
         $t0 = now()->subDays(2);
-        WorkOrder::query()->create(array_merge($base, [
+        WorkOrder::unguarded(fn () => WorkOrder::query()->create(array_merge($base, [
             'status' => WorkOrderStatusEnum::CLOSED,
             'wo_number' => 'WO-'.Str::random(10),
             'created_at' => $t0,
             'responded_at' => $t0->copy()->addMinutes(30),
             'completed_at' => $t0->copy()->addHour(),
-        ]));
+        ])));
         $t1 = now()->subDay();
-        WorkOrder::query()->create(array_merge($base, [
+        WorkOrder::unguarded(fn () => WorkOrder::query()->create(array_merge($base, [
             'status' => WorkOrderStatusEnum::CLOSED,
             'wo_number' => 'WO-'.Str::random(10),
             'created_at' => $t1,
             'responded_at' => $t1->copy()->addMinutes(60),
             'completed_at' => $t1->copy()->addHours(2),
-        ]));
-        WorkOrder::query()->create(array_merge($base, [
+        ])));
+        WorkOrder::unguarded(fn () => WorkOrder::query()->create(array_merge($base, [
             'status' => WorkOrderStatusEnum::SUBMITTED,
             'wo_number' => 'WO-'.Str::random(10),
             'created_at' => now(),
             'responded_at' => null,
             'completed_at' => null,
             'target_resolution_at' => now()->subHour(),
-        ]));
+        ])));
 
         Sanctum::actingAs($admin);
 
@@ -495,9 +501,12 @@ class UserListingTest extends TestCase
         $admin = $this->createUser(UserRoleEnum::ADMIN, $site);
         $techA = $this->createUser(UserRoleEnum::TECHNICIAN, $site);
         $techB = $this->createUser(UserRoleEnum::TECHNICIAN, $site);
+        // P1-32 (D4): a company admin sees their own departments' work.
+        $departmentId = $this->putInMaintenance($site, $admin);
 
         $base = [
             'site_id' => $site->id,
+            'department_id' => $departmentId,
             'building_id' => null,
             'floor_id' => null,
             'service_type' => 1,

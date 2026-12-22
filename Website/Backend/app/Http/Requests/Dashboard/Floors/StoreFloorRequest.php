@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard\Floors;
 
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreFloorRequest extends FormRequest
@@ -17,7 +18,7 @@ class StoreFloorRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'building_id' => ['required', 'integer', 'exists:buildings,id'],
+            'building_id' => ['required', 'integer', ActiveExists::live('buildings')],
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
             'name.ar' => ['required', 'string', 'max:255'],

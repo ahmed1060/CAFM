@@ -9,6 +9,7 @@ use App\Models\SystemLog;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Repositories\SystemLogRepository;
+use App\Support\WorkOrderExecution;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -54,8 +55,12 @@ class SystemLogService extends BaseService
         }
 
         if ($companyId === null && $siteId !== null) {
-            $companyId = Site::query()->whereKey($siteId)->value('company_id');
+            // P1-39 (PERF-14): a site never moves to another company (D12), so the lookup is kept.
+            $companyId = app(\App\Support\SiteCompanyLookup::class)->companyId((int) $siteId);
         }
+
+        // P1-18: "by X on behalf of Y" on work-order rows written while acting for the assignee.
+        $metadata = app(WorkOrderExecution::class)->decorateLogMetadata($subjectType, $subjectId, $metadata);
 
         $payload = [
             'uuid' => (string) Str::uuid(),

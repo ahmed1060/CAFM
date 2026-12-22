@@ -69,7 +69,6 @@
       "3": "متوسط",
       "4": "منخفض"
     },
-
     "assign": {
       "filters": {
         "search_placeholder": "البحث عن فني بالاسم أو البريد الإلكتروني...",
@@ -110,20 +109,23 @@
           "select_maintenance_category": "اختر فئة الصيانة",
           "select_site": "اختر الموقع...",
           "select_asset": "اختر الأصل ⟶ التسلسل...",
-          "sub_location": "مثال: غرفة / منطقة / نطاق"
+          "sub_location": "مثال: غرفة / منطقة / نطاق",
+          "select_category": "اختر الفئة"
         },
         "submit": "إرسال طلب العمل",
         "cancel": "إلغاء",
         "asset": "الأصل",
         "maintenance_category": "فئة الصيانة",
         "all_sites": "جميع المواقع",
-        "clear_location": "مسح التحديد"
+        "clear_location": "مسح التحديد",
+        "category": "الفئة"
       },
       "validation": {
         "priority_required": "الأولوية مطلوبة",
         "type_required": "نوع طلب العمل مطلوب",
         "department_required": "القسم مطلوب",
         "maintenance_category_required": "فئة الصيانة مطلوبة",
+        "category_required": "الفئة مطلوبة",
         "asset_required": "الأصل مطلوب",
         "description_required": "الوصف مطلوب",
         "building_required": "المبنى مطلوب",
@@ -171,7 +173,10 @@
         "expected": "المتوقع",
         "actual": "الفعلي",
         "variance": "الفرق",
-        "minutes_unit": "دقيقة"
+        "minutes_unit": "دقيقة",
+        "no_sla": "بدون اتفاقية",
+        "pending": "قيد الانتظار",
+        "no_target": "لا توجد اتفاقية مستوى خدمة"
       },
       "time_tracking": {
         "title": "تفاصيل التتبع الزمني",

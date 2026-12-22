@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Website\Auth\ChangePasswordRequest;
 use App\Http\Requests\Website\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Website\Auth\LoginRequest;
-use App\Http\Requests\Website\Auth\RegisterRequest;
 use App\Http\Requests\Website\Auth\ResetPasswordRequest;
 use App\Http\Requests\Website\Auth\RevokeSessionRequest;
 use App\Http\Requests\Website\Auth\StoreDeviceTokenRequest;
@@ -16,12 +15,13 @@ use App\Http\Requests\Website\Auth\UpdateCurrentSiteRequest;
 use App\Http\Requests\Website\Auth\UpdateProfileRequest;
 use App\Http\Requests\Website\Auth\VerifyForgotPasswordOtpRequest;
 use App\Http\Requests\Website\Auth\VerifyTwoFactorRequest;
-use App\Http\Resources\Website\SiteForRegistrationResource;
 use App\Http\Resources\Website\UserResource;
+use App\Models\User;
 use App\Models\WorkOrder;
+use App\Services\ApiTokenLifetime;
 use App\Services\AuthService;
 use App\Services\DeviceTokenService;
-use App\Services\SiteService;
+use App\Services\TwoFactorAuthentication;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -33,25 +33,12 @@ class AuthController extends Controller
      * Auth controller constructor.
      *
      * @param  \App\Services\AuthService $authService
-     * @param  \App\Services\SiteService $siteService
      */
     public function __construct(
         private AuthService $authService,
-        private SiteService $siteService,
-        private DeviceTokenService $deviceTokenService
+        private DeviceTokenService $deviceTokenService,
+        private TwoFactorAuthentication $twoFactor,
     ) {
-    }
-
-    /**
-     * List sites for registration (Select Site step). Public, no auth required.
-     * Returns active sites with id, name, city, address, admin_name for the registration flow.
-     */
-    public function sitesForRegistration()
-    {
-        $sites = $this->siteService->listForRegistration();
-
-        return SiteForRegistrationResource::collection($sites);
-
     }
 
     /**
@@ -60,8 +47,7 @@ class AuthController extends Controller
     public function login(LoginRequest $request): JsonResponse
     {
         $credentials = $request->validated();
-        $fcmToken = $request->header('X-FCM-Token');
-        $result = $this->authService->login($credentials['email'], $credentials['password'], $fcmToken);
+        $result = $this->authService->login($credentials['email'], $credentials['password'], $request->boolean('remember'));
 
         if (($result['token'] ?? null) === null) {
             $reason = $result['login_reason'] ?? null;
@@ -73,53 +59,43 @@ class AuthController extends Controller
             };
         }
 
-        // Ensure the device token is registered for push notifications (NotificationListener uses device_tokens).
-        if ($fcmToken) {
-            $this->deviceTokenService->registerToken(
-                $result['user'],
-                $fcmToken,
-                $request->header('X-Platform'),
-                $request->header('X-Device-Name')
-            );
-        }
+        $pending = $result['two_factor_required'];
 
-        return $this->responseData([
-            'user' => UserResource::make($result['user']->load('site', 'currentSiteById.company', 'roles')),
-            'token' => $result['token'],
-            'two_factor_required' => (bool) ($result['two_factor_required'] ?? false),
-            'message' => 'Login successful',
-        ]);
+        return $this->loginResponse($request, $pending ? $result['user']->refresh() : $result['user'], $result['token'], $pending);
     }
 
     public function sendTwoFactorCode(Request $request): JsonResponse
     {
-        $user = $request->user();
-        if (! $user) {
-            return $this->showMessage('Unauthenticated.', 401);
-        }
+        $this->twoFactor->resend($request->user());
 
-        $this->authService->sendTwoFactorCode($user);
-
-        return $this->responseData([
-            'message' => 'Verification code sent.',
-        ]);
+        return $this->responseData(['message' => 'Verification code sent.']);
     }
 
     public function verifyTwoFactorCode(VerifyTwoFactorRequest $request): JsonResponse
     {
         $user = $request->user();
-        if (! $user) {
-            return $this->showMessage('Unauthenticated.', 401);
-        }
+        $token = $this->twoFactor->exchange($user, $request->validated()['code']);
 
-        $ok = $this->authService->verifyTwoFactorCode($user, (string) $request->validated()['code']);
-
-        if (! $ok) {
+        if ($token === null) {
             return $this->showMessage('Invalid or expired code.', 422);
         }
 
+        return $this->loginResponse($request, $user->refresh(), $token, false);
+    }
+
+    private function loginResponse(Request $request, User $user, string $token, bool $pending): JsonResponse
+    {
+        $fcmToken = $request->header('X-FCM-Token');
+        if (! $pending && $fcmToken) {
+            $this->authService->recordLoginDevice($user, $fcmToken);
+            $this->deviceTokenService->registerToken($user, $fcmToken, $request->header('X-Platform'), $request->header('X-Device-Name'));
+        }
+
         return $this->responseData([
-            'message' => 'Two-factor verification successful.',
+            'user' => UserResource::make($user->load('site', 'currentSiteById.company', 'roles')),
+            'token' => $token,
+            'two_factor_required' => $pending,
+            'message' => $pending ? 'Check your email for a verification code.' : 'Login successful',
         ]);
     }
 
@@ -206,20 +182,6 @@ class AuthController extends Controller
     }
 
     /**
-     * Register a new user.
-     */
-    public function register(RegisterRequest $request): JsonResponse
-    {
-        $data = $request->validated();
-        $result = $this->authService->register($data);
-
-        return $this->responseData([
-            'user' => UserResource::make($result['user']->load('site', 'currentSiteById', 'roles')),
-            'message' => 'Welcome to '.config('app.name').'. Your registration was received; your account is under review.',
-        ], 201);
-    }
-
-    /**
      * Get authenticated user.
      */
     public function profile(Request $request): JsonResponse
@@ -245,9 +207,15 @@ class AuthController extends Controller
         $user = $request->user()->load('site', 'currentSiteById.company', 'roles', 'permissions');
         $currentTokenId = $user->currentAccessToken()?->id;
 
+        $expiration = (int) config('sanctum.expiration');
         $sessions = $user->tokens()
+            // P1-14: list only sessions that still work.
+            ->when($expiration > 0, fn ($query) => $query->where('created_at', '>', now()->subMinutes($expiration)))
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
             ->orderByRaw('COALESCE(last_used_at, created_at) DESC')
-            ->get(['id', 'name', 'last_used_at', 'created_at'])
+            ->get(['id', 'name', 'last_used_at', 'created_at', 'expires_at'])
+            ->filter(fn ($token) => ApiTokenLifetime::withinLifetime($token))
+            ->values()
             ->map(function ($token) use ($currentTokenId) {
                 return [
                     'token_id' => $token->id,
@@ -391,7 +359,9 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse
     {
-        $this->authService->logout($request->user());
+        $deviceToken = $request->input('device_token') ?? $request->header('X-FCM-Token');
+
+        $this->authService->logout($request->user(), is_string($deviceToken) ? $deviceToken : null);
 
         return $this->showMessage('Logout successful');
     }

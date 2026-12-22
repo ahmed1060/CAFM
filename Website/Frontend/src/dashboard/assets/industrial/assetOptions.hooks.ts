@@ -12,6 +12,13 @@ export interface AssetOption {
   asset_domain: number;
   industrial_level: number | null;
   machine: { id: number; serial_number: string; name: TranslatedName } | null;
+  /** Industrial only: the machine's work that is In progress or On hold, for the form's warning. */
+  open_work_order?: {
+    id: number;
+    wo_number: string | null;
+    status: number;
+    work_order_type: number;
+  } | null;
 }
 
 export function useGetAssetOptions(siteId?: string | number | null, enabled = true) {

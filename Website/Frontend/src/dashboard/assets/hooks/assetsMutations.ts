@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import assetsApi from "../api/assets.api";
 import type { AssetFormValues } from "../components/registerNewAsset/RegisterNewAssetModal";
 import Axios from "@/core/api/API";
+import { useListExport } from "@/core/hooks/useListExport";
 
 export function useAddAsset() {
   const queryClient = useQueryClient();
@@ -36,10 +37,9 @@ export function useUpdateAsset(id: string) {
   });
 }
 
+// P1-39 (PERF-09): built on the exports queue, then downloaded when ready.
 export function useExportAssets() {
-  return useMutation({
-    mutationFn: (params: any) => assetsApi.exportAssets(params),
-  });
+  return useListExport((params) => assetsApi.exportAssets(params), "assets");
 }
 export function useGetAssetsTemplateMutation() {
   return useMutation({

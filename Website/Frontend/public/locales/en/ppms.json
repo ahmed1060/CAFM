@@ -74,7 +74,9 @@
       "ontime_completion": "On-time Completion",
       "delayed": "Delayed",
       "average_duration": "Average Duration"
-    }
+    },
+    "created_by": "Created by",
+    "updated_by": "Last edited by"
   },
   "checklist_header": {
     "title": "PPM Checklists",
@@ -124,7 +126,9 @@
     "all_assets": "Spare Parts",
     "with_spare_part": "With Spare Part",
     "without_spare_part": "Without Spare Part",
-    "search_open_ppms": "Search by WO-Number, Assets, Location Name..."
+    "search_open_ppms": "Search by WO-Number, Assets, Location Name...",
+    "department": "Department",
+    "all_departments": "All departments"
   },
   "frequencies": {
     "daily": "Daily",
@@ -162,7 +166,8 @@
     "location": "Location",
     "completion": "Completion",
     "tasks": "tasks",
-    "unassigned": "Unassigned"
+    "unassigned": "Unassigned",
+    "department": "Department"
   },
   "checklist_table": {
     "checklist_name": "Checklist Name",
@@ -173,7 +178,8 @@
     "duration": "Duration",
     "tasks": "Tasks",
     "actions": "Actions",
-    "duration_placeholder": "{{count}} min"
+    "duration_placeholder": "{{count}} min",
+    "sites": "Sites"
   },
   "actions": {
     "add_plan": "Add PPM Plan",
@@ -196,6 +202,17 @@
     "export": "Export Open PPMs",
     "bulk_assign": "Bulk Assign ({{count}})",
     "delete_selected": "Delete Selected ({{count}})"
+  },
+  "bulk_result": {
+    "title": "Orders not changed: {{count}} of {{total}}",
+    "reasons": {
+      "forbidden": "You don't have access to these orders: {{count}}",
+      "invalid_technician": "The technician isn't in the order's department: {{count}}",
+      "already_completed": "Already closed: {{count}}",
+      "assignment_expired": "The time to assign has passed: {{count}}",
+      "not_found": "No longer exist: {{count}}",
+      "error": "Something went wrong: {{count}}"
+    }
   },
   "bulk_delete": {
     "title": "Confirm Deletion",
@@ -272,8 +289,13 @@
       "assign_due_days_integer": "Assign due days must be a whole number",
       "frequency_required": "Frequency is required",
       "category_required": "Category is required select category or asset",
-      "tasks_count": "{{count}} tasks"
-    }
+      "tasks_count": "{{count}} tasks",
+      "department_required": "Department is required"
+    },
+    "department": "Department",
+    "department_placeholder": "Select department",
+    "category": "Category",
+    "category_placeholder": "Select category (optional)"
   },
   "ppm_plans": {
     "actions": {
@@ -282,14 +304,15 @@
     },
     "import_ppm_plans": {
       "title": "Import PPM Plans",
-      "description": "Import preventive maintenance plans from a CSV or Excel file.",
+      "description": "Import preventive maintenance plans from an Excel file.",
       "instructions_title": "Import Instructions",
       "instruction_1": "Download the template file and fill in PPM plan information",
-      "instruction_2": "Required fields: Plan Name, Frequency, Site, Start Date, Assets",
-      "instruction_3": "Upload the completed CSV or Excel file",
+      "instruction_2": "Required fields: Plan Name, Frequency, Site, Start Date, Assets, Department",
+      "instruction_3": "Upload the completed Excel file",
       "instruction_4": "System will validate and import PPM plans automatically",
+      "instruction_5": "Department (column K): the department's English or Arabic name, or its code (for example Maintenance or MNT). The site must offer that department.",
       "download_template": "Download Template",
-      "upload_label": "Drop CSV or Excel file here or click to browse",
+      "upload_label": "Drop an Excel file here or click to browse",
       "import_button": "Import",
       "cancel_button": "Cancel",
       "created_count": "Successfully Created",
@@ -305,14 +328,14 @@
     },
     "import_ppm_checklists": {
       "title": "Import Checklists",
-      "description": "Import preventive maintenance checklists from a CSV or Excel file.",
+      "description": "Import preventive maintenance checklists from an Excel file.",
       "instructions_title": "Import Instructions",
       "instruction_1": "Download the template file and fill in checklist information",
       "instruction_2": "Required fields: Checklist Name, Category, Frequency, Site, Assets",
-      "instruction_3": "Upload the completed CSV or Excel file",
+      "instruction_3": "Upload the completed Excel file",
       "instruction_4": "System will validate and import checklists automatically",
       "download_template": "Download Template",
-      "upload_label": "Drop CSV or Excel file here or click to browse",
+      "upload_label": "Drop an Excel file here or click to browse",
       "import_button": "Import",
       "cancel_button": "Cancel",
       "created_count": "Successfully Created",
@@ -346,14 +369,14 @@
     "no_groups_warning": "No task groups found. Please create at least one task group to add tasks.",
     "import_tasks": {
       "title": "Import Tasks",
-      "description": "Import maintenance tasks from a CSV or Excel file.",
+      "description": "Import maintenance tasks from an Excel file.",
       "instructions_title": "Import Instructions",
       "instruction_1": "Download the template file and fill in task information",
       "instruction_2": "Required fields: Task Name (EN / AR), Task Group, Required flag",
-      "instruction_3": "Upload the completed CSV or Excel file",
+      "instruction_3": "Upload the completed Excel file",
       "instruction_4": "System will validate and import maintenance tasks automatically",
       "download_template": "Export Template",
-      "upload_label": "Drop CSV or Excel file here or click to browse",
+      "upload_label": "Drop an Excel file here or click to browse",
       "import_button": "Import Tasks",
       "cancel_button": "Cancel",
       "done_button": "Done"
@@ -382,7 +405,12 @@
     "no_categories": "No Categories",
     "assign_to_asset": "Assign to Asset",
     "no_asset": "No Asset",
-    "select_asset": "Select Asset"
+    "select_asset": "Select Asset",
+    "sites": "Sites",
+    "select_sites": "Select sites",
+    "sites_hint": "Leave empty to use your current site.",
+    "sites_required": "Pick at least one site.",
+    "sites_follow_asset": "An asset checklist is offered at the asset's own site."
   },
   "common_tools": {
     "multimeter": "Multimeter",
@@ -399,5 +427,11 @@
     "description": "This action cannot be undone.",
     "confirmation_text": "Are you sure you want to delete",
     "remove_message": "This will remove it from the system."
+  },
+  "delete_plan_dialog": {
+    "title": "Delete PPM Plan",
+    "description": "This action cannot be undone.",
+    "confirmation_text": "Are you sure you want to delete this PPM plan?",
+    "open_orders_note": "The plan's open work orders that are submitted or assigned are deleted with it. If any of its work orders has started, the plan can't be deleted until they are closed."
   }
 }

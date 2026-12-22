@@ -16,4 +16,3 @@ class PpmPlanRepository extends BaseRepository
         return PpmPlan::class;
     }
 }
-

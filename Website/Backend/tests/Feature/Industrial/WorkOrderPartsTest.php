@@ -36,10 +36,28 @@ class WorkOrderPartsTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
     }
 
+    /** @var array<int, \App\Models\Department> */
+    private array $departments = [];
+
+    /** Phase 1 (P1-32): a work order has a department, and a supervisor sees only their own. */
+    private function department(Site $site): \App\Models\Department
+    {
+        return $this->departments[$site->id] ??= $this->makeDepartment($site);
+    }
+
+    private function supervisor(Site $site): User
+    {
+        $user = $this->makeUser(UserRoleEnum::SUPERVISOR, $site);
+        $user->assignedDepartments()->syncWithoutDetaching([$this->department($site)->id]);
+
+        return $user;
+    }
+
     private function workOrder(Site $site, ?Asset $machine, int $type, ?User $technician = null, array $attrs = []): WorkOrder
     {
         return WorkOrder::query()->create(array_merge([
             'site_id' => $site->id,
+            'department_id' => $this->department($site)->id,
             'asset_id' => $machine?->id,
             'service_type' => ServiceTypeEnum::CLEANING,
             'priority' => WorkOrderPriorityEnum::MEDIUM,
@@ -71,7 +89,7 @@ class WorkOrderPartsTest extends TestCase
         $machine = $this->makeMachine($site);
         $unit = $this->makeChild($machine, IndustrialLevelEnum::UNIT);
         $tech = $this->makeUser(UserRoleEnum::TECHNICIAN, $site);
-        $supervisor = $this->makeUser(UserRoleEnum::SUPERVISOR, $site);
+        $supervisor = $this->supervisor($site);
         $wo = $this->workOrder($site, $machine, WorkOrderTypeEnum::PPM, $tech);
 
         Sanctum::actingAs($tech);
@@ -126,7 +144,7 @@ class WorkOrderPartsTest extends TestCase
         $this->postJson("/api/v1/work-orders/{$wo->id}/parts", $body)->assertForbidden();
         Sanctum::actingAs($client);
         $this->postJson("/api/v1/work-orders/{$wo->id}/parts", $body)->assertForbidden();
-        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPERVISOR, $site));
+        Sanctum::actingAs($this->supervisor($site));
         $this->postJson("/api/v1/work-orders/{$wo->id}/parts", $body)->assertCreated();
     }
 
@@ -135,7 +153,7 @@ class WorkOrderPartsTest extends TestCase
         $site = $this->makeSite();
         $machine = $this->makeMachine($site);
         $tech = $this->makeUser(UserRoleEnum::TECHNICIAN, $site);
-        $supervisor = $this->makeUser(UserRoleEnum::SUPERVISOR, $site);
+        $supervisor = $this->supervisor($site);
         $wo = $this->workOrder($site, $machine, WorkOrderTypeEnum::PPM, $tech);
         $a = $this->part($wo, S::REQUESTED, $tech);
         $b = $this->part($wo, S::REQUESTED, $tech);
@@ -203,7 +221,7 @@ class WorkOrderPartsTest extends TestCase
         $machine = $this->makeMachine($site);
         $component = $this->makeChild($this->makeChild($machine, IndustrialLevelEnum::UNIT), IndustrialLevelEnum::COMPONENT);
         $otherMachine = $this->makeMachine($site);
-        $supervisor = $this->makeUser(UserRoleEnum::SUPERVISOR, $site);
+        $supervisor = $this->supervisor($site);
         $wo = $this->workOrder($site, $machine, WorkOrderTypeEnum::PPM);
         Sanctum::actingAs($supervisor);
 
@@ -224,7 +242,7 @@ class WorkOrderPartsTest extends TestCase
         $other = $this->makeSite('Plant B');
         $wo = $this->workOrder($other, $this->makeMachine($other), WorkOrderTypeEnum::PPM);
         $part = $this->part($wo, S::REQUESTED);
-        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPERVISOR, $site));
+        Sanctum::actingAs($this->supervisor($site));
 
         $this->getJson("/api/v1/work-orders/{$wo->id}/parts")->assertForbidden();
         $this->postJson("/api/v1/work-order-parts/{$part->id}/approve")->assertForbidden();

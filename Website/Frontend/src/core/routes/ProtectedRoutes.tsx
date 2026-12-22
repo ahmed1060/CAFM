@@ -1,21 +1,14 @@
 import { matchRoutes, Navigate, Outlet, useLocation } from "react-router";
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
 import { Center, Spinner } from "@chakra-ui/react";
+import { getPendingToken } from "@/dashboard/auth/pendingToken";
 import { useImportStatus } from "../hooks/useImportStatus";
 import { useUserNotification } from "../hooks/useUserNotification";
 
 const ProtectedRoute = ({ routes }: { routes: any[] }) => {
   const location = useLocation();
 
-  const {
-    permissions,
-    isAuthenticated,
-    isLoading,
-    two_factor_required,
-    two_factor_verified,
-  } = useAuth();
-
-    const shouldVerify2FA = two_factor_required && !two_factor_verified;
+  const { permissions, isAuthenticated, isLoading } = useAuth();
 
   const { importStatusModal } = useImportStatus();
   useUserNotification();
@@ -33,18 +26,13 @@ const ProtectedRoute = ({ routes }: { routes: any[] }) => {
   }
 
 
-if (!isAuthenticated) {
-  return <Navigate to="/login" replace />;
-}
+  if (!isAuthenticated) {
+    return <Navigate to={getPendingToken() ? "/verify-2fa" : "/login"} replace />;
+  }
 
-if (shouldVerify2FA && location.pathname !== "/verify-2fa") {
-  return <Navigate to="/verify-2fa" replace />;
-}
-
-if (routePermission && !permissions?.includes(routePermission)) {
-  return <Navigate to="/404" replace />;
-}
-
+  if (routePermission && !permissions?.includes(routePermission)) {
+    return <Navigate to="/404" replace />;
+  }
 
   return (
     <>

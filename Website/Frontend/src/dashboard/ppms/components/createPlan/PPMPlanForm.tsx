@@ -23,11 +23,16 @@ import {
   BaseRadioCard,
   BaseRadioCardRoot,
 } from "@/core/components/ui/cards/BaseRadioCard";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
-import { useGetAssets } from "@/dashboard/assets/hooks/assetsQueries";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
+import {
+  planFormFieldErrors,
+  planNeedsStartDate,
+  type PlanFormErrorField,
+} from "../../utils/planFormErrors";
+import { useGetAllAssets } from "@/dashboard/assets/hooks/assetsQueries";
 import { useGetTaskGroups } from "@/dashboard/settings/hooks/taskGroupsQueries";
 import {
-  useGetChecklists,
+  useGetAllChecklists,
   useGetChecklist,
   useGetPpmPlan,
 } from "../../hooks/ppmsQueries";
@@ -46,11 +51,18 @@ import {
 import { VirtualizedList } from "@/core/utils/VirtualizedList";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import MachineScheduleFields from "@/dashboard/assets/industrial/MachineScheduleFields";
+import {
+  localizedName,
+  useGetDepartmentOptions,
+} from "@/dashboard/requests/hooks/departmentOptionsQuery";
 
 interface PPMPlanFormValues {
   name: { en: string; ar: string };
   description: { en: string; ar: string };
   site_id: number;
+  // A PPM plan belongs to a department, with an optional category (P1-32, contract C4).
+  department_id?: number;
+  department_category_id?: number | null;
   asset_ids: number[];
   frequency: number;
   next_due: string;
@@ -93,12 +105,17 @@ export default function PPMPlanForm({
     handleSubmit,
     watch,
     reset,
+    setValue,
+    setError,
+    trigger,
     formState: { errors, isSubmitting: isFormSubmitting },
   } = useForm<PPMPlanFormValues>({
     defaultValues: {
       name: { en: "", ar: "" },
       description: { en: "", ar: "" },
       site_id: undefined,
+      department_id: undefined,
+      department_category_id: null,
       asset_ids: [],
       frequency: 3,
       next_due: "",
@@ -119,6 +136,9 @@ export default function PPMPlanForm({
         name: plan.name,
         description: plan.description || { en: "", ar: "" },
         site_id: plan.site_id,
+        department_id: (plan as any).department_id ?? (plan as any).department?.id ?? undefined,
+        department_category_id:
+          (plan as any).department_category_id ?? (plan as any).department_category?.id ?? null,
         asset_ids: plan.assets?.map((a) => a.id) || [],
         frequency: plan.frequency,
         // V7 S5: a machine-schedule plan has no next_due; its start date is the form's Start Date.
@@ -148,20 +168,35 @@ export default function PPMPlanForm({
   }, [isSubmitting, onLoadingChange]);
 
   const selectedSiteId = watch("site_id");
+  const { data: departments, isLoading: isLoadingDepartments } = useGetDepartmentOptions();
+  const selectedDepartmentId = watch("department_id");
+  const departmentOptions =
+    departments?.map((department) => ({
+      label: localizedName(department.name, i18n.language),
+      value: String(department.id),
+    })) ?? [];
+  const departmentCategoryOptions =
+    departments
+      ?.find((department) => department.id === selectedDepartmentId)
+      ?.categories?.map((category) => ({
+        label: localizedName(category.name, i18n.language),
+        value: String(category.id),
+      })) ?? [];
   const selectedChecklistId = watch("checklist_ids")?.[0];
   const selectedAssetIds: number[] = watch("asset_ids") || [];
 
-  const { data: sitesData, isLoading: isLoadingSites } = useGetSites(
+  const { data: sitesData, isLoading: isLoadingSites } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),
     },
   );
-  const { data: assetsData, isLoading: isLoadingAssets } = useGetAssets({
-    site_id: selectedSiteId,
-  });
+  const { data: assetsData, isLoading: isLoadingAssets } = useGetAllAssets(
+    { site_id: selectedSiteId },
+    { enabled: !!selectedSiteId },
+  );
   const { data: checklistsData, isLoading: isLoadingChecklists } =
-    useGetChecklists({});
+    useGetAllChecklists({});
   const { data: singleChecklistData, isLoading: isLoadingSingleChecklist } =
     useGetChecklist(selectedChecklistId!);
   const { data: taskGroups } = useGetTaskGroups();
@@ -325,17 +360,28 @@ export default function PPMPlanForm({
           : Math.round(Number(data.assign_due_days)),
     };
 
+    // P1-34: show the server's 422 field errors (inactive site, start date,
+    // assets with no covering checklist) under the fields they belong to.
+    const showFieldErrors = (error: unknown) => {
+      const fieldErrors = planFormFieldErrors(error);
+      Object.entries(fieldErrors).forEach(([field, message]) => {
+        setError(field as PlanFormErrorField, { type: "server", message });
+      });
+    };
+
     if (id) {
       updatePPMPlan(formattedData, {
         onSuccess: () => {
           onSuccess?.();
         },
+        onError: showFieldErrors,
       });
     } else {
       addPPMPlan(formattedData, {
         onSuccess: () => {
           onSuccess?.();
         },
+        onError: showFieldErrors,
       });
     }
   };
@@ -446,6 +492,46 @@ export default function PPMPlanForm({
                 </BaseField>
               )}
             />
+            {/* department (required) and its category (P1-32, contract C4) */}
+            <Controller
+              control={control}
+              name="department_id"
+              rules={{ required: t("form.errors.department_required") }}
+              render={({ field }) => (
+                <BaseField
+                  label={t("form.department")}
+                  error={errors.department_id?.message}>
+                  <BaseSelect
+                    placeholder={t("form.department_placeholder")}
+                    options={departmentOptions}
+                    loading={isLoadingDepartments}
+                    value={field.value ? [String(field.value)] : []}
+                    onValueChange={(e) => {
+                      field.onChange(e.value[0] ? Number(e.value[0]) : undefined);
+                      setValue("department_category_id", null);
+                    }}
+                  />
+                </BaseField>
+              )}
+            />
+            {departmentCategoryOptions.length > 0 && (
+              <Controller
+                control={control}
+                name="department_category_id"
+                render={({ field }) => (
+                  <BaseField label={t("form.category")}>
+                    <BaseSelect
+                      placeholder={t("form.category_placeholder")}
+                      options={departmentCategoryOptions}
+                      value={field.value ? [String(field.value)] : []}
+                      onValueChange={(e) =>
+                        field.onChange(e.value[0] ? Number(e.value[0]) : null)
+                      }
+                    />
+                  </BaseField>
+                )}
+              />
+            )}
             {/* select ppm service type  */}
             <Controller
               control={control}
@@ -606,7 +692,11 @@ export default function PPMPlanForm({
                     <BaseSelect
                       options={statusOptions}
                       value={[String(field.value)]}
-                      onValueChange={(e) => field.onChange(Number(e.value[0]))}
+                      onValueChange={(e) => {
+                        field.onChange(Number(e.value[0]));
+                        // The start date is required only for an Active plan.
+                        void trigger("next_due");
+                      }}
                     />
                   </BaseField>
                 )}
@@ -625,7 +715,10 @@ export default function PPMPlanForm({
                     <Input
                       type="date"
                       {...register("next_due", {
-                        required: t("form.errors.start_date_required"),
+                        validate: (value, values) =>
+                          !planNeedsStartDate(values.status) ||
+                          !!value ||
+                          t("form.errors.start_date_required"),
                       })}
                     />
                   </Box>

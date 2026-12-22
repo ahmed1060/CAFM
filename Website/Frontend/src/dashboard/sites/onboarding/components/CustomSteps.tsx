@@ -8,6 +8,7 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { LuCheck } from "react-icons/lu";
+import { keyboardClick } from "@/core/utils/a11y";
 
 interface Step {
   title: string;
@@ -37,7 +38,7 @@ export default function CustomSteps({
               <VStack
                 gap={2}
                 cursor="pointer"
-                onClick={() => onStepChange(index)}
+                {...keyboardClick} onClick={() => onStepChange(index)}
                 minW="80px"
                 flexShrink={0}
               >

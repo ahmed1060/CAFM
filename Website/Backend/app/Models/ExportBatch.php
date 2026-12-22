@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ExportBatchStatus;
+use App\Events\ExportBatchStatusUpdated;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -27,6 +28,16 @@ class ExportBatch extends Model
         'started_at' => 'datetime',
         'finished_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        // PERF-FE-06: every change of status or progress goes to the web over Reverb.
+        static::updated(function (ExportBatch $batch): void {
+            if ($batch->wasChanged(['status', 'rows_written', 'options'])) {
+                ExportBatchStatusUpdated::broadcastSafely($batch);
+            }
+        });
+    }
 
     public function user(): BelongsTo
     {

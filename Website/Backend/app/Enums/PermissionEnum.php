@@ -119,6 +119,12 @@ class PermissionEnum
 
     public const WORK_ORDERS_CLOSE_INCIDENT = 'work_orders.close_incident';
 
+    /** P1-18 (D6): respond, start, hold, resume, complete, tick tasks, log parts, on correctives and PPMs. */
+    public const WORK_ORDERS_EXECUTE = 'work_orders.execute';
+
+    /** P1-18 (D6b): act for the assignee; a reason is required and logged. */
+    public const WORK_ORDERS_ACT_ON_BEHALF = 'work_orders.act_on_behalf';
+
     public const INCIDENTS_VIEW_LIST = 'incidents.view_list';
 
     public const INCIDENTS_VIEW_DETAILS = 'incidents.view_details';
@@ -207,6 +213,11 @@ class PermissionEnum
 
     public const SETTINGS_SECURITY = 'settings.security';
 
+    /** Frontend card: Settings → General → Default SLA (a company's SLA for sites with none of their own). */
+    public const DEFAULT_SLA_VIEW = 'default_sla.view';
+
+    public const DEFAULT_SLA_EDIT = 'default_sla.edit';
+
     /**
      * @return list<string>
      */
@@ -270,6 +281,8 @@ class PermissionEnum
             self::WORK_ORDERS_DELETE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
+            self::WORK_ORDERS_EXECUTE,
+            self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
@@ -313,6 +326,8 @@ class PermissionEnum
             self::SETTINGS_CLIENT_INFO,
             self::SETTINGS_NOTIFICATION,
             self::SETTINGS_SECURITY,
+            self::DEFAULT_SLA_VIEW,
+            self::DEFAULT_SLA_EDIT,
         ];
     }
 
@@ -353,6 +368,8 @@ class PermissionEnum
             self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
+            self::WORK_ORDERS_EXECUTE,
+            self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
@@ -371,11 +388,18 @@ class PermissionEnum
             self::WORK_PERMIT_TASKS_EDIT,
             self::WORK_PERMIT_TASKS_IMPORT_BULK,
             self::DEPARTMENTS_VIEW_LIST,
+            // P1-30 (D2): company admins manage their own company's departments.
+            self::DEPARTMENTS_VIEW_DETAILS,
+            self::DEPARTMENTS_CREATE,
+            self::DEPARTMENTS_EDIT,
+            self::DEPARTMENTS_DELETE,
             self::SETTINGS_VIEW,
             self::SETTINGS_GENERAL,
             self::SETTINGS_CLIENT_INFO,
             self::SETTINGS_NOTIFICATION,
             self::SETTINGS_SECURITY,
+            self::DEFAULT_SLA_VIEW,
+            self::DEFAULT_SLA_EDIT,
         ];
     }
 
@@ -416,6 +440,8 @@ class PermissionEnum
             self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
+            self::WORK_ORDERS_EXECUTE,
+            self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
@@ -440,6 +466,7 @@ class PermissionEnum
             self::SETTINGS_GENERAL,
             self::SETTINGS_NOTIFICATION,
             self::SETTINGS_SECURITY,
+            self::DEFAULT_SLA_VIEW,
         ];
     }
 
@@ -507,6 +534,7 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_EDIT,
             self::ASSET_METERS_RECORD,
+            self::WORK_ORDERS_EXECUTE,
             self::WORK_PERMITS_VIEW_LIST,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMIT_TASKS_VIEW_LIST,
@@ -561,6 +589,8 @@ class PermissionEnum
             self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
+            self::WORK_ORDERS_EXECUTE,
+            self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,

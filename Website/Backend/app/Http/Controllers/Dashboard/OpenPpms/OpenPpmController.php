@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Dashboard\OpenPpms;
 
-use App\Enums\PermissionEnum;
-use App\Enums\ServiceClassEnum;
 use App\Enums\ExportBatchStatus;
 use App\Enums\ExportBatchType;
+use App\Enums\PermissionEnum;
+use App\Enums\ServiceClassEnum;
 use App\Enums\WorkOrderTypeEnum;
 use App\Exports\OpenPpmDataExport;
 use App\Http\Controllers\Controller;
@@ -17,11 +17,13 @@ use App\Http\Resources\Dashboard\OpenPpmFromWorkOrderResource;
 use App\Jobs\GenerateOpenPpmExportJob;
 use App\Models\ExportBatch;
 use App\Models\WorkOrder;
+use App\QueryBuilders\BaseQueryBuilder;
 use App\Services\WorkOrderService;
 use App\Support\AssignableTechnicianList;
 use App\Support\CorrectiveAssignableTechnicians;
 use App\Support\DashboardDateRange;
 use App\Support\OpenPpmExportQuery;
+use App\Support\WorkOrderExecution;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -42,7 +44,7 @@ class OpenPpmController extends Controller
     ) {
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_LIST)->only(['index', 'stats', 'export']);
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_DETAILS)->only(['show']);
-        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EDIT)->only(['complete', 'setOnHold', 'setOnProgress']);
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['complete', 'setOnHold', 'setOnProgress']);
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_ASSIGN)->only(['technicians', 'techniciansForWorkOrder']);
     }
 
@@ -64,14 +66,14 @@ class OpenPpmController extends Controller
                 'ppmPlan' => fn ($q) => $q->withTrashed(),
                 'asset',
                 'site',
+                'department',
                 'assignedTo',
-                'systemLogs.actor',
+                'systemLogs.actor.roles',
             ])
             ->orderBy('created_at', 'desc');
 
-        $workOrders = $request->has('page')
-            ? $query->paginate((int) $request->input('per_page', 15))
-            : $query->get();
+        // P1-39 (PERF-01, contract C6): always paged, per_page capped at 100.
+        $workOrders = $query->paginate(BaseQueryBuilder::listPerPage() ?? 15);
 
         return OpenPpmFromWorkOrderResource::collection($workOrders);
     }
@@ -142,9 +144,8 @@ class OpenPpmController extends Controller
             'options' => $options,
         ]);
 
-        GenerateOpenPpmExportJob::dispatch($batch->id)
-            ->onConnection(config('queue.default'))
-            ->onQueue('default');
+        // P1-37: the job puts itself on the exports queue (Horizon's supervisor-exports).
+        GenerateOpenPpmExportJob::dispatch($batch->id);
 
         return response()->json([
             'message' => 'Export queued. Poll status, then download when completed.',
@@ -194,6 +195,7 @@ class OpenPpmController extends Controller
                 'asset.workPermits',
                 'asset.workPermits.tasks',
                 'site',
+                'department',
                 'assignedTo',
             ])
             ->find($id);
@@ -214,7 +216,8 @@ class OpenPpmController extends Controller
     {
         $base = WorkOrder::query()
             ->where('work_order_type', \App\Enums\WorkOrderTypeEnum::PPM)
-            ->whereNotNull('ppm_plan_id');
+            ->whereNotNull('ppm_plan_id')
+            ->departmentVisibleTo($request->user());
 
         ($this->getSiteScopeCallback())($base);
 
@@ -349,7 +352,8 @@ class OpenPpmController extends Controller
             action: $action,
             assignedTo: isset($data['assigned_to']) ? (int) $data['assigned_to'] : null,
             actorId: (int) $user->id,
-            allowedSiteIds: $user->getAllowedSiteIds()
+            allowedSiteIds: $user->getAllowedSiteIds(),
+            actor: $user,
         );
 
         return $this->responseData([
@@ -376,6 +380,7 @@ class OpenPpmController extends Controller
 
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $data = $request->validated();
 
@@ -395,7 +400,7 @@ class OpenPpmController extends Controller
             'assignedTo',
             'ppmPlan',
             'asset',
-            'systemLogs.actor',
+            'systemLogs.actor.roles',
         ]);
 
         return $this->responseResource(
@@ -421,6 +426,7 @@ class OpenPpmController extends Controller
 
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $workOrder = $this->workOrderService->setOnProgressOpenPpm($workOrder);
 
@@ -431,7 +437,7 @@ class OpenPpmController extends Controller
             'assignedTo',
             'ppmPlan',
             'asset',
-            'systemLogs.actor',
+            'systemLogs.actor.roles',
         ]);
 
         return $this->responseResource(
@@ -457,6 +463,7 @@ class OpenPpmController extends Controller
 
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $validated = $request->validated();
 
@@ -473,7 +480,7 @@ class OpenPpmController extends Controller
             'assignedTo',
             'ppmPlan',
             'asset',
-            'systemLogs.actor',
+            'systemLogs.actor.roles',
         ]);
 
         return $this->responseResource(
@@ -491,7 +498,8 @@ class OpenPpmController extends Controller
     {
         $query = WorkOrder::query()
             ->where('work_order_type', WorkOrderTypeEnum::PPM)
-            ->whereNotNull('ppm_plan_id');
+            ->whereNotNull('ppm_plan_id')
+            ->departmentVisibleTo($request->user());
 
         ($this->getSiteScopeCallback())($query);
 

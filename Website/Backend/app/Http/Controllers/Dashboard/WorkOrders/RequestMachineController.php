@@ -60,7 +60,7 @@ class RequestMachineController extends Controller
         $change = [
             'asset_id' => $data['asset_id'],
             'site_id' => $workOrder->site_id,
-            'service_type' => $workOrder->service_type,
+            'department_id' => $workOrder->department_id, // merge #14: Hard = the department's class
         ];
         $this->guard->applyScanRule($change, $request->user(), $request->input('scan_token'), $request->input('machine_note'));
 

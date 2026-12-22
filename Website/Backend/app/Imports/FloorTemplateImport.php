@@ -6,6 +6,7 @@ use App\Imports\Concerns\ImportsRowRange;
 use App\Imports\Concerns\ReadsImportSpreadsheet;
 use App\Models\Building;
 use App\Services\FloorService;
+use App\Support\ActiveExists;
 use Illuminate\Support\Facades\Validator;
 
 class FloorTemplateImport
@@ -159,7 +160,7 @@ class FloorTemplateImport
     private function validationRules(): array
     {
         return [
-            'building_id' => ['required', 'integer', 'exists:buildings,id'],
+            'building_id' => ['required', 'integer', ActiveExists::live('buildings')],
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
             'name.ar' => ['required', 'string', 'max:255'],

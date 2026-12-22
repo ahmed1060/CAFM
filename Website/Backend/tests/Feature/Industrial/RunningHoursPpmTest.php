@@ -138,6 +138,21 @@ class RunningHoursPpmTest extends TestCase
         $sixMonths = $this->plan($site, [$machine], ['calendar_every' => 6, 'frequency' => FrequencyEnum::MONTHLY, 'start_date' => '2026-12-01']);
         $threeDays = $this->plan($site, [$machine], ['calendar_every' => 3, 'frequency' => FrequencyEnum::DAILY, 'start_date' => '2026-12-01']);
         $classic = $this->plan($site, [$machine], ['frequency' => FrequencyEnum::MONTHLY, 'next_due' => '2026-12-13']);
+        // Phase 1 (P1-34, CLS-08): the classic generator skips an asset with no checklist tasks.
+        $checklist = \App\Models\Checklist::query()->create([
+            'site_id' => $site->id,
+            'asset_id' => $machine->id,
+            'name' => ['en' => 'Seamer checks', 'ar' => 'Seamer checks'],
+            'frequency' => FrequencyEnum::MONTHLY,
+        ]);
+        $checklist->sites()->syncWithoutDetaching([$site->id]);
+        \App\Models\MaintenanceTask::query()->create([
+            'checklist_id' => $checklist->id,
+            'name' => ['en' => 'Check the seaming roll'],
+            'required' => true,
+            'order' => 1,
+        ]);
+        $classic->checklists()->attach($checklist->id);
         $this->makeUser(UserRoleEnum::SUPERVISOR, $site); // work orders need a creator
 
         $this->artisan('ppm:generate-running-hours')->assertSuccessful();
@@ -236,8 +251,19 @@ class RunningHoursPpmTest extends TestCase
         $site = $this->makeSite();
         $machine = $this->makeMachine($site);
         Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN, $site));
+        // Phase 1: a plan has a department (P1-32) and a checklist that covers its asset (P1-34).
+        $department = $this->makeDepartment($site);
+        $checklist = \App\Models\Checklist::query()->create([
+            'site_id' => $site->id,
+            'asset_id' => $machine->id,
+            'name' => ['en' => 'Seamer checks', 'ar' => 'Seamer checks'],
+            'frequency' => FrequencyEnum::MONTHLY,
+        ]);
+        $checklist->sites()->syncWithoutDetaching([$site->id]);
 
         $id = $this->postJson('/api/v1/ppm-plans', [
+            'department_id' => $department->id,
+            'checklist_ids' => [$checklist->id],
             'name' => ['en' => 'Seamer 3000 h', 'ar' => 'Seamer 3000 h'],
             'frequency' => FrequencyEnum::MONTHLY,
             'status' => PpmPlanStatusEnum::ACTIVE,
@@ -259,5 +285,43 @@ class RunningHoursPpmTest extends TestCase
         $this->putJson("/api/v1/ppm-plans/{$id}", ['hours_interval' => null, 'calendar_every' => null])->assertSuccessful();
         $plan = PpmPlan::query()->findOrFail($id);
         $this->assertNull(\App\Services\Industrial\RunningHoursSchedule::triggerLabel($plan));
+    }
+
+    public function test_a_running_hours_schedule_needs_every_asset_to_be_industrial(): void
+    {
+        // Merge decision #12 (owner, Dec 22): running hours only when all the plan's assets are Industrial.
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $pump = $this->makeAsset($site, ['asset_domain' => \App\Enums\AssetDomainEnum::FACILITY]);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN, $site));
+        $department = $this->makeDepartment($site);
+        $checklistIds = [];
+        foreach ([$machine, $pump] as $asset) {
+            $checklist = \App\Models\Checklist::query()->create([
+                'site_id' => $site->id,
+                'asset_id' => $asset->id,
+                'name' => ['en' => 'Checks '.$asset->id, 'ar' => 'Checks '.$asset->id],
+                'frequency' => FrequencyEnum::MONTHLY,
+            ]);
+            $checklist->sites()->syncWithoutDetaching([$site->id]);
+            $checklistIds[] = $checklist->id;
+        }
+        $body = [
+            'name' => ['en' => 'Mixed 500 h', 'ar' => 'Mixed 500 h'],
+            'frequency' => FrequencyEnum::MONTHLY,
+            'status' => PpmPlanStatusEnum::ACTIVE,
+            'site_id' => $site->id,
+            'start_date' => '2026-12-01',
+            'department_id' => $department->id,
+            'checklist_ids' => $checklistIds,
+            'hours_interval' => 500,
+            'asset_ids' => [$machine->id, $pump->id],
+        ];
+
+        $this->postJson('/api/v1/ppm-plans', $body)->assertStatus(422)->assertJsonValidationErrors('hours_interval');
+
+        // The same plan on dates alone is fine.
+        unset($body['hours_interval']);
+        $this->postJson('/api/v1/ppm-plans', $body)->assertSuccessful();
     }
 }

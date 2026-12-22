@@ -13,6 +13,9 @@ import type {
   PPMPlanType,
 } from "../types/ppms.types";
 import { useNavigate } from "react-router";
+import i18n from "@/core/lib/i18n";
+import { toaster } from "@/core/components/ui/toaster";
+import { bulkFailureCounts, type BulkFailure } from "../utils/bulkResult";
 
 // Open PPMs
 
@@ -105,7 +108,25 @@ export function useOpenPPMsBulkActions() {
       action: string;
       assigned_to?: number;
     }) => openPpmsApi.post("/bulk", { ids, action, assigned_to }),
-    onSuccess: () => {
+    onSuccess: (response, { ids }) => {
+      // P1-32: say which orders were left as they were, and why.
+      const failed = (response as { data?: { failed?: BulkFailure[] } } | undefined)?.data?.failed;
+      const counts = bulkFailureCounts(failed);
+      if (counts.length > 0) {
+        toaster.create({
+          title: i18n.t("bulk_result.title", {
+            ns: "ppms",
+            count: failed?.length ?? 0,
+            total: ids.length,
+          }),
+          description: counts
+            .map(({ reason, count }) =>
+              i18n.t(`bulk_result.reasons.${reason}`, { ns: "ppms", count }),
+            )
+            .join("\n"),
+          type: "warning",
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ["open-ppms"] });
       queryClient.invalidateQueries({ queryKey: ["open-ppms-stats"] });
     },

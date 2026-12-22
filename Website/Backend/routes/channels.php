@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ExportBatch;
 use App\Models\User;
 use Illuminate\Support\Facades\Broadcast;
 
@@ -34,4 +35,12 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
 
 Broadcast::channel('import-batches.{userId}', function ($user, $userId) {
     return (int) $user->id === (int) $userId;
+});
+
+// PERF-FE-06: an export's progress, for the user who started it only (not even a super admin).
+Broadcast::channel('export-batches.{uuid}', function ($user, $uuid) {
+    return ExportBatch::query()
+        ->where('uuid', $uuid)
+        ->where('user_id', $user->id)
+        ->exists();
 });

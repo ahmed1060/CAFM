@@ -7,6 +7,7 @@ import {
 import sitesApi from "../api/sites.api";
 import sitesSLAapi from "../api/sitesSLA.api";
 import { useExportFiles } from "@/core/hooks/useImportFiles";
+import { useListExport } from "@/core/hooks/useListExport";
 
 // ****  Sites mutations ****
 
@@ -101,10 +102,9 @@ export const useDeactivateSite = (id: string | number) => {
   });
 };
 
+// P1-39 (PERF-09): built on the exports queue, then downloaded when ready.
 export function useExportSites() {
-  return useMutation({
-    mutationFn: (params: any) => sitesApi.exportSites(params),
-  });
+  return useListExport((params) => sitesApi.exportSites(params), "sites");
 }
 
 export function useGetSitesTemplateMutation() {

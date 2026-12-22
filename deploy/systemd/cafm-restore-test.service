@@ -1,0 +1,10 @@
+# Monthly restore test (deploy/backup/cafm-restore-test.sh). Install in /etc/systemd/system/.
+[Unit]
+Description=CAFM monthly restore test of the newest off-server backup
+After=network-online.target mysqld.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/cafm-restore-test
+Nice=10

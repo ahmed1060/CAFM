@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- a provider and its hook belong together */
 import { createContext, useContext, useState, type ReactNode } from "react";
 
 interface OnboardingContextType {

@@ -4,8 +4,13 @@ namespace App\Http\Requests\Dashboard\Users;
 
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
+use App\Support\ActiveExists;
+use App\Support\StaffDepartments;
+use App\Support\UserCompanies;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class StoreUserRequest extends FormRequest
 {
@@ -24,20 +29,24 @@ class StoreUserRequest extends FormRequest
      */
     public function rules(): array
     {
+        // P1-30 (D2): departments must belong to the new user's company.
+        $companyIds = UserCompanies::fromPayload($this->all());
+
         return [
-            'company_id' => ['sometimes', 'nullable', 'integer', 'exists:companies,id'],
+            'company_id' => ['sometimes', 'nullable', 'integer', ActiveExists::live('companies')],
             'site_ids' => ['sometimes', 'nullable', 'array'],
-            'site_ids.*' => ['integer', 'exists:sites,id'],
+            'site_ids.*' => ['integer', ActiveExists::site($this->integer('company_id') ?: null)],
             'employee_id' => ['nullable', 'string', 'max:50'],
-            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
+            'department_id' => ['nullable', 'integer', ActiveExists::department($companyIds)],
             'department_ids' => ['sometimes', 'nullable', 'array'],
-            'department_ids.*' => ['integer', 'exists:departments,id'],
+            'department_ids.*' => ['integer', ActiveExists::department($companyIds)],
             'first_name' => ['required', 'string', 'max:255'],
             'middle_name' => ['nullable', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'unique:users,email'],
+            // P1-28 (DB-05): a deleted user's email can be used again.
+            'email' => ['required', 'email', Rule::unique('users', 'email')->whereNull('deleted_at')],
             'phone' => ['nullable', 'string', 'max:20'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', Password::defaults()],
             'role' => ['required', 'string', 'in:' . implode(',', UserRoleEnum::all())],
             'status' => ['sometimes', 'integer', 'in:' . implode(',', UserStatusEnum::all())],
         ];
@@ -49,11 +58,16 @@ class StoreUserRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
-            // employee_id uniqueness checked against the raw table so soft-deleted
-            // records are included (the DB unique index covers all rows).
+            // P1-29 (INT-08): admins, supervisors and technicians need at least one department.
+            if (StaffDepartments::needsDepartment($this->input('role'))
+                && (StaffDepartments::fromPayload($this->all()) ?? []) === []) {
+                $validator->errors()->add('department_ids', StaffDepartments::MESSAGE);
+            }
+
+            // P1-28 (DB-05): a deleted user's employee ID can be used again.
             $employeeId = $this->input('employee_id');
             if ($employeeId !== null && $employeeId !== '') {
-                $exists = DB::table('users')->where('employee_id', $employeeId)->exists();
+                $exists = DB::table('users')->where('employee_id', $employeeId)->whereNull('deleted_at')->exists();
                 if ($exists) {
                     $validator->errors()->add('employee_id', 'The employee ID already exists.');
 
@@ -73,23 +87,11 @@ class StoreUserRequest extends FormRequest
                 return;
             }
 
-            if (in_array($role, [UserRoleEnum::SUPERVISOR, UserRoleEnum::SITE_MANAGER], true)) {
-                if (empty($siteIds) || ! is_array($siteIds)) {
-                    $validator->errors()->add('site_ids', 'At least one site must be assigned for supervisor and site manager roles.');
-                }
-
-                return;
-            }
-
-            if (in_array($role, [UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER], true)) {
-                if (empty($siteIds) || ! is_array($siteIds)) {
-                    $validator->errors()->add('site_ids', 'Exactly one site must be assigned for technician and client roles.');
-
-                    return;
-                }
-                if (count($siteIds) > 1) {
-                    $validator->errors()->add('site_ids', 'Technician and client users can only be assigned to exactly one site.');
-                }
+            // Owner decision (17 Dec): a technician or a client user may have more than one site,
+            // like a supervisor or a site manager.
+            $siteRoles = [UserRoleEnum::SUPERVISOR, UserRoleEnum::SITE_MANAGER, UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER];
+            if (in_array($role, $siteRoles, true) && (empty($siteIds) || ! is_array($siteIds))) {
+                $validator->errors()->add('site_ids', 'At least one site must be assigned for this role.');
             }
         });
     }

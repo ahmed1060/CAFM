@@ -9,6 +9,11 @@ import '../../bloc/request_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
 
+/// Photos are scaled down and compressed on the phone before upload (MOB-20, P1-40):
+/// a 12 MB camera photo becomes a few hundred KB.
+const int photoQuality = 70;
+const double photoMaxSide = 1920;
+
 class AddPhotosWidget extends StatefulWidget {
   const AddPhotosWidget({super.key});
 
@@ -22,7 +27,12 @@ class _AddPhotosWidgetState extends State<AddPhotosWidget> {
 
   // Camera
   Future<void> pickFromCamera() async {
-    final XFile? photo = await _picker.pickImage(source: ImageSource.camera);
+    final XFile? photo = await _picker.pickImage(
+      source: ImageSource.camera,
+      imageQuality: photoQuality,
+      maxWidth: photoMaxSide,
+      maxHeight: photoMaxSide,
+    );
     if (photo != null) {
       context.read<RequestBloc>().add(
         UploadRequestPhotoEvent(File(photo.path)),
@@ -32,7 +42,12 @@ class _AddPhotosWidgetState extends State<AddPhotosWidget> {
 
   // Gallery
   Future<void> pickFromGallery() async {
-    final XFile? photo = await _picker.pickImage(source: ImageSource.gallery);
+    final XFile? photo = await _picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: photoQuality,
+      maxWidth: photoMaxSide,
+      maxHeight: photoMaxSide,
+    );
     if (photo != null) {
       context.read<RequestBloc>().add(
         UploadRequestPhotoEvent(File(photo.path)),

@@ -2,12 +2,12 @@ import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { Controller, useWatch } from "react-hook-form";
 import type { Control, FieldErrors } from "react-hook-form";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { useTranslation } from "react-i18next";
 import type { UpdateUserPayload } from "../types/users.types";
 import { Badge, Box, HStack, IconButton, Text, VStack } from "@chakra-ui/react";
 import { useGetDepartments } from "../hooks/departmentsQueries";
-import { useGetCompanies } from "@/dashboard/companies/hooks/companiesQueries";
+import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
 import { LuX, LuStar } from "react-icons/lu";
 import { usePermissions } from "@/core/hooks/usePermissions";
 
@@ -51,7 +51,7 @@ export default function CompanyAndSiteAssignment({
     name: "current_site_id",
   });
 
-  const { data: sitesData, isLoading: sitesLoading } = useGetSites(
+  const { data: sitesData, isLoading: sitesLoading } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),
@@ -60,7 +60,7 @@ export default function CompanyAndSiteAssignment({
   const { data: departments, isLoading: depsLoading } = useGetDepartments({
     enabled: checkPermission("departments.view_list"),
   });
-  const { data: companiesData, isLoading: companiesLoading } = useGetCompanies(
+  const { data: companiesData, isLoading: companiesLoading } = useGetAllCompanies(
     {},
   );
 

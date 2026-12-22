@@ -1,17 +1,12 @@
 import { Navigate, Outlet, useLocation } from "react-router";
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
+import { getPendingToken } from "@/dashboard/auth/pendingToken";
 import { Center, Spinner } from "@chakra-ui/react";
 
 const PublicRoute = () => {
-  const {
-    isAuthenticated,
-    isLoading,
-    two_factor_required,
-    two_factor_verified,
-  } = useAuth();
-  const location = useLocation();
-
-  const shouldVerify2FA = two_factor_required && !two_factor_verified;
+  const { isAuthenticated, isLoading } = useAuth();
+  const { pathname } = useLocation();
+  const isVerifying = pathname === "/verify-2fa";
 
   if (isLoading) {
     return (
@@ -21,18 +16,12 @@ const PublicRoute = () => {
     );
   }
 
-  if (isAuthenticated) {
-    if (shouldVerify2FA) {
-      return location.pathname === "/verify-2fa" ? (
-        <Outlet />
-      ) : (
-        <Navigate to="/verify-2fa" replace />
-      );
-    }
-    return <Navigate to="/" replace />;
-  } else {
-    return <Outlet />;
+  if (isAuthenticated) return <Navigate to="/" replace />;
+  if (getPendingToken()) {
+    return isVerifying ? <Outlet /> : <Navigate to="/verify-2fa" replace />;
   }
+
+  return isVerifying ? <Navigate to="/login" replace /> : <Outlet />;
 };
 
 export default PublicRoute;

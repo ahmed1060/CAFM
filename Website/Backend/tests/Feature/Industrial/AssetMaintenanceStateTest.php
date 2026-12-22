@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Industrial;
 
+use App\Enums\AssetDomainEnum;
 use App\Enums\AssetStatusEnum;
+use App\Enums\IndustrialLevelEnum;
 use App\Enums\ServiceTypeEnum;
 use App\Enums\UserRoleEnum;
 use App\Enums\WorkOrderPriorityEnum;
@@ -60,9 +62,37 @@ class AssetMaintenanceStateTest extends TestCase
         ], $attrs));
     }
 
+    /**
+     * Merge decision (owner, Dec 22): the automatic status and dates are for Industrial assets
+     * only, so these rules are checked on machines.
+     */
+    private function machine(\App\Models\Site $site, array $attrs = []): Asset
+    {
+        return $this->makeAsset($site, array_merge([
+            'asset_domain' => AssetDomainEnum::INDUSTRIAL,
+            'industrial_level' => IndustrialLevelEnum::MACHINE,
+        ], $attrs));
+    }
+
+    public function test_a_facility_asset_keeps_its_manual_status_and_dates(): void
+    {
+        $asset = $this->makeAsset($this->makeSite(), [
+            'asset_domain' => AssetDomainEnum::FACILITY,
+            'status' => AssetStatusEnum::OPERATIONAL,
+            'next_maintenance_date' => '2027-09-01',
+        ]);
+
+        $this->workOrder($asset, ['status' => WorkOrderStatusEnum::IN_PROGRESS]);
+        $this->ppm($asset, '2027-02-01');
+        app(\App\Services\Industrial\AssetMaintenanceState::class)->refresh($asset->id);
+
+        $this->assertSame(AssetStatusEnum::OPERATIONAL, (int) $asset->fresh()->status);
+        $this->assertSame('2027-09-01', $asset->fresh()->next_maintenance_date?->toDateString() ?? substr((string) $asset->fresh()->next_maintenance_date, 0, 10));
+    }
+
     public function test_work_in_progress_puts_the_asset_under_maintenance_and_closing_it_puts_it_back(): void
     {
-        $asset = $this->makeAsset($this->makeSite(), ['status' => AssetStatusEnum::OPERATIONAL]);
+        $asset = $this->machine($this->makeSite(), ['status' => AssetStatusEnum::OPERATIONAL]);
         $wo = $this->workOrder($asset);
 
         $this->assertSame(AssetStatusEnum::OPERATIONAL, (int) $asset->fresh()->status, 'assigned only: not yet');
@@ -79,7 +109,7 @@ class AssetMaintenanceStateTest extends TestCase
 
     public function test_it_stays_under_maintenance_while_another_work_order_is_active(): void
     {
-        $asset = $this->makeAsset($this->makeSite(), ['status' => AssetStatusEnum::OPERATIONAL]);
+        $asset = $this->machine($this->makeSite(), ['status' => AssetStatusEnum::OPERATIONAL]);
         $first = $this->workOrder($asset, ['status' => WorkOrderStatusEnum::IN_PROGRESS]);
         $this->workOrder($asset, ['status' => WorkOrderStatusEnum::IN_PROGRESS]);
 
@@ -92,7 +122,7 @@ class AssetMaintenanceStateTest extends TestCase
     {
         $site = $this->makeSite();
         foreach ([AssetStatusEnum::OFFLINE, AssetStatusEnum::CRITICAL] as $manual) {
-            $asset = $this->makeAsset($site, ['status' => $manual]);
+            $asset = $this->machine($site, ['status' => $manual]);
             $wo = $this->workOrder($asset, ['status' => WorkOrderStatusEnum::IN_PROGRESS]);
             $this->assertSame($manual, (int) $asset->fresh()->status);
 
@@ -103,7 +133,7 @@ class AssetMaintenanceStateTest extends TestCase
 
     public function test_last_and_next_maintenance_come_from_ppm_work_orders(): void
     {
-        $asset = $this->makeAsset($this->makeSite(), [
+        $asset = $this->machine($this->makeSite(), [
             'last_maintenance_date' => '2025-01-01',
             'next_maintenance_date' => '2025-06-01',
         ]);
@@ -127,7 +157,7 @@ class AssetMaintenanceStateTest extends TestCase
 
     public function test_an_asset_without_ppm_keeps_its_typed_dates(): void
     {
-        $asset = $this->makeAsset($this->makeSite(), [
+        $asset = $this->machine($this->makeSite(), [
             'last_maintenance_date' => '2025-01-01',
             'next_maintenance_date' => '2025-06-01',
         ]);
@@ -142,8 +172,8 @@ class AssetMaintenanceStateTest extends TestCase
     public function test_moving_a_work_order_to_another_asset_refreshes_both(): void
     {
         $site = $this->makeSite();
-        $a = $this->makeAsset($site, ['status' => AssetStatusEnum::OPERATIONAL]);
-        $b = $this->makeAsset($site, ['status' => AssetStatusEnum::OPERATIONAL]);
+        $a = $this->machine($site, ['status' => AssetStatusEnum::OPERATIONAL]);
+        $b = $this->machine($site, ['status' => AssetStatusEnum::OPERATIONAL]);
         $wo = $this->workOrder($a, ['status' => WorkOrderStatusEnum::IN_PROGRESS]);
 
         $wo->update(['asset_id' => $b->id]);
@@ -158,11 +188,11 @@ class AssetMaintenanceStateTest extends TestCase
         Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPERVISOR, $site));
 
         // Under Maintenance can't be picked by hand.
-        $this->postJson('/api/v1/assets', $this->payload(['status' => AssetStatusEnum::UNDER_MAINTENANCE]))
+        $this->postJson('/api/v1/assets', $this->payload(['status' => AssetStatusEnum::UNDER_MAINTENANCE, 'asset_domain' => AssetDomainEnum::INDUSTRIAL, 'industrial_level' => IndustrialLevelEnum::MACHINE]))
             ->assertStatus(422)->assertJsonValidationErrors('status');
 
         // It can't be cleared while work is in progress; Offline and Critical can still be set.
-        $asset = $this->makeAsset($site, ['status' => AssetStatusEnum::OPERATIONAL]);
+        $asset = $this->machine($site, ['status' => AssetStatusEnum::OPERATIONAL]);
         $this->workOrder($asset, ['status' => WorkOrderStatusEnum::IN_PROGRESS]);
         $this->putJson('/api/v1/assets/'.$asset->id, ['status' => AssetStatusEnum::OPERATIONAL])
             ->assertStatus(422)->assertJsonValidationErrors('status');
@@ -176,7 +206,7 @@ class AssetMaintenanceStateTest extends TestCase
 
     public function test_the_catch_up_command_fixes_existing_assets(): void
     {
-        $asset = $this->makeAsset($this->makeSite(), ['status' => AssetStatusEnum::OPERATIONAL]);
+        $asset = $this->machine($this->makeSite(), ['status' => AssetStatusEnum::OPERATIONAL]);
         WorkOrder::withoutEvents(fn () => $this->workOrder($asset, ['status' => WorkOrderStatusEnum::IN_PROGRESS]));
         $this->assertSame(AssetStatusEnum::OPERATIONAL, (int) $asset->fresh()->status, 'no observer: stale');
 

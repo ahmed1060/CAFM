@@ -25,7 +25,7 @@ import { usePermissions } from "@/core/hooks/usePermissions";
 import DateRangeFilter from "@/dashboard/reports/dashboard/components/DateRangeFilter";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { useGetDepartments } from "@/dashboard/users/hooks/departmentsQueries";
 import { useUserQuery } from "@/dashboard/auth/hooks/auth.hooks";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
@@ -119,7 +119,7 @@ export default function CorrectiveRequests() {
   const { data: requestsResponse, isLoading } =
     useGetCorrectiveRequests(params);
 
-  const { data: sites, isLoading: sitesLoading } = useGetSites(
+  const { data: sites, isLoading: sitesLoading } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),

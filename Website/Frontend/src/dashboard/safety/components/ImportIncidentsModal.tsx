@@ -2,7 +2,7 @@ import BaseAlert from "@/core/components/ui/Alerts/BaseAlert";
 import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import BaseFileUpload from "@/core/components/ui/form/BaseFileUpload";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { Button, HStack, List, VStack } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,7 +29,7 @@ export default function ImportIncidentsModal({
   const [isSuccess, setIsSuccess] = useState(false);
   const { checkPermission } = usePermissions();
 
-  const { data: sitesData, isLoading: isLoadingSites } = useGetSites(
+  const { data: sitesData, isLoading: isLoadingSites } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),
@@ -175,7 +175,7 @@ export default function ImportIncidentsModal({
 
 
               <BaseFileUpload
-                accept={".xlsx,.xls,.csv"}
+                accept={".xlsx,.xls"}
                 maxFiles={1}
                 onFileChange={(e) => setFile(e.acceptedFiles[0] || null)}
                 label={t("incidents.import_incidents.upload_label")}

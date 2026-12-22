@@ -189,6 +189,7 @@ class MultiSheetStreamingXlsxWriter
         $zip = new \ZipArchive();
         if ($zip->open($destinationPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
             $this->cleanup();
+
             throw new \RuntimeException('Unable to create XLSX zip archive.');
         }
 
@@ -213,6 +214,7 @@ class MultiSheetStreamingXlsxWriter
 
         if (! $zip->close()) {
             $this->cleanup();
+
             throw new \RuntimeException('Unable to finalize XLSX zip archive.');
         }
 

@@ -1,3 +1,4 @@
+import 'package:tameer_client/domain/entities/orders/order.dart' show specialtyText;
 import 'package:auto_route/annotations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -109,7 +110,11 @@ class _AssignTaskPageState extends State<AssignTaskPage> {
                       .id ??
                   0;
               // Handle assign
-              tasksBloc.add(AssignTaskEvent(widget.taskId, technicianId));
+              tasksBloc.add(AssignTaskEvent(
+                widget.taskId,
+                technicianId,
+                workOrderType: taskResponse.task?.workOrderType,
+              ));
             },
           ),
 
@@ -192,6 +197,11 @@ class _TaskDetailsCard extends StatelessWidget {
             label: AppLocalizations.of(context)!.site,
             value: task.site?.name?.getName(context) ?? '',
           ),
+          if (task.department?.name != null)
+            _DetailRow(
+              label: AppLocalizations.of(context)!.department,
+              value: task.department!.name!.getName(context),
+            ),
           _PriorityRow(priority: task.priority),
         ],
       ),
@@ -349,7 +359,7 @@ class _TechnicianTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${technician.specialty?.getName(context)} • ${technician.activeTasksCount} ${AppLocalizations.of(context)!.open_tasks}',
+                    '${specialtyText(context, departments: technician.departments, fallback: technician.specialty?.getName(context))} • ${technician.activeTasksCount} ${AppLocalizations.of(context)!.open_tasks}',
                     style: TextStyle(
                       fontSize: 11.sp,
                       color: _isAvailable

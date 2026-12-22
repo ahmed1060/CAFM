@@ -24,6 +24,9 @@ class FloorService extends BaseService
     {
         return $this->list(
             withRelations: ['building'],
+            // P1-40 (PERF-FE-03): send each floor's unit count, so the web site tree stops
+            // asking for every floor's units just to show a number.
+            withCountRelations: ['units'],
             orderBy: 'id',
             orderType: 'asc',
             enableDefaultSort: true,

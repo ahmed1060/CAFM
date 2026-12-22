@@ -5,10 +5,12 @@ namespace Tests\Feature\Industrial;
 use App\Enums\AssetDomainEnum;
 use App\Enums\CompanyTypeEnum;
 use App\Enums\IndustrialLevelEnum;
+use App\Enums\ServiceClassEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\UserStatusEnum;
 use App\Models\Asset;
 use App\Models\Company;
+use App\Models\Department;
 use App\Models\ProductionLine;
 use App\Models\Site;
 use App\Models\User;
@@ -46,6 +48,24 @@ trait IndustrialTestHelpers
         ]);
 
         return $user;
+    }
+
+    /**
+     * A department the site offers (Phase 1: plans and requests carry a department). Hard by
+     * default, as machine work is.
+     */
+    protected function makeDepartment(Site $site, string $name = 'Maintenance', int $serviceClass = ServiceClassEnum::HARD): Department
+    {
+        $department = Department::query()->create([
+            'company_id' => $site->company_id,
+            'name' => ['en' => $name, 'ar' => $name],
+            'code' => strtoupper(substr($name, 0, 3)).$site->id,
+            'service_class' => $serviceClass,
+            'active' => true,
+        ]);
+        $department->sites()->syncWithoutDetaching([$site->id]);
+
+        return $department;
     }
 
     protected function makeLine(Site $site, string $code = 'L1', int $order = 1): ProductionLine

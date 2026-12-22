@@ -35,7 +35,7 @@ class MobileDashboardController extends Controller
             ]);
         }
 
-        $base = WorkOrder::query()->whereIn('site_id', $siteIds);
+        $base = WorkOrder::query()->departmentVisibleTo()->whereIn('site_id', $siteIds);
 
         $operations = [
             'total_orders' => (clone $base)->count(),
@@ -68,7 +68,7 @@ class MobileDashboardController extends Controller
             $mStart = $cursor->copy()->startOfMonth()->startOfDay();
             $mEnd = $cursor->copy()->endOfMonth()->endOfDay();
 
-            $monthBase = WorkOrder::query()
+            $monthBase = WorkOrder::query()->departmentVisibleTo()
                 ->whereIn('site_id', $siteIds)
                 ->whereBetween('created_at', [$mStart, $mEnd]);
 
@@ -98,7 +98,7 @@ class MobileDashboardController extends Controller
      */
     private function sitePerformance(array $siteIds, Carbon $start, Carbon $end): array
     {
-        $rows = WorkOrder::query()
+        $rows = WorkOrder::query()->departmentVisibleTo()
             ->selectRaw('site_id, COUNT(*) as total')
             ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as completed_count', [WorkOrderStatusEnum::CLOSED])
             ->whereIn('site_id', $siteIds)
@@ -107,9 +107,10 @@ class MobileDashboardController extends Controller
             ->orderByDesc('total')
             ->get();
 
-        $slaRows = WorkOrder::query()
-            ->selectRaw('site_id, COUNT(*) as sla_total')
-            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NULL OR completed_at <= target_resolution_at THEN 1 ELSE 0 END) as sla_ok')
+        $slaRows = WorkOrder::query()->departmentVisibleTo()
+            ->selectRaw('site_id, COUNT(*) as completed_total')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL THEN 1 ELSE 0 END) as sla_total')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL AND completed_at <= target_resolution_at THEN 1 ELSE 0 END) as sla_ok')
             ->whereIn('site_id', $siteIds)
             ->whereNotNull('completed_at')
             ->whereBetween('completed_at', [$start, $end])
@@ -143,6 +144,7 @@ class MobileDashboardController extends Controller
                 'total' => $total,
                 'completion_rate_percent' => $completionRate,
                 'sla_compliance_percent' => $slaPercent,
+                'no_sla_count' => (int) ($sla->completed_total ?? 0) - $slaTotal,
             ];
         })->values()->all();
     }

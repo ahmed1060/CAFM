@@ -5,15 +5,16 @@ namespace Database\Seeders;
 use App\Enums\ServiceTypeEnum;
 use App\Models\Site;
 use App\Models\SiteServiceSla;
-use Illuminate\Database\Seeder;
 
-class SiteServiceSlaSeeder extends Seeder
+class SiteServiceSlaSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $sites = Site::all();
 
         if ($sites->isEmpty()) {

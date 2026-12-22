@@ -33,8 +33,24 @@ class NotificationController extends Controller
     {
         $user = $request->user();
 
-        if ($notification->user_id !== $user->id && ! $notification->is_global) {
+        if ($notification->user_id !== $user->id) {
             abort(403, 'You are not allowed to view this notification.');
+        }
+
+        if (! $notification->read_at) {
+            $this->notificationService->update($notification, ['read_at' => now()]);
+        }
+
+        return NotificationResource::make($notification->fresh());
+    }
+
+    /**
+     * Mark one of the current user's notifications as read. Asking again keeps the first read time.
+     */
+    public function markAsRead(Request $request, Notification $notification)
+    {
+        if ($notification->user_id !== $request->user()->id) {
+            abort(403, 'You are not allowed to change this notification.');
         }
 
         if (! $notification->read_at) {
@@ -50,11 +66,7 @@ class NotificationController extends Controller
     public function markMyNotificationsAsRead(Request $request)
     {
         $user = $request->user();
-        $notifications = $this->notificationService->listForUser($user);
-
-        if ($notifications->isNotEmpty()) {
-            $this->notificationService->markAsRead($user, $notifications->pluck('id')->all());
-        }
+        $this->notificationService->markAllAsRead($user);
 
         return NotificationResource::collection($this->notificationService->listForUser($user));
     }

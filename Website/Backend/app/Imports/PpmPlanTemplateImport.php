@@ -2,14 +2,19 @@
 
 namespace App\Imports;
 
-use App\Imports\Concerns\ImportsRowRange;
 use App\Enums\FrequencyEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Enums\ServiceClassEnum;
+use App\Imports\Concerns\ImportsRowRange;
 use App\Models\Asset;
 use App\Models\Checklist;
+use App\Models\Department;
+use App\Models\User;
 use App\Services\PpmPlanService;
+use App\Support\ActiveExists;
 use App\Support\AssetCategoryHierarchy;
+use App\Support\PpmPlanDepartment;
+use App\Support\PpmPlanSiteLinks;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -20,8 +25,9 @@ class PpmPlanTemplateImport
 {
     use ImportsRowRange;
 
-    /** Template columns: A=Plan Number, B=Name EN, C=Name AR, D=Frequency, E=Status, F=Start Date, G=Asset Serial Number, H=Checklist ID/IDs, I=Service Class, J=Assign Due Days. Site ID from form data only.
-     *  V7 / CAFM Industrial (S6): K=Every (running hours), L=Calendar every N x Frequency, M=Last done date, N=Last done hours (of the row's asset). */
+    /** Template columns: A=Plan Number, B=Name EN, C=Name AR, D=Frequency, E=Status, F=Start Date, G=Asset Serial Number, H=Checklist ID/IDs, I=Service Class, J=Assign Due Days, K=Department (P1-32). Site ID from form data only.
+     *  V7 / CAFM Industrial (S6): L=Every (running hours), M=Calendar every N x Frequency, N=Last done date, O=Last done hours (of the row's asset).
+     *  Merge #9: Department stays in K, so the machine columns moved from K-N to L-O. */
     private const SHEET_NAME = 'PPM Plans';
 
     /**
@@ -32,7 +38,7 @@ class PpmPlanTemplateImport
      * F=Start Date (stored as start_date; also used to compute next_due), G=Asset Serial Number (text), H=Checklist ID or checklist label ("ID - EN | AR"),
      * I=Service Class, J=Assign Due Days (optional integer).
      */
-    private const DATE_COLUMNS = [5, 12]; // F (Start Date), M (Last done date)
+    private const DATE_COLUMNS = [5, 13]; // F (Start Date), N (Last done date; merge #9)
 
     /**
      * Maps lowercased frequency/status labels to their enum values.
@@ -92,12 +98,27 @@ class PpmPlanTemplateImport
             $lastDone = ['date' => $mapped['last_done_date'] ?? null, 'hours' => $mapped['last_done_hours'] ?? null];
             unset($mapped['last_done_date'], $mapped['last_done_hours']);
 
+            $departmentLabel = $mapped['department'] ?? null;
+            unset($mapped['department']);
+
+            $unreadableStart = $mapped['start_date_unreadable'] ?? null;
+            unset($mapped['start_date_unreadable']);
+            if ($unreadableStart !== null) {
+                $errors[] = [
+                    'row' => $rowNumber,
+                    'message' => "The start date (column F) \"{$unreadableStart}\" is not a date.",
+                ];
+                $rowNumber++;
+
+                continue;
+            }
+
             $data = $mapped;
             if (isset($options['site_id'])) {
                 $data['site_id'] = $options['site_id'];
             }
 
-            $validator = Validator::make($data, $this->validationRules());
+            $validator = Validator::make($data, $this->validationRules(), ['start_date.required_if' => 'An active plan needs a start date (column F).']);
             if ($validator->fails()) {
                 $errors[] = [
                     'row' => $rowNumber,
@@ -108,18 +129,51 @@ class PpmPlanTemplateImport
                 continue;
             }
 
-            try {
-                $plan = $this->ppmPlanService->create($validator->validated());
+            // P1-32 (B3): column K names a department the upload site offers.
+            $departmentId = $this->resolveDepartmentId($departmentLabel, (int) $data['site_id']);
+            $actor = isset($options['actor_id']) ? User::query()->find((int) $options['actor_id']) : null;
+            $departmentProblems = $departmentLabel === null
+                ? ['department_id' => 'The department (column K) is required.']
+                : ($departmentId === null
+                    ? ['department_id' => "No active department named \"{$departmentLabel}\" is offered at this site."]
+                    : PpmPlanDepartment::problems($departmentId, null, (int) $data['site_id'], $actor));
+            if ($departmentProblems !== []) {
+                $errors[] = [
+                    'row' => $rowNumber,
+                    'message' => implode(' ', $departmentProblems),
+                ];
+                $rowNumber++;
 
+                continue;
+            }
+
+            // P1-34 (INT-16): an asset named in column G needs a checklist in this row that covers it.
+            if (is_string($assetSerialNumber) && trim($assetSerialNumber) !== '') {
+                $serialAssetId = Asset::query()
+                    ->where('serial_number', trim($assetSerialNumber))
+                    ->when(isset($options['site_id']), fn ($query) => $query->where('site_id', $options['site_id']))
+                    ->value('id');
+                $rowChecklistIds = empty($checklistIds)
+                    ? []
+                    : PpmPlanSiteLinks::checklistsAtSite($checklistIds, (int) $data['site_id']);
+                if ($serialAssetId && PpmPlanSiteLinks::uncoveredAssetIds([(int) $serialAssetId], $rowChecklistIds) !== []) {
+                    $errors[] = [
+                        'row' => $rowNumber,
+                        'message' => "No checklist in this row covers the asset \"".trim($assetSerialNumber).'" (column G).',
+                    ];
+                    $rowNumber++;
+
+                    continue;
+                }
+            }
+
+            try {
                 $assetIdsToSync = [];
 
                 $validChecklistIds = [];
                 if (! empty($checklistIds)) {
-                    $validChecklistIds = Checklist::query()
-                        ->whereIn('id', $checklistIds)
-                        ->pluck('id')
-                        ->map(fn ($id) => (int) $id)
-                        ->all();
+                    // P1-33 (INT-02): only checklists for the upload site are linked.
+                    $validChecklistIds = PpmPlanSiteLinks::checklistsAtSite($checklistIds, (int) $data['site_id']);
 
                     $checklists = Checklist::query()
                         ->whereIn('id', $validChecklistIds)
@@ -146,6 +200,26 @@ class PpmPlanTemplateImport
                 }
 
                 $assetIdsToSync = array_values(array_unique(array_filter($assetIdsToSync)));
+
+                // Merge #9 / #12: columns L-O (a plan counted per machine) are for Industrial assets only.
+                $validated = $validator->validated();
+                $machineProblem = \App\Services\Industrial\RunningHoursSchedule::facilityAssetProblem(
+                    ($validated['hours_interval'] ?? null) !== null || ($validated['calendar_every'] ?? null) !== null,
+                    $assetIdsToSync,
+                );
+                if ($machineProblem !== null) {
+                    $errors[] = ['row' => $rowNumber, 'message' => $machineProblem.' (columns L-O)'];
+                    $rowNumber++;
+
+                    continue;
+                }
+
+                // P1-26: the person who ran the import is the plans' creator.
+                $plan = $this->ppmPlanService->create(array_merge($validator->validated(), [
+                    'created_by' => isset($options['actor_id']) ? (int) $options['actor_id'] : null,
+                    'department_id' => $departmentId,
+                ]));
+
                 if (! empty($assetIdsToSync)) {
                     $this->ppmPlanService->syncRelations($plan, 'assets', $assetIdsToSync);
                 }
@@ -182,7 +256,7 @@ class PpmPlanTemplateImport
     {
         $values = [];
         $colIndex = 0;
-        foreach (range('A', 'N') as $col) {
+        foreach (range('A', 'O') as $col) {
             $coord = $col . $row;
             if (in_array($colIndex, self::DATE_COLUMNS, true)) {
                 $values[] = $this->getCellFormattedValue($sheet, $coord);
@@ -248,15 +322,19 @@ class PpmPlanTemplateImport
         $frequency = $this->mapEnumValue($row[3], $this->frequencyLabelMap, FrequencyEnum::all());
         $status = $this->mapEnumValue($row[4], $this->statusLabelMap, PpmPlanStatusEnum::all());
         $startDate = $this->parseDate($row[5]);
+        // P1-34 (INT-05): a start date that can't be read is the row's error, not an empty date.
+        $rawStart = $this->trim($row[5] ?? null);
+        $startDateUnreadable = $startDate === null && $rawStart !== '' ? $rawStart : null;
         $assetSerialNumber = $this->trim($row[6] ?? null);
         $checklistIds = $this->parseChecklistIds($row[7] ?? null);
         $serviceClass = $this->mapEnumValue($row[8] ?? null, $this->serviceClassLabelMap, ServiceClassEnum::all());
         $assignDueDays = $this->toInt($row[9] ?? null);
-        // V7 S6: machine schedule (the observer keeps next_due empty on such a plan)
-        $hoursInterval = $this->toInt($row[10] ?? null);
-        $calendarEvery = $this->toInt($row[11] ?? null);
-        $lastDoneDate = $this->parseDate((string) ($row[12] ?? ''));
-        $lastDoneHours = is_numeric($row[13] ?? null) ? (float) $row[13] : null;
+        $department = $this->trim($row[10] ?? null);
+        // V7 S6: machine schedule (the observer keeps next_due empty on such a plan). Merge #9: columns L-O.
+        $hoursInterval = $this->toInt($row[11] ?? null);
+        $calendarEvery = $this->toInt($row[12] ?? null);
+        $lastDoneDate = $this->parseDate((string) ($row[13] ?? ''));
+        $lastDoneHours = is_numeric($row[14] ?? null) ? (float) $row[14] : null;
 
         $nextDue = $startDate;
         if ($startDate !== null && $frequency !== null) {
@@ -291,6 +369,8 @@ class PpmPlanTemplateImport
             'asset_serial_number' => $assetSerialNumber !== '' ? $assetSerialNumber : null,
             'checklist_ids' => $checklistIds,
             'service_class' => $serviceClass,
+            'department' => $department !== '' ? $department : null,
+            'start_date_unreadable' => $startDateUnreadable,
             'hours_interval' => $hoursInterval,
             'calendar_every' => $calendarEvery,
             'last_done_date' => $lastDoneDate,
@@ -439,6 +519,30 @@ class PpmPlanTemplateImport
         return $labelMap[$key] ?? null;
     }
 
+    /**
+     * P1-32: an active department that the site offers, by code or by English or Arabic name
+     * (any case).
+     */
+    private function resolveDepartmentId(?string $label, int $siteId): ?int
+    {
+        if ($label === null || $label === '') {
+            return null;
+        }
+
+        $needle = mb_strtolower(trim($label));
+        $id = Department::query()
+            ->where('active', true)
+            ->whereHas('sites', fn ($sites) => $sites->whereKey($siteId))
+            ->where(fn ($query) => $query
+                ->whereRaw('LOWER(code) = ?', [$needle])
+                ->orWhereRaw("LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.en'))) = ?", [$needle])
+                ->orWhereRaw("LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.ar'))) = ?", [$needle]))
+            ->orderBy('id')
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
+    }
+
     private function validationRules(): array
     {
         return [
@@ -448,11 +552,12 @@ class PpmPlanTemplateImport
             'name.ar' => ['required', 'string', 'max:255'],
             'frequency' => ['required', 'integer', Rule::in(FrequencyEnum::all())],
             'status' => ['required', 'integer', Rule::in(PpmPlanStatusEnum::all())],
-            'start_date' => ['nullable', 'date'],
+            // P1-34 (INT-05): an Active plan needs a start date (column F).
+            'start_date' => ['required_if:status,'.PpmPlanStatusEnum::ACTIVE, 'nullable', 'date'],
             'next_due' => ['nullable', 'date'],
             'last_completed' => ['nullable', 'date'],
             'assign_due_days' => ['nullable', 'integer', 'min:0', 'max:3660'],
-            'site_id' => ['required', 'integer', 'exists:sites,id'],
+            'site_id' => ['required', 'integer', ActiveExists::live('sites')],
             'service_class' => ['nullable', 'integer', Rule::in(ServiceClassEnum::all())],
             'hours_interval' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'calendar_every' => ['nullable', 'integer', 'min:1', 'max:1000'],

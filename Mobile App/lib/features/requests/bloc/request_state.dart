@@ -14,15 +14,6 @@ class RequestLoadingState extends RequestState {
   List<Object> get props => [];
 }
 
-class RequestCategoryLoaded extends RequestState {
-  final List<Category> list;
-
-  const RequestCategoryLoaded(this.list);
-
-  @override
-  List<Object> get props => [list];
-}
-
 class RequestListLoaded extends RequestState {
   final List<RequestOrder> list;
 

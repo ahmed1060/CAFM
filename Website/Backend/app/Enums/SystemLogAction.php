@@ -19,6 +19,12 @@ class SystemLogAction
 
     public const SITE_IMPORT_BATCH = 'site_import_batch';
 
+    public const SITE_ARCHIVED = 'site_archived';
+
+    public const SITE_RESTORED = 'site_restored';
+
+    public const SITE_DELETED = 'site_deleted';
+
     public const WORK_ORDER_CREATED = 'work_order_created';
 
     public const WORK_ORDER_UPDATED = 'work_order_updated';
@@ -91,6 +97,9 @@ class SystemLogAction
             self::ASSET_DELETED,
             self::ASSET_IMPORT_BATCH,
             self::SITE_IMPORT_BATCH,
+            self::SITE_ARCHIVED,
+            self::SITE_RESTORED,
+            self::SITE_DELETED,
             self::WORK_ORDER_CREATED,
             self::WORK_ORDER_UPDATED,
             self::WORK_ORDER_DELETED,

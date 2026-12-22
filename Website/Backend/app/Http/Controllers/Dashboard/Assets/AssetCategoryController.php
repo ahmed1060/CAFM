@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Dashboard\Assets;
 
 use App\Enums\AssetCategoryLevelEnum;
+use App\Enums\PermissionEnum;
+use App\Enums\UserRoleEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\AssetCategories\StoreAssetCategoryRequest;
 use App\Http\Requests\Dashboard\AssetCategories\UpdateAssetCategoryRequest;
@@ -21,6 +23,9 @@ class AssetCategoryController extends Controller
     public function __construct(
         private AssetCategoryService $assetCategoryService
     ) {
+        $this->middleware('permission:'.PermissionEnum::ASSETS_VIEW_LIST)->only('index');
+        $this->middleware('permission:'.PermissionEnum::ASSETS_VIEW_DETAILS)->only('show');
+        $this->middleware('role:'.UserRoleEnum::SUPER_ADMIN)->except(['index', 'show']);
     }
 
     /**
@@ -36,7 +41,7 @@ class AssetCategoryController extends Controller
         $parentId = $request->query('parent_id');
 
         $query = AssetCategory::query();
-        $withCount =  [
+        $withCount = [
             // Number of direct sub categories (level 2) under this category
             'children as sub_categories_count' => fn ($q) => $q->where('level', AssetCategoryLevelEnum::SUB_CATEGORY),
             // Number of direct types (level 3) under this sub category
@@ -142,4 +147,3 @@ class AssetCategoryController extends Controller
         return $this->showMessage('Asset category deleted successfully');
     }
 }
-

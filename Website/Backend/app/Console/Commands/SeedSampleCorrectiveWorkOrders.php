@@ -13,6 +13,12 @@ class SeedSampleCorrectiveWorkOrders extends Command
 
     public function handle(): int
     {
+        if (app()->isProduction()) {
+            $this->error('demo:seed-correctives is disabled in production.');
+
+            return self::FAILURE;
+        }
+
         $this->info('Seeding sample corrective work orders...');
 
         $exit = Artisan::call('db:seed', [

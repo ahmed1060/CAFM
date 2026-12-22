@@ -3,6 +3,7 @@ import { useRef, useState, useEffect } from "react";
 import { LuUpload, LuX } from "react-icons/lu";
 import { useUploadMultipleMedia } from "@/dashboard/media/hooks/mediaQueries";
 import { useTranslation } from "react-i18next";
+import { keyboardClick } from "@/core/utils/a11y";
 
 interface BaseMultipleImageUploadProps {
   value: string[];
@@ -102,7 +103,7 @@ export default function BaseMultipleImageUpload({
             rounded="md"
             gap={1}
             _hover={isUploading ? undefined : { bg: "gray.50" }}
-            onClick={() => !isUploading && inputRef.current?.click()}>
+            {...keyboardClick} onClick={() => !isUploading && inputRef.current?.click()}>
             {isUploading ? (
               <Spinner size="md" color="brand.600" />
             ) : (
@@ -145,7 +146,7 @@ export default function BaseMultipleImageUpload({
                 rounded="full"
                 cursor="pointer"
                 boxShadow="md"
-                onClick={(e) => {
+                {...keyboardClick} onClick={(e) => {
                   e.stopPropagation();
                   removeMedia(i);
                 }}>

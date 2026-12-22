@@ -25,6 +25,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 
 class UserController extends Controller
 {
@@ -40,7 +41,7 @@ class UserController extends Controller
         $this->middleware('permission:'.PermissionEnum::USERS_VIEW_LIST)->only(['index', 'stats', 'technicians']);
         $this->middleware('permission:'.PermissionEnum::USERS_VIEW_DETAILS)->only(['show']);
         $this->middleware('permission:'.PermissionEnum::USERS_CREATE)->only(['store']);
-        $this->middleware('permission:'.PermissionEnum::USERS_EDIT)->only(['update']);
+        $this->middleware('permission:'.PermissionEnum::USERS_EDIT)->only(['update', 'assignDepartments']);
         $this->middleware('permission:'.PermissionEnum::USERS_DELETE)->only(['destroy']);
         $this->middleware('permission:'.PermissionEnum::USERS_ASSIGN_TO_SITE)->only(['assignSites', 'removeSite']);
         $this->middleware('permission:'.PermissionEnum::USERS_ACTIVATE)->only(['bulkActivate']);
@@ -52,6 +53,7 @@ class UserController extends Controller
      *
      * Supports filters via query string:
      * - site_id
+     * - company_id (users of that company, by their company or one of its sites)
      * - department_id
      * - status
      * - role (Spatie role name: super_admin, admin, site_manager, supervisor, technician, client_user)
@@ -62,6 +64,7 @@ class UserController extends Controller
         $authUser = $request->user();
         $roleName = $this->normalizeRoleFilterInput($request);
         $requestedSiteId = $request->input('site_id');
+        $companyId = $request->filled('company_id') ? (int) $request->input('company_id') : null;
         if ($requestedSiteId === '' || $requestedSiteId === null) {
             $requestedSiteId = null;
         } else {
@@ -91,10 +94,10 @@ class UserController extends Controller
             orderBy: 'created_at',
             orderType: 'desc',
             enableDefaultSort: true,
-            callback: function ($query) use ($roleName, $requestedSiteId, $authUser, $allowedSiteIds) {
+            callback: function ($query) use ($roleName, $requestedSiteId, $authUser, $allowedSiteIds, $companyId) {
                 $query->whereDoesntHave('roles', function ($q) {
                     $q->where('name', UserRoleEnum::SUPER_ADMIN);
-                });
+                })->withoutSystemAccount();
 
                 // Site scoping
                 if ($authUser->isSuperAdmin()) {
@@ -113,6 +116,17 @@ class UserController extends Controller
                     $query->whereHas('roles', function ($q) use ($roleName) {
                         $q->where('name', $roleName);
                     });
+                }
+
+                // P1-35 follow-up: users of one company, by their company or by a site of it
+                // (the same test the site manager rule uses), so the site forms list only
+                // that company's site managers.
+                if ($companyId !== null) {
+                    $companySite = fn ($sites) => $sites->where('sites.company_id', $companyId);
+                    $query->where(fn ($users) => $users
+                        ->where('users.company_id', $companyId)
+                        ->orWhereHas('currentSiteById', $companySite)
+                        ->orWhereHas('assignedSites', $companySite));
                 }
             }
         );
@@ -140,6 +154,7 @@ class UserController extends Controller
     public function store(StoreUserRequest $request)
     {
         $data = $request->validated();
+        $this->authorize('create', [User::class, $data]);
         $role = $data['role'] ?? null;
         unset($data['role']);
 
@@ -163,12 +178,13 @@ class UserController extends Controller
      */
     public function show(string $id)
     {
-        $user = $this->userService->findFirst(['id' => $id], null, true);
+        $user = $this->findListedUser($id);
 
         if (! $user) {
             return $this->showMessage('User not found', 404);
         }
 
+        $this->authorize('view', $user);
         $this->userService->loadRelations($user, ['site', 'assignedSites', 'assignedDepartments', 'department', 'roles', 'permissions', 'currentSiteById.company']);
 
         $this->attachWorkOrderPerformanceStats(Collection::make([$user]));
@@ -194,13 +210,14 @@ class UserController extends Controller
      */
     public function update(UpdateUserRequest $request, string $id)
     {
-        $user = $this->userService->findFirst(['id' => $id], null, true);
+        $user = $this->findListedUser($id);
 
         if (! $user) {
             return $this->showMessage('User not found', 404);
         }
 
         $data = $request->validated();
+        $this->authorize('manage', [$user, $data]);
         $role = $data['role'] ?? null;
         unset($data['role']);
 
@@ -223,12 +240,13 @@ class UserController extends Controller
      */
     public function assignSites(AssignSitesRequest $request, string $id)
     {
-        $user = $this->userService->findFirst(['id' => $id], null, true);
+        $user = $this->findListedUser($id);
 
         if (! $user) {
             return $this->showMessage('User not found', 404);
         }
 
+        $this->authorize('manage', [$user, $request->validated()]);
         $user = $this->userService->assignSites($user, $request->validated()['site_ids']);
 
         $this->userService->loadRelations($user, ['site', 'assignedSites', 'assignedDepartments', 'roles', 'permissions', 'currentSiteById.company']);
@@ -244,12 +262,13 @@ class UserController extends Controller
      */
     public function assignDepartments(AssignDepartmentsRequest $request, string $id)
     {
-        $user = $this->userService->findFirst(['id' => $id], null, true);
+        $user = $this->findListedUser($id);
 
         if (! $user) {
             return $this->showMessage('User not found', 404);
         }
 
+        $this->authorize('manage', $user);
         $user = $this->userService->assignDepartments($user, $request->validated()['department_ids']);
 
         $this->userService->loadRelations($user, ['site', 'assignedSites', 'assignedDepartments', 'department', 'roles', 'permissions', 'currentSiteById.company']);
@@ -265,12 +284,13 @@ class UserController extends Controller
      */
     public function removeSite(string $userId, string $siteId)
     {
-        $user = $this->userService->findFirst(['id' => $userId], null, true);
+        $user = $this->findListedUser($userId);
 
         if (! $user) {
             return $this->showMessage('User not found', 404);
         }
 
+        $this->authorize('manage', [$user, ['site_ids' => [(int) $siteId]]]);
         $user = $this->userService->removeSite($user, (int) $siteId);
 
         $this->userService->loadRelations($user, ['site', 'assignedSites', 'assignedDepartments', 'roles', 'permissions', 'currentSiteById.company']);
@@ -286,12 +306,13 @@ class UserController extends Controller
      */
     public function destroy(string $id)
     {
-        $user = $this->userService->findFirst(['id' => $id], null, true);
+        $user = $this->findListedUser($id);
 
         if (! $user) {
             return $this->showMessage('User not found', 404);
         }
 
+        $this->authorize('manage', $user);
         $this->userService->delete($user);
 
         return $this->showMessage('User deleted successfully');
@@ -337,7 +358,7 @@ class UserController extends Controller
             }
         }
 
-        $baseQuery = User::query()->whereDoesntHave('roles', function ($q) {
+        $baseQuery = User::query()->withoutSystemAccount()->whereDoesntHave('roles', function ($q) {
             $q->where('name', UserRoleEnum::SUPER_ADMIN);
         });
 
@@ -435,7 +456,7 @@ class UserController extends Controller
 
         $userIds = $users->pluck('id')->map(fn ($id) => (int) $id)->unique()->values()->all();
 
-        $completedByUser = WorkOrder::query()
+        $completedByUser = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('assigned_to', $userIds)
             ->where('status', WorkOrderStatusEnum::CLOSED)
             ->groupBy('assigned_to')
@@ -443,7 +464,7 @@ class UserController extends Controller
             ->get()
             ->keyBy(fn ($row) => (int) $row->user_id);
 
-        $activeByUser = WorkOrder::query()
+        $activeByUser = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('assigned_to', $userIds)
             ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
             ->groupBy('assigned_to')
@@ -451,7 +472,7 @@ class UserController extends Controller
             ->get()
             ->keyBy(fn ($row) => (int) $row->user_id);
 
-        $overdueByUser = WorkOrder::query()
+        $overdueByUser = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('assigned_to', $userIds)
             ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
             ->whereNotNull('target_resolution_at')
@@ -461,7 +482,7 @@ class UserController extends Controller
             ->get()
             ->keyBy(fn ($row) => (int) $row->user_id);
 
-        $avgByUser = WorkOrder::query()
+        $avgByUser = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('assigned_to', $userIds)
             ->whereNotNull('responded_at')
             ->whereNotNull('created_at')
@@ -516,7 +537,7 @@ class UserController extends Controller
             WorkOrderStatusEnum::REASSIGNED,
         ];
 
-        $statsByUser = WorkOrder::query()
+        $statsByUser = WorkOrder::query()->departmentVisibleTo()
             ->where('work_order_type', WorkOrderTypeEnum::CORRECTIVE)
             ->whereIn('assigned_to', $userIds)
             ->groupBy('assigned_to')
@@ -607,6 +628,8 @@ class UserController extends Controller
      */
     public function updateStatus(UpdateUserStatusRequest $request, User $user)
     {
+        abort_if($user->is_system, 404, 'User not found');
+        $this->authorize('manage', $user);
         $data = $request->validated();
         $user = $this->userService->update($user, ['status' => $data['status']]);
 
@@ -622,6 +645,7 @@ class UserController extends Controller
      */
     public function bulkActivate(BulkActivateUsersRequest $request)
     {
+        $this->authorize('bulkActivate', User::class);
         $result = $this->userService->bulkActivate($request->validated('user_ids'));
 
         return $this->responseData([
@@ -655,6 +679,7 @@ class UserController extends Controller
             if (! $workOrder) {
                 return UserResource::collection(collect([]));
             }
+            Gate::authorize('access-site', (int) $workOrder->site_id);
             $forcedDepartmentIds = CorrectiveAssignableTechnicians::departmentIdsForWorkOrder($workOrder);
             $siteId = $siteId ?: $workOrder->site_id;
         }
@@ -681,6 +706,8 @@ class UserController extends Controller
             return UserResource::collection($query->orderByDesc('created_at')->get());
         }
 
+        Gate::authorize('access-site', (int) $siteId);
+
         $requestedDepartmentId = $request->filled('department_id')
             ? (int) $request->input('department_id')
             : null;
@@ -696,5 +723,15 @@ class UserController extends Controller
             ->get();
 
         return UserResource::collection($technicians);
+    }
+
+    /**
+     * P1-26: the hidden System account is never shown or managed here, even by a super admin.
+     */
+    private function findListedUser(string $id): ?User
+    {
+        $user = $this->userService->findFirst(['id' => $id], null, true);
+
+        return $user && ! $user->is_system ? $user : null;
     }
 }

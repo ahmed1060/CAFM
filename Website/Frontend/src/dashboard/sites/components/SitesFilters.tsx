@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import type { SitesFiltersType } from "../types/sites.types";
 import { siteStatusOptions, siteTypeOptions } from "../utils/sites.constants";
-import { useGetCompanies } from "@/dashboard/companies/hooks/companiesQueries";
+import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 
@@ -30,7 +30,7 @@ export default function SitesFilters({
   const { t } = useTranslation("sites");
   const { checkPermission } = usePermissions();
   
-  const { data: companies, isFetching: isFetchingCompanies } = useGetCompanies(
+  const { data: companies, isFetching: isFetchingCompanies } = useGetAllCompanies(
     {},
     {
       enabled: checkPermission("companies.view_list"),

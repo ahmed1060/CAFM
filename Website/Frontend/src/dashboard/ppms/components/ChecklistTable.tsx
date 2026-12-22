@@ -10,6 +10,7 @@ import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import { useState } from "react";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { useDeletePPMChecklist } from "../hooks/ppmsMutations";
+import { checklistSiteNames, checklistSitesLabel } from "../utils/checklistSites";
 
 interface ChecklistTableProps {
   items: ChecklistType[];
@@ -24,6 +25,7 @@ interface ChecklistTableProps {
 }
 
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { a11yLabel } from "@/core/utils/a11y";
 
 export default function ChecklistTable({
   items,
@@ -87,6 +89,15 @@ export default function ChecklistTable({
       ),
     },
     {
+      id: "sites",
+      name: t("checklist_table.sites"),
+      render: (item) => (
+        <Text title={checklistSiteNames(item.sites, currentLang).join(", ")}>
+          {checklistSitesLabel(item.sites, currentLang) || "- - -"}
+        </Text>
+      ),
+    },
+    {
       id: "frequency",
       name: t("checklist_table.frequency"),
       render: (item) => (
@@ -114,21 +125,17 @@ export default function ChecklistTable({
       render: (item) => (
         <HStack justify="end">
           {checkPermission("ppm.view_details") && (
-            <Link to={`${item.id}`}>
-              <Button size="sm" variant="outline">
+            <Button aria-label={a11yLabel("view")} asChild size="sm" variant="outline"><Link to={`${item.id}`}>
                 <LuEye />
-              </Button>
-            </Link>
+              </Link></Button>
           )}
           {checkPermission("ppm.create_plan") && (
-            <Link to={`edit/${item.id}`}>
-              <Button size="sm" variant="outline" colorPalette="blue">
+            <Button aria-label={a11yLabel("edit")} asChild size="sm" variant="outline" colorPalette="blue"><Link to={`edit/${item.id}`}>
                 <LuPencil />
-              </Button>
-            </Link>
+              </Link></Button>
           )}
           {checkPermission("ppm.create_plan") && (
-            <Button
+            <Button aria-label={a11yLabel("delete")}
               size="sm"
               variant="outline"
               colorPalette="red"

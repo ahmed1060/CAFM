@@ -4,15 +4,16 @@ namespace Database\Seeders;
 
 use App\Enums\AssetCategoryLevelEnum;
 use App\Models\AssetCategory;
-use Illuminate\Database\Seeder;
 
-class AssetCategorySeeder extends Seeder
+class AssetCategorySeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         // Top-level categories
         $mechanical = AssetCategory::create([
             'name' => [

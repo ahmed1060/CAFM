@@ -9,7 +9,7 @@ import {
   usersStatusesOptions,
 } from "../utils/user.constants";
 import type { UsersFiltersTypes } from "../types/users.types";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router";
@@ -33,7 +33,7 @@ export default function UsersFilters({
   const { t, i18n } = useTranslation("users");
   const { checkPermission } = usePermissions();
 
-  const { data } = useGetSites(
+  const { data } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),
@@ -167,7 +167,7 @@ export default function UsersFilters({
                 onValueChange={(e) =>
                   handleSelectChange("site_id", e.value[0] ?? "")
                 }
-                value={[Number(_filters.site_id) ?? ""]}
+                value={[Number(_filters.site_id)]}
               />
             </GridItem>
           )}

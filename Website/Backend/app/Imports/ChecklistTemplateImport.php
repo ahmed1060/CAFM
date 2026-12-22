@@ -2,10 +2,11 @@
 
 namespace App\Imports;
 
-use App\Imports\Concerns\ImportsRowRange;
 use App\Enums\FrequencyEnum;
+use App\Imports\Concerns\ImportsRowRange;
 use App\Models\Asset;
 use App\Services\ChecklistService;
+use App\Support\ActiveExists;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -55,7 +56,8 @@ class ChecklistTemplateImport
             $assetLabel = $data['asset_label'] ?? null;
             unset($data['asset_label']);
 
-            $assetId = $this->parseAssetId($assetLabel);
+            $fallbackSiteId = $options['site_id'] ?? null;
+            $assetId = $this->parseAssetId($assetLabel, $fallbackSiteId, $options['allowed_site_ids'] ?? null);
             if (is_string($assetLabel) && trim($assetLabel) !== '' && $assetId === null) {
                 $errors[] = [
                     'row' => $rowNumber,
@@ -70,7 +72,6 @@ class ChecklistTemplateImport
                 $data['asset_id'] = $assetId;
             }
 
-            $fallbackSiteId = isset($options['site_id']) ? (int) $options['site_id'] : null;
             $this->checklistService->applySiteId($data, $fallbackSiteId);
 
             $assignmentError = $this->validateAssignment($data);
@@ -84,7 +85,7 @@ class ChecklistTemplateImport
                 continue;
             }
 
-            $validator = Validator::make($data, $this->validationRules());
+            $validator = Validator::make($data, $this->validationRules($data['site_id'] ?? null, $options['allowed_site_ids'] ?? null));
             if ($validator->fails()) {
                 $errors[] = [
                     'row' => $rowNumber,
@@ -172,11 +173,19 @@ class ChecklistTemplateImport
     /**
      * Parse asset value from numeric ID, dropdown label "ID - EN | AR", or "EN | AR".
      */
-    private function parseAssetId(mixed $raw): ?int
+    private function parseAssetId(mixed $raw, ?int $siteId, ?array $allowedSiteIds): ?int
     {
+        $assets = Asset::query();
+        if ($siteId !== null) {
+            $assets->where('site_id', $siteId);
+        }
+        if ($allowedSiteIds !== null) {
+            $assets->whereIn('site_id', $allowedSiteIds);
+        }
+
         $int = $this->toInt($raw);
         if ($int !== null) {
-            $assetId = Asset::query()->where('id', $int)->value('id');
+            $assetId = (clone $assets)->where('id', $int)->value('id');
 
             return $assetId !== null ? (int) $assetId : null;
         }
@@ -187,7 +196,7 @@ class ChecklistTemplateImport
         }
 
         if (preg_match('/^\s*(\d+)\s*-\s*/', $value, $matches) === 1) {
-            $assetId = Asset::query()->where('id', (int) $matches[1])->value('id');
+            $assetId = (clone $assets)->where('id', (int) $matches[1])->value('id');
             if ($assetId !== null) {
                 return (int) $assetId;
             }
@@ -195,7 +204,7 @@ class ChecklistTemplateImport
 
         if (str_contains($value, '|')) {
             [$nameEn, $nameAr] = array_map('trim', explode('|', $value, 2));
-            $query = Asset::query();
+            $query = clone $assets;
             if ($nameEn !== '') {
                 $query->where('name->en', $nameEn);
             }
@@ -208,7 +217,7 @@ class ChecklistTemplateImport
             }
         }
 
-        $assetId = Asset::query()
+        $assetId = (clone $assets)
             ->where(function ($query) use ($value) {
                 $query->where('name->en', $value)->orWhere('name->ar', $value);
             })
@@ -309,15 +318,21 @@ class ChecklistTemplateImport
         return $labelMap[$key] ?? null;
     }
 
-    private function validationRules(): array
+    private function validationRules(?int $siteId, ?array $allowedSiteIds): array
     {
+        $assetRule = Rule::exists('assets', 'id')->whereNull('deleted_at')->where('site_id', $siteId);
+        $siteRule = Rule::exists('sites', 'id')->whereNull('deleted_at');
+        if ($allowedSiteIds !== null) {
+            $siteRule->whereIn('id', $allowedSiteIds);
+        }
+
         return [
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
             'name.ar' => ['required', 'string', 'max:255'],
-            'category_id' => ['nullable', 'integer', 'exists:asset_categories,id'],
-            'asset_id' => ['nullable', 'integer', 'exists:assets,id'],
-            'site_id' => ['nullable', 'integer', 'exists:sites,id'],
+            'category_id' => ['nullable', 'integer', ActiveExists::live('asset_categories')],
+            'asset_id' => ['nullable', 'integer', $assetRule],
+            'site_id' => [Rule::requiredIf($allowedSiteIds !== null), 'nullable', 'integer', $siteRule],
             'frequency' => ['required', 'integer', Rule::in(FrequencyEnum::all())],
             'duration' => ['nullable', 'string', 'max:255'],
             'safety_notes' => ['nullable', 'string'],

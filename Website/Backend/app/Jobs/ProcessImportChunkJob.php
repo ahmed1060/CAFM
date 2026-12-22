@@ -5,6 +5,8 @@ namespace App\Jobs;
 use App\Models\ImportBatch;
 use App\Services\ImportBatchChunkResultStorage;
 use App\Services\ImportBatchRunner;
+use App\Support\LongJobQueue;
+use App\Support\PublicErrorMessage;
 use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -43,6 +45,9 @@ class ProcessImportChunkJob implements ShouldQueue
         public int $endRow,
     ) {
         $this->timeout = max(60, (int) config('imports.chunk_timeout', 600));
+
+        // P1-37 (PERF-12): imports run on the exports queue, away from notifications.
+        $this->onConnection(LongJobQueue::connection())->onQueue(LongJobQueue::queue());
     }
 
     public function handle(ImportBatchRunner $runner, ImportBatchChunkResultStorage $chunkResultStorage): void
@@ -69,13 +74,7 @@ class ProcessImportChunkJob implements ShouldQueue
 
         $absolutePath = $disk->path($batch->stored_path);
 
-        $result = $runner->runChunk(
-            $batch->type,
-            $absolutePath,
-            $batch->options ?? [],
-            $this->startRow,
-            $this->endRow,
-        );
+        $result = $runner->runBatchChunk($batch, $absolutePath, $this->startRow, $this->endRow);
 
         $chunkResultStorage->store($this->importBatchId, $this->chunkIndex, $result);
 
@@ -103,7 +102,7 @@ class ProcessImportChunkJob implements ShouldQueue
                     $this->chunkIndex,
                     $this->startRow,
                     $this->endRow,
-                    $message
+                    $e ? PublicErrorMessage::for($e, 'Import chunk job failed.') : $message
                 ),
             ]);
         }

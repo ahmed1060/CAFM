@@ -1,7 +1,9 @@
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
 import { Box, Button, Input, Stack } from "@chakra-ui/react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
+import { applyServerErrors } from "@/core/api/serverErrors";
 import type { LoginVariables } from "@/dashboard/auth/types/auth.types";
+import BaseCheckbox from "@/core/components/ui/form/BaseCheckbox";
 import BaseField from "@/core/components/ui/form/BaseField";
 import { PasswordInput } from "@/core/components/ui/form/password-input";
 import { useNavigate } from "react-router";
@@ -11,23 +13,25 @@ const LoginForm = () => {
     login: { mutate: loginMutate, isPending },
   } = useAuth();
 
-  const { two_factor_required } = useAuth();
   const navigate = useNavigate();
   const {
     register,
+    control,
     handleSubmit,
+    setError,
     formState: { errors },
-  } = useForm<LoginVariables>();
+  } = useForm<LoginVariables>({ defaultValues: { remember: false } });
 
   const onSubmit = (data: LoginVariables) => {
     loginMutate(data, {
-      onSuccess: () => {
-        if (two_factor_required) {
+      onSuccess: ({ data }) => {
+        if (data.two_factor_required) {
           navigate("/verify-2fa", { replace: true });
         } else {
           navigate("/dashboard", { replace: true });
         }
       },
+      onError: (error) => applyServerErrors(error, setError),
     });
   };
 
@@ -65,6 +69,18 @@ const LoginForm = () => {
               {...register("password", { required: "Password is required" })}
             />
           </BaseField>
+
+          <Controller
+            name="remember"
+            control={control}
+            render={({ field }) => (
+              <BaseCheckbox
+                label="Remember me for 30 days"
+                checked={!!field.value}
+                onCheckedChange={(e) => field.onChange(e.checked === true)}
+              />
+            )}
+          />
 
           <Button
             type="submit"

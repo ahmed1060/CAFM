@@ -8,6 +8,7 @@ use App\Imports\Concerns\ReadsImportSpreadsheet;
 use App\Models\Building;
 use App\Models\Floor;
 use App\Services\UnitService;
+use App\Support\ActiveExists;
 use App\Support\LocationHierarchy;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -285,9 +286,9 @@ class UnitTemplateImport
     private function validationRules(): array
     {
         return [
-            'site_id' => ['required', 'integer', 'exists:sites,id'],
-            'building_id' => ['required', 'integer', 'exists:buildings,id'],
-            'floor_id' => ['nullable', 'integer', 'exists:floors,id'],
+            'site_id' => ['required', 'integer', ActiveExists::live('sites')],
+            'building_id' => ['required', 'integer', ActiveExists::live('buildings')],
+            'floor_id' => ['nullable', 'integer', ActiveExists::live('floors')],
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
             'name.ar' => ['required', 'string', 'max:255'],

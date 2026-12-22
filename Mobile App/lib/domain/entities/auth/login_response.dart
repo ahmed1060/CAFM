@@ -8,8 +8,15 @@ class LoginResponse {
   final User? user;
   final String? token;
   final String? message;
+  @JsonKey(name: 'two_factor_required')
+  final bool twoFactorRequired;
 
-  const LoginResponse({this.user, this.token, this.message});
+  const LoginResponse({
+    this.user,
+    this.token,
+    this.message,
+    this.twoFactorRequired = false,
+  });
 
   factory LoginResponse.fromJson(Map<String, dynamic> json) =>
       _$LoginResponseFromJson(json);

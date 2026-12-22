@@ -3,13 +3,17 @@
 namespace App\Http\Requests\Dashboard\Checklists;
 
 use App\Enums\FrequencyEnum;
+use App\Http\Requests\Concerns\ChecksCategoryChain;
 use App\Models\MaintenanceTask;
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class UpdateChecklistRequest extends FormRequest
 {
+    use ChecksCategoryChain;
+
     protected function prepareForValidation(): void
     {
         if ($this->has('asset_type_id') && ! $this->has('type_id')) {
@@ -36,28 +40,31 @@ class UpdateChecklistRequest extends FormRequest
             'category_id' => [
                 'nullable',
                 'integer',
-                'exists:asset_categories,id',
+                ActiveExists::live('asset_categories'),
             ],
             'asset_id' => [
                 'nullable',
                 'integer',
-                'exists:assets,id',
+                ActiveExists::live('assets'),
             ],
-            'site_id' => ['sometimes', 'nullable', 'integer', 'exists:sites,id'],
+            'site_id' => ['sometimes', 'nullable', 'integer', ActiveExists::live('sites')],
+            // P1-33: a category checklist can be offered at one or more sites.
+            'site_ids' => ['sometimes', 'array', 'min:1'],
+            'site_ids.*' => ['integer', 'distinct', ActiveExists::live('sites')],
             'sub_category_id' => [
                 'nullable',
                 'integer',
-                'exists:asset_categories,id',
+                ActiveExists::live('asset_categories'),
             ],
             'type_id' => [
                 'nullable',
                 'integer',
-                'exists:asset_categories,id',
+                ActiveExists::live('asset_categories'),
             ],
             'asset_type_id' => [
                 'nullable',
                 'integer',
-                'exists:asset_categories,id',
+                ActiveExists::live('asset_categories'),
             ],
             'name' => ['sometimes', 'required', 'array'],
             'name.en' => ['required_with:name', 'string', 'max:255'],
@@ -69,14 +76,14 @@ class UpdateChecklistRequest extends FormRequest
             'required_tools' => ['nullable', 'array'],
             'required_tools.*' => ['string', 'max:255'],
             'maintenance_tasks' => ['sometimes', 'array'],
-            'maintenance_tasks.*.id' => ['nullable', 'integer', 'exists:maintenance_tasks,id'],
+            'maintenance_tasks.*.id' => ['nullable', 'integer', ActiveExists::live('maintenance_tasks')],
             'maintenance_tasks.*.name' => ['required', 'array'],
             'maintenance_tasks.*.name.en' => ['required', 'string', 'max:255'],
             'maintenance_tasks.*.name.ar' => ['required', 'string', 'max:255'],
             'maintenance_tasks.*.description' => ['nullable', 'string'],
             'maintenance_tasks.*.required' => ['required', 'boolean'],
             'maintenance_tasks.*.order' => ['required', 'integer', 'min:1'],
-            'maintenance_tasks.*.task_group_id' => ['nullable', 'integer', 'exists:checklist_task_groups,id'],
+            'maintenance_tasks.*.task_group_id' => ['nullable', 'integer', ActiveExists::live('checklist_task_groups')],
         ];
     }
 
@@ -88,6 +95,10 @@ class UpdateChecklistRequest extends FormRequest
 
             if (count($filledCategoryFields) > 0 && $hasAsset) {
                 $validator->errors()->add('asset_id', 'Use either a category or asset_id, not both.');
+            }
+
+            if (count($filledCategoryFields) > 0 && $validator->errors()->isEmpty()) {
+                $this->addCategoryChainErrors($validator);
             }
 
             $checklistId = $this->route('checklist') ?? $this->route('id');
@@ -150,6 +161,14 @@ class UpdateChecklistRequest extends FormRequest
 
         if ($categoryId !== null) {
             $validated['category_id'] = $categoryId;
+        }
+
+        // P1-33 (INT-15): a checklist is for one asset or one category. Choosing one clears the
+        // other, so an old asset can't stay behind when the checklist moves to a category.
+        if ($categoryId !== null) {
+            $validated['asset_id'] = null;
+        } elseif (($validated['asset_id'] ?? null) !== null) {
+            $validated['category_id'] = null;
         }
 
         return $validated;

@@ -13,21 +13,26 @@ use App\Enums\UserStatusEnum;
 use App\Enums\WorkOrderPriorityEnum;
 use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
+use App\Exports\OpenPpmDataExport;
 use App\Models\Company;
 use App\Models\PpmPlan;
 use App\Models\Site;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderPart;
+use App\Support\OpenPpmExportQuery;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Tests\Concerns\UsesMaintenanceDepartment;
 use Tests\TestCase;
 use ZipArchive;
 
 class OpenPpmSparePartFilterTest extends TestCase
 {
+    use UsesMaintenanceDepartment;
     use RefreshDatabase;
 
     /**
@@ -53,6 +58,7 @@ class OpenPpmSparePartFilterTest extends TestCase
             'status' => UserStatusEnum::ACTIVE,
         ]);
         $admin->assignRole(UserRoleEnum::ADMIN);
+        $this->putInMaintenance($site, $admin);
         $admin->assignedSites()->syncWithoutDetaching([
             $site->id => ['is_primary' => true, 'joined_at' => now()],
         ]);
@@ -133,12 +139,20 @@ class OpenPpmSparePartFilterTest extends TestCase
 
         $response = $this->get('/api/v1/open-ppms/export?spare_part_class=' . SparePartClassEnum::WITH);
         $response->assertOk();
+        $this->assertInstanceOf(StreamedResponse::class, $response->baseResponse);
 
+        // The download clears every output buffer and writes to php://output, so it
+        // can't be captured here. Build the same workbook into a file instead.
         $temp = storage_path('app/temp/open_ppm_export_test_' . uniqid() . '.xlsx');
         if (! is_dir(dirname($temp))) {
             mkdir(dirname($temp), 0755, true);
         }
-        file_put_contents($temp, $response->getContent());
+        $options = ['spare_part_class' => SparePartClassEnum::WITH];
+        $out = fopen($temp, 'wb');
+        app(OpenPpmDataExport::class)->buildFromQuery(OpenPpmExportQuery::build($fixture['admin'], $options), 300, $options, $out);
+        if (is_resource($out)) {
+            fclose($out);
+        }
 
         try {
             $zip = new ZipArchive();

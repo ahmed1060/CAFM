@@ -5,7 +5,8 @@ namespace App\Exports;
 use DateTimeInterface;
 
 /**
- * Normalizes values for PhpSpreadsheet so .xlsx shared strings stay valid XML (Excel repair dialog otherwise).
+ * Normalizes values for PhpSpreadsheet so .xlsx shared strings stay valid XML (Excel repair dialog otherwise),
+ * and keeps user text from being read as a formula (SEC-13).
  */
 final class SpreadsheetCellValue
 {
@@ -69,6 +70,20 @@ final class SpreadsheetCellValue
         // Remove noncharacters / lone surrogates that some Excel builds reject.
         $s = preg_replace('/[\x{FFFE}\x{FFFF}\x{FDD0}-\x{FDEF}]/u', '', $s) ?? '';
 
-        return $s;
+        return self::neutralizeFormula($s);
+    }
+
+    /**
+     * SEC-13: text a user typed must never run as a formula when the file is opened.
+     * Text that starts with = + - @ (or a tab or carriage return) gets a leading '.
+     * Plain numbers such as "-12.50" stay as they are.
+     */
+    private static function neutralizeFormula(string $s): string
+    {
+        if ($s === '' || is_numeric($s) || ! in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return $s;
+        }
+
+        return "'".$s;
     }
 }

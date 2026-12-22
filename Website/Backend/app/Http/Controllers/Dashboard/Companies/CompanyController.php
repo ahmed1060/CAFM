@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dashboard\Companies;
 
+use App\Enums\ExportBatchType;
 use App\Enums\PermissionEnum;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
@@ -14,10 +15,13 @@ use App\Models\Company;
 use App\Models\Site;
 use App\Models\User;
 use App\Services\CompanyService;
+use App\Support\QueuedListExport;
+use App\Support\WritesListExport;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-class CompanyController extends Controller
+class CompanyController extends Controller implements WritesListExport
 {
     /**
      * Company controller constructor.
@@ -28,7 +32,7 @@ class CompanyController extends Controller
         private CompanyService $companyService,
         private CompanyExport $companyExport
     ) {
-        $this->middleware('permission:'.PermissionEnum::COMPANIES_VIEW_LIST)->only(['index', 'stats']);
+        $this->middleware('permission:'.PermissionEnum::COMPANIES_VIEW_LIST)->only(['index', 'stats', 'export']);
         // Company settings should only be visible/editable by Admin/Super Admin.
         $this->middleware('permission:'.PermissionEnum::COMPANIES_CONFIGURE_SETTINGS)->only(['show', 'update']);
         $this->middleware('permission:'.PermissionEnum::COMPANIES_CREATE)->only(['store']);
@@ -40,30 +44,9 @@ class CompanyController extends Controller
      */
     public function index(Request $request)
     {
-        $user = $request->user();
-        $callback = null;
-
-        // Super admin: can see all companies (no scoping by current site).
-        if ($user->isSuperAdmin()) {
-            $callback = null;
-        } elseif ($user->isCompanyAdmin()) {
-            $cid = $user->resolveCompanyIdFromContext();
-            if ($cid === null) {
-                return CompanyResource::collection(collect());
-            }
-            $callback = fn ($q) => $q->where('id', $cid);
-        } elseif ($user->hasRole(UserRoleEnum::SITE_MANAGER)) {
-            $ids = $user->getCompanyIdsFromAssignedSites();
-            if ($ids === []) {
-                return CompanyResource::collection(collect());
-            }
-            $callback = fn ($q) => $q->whereIn('id', $ids);
-        } else {
-            $cid = $user->resolveCompanyIdFromContext();
-            if ($cid === null) {
-                return CompanyResource::collection(collect());
-            }
-            $callback = fn ($q) => $q->where('id', $cid);
+        $companyIds = $this->visibleCompanyIds($request->user());
+        if ($companyIds === []) {
+            return CompanyResource::collection(collect());
         }
 
         $companies = $this->companyService->list(
@@ -72,7 +55,7 @@ class CompanyController extends Controller
             orderBy: 'created_at',
             orderType: 'desc',
             enableDefaultSort: true,
-            callback: $callback
+            callback: $companyIds === null ? null : fn ($q) => $q->whereIn('id', $companyIds)
         );
 
         // Get asset and user counts per company
@@ -91,37 +74,58 @@ class CompanyController extends Controller
      * Export companies to Excel (same columns as index). Uses the same query-string filters as index
      * (type, industry, search_key, etc. via BaseQueryBuilder). Pagination params are ignored.
      */
-    public function export(Request $request)
+    public function export(Request $request): BinaryFileResponse|JsonResponse
+    {
+        // P1-39 (PERF-09): ?async=1 builds the file on the exports queue; poll the returned status_url.
+        if (QueuedListExport::wanted($request)) {
+            return QueuedListExport::queue($request, ExportBatchType::COMPANIES);
+        }
+
+        $export = $this->writeExportFile($request);
+
+        return response()->download($export['path'], $export['filename'], [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * @return array{path: string, rows: int, filename: string}
+     */
+    public function writeExportFile(Request $request): array
     {
         $request->query->remove('page');
         $request->query->remove('per_page');
+
+        $companyIds = $this->visibleCompanyIds($request->user());
 
         $companies = $this->companyService->list(
             withRelations: [],
             withCountRelations: ['sites'],
             orderBy: 'created_at',
-            orderType: 'desc'
+            orderType: 'desc',
+            callback: $companyIds === null ? null : fn ($q) => $q->whereIn('id', $companyIds),
+            paginate: false
         );
 
-        if ($companies instanceof LengthAwarePaginator) {
-            $companies = $companies->getCollection();
-        } else {
-            $companies = collect($companies);
-        }
+        // Asset and user counts are read once per 500 companies as the rows stream out.
+        $companies = $companies->chunk(500)->flatMap(function ($chunk) {
+            $counts = $this->companyService->getCountsPerCompany($chunk);
 
-        $counts = $this->companyService->getCountsPerCompany($companies);
+            foreach ($chunk as $company) {
+                $company->assets_count = $counts['assets'][$company->id] ?? 0;
+                $company->users_count = $counts['users'][$company->id] ?? 0;
+            }
 
-        foreach ($companies as $company) {
-            $company->assets_count = $counts['assets'][$company->id] ?? 0;
-            $company->users_count = $counts['users'][$company->id] ?? 0;
-        }
+            return $chunk;
+        });
 
         $path = $this->companyExport->build($companies);
-        $filename = 'companies_export_' . date('Y-m-d') . '.xlsx';
 
-        return response()->download($path, $filename, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ])->deleteFileAfterSend(true);
+        return [
+            'path' => $path,
+            'rows' => $this->companyExport->rowsWritten,
+            'filename' => 'companies_export_' . date('Y-m-d') . '.xlsx',
+        ];
     }
 
     /**
@@ -195,6 +199,11 @@ class CompanyController extends Controller
             }
         }
 
+        // SEC-12: the licence limits are set by the platform, not by the company's own admins.
+        if (! $request->user()?->isSuperAdmin()) {
+            unset($data['max_sites'], $data['max_assets'], $data['max_users']);
+        }
+
         $company = $this->companyService->update($company, $data);
 
         return $this->responseResource(
@@ -216,6 +225,12 @@ class CompanyController extends Controller
 
         /** @var Company $company */
         $this->authorizeCompanyAccess($company);
+
+        // P1-27 (BE-20, owner decision 15 Dec): a company is deleted only after every
+        // site under it is archived or deleted. Archived sites are hidden by default.
+        if ($company->sites()->exists()) {
+            return $this->showMessage('Archive or delete every site of this company before deleting it.', 422);
+        }
 
         $this->companyService->delete($company);
 
@@ -312,6 +327,17 @@ class CompanyController extends Controller
             'active_users' => $activeUsers,
             'industries' => $industries,
         ]);
+    }
+
+    private function visibleCompanyIds(User $user): ?array
+    {
+        if ($user->isSuperAdmin()) {
+            return null;
+        }
+
+        return $user->hasRole(UserRoleEnum::SITE_MANAGER)
+            ? $user->getCompanyIdsFromAssignedSites()
+            : array_filter([$user->company_id ?? $user->resolveCompanyIdFromContext()]);
     }
 
     private function authorizeCompanyAccess(Company $company): void

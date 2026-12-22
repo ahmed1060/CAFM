@@ -100,10 +100,9 @@ class MachineOnRequestGuard
      * when the sticker is damaged, with a note. Sets machine_source (1 scanned, 2 picked) and
      * machine_note on $data.
      *
-     * V7-TEMP(P1-31): "Hard-service" is the request type Maintenance for now. After the type is
-     * merged into Department, it is the department's Soft/Hard class.
+     * Merge (P1-31 landed): "Hard-service" is the department's Soft/Hard class.
      *
-     * @param  array<string, mixed>  $data  the request's data, with site_id, service_type, asset_id
+     * @param  array<string, mixed>  $data  the request's data, with site_id, department_id, asset_id
      *
      * @throws ValidationException
      */
@@ -144,7 +143,11 @@ class MachineOnRequestGuard
         }
     }
 
-    /** Machine scan required for this request: the site's setting and a Hard-service request. */
+    /**
+     * Machine scan required for this request (decision #14, owner Dec 22): the site's setting is on,
+     * the request's department is Hard, and the machine is an Industrial asset. A Facility asset, or a
+     * request with no machine (its domain is not known until sites carry one), is never held to it.
+     */
     public function scanRequired(array $data): bool
     {
         if (empty($data['site_id'])) {
@@ -152,9 +155,17 @@ class MachineOnRequestGuard
         }
 
         $required = (bool) \App\Models\Site::query()->whereKey((int) $data['site_id'])->value('require_machine_scan');
+        if (! $required) {
+            return false;
+        }
 
-        // V7-TEMP(P1-31): Hard-service = the Maintenance request type until departments carry Soft/Hard.
-        return $required && (int) ($data['service_type'] ?? 0) === \App\Enums\ServiceTypeEnum::MAINTENANCE;
+        $assetId = isset($data['asset_id']) && $data['asset_id'] !== '' ? (int) $data['asset_id'] : null;
+        $industrial = $assetId !== null && (int) \App\Models\Asset::query()->whereKey($assetId)->value('asset_domain') === \App\Enums\AssetDomainEnum::INDUSTRIAL;
+
+        $hard = ! empty($data['department_id'])
+            && (int) \App\Models\Department::query()->whereKey((int) $data['department_id'])->value('service_class') === \App\Enums\ServiceClassEnum::HARD;
+
+        return $industrial && $hard;
     }
 
     /** Staff may pick the machine from the list on a scan-only site (damaged sticker), with a note. */

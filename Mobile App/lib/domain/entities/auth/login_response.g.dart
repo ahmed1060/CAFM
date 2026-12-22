@@ -13,6 +13,7 @@ LoginResponse _$LoginResponseFromJson(Map<String, dynamic> json) =>
           : User.fromJson(json['user'] as Map<String, dynamic>),
       token: json['token'] as String?,
       message: json['message'] as String?,
+      twoFactorRequired: json['two_factor_required'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$LoginResponseToJson(LoginResponse instance) =>
@@ -20,6 +21,7 @@ Map<String, dynamic> _$LoginResponseToJson(LoginResponse instance) =>
       'user': instance.user,
       'token': instance.token,
       'message': instance.message,
+      'two_factor_required': instance.twoFactorRequired,
     };
 
 User _$UserFromJson(Map<String, dynamic> json) => User(

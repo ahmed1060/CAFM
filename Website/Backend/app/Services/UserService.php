@@ -6,6 +6,7 @@ use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Events\NotificationEvent;
 use App\Mail\AccountActivatedMail;
+use App\Models\Company;
 use App\Models\Site;
 use App\Models\User;
 use App\Repositories\UserRepository;
@@ -16,11 +17,13 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 
 class UserService extends BaseService
 {
     use HandlesUserSiteAssignment;
+
+    /** How long the "set a new password" link in the activation email works (3 days). */
+    public const ACTIVATION_LINK_MINUTES = 4320;
 
     /**
      * User service constructor.
@@ -29,7 +32,8 @@ class UserService extends BaseService
      */
     public function __construct(
         private UserRepository $userRepository,
-        private CompanyQuotaService $companyQuotaService
+        private CompanyQuotaService $companyQuotaService,
+        private PasswordSetupLink $passwordSetupLink,
     ) {
         parent::__construct($userRepository);
     }
@@ -39,8 +43,7 @@ class UserService extends BaseService
      *
      * Site assignment rules by role:
      * - admin       : company_id required → all sites under that company are synced
-     * - supervisor / site_manager : site_ids array (≥1) synced
-     * - technician / client_user  : site_ids array of exactly 1 element
+     * - supervisor / site_manager / technician / client_user : site_ids array (≥1) synced
      * - super_admin               : no site required
      *
      * @param array $data
@@ -63,18 +66,45 @@ class UserService extends BaseService
             $data['department_id'] = $departmentIds[0] ?? null;
         }
 
-        // For admin role: resolve all sites that belong to the given company
-        if ($roleName === UserRoleEnum::ADMIN && $companyId) {
-            $siteIds = Site::where('company_id', $companyId)
-                ->pluck('id')
-                ->map(fn ($id) => (int) $id)
-                ->toArray();
-        }
-
         if (isset($data['status'])) {
             $data['status'] = $data['status'] ?? UserStatusEnum::INACTIVE;
         }
 
+        // P1-25 (BE-04): the user row, role, sites and departments are saved together or not at all
+        // (a quota or department error no longer leaves a half-made user behind).
+        $user = DB::transaction(function () use ($roleName, $companyId, $data, $siteIds, $departmentIds) {
+            if ($roleName === UserRoleEnum::ADMIN && $companyId) {
+                Company::withTrashed()->lockForUpdate()->findOrFail($companyId);
+                $data['company_id'] = $companyId;
+                $user = $this->persistNewUser($data, $roleName, $this->companySiteIds($companyId));
+            } else {
+                $user = $this->persistNewUser($data, $roleName, $siteIds);
+            }
+
+            if ($departmentIds !== null) {
+                $this->assignDepartments($user, $departmentIds);
+            }
+
+            return $user;
+        });
+
+        if ($user->email && auth()->check()) {
+            $loginUrl = $this->frontendLoginUrl();
+            event(new NotificationEvent(
+                receiver: $user,
+                sender: auth()->user(),
+                title: 'Welcome to '.config('app.name'),
+                content: 'Your account has been created. Sign in to get started: '.$loginUrl,
+                reference: $user,
+                sendEmail: true
+            ));
+        }
+
+        return $user;
+    }
+
+    private function persistNewUser(array $data, ?string $roleName, array $siteIds): User
+    {
         // Quota check: use the first resolved site's company
         if (! empty($siteIds)) {
             $site = Site::query()->find($siteIds[0]);
@@ -112,23 +142,12 @@ class UserService extends BaseService
             $this->assignSites($user, $siteIds);
         }
 
-        if ($departmentIds !== null) {
-            $this->assignDepartments($user, $departmentIds);
-        }
-
-        if ($user->email && auth()->check()) {
-            $loginUrl = $this->frontendLoginUrl();
-            event(new NotificationEvent(
-                receiver: $user,
-                sender: auth()->user(),
-                title: 'Welcome to '.config('app.name'),
-                content: 'Your account has been created. Sign in to get started: '.$loginUrl,
-                reference: $user,
-                sendEmail: true
-            ));
-        }
-
         return $user;
+    }
+
+    private function companySiteIds(int $companyId): array
+    {
+        return Site::where('company_id', $companyId)->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
     /**
@@ -155,7 +174,8 @@ class UserService extends BaseService
     public function index()
     {
         return $this->userRepository->list(
-            withRelations: ['site', 'assignedSites', 'assignedDepartments', 'department', 'roles', 'permissions'],
+            // P1-39 (PERF-02d): roles.permissions too, so each row's permission list needs no query.
+            withRelations: ['site', 'assignedSites', 'assignedDepartments', 'department', 'roles.permissions', 'permissions'],
             callback: function ($query) {
                 $query->where(function ($searchQuery) {
                     // Exact match filters
@@ -212,8 +232,7 @@ class UserService extends BaseService
      *
      * Site assignment sync rules (only applied when site_ids or company_id is present):
      * - admin           : company_id provided → re-sync to all sites under that company
-     * - supervisor / site_manager : site_ids array synced (array-diff: removed IDs are detached)
-     * - technician / client_user  : site_ids must have exactly 1 element; single site is synced
+     * - supervisor / site_manager / technician / client_user : site_ids array synced (array-diff: removed IDs are detached)
      *
      * When a user is removed from a site where they were the site_manager_id, that
      * manager reference is automatically cleared.
@@ -226,10 +245,11 @@ class UserService extends BaseService
     public function updateUser($user, array $data, ?string $roleName = null)
     {
         $oldStatus = $user->status;
+        $wasTechnician = $user->hasRole(UserRoleEnum::TECHNICIAN);
 
         // Extract site-assignment fields; null means "not provided, leave unchanged"
         $siteIds = array_key_exists('site_ids', $data) ? array_map('intval', (array) $data['site_ids']) : null;
-        $companyId = array_key_exists('company_id', $data) ? (isset($data['company_id']) ? (int) $data['company_id'] : null) : false;
+        $companyId = isset($data['company_id']) ? (int) $data['company_id'] : null;
         $departmentIds = $this->extractDepartmentIdsFromPayload($data);
         unset($data['site_ids'], $data['company_id'], $data['department_ids']);
 
@@ -241,39 +261,35 @@ class UserService extends BaseService
             $data['password'] = Hash::make($data['password']);
         }
 
+        $effectiveRole = $roleName ?? $user->getRoleNames()->first();
+        if ($effectiveRole !== UserRoleEnum::ADMIN && $roleName !== null) {
+            $data['company_id'] = null;
+        }
+
         // Auto-generate employee_id for non-client roles when missing
         if ($roleName !== UserRoleEnum::CLIENT_USER && empty($data['employee_id']) && empty($user->employee_id)) {
             $data['employee_id'] = User::generateNextEmployeeId();
         }
 
-        $user = $this->update($user, $data);
+        if ($effectiveRole === UserRoleEnum::ADMIN && $companyId !== null) {
+            $user = DB::transaction(function () use ($user, $companyId, $data, $roleName) {
+                Company::withTrashed()->lockForUpdate()->findOrFail($companyId);
+                $data['company_id'] = $companyId;
+                $user = $this->updateUserAttributesAndRole($user, $data, $roleName);
+                $companySiteIds = $this->companySiteIds($companyId);
+                $this->clearStaleSiteManagerReferences($user, $companySiteIds);
+                if ($companySiteIds === []) {
+                    $this->detachRelation($user, 'assignedSites');
+                }
 
-        if ($roleName) {
-            $user->syncRoles([$roleName]);
+                return $this->assignSites($user, $companySiteIds);
+            });
+            $siteIds = null;
+        } else {
+            $user = $this->updateUserAttributesAndRole($user, $data, $roleName);
         }
 
-        // Determine effective role (after potential role sync)
-        $effectiveRole = $roleName ?? $user->getRoleNames()->first();
-
-        // --- Site assignment sync ---
-        if ($effectiveRole === UserRoleEnum::ADMIN && $companyId !== false && $companyId !== null) {
-            // Re-derive all sites for the company and sync
-            $companySiteIds = Site::where('company_id', $companyId)
-                ->pluck('id')
-                ->map(fn ($id) => (int) $id)
-                ->toArray();
-
-            if (! empty($companySiteIds)) {
-                // Clear stale site_manager_id references before sync
-                $this->clearStaleSiteManagerReferences($user, $companySiteIds);
-                $this->assignSites($user, $companySiteIds);
-            }
-        } elseif ($siteIds !== null) {
-            // For technician/client validation ensures ≤1; take only the first
-            if (in_array($effectiveRole, [UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER], true)) {
-                $siteIds = ! empty($siteIds) ? [$siteIds[0]] : [];
-            }
-
+        if ($siteIds !== null) {
             if (! empty($siteIds)) {
                 $this->clearStaleSiteManagerReferences($user, $siteIds);
                 $this->assignSites($user, $siteIds);
@@ -282,6 +298,13 @@ class UserService extends BaseService
 
         if ($departmentIds !== null) {
             $this->assignDepartments($user, $departmentIds);
+        }
+
+        // P1-34 (INT-09): someone who can no longer work their orders hands them back to the queue.
+        if ($wasTechnician && $roleName !== null && $roleName !== UserRoleEnum::TECHNICIAN) {
+            app(WorkOrderService::class)->returnAssignedOrdersToQueue($user, null, 'technician_role_changed', auth()->user());
+        } elseif ((int) $user->status !== UserStatusEnum::ACTIVE && (int) $oldStatus === UserStatusEnum::ACTIVE) {
+            app(WorkOrderService::class)->returnAssignedOrdersToQueue($user, null, 'technician_not_active', auth()->user());
         }
 
         if (array_key_exists('status', $data) && $oldStatus !== $user->status) {
@@ -302,6 +325,17 @@ class UserService extends BaseService
                     sendEmail: true
                 ));
             }
+        }
+
+        return $user;
+    }
+
+    private function updateUserAttributesAndRole(User $user, array $data, ?string $roleName): User
+    {
+        $user = $this->update($user, $data);
+
+        if ($roleName) {
+            $user->syncRoles([$roleName]);
         }
 
         return $user;
@@ -332,6 +366,7 @@ class UserService extends BaseService
     {
         $user->loadMissing('assignedSites');
         $this->companyQuotaService->assertAssignSitesDoesNotExceedUserQuotas($user, $siteIds);
+        $sitesBefore = $user->assignedSites->pluck('id')->map(fn ($id) => (int) $id)->all();
 
         // Sync sites to user via site_memberships pivot table
         $this->syncRelations($user, 'assignedSites', $siteIds);
@@ -345,6 +380,12 @@ class UserService extends BaseService
             ->map(fn ($id) => (int) $id)
             ->values()
             ->all();
+
+        // P1-34 (INT-09): open orders at sites the user just left go back to the queue.
+        $leftSiteIds = array_values(array_diff($sitesBefore, $membershipSiteIds));
+        if ($leftSiteIds !== []) {
+            app(WorkOrderService::class)->returnAssignedOrdersToQueue($user, $leftSiteIds, 'technician_left_site', auth()->user());
+        }
 
         if ($membershipSiteIds === []) {
             if ($user->current_site_id !== null) {
@@ -380,7 +421,8 @@ class UserService extends BaseService
     {
         $departmentIds = array_values(array_unique(array_map('intval', $departmentIds)));
 
-        $this->syncRelations($user, 'assignedDepartments', $departmentIds);
+        // P1-29 (DB-09 pattern): an empty list really clears the departments.
+        $this->replaceRelations($user, 'assignedDepartments', $departmentIds);
 
         $primaryDepartmentId = $departmentIds[0] ?? null;
         if ((int) ($user->department_id ?? 0) !== (int) ($primaryDepartmentId ?? 0)) {
@@ -414,6 +456,17 @@ class UserService extends BaseService
     }
 
     /**
+     * P1-34 (INT-09): a deleted user's open work orders go back to the queue first.
+     */
+    public function delete($model, bool $force_delete = false)
+    {
+        DB::transaction(function () use ($model, $force_delete) {
+            app(WorkOrderService::class)->returnAssignedOrdersToQueue($model, null, 'technician_deleted', auth()->user());
+            parent::delete($model, $force_delete);
+        });
+    }
+
+    /**
      * Remove a site assignment from a user.
      *
      * @param \App\Models\User $user
@@ -425,11 +478,16 @@ class UserService extends BaseService
         // Detach specific site from user
         $user->assignedSites()->detach($siteId);
 
-        // If current_site_id was this site, clear it
-        if ($user->current_site_id === $siteId) {
-            $user->current_site_id = null;
+        // P1-34 (INT-09): a user whose current site was this one moves to another of their
+        // sites; only a user with no sites left has none.
+        if ((int) $user->current_site_id === $siteId) {
+            $user->current_site_id = $user->assignedSites()
+                ->orderBy('sites.id')
+                ->value('sites.id');
             $user->save();
         }
+
+        app(WorkOrderService::class)->returnAssignedOrdersToQueue($user, [$siteId], 'technician_left_site', auth()->user());
 
         // Also check if user is the site manager and remove them
         $site = Site::find($siteId);
@@ -452,7 +510,7 @@ class UserService extends BaseService
     }
 
     /**
-     * Bulk activate users: set ACTIVE, rotate password, email credentials.
+     * Bulk activate users: set ACTIVE and email a sign-in link plus a link to set a new password.
      *
      * @param  array<int, int>  $userIds
      * @return array{activated: array<int, array{id: int, email: string}>, skipped: array<int, array{id: int, reason: string}>, failed: array<int, array{id: int, reason: string}>}
@@ -485,18 +543,17 @@ class UserService extends BaseService
                 continue;
             }
 
-            $plainPassword = Str::password(12);
-
             try {
-                DB::transaction(function () use ($user, $plainPassword) {
-                    $user->forceFill([
-                        'password' => Hash::make($plainPassword),
-                        'status' => UserStatusEnum::ACTIVE,
-                    ])->save();
+                // SEC-17: the user keeps the password they chose. The email carries a link to set
+                // a new one (single use, ACTIVATION_LINK_MINUTES), never a password.
+                $setPasswordUrl = DB::transaction(function () use ($user) {
+                    $user->forceFill(['status' => UserStatusEnum::ACTIVE])->save();
+
+                    return $this->passwordSetupLink->issue($user, self::ACTIVATION_LINK_MINUTES);
                 });
 
                 try {
-                    Mail::to($user->email)->queue(new AccountActivatedMail($user, $plainPassword, $loginUrl));
+                    Mail::to($user->email)->queue(new AccountActivatedMail($user, $setPasswordUrl, $loginUrl));
                 } catch (\Throwable $e) {
                     $failed[] = ['id' => $userId, 'reason' => 'mail_failed'];
 

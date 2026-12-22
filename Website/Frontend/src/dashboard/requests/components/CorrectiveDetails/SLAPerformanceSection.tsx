@@ -2,7 +2,13 @@ import BaseCard from "@/core/components/ui/cards/BaseCard";
 import { Heading, SimpleGrid, VStack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { SLALayout } from "./SLALayout";
-import type { CorrectiveRequestType } from "../../types/requests.types";
+import type {
+  CorrectiveRequestType,
+  SLAMetricsType,
+} from "../../types/requests.types";
+import { slaState, slaStateColor } from "../../utils/slaState";
+
+const boxColor = (metrics?: SLAMetricsType) => slaStateColor[slaState(metrics)];
 
 interface SLAPerformanceSectionProps {
   request?: CorrectiveRequestType;
@@ -21,13 +27,9 @@ export const SLAPerformanceSection = ({
         <SimpleGrid columns={{ base: 1, md: 2 }} gap={4}>
           <SLALayout
             props={{
-              bg: request?.sla_performance?.response_time?.met
-                ? "green.50"
-                : "red.50",
+              bg: `${boxColor(request?.sla_performance?.response_time)}.50`,
               border: "2px solid",
-              borderColor: request?.sla_performance?.response_time?.met
-                ? "green.200"
-                : "red.200",
+              borderColor: `${boxColor(request?.sla_performance?.response_time)}.200`,
               p: 4,
               rounded: "lg",
               flexDirection: "column",
@@ -39,13 +41,9 @@ export const SLAPerformanceSection = ({
           />
           <SLALayout
             props={{
-              bg: request?.sla_performance?.resolution_time?.met
-                ? "green.50"
-                : "red.50",
+              bg: `${boxColor(request?.sla_performance?.resolution_time)}.50`,
               border: "2px solid",
-              borderColor: request?.sla_performance?.resolution_time?.met
-                ? "green.200"
-                : "red.200",
+              borderColor: `${boxColor(request?.sla_performance?.resolution_time)}.200`,
               p: 4,
               rounded: "lg",
               flexDirection: "column",

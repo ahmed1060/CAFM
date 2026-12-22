@@ -6,6 +6,7 @@ import {
   type FieldValues,
   type Resolver,
 } from "react-hook-form";
+import { applyServerErrors } from "@/core/api/serverErrors";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import {
@@ -22,11 +23,11 @@ import BaseField from "@/core/components/ui/form/BaseField";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { useUpdateSite } from "../hooks/sitesMutations";
 import { useGetSiteDetails } from "../hooks/sitesQueries";
-import { useGetCompanies } from "@/dashboard/companies/hooks/companiesQueries";
+import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
 import { useParams, useNavigate } from "react-router";
 import TopBar from "@/core/components/layout/pages/Topbar";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
-import { useGetUsersList } from "@/dashboard/users/hooks/usersQueries";
+import { useCompanySiteManagerOptions } from "../hooks/companySiteManagers";
 
 //  schema validation
 const getSiteSchema = (t: (key: string) => string) =>
@@ -80,13 +81,12 @@ export default function EditSite() {
     id!,
   );
   const { data: companiesData, isLoading: isLoadingCompanies } =
-    useGetCompanies({});
+    useGetAllCompanies({});
   const { mutate: updateSite, isPending: isUpdating } = useUpdateSite(id!);
-  const { data: usersData, isLoading: isLoadingUsers } = useGetUsersList({
-    role: "site_manager",
-  });
-
   const site = siteResponse?.data?.data;
+  // The company is read-only here, so the site manager list is the site's company's.
+  const { options: siteManagerOptions, isLoading: isLoadingUsers } =
+    useCompanySiteManagerOptions(site?.company_id);
 
   const companyOptions = useMemo(() => {
     return (companiesData?.data?.data || []).map((company) => ({
@@ -95,12 +95,6 @@ export default function EditSite() {
     }));
   }, [companiesData]);
 
-  const siteManagerOptions = useMemo(() => {
-    return (usersData?.data?.data || []).map((user) => ({
-      label: user.full_name,
-      value: String(user.id),
-    }));
-  }, [usersData]);
 
   const translatedSiteTypeOptions = useMemo(
     () => [
@@ -140,6 +134,7 @@ export default function EditSite() {
     handleSubmit,
     control,
     reset,
+    setError,
     formState: { errors },
   } = useForm<EditSiteFormValues>({
     resolver: zodResolver(
@@ -174,6 +169,7 @@ export default function EditSite() {
       onSuccess: () => {
         navigate("/sites");
       },
+      onError: (error) => applyServerErrors(error, setError),
     });
   };
 
@@ -252,6 +248,7 @@ export default function EditSite() {
                     render={({ field }) => (
                       <BaseField
                         label={t("form.company")}
+                        helperText={t("form.company_locked")}
                         error={errors.company_id?.message}
                         invalid={!!errors.company_id}
                       >
@@ -259,6 +256,7 @@ export default function EditSite() {
                           options={companyOptions}
                           placeholder={t("form.company")}
                           loading={isLoadingCompanies}
+                          disabled
                           value={field.value ? [String(field.value)] : []}
                           onValueChange={(e) => field.onChange(e.value[0])}
                         />

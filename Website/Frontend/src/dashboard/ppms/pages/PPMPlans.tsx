@@ -115,12 +115,10 @@ export default function PPMPlans() {
                 )}
               </HStack>
               {checkPermission("ppm.create_plan") && (
-                <Link to="add">
-                  <Button size="sm">
+                <Button asChild size="sm"><Link to="add">
                     <Icon as={LuPlus} />
                     {t("actions.add_plan")}
-                  </Button>
-                </Link>
+                  </Link></Button>
               )}
             </HStack>
           }

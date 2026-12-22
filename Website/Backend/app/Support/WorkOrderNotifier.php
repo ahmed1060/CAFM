@@ -1,0 +1,231 @@
+<?php
+
+namespace App\Support;
+
+use App\Enums\UserRoleEnum;
+use App\Enums\UserStatusEnum;
+use App\Events\NotificationEvent;
+use App\Mail\SparePartsRequestMail;
+use App\Models\User;
+use App\Models\WorkOrder;
+use App\Models\WorkOrderPart;
+use App\Models\WorkOrderSparePartsRequest;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
+
+/**
+ * P1-35 (FRM-17): one notification for each step of a work order after it is assigned, sent to
+ * the people who act next.
+ *
+ * - Waiting for review: the department's supervisors at the site.
+ * - Technician changed: the technician who was taken off (the new one hears from the assign).
+ * - Sent back to the same technician: that technician, with the supervisor's remarks.
+ * - On hold, closed: the requester (who reported it, and who created it when that differs).
+ * - Spare parts asked for: the company's procurement address and the department's supervisors.
+ *
+ * Nobody hears about their own action, and the hidden System account and inactive users never
+ * get notifications. The listener saves notifications only after the database change commits.
+ */
+final class WorkOrderNotifier
+{
+    public static function pendingReview(WorkOrder $workOrder, ?int $actorId = null): void
+    {
+        self::send(
+            self::departmentSupervisors($workOrder),
+            $workOrder,
+            ['en' => 'Work order waiting for review', 'ar' => 'أمر عمل في انتظار المراجعة'],
+            [
+                'en' => 'Work order ' . $workOrder->wo_number . ' is finished and waiting for your review.',
+                'ar' => 'أمر العمل ' . $workOrder->wo_number . ' انتهى وفي انتظار مراجعتك.',
+            ],
+            $actorId,
+        );
+    }
+
+    public static function technicianRemoved(WorkOrder $workOrder, ?int $oldTechnicianId, ?int $actorId = null): void
+    {
+        if ($oldTechnicianId === null || (int) $oldTechnicianId === (int) $workOrder->assigned_to) {
+            return;
+        }
+
+        self::send(
+            self::users([$oldTechnicianId]),
+            $workOrder,
+            ['en' => 'Work order moved to another technician', 'ar' => 'تم نقل أمر العمل لفني آخر'],
+            [
+                'en' => 'Work order ' . $workOrder->wo_number . ' is no longer assigned to you.',
+                'ar' => 'أمر العمل ' . $workOrder->wo_number . ' لم يعد مسندًا إليك.',
+            ],
+            $actorId,
+        );
+    }
+
+    public static function sentBack(WorkOrder $workOrder, string $remarks, ?int $actorId = null): void
+    {
+        self::send(
+            self::users([$workOrder->assigned_to]),
+            $workOrder,
+            ['en' => 'Work order sent back to you', 'ar' => 'تم إرجاع أمر العمل إليك'],
+            [
+                'en' => 'Work order ' . $workOrder->wo_number . ' was sent back: ' . $remarks,
+                'ar' => 'تم إرجاع أمر العمل ' . $workOrder->wo_number . ': ' . $remarks,
+            ],
+            $actorId,
+        );
+    }
+
+    public static function onHold(WorkOrder $workOrder, ?string $reason = null, ?int $actorId = null): void
+    {
+        $reasonText = $reason !== null && trim($reason) !== '' ? ' (' . trim($reason) . ')' : '';
+
+        self::send(
+            self::requesters($workOrder),
+            $workOrder,
+            ['en' => 'Your request is on hold', 'ar' => 'طلبك متوقف مؤقتًا'],
+            [
+                'en' => 'Work order ' . $workOrder->wo_number . ' is on hold' . $reasonText . '.',
+                'ar' => 'أمر العمل ' . $workOrder->wo_number . ' متوقف مؤقتًا' . $reasonText . '.',
+            ],
+            $actorId,
+        );
+    }
+
+    public static function closed(WorkOrder $workOrder, ?int $actorId = null): void
+    {
+        self::send(
+            self::requesters($workOrder),
+            $workOrder,
+            ['en' => 'Your request is closed', 'ar' => 'تم إغلاق طلبك'],
+            [
+                'en' => 'Work order ' . $workOrder->wo_number . ' is done and closed.',
+                'ar' => 'أمر العمل ' . $workOrder->wo_number . ' تم وأُغلق.',
+            ],
+            $actorId,
+        );
+    }
+
+    // Merge (v2 + v7 S3): v7 writes the old spare-parts request as a work_order_parts row, which
+    // keeps part_name as an alias, so both kinds are accepted.
+    public static function sparePartsRequested(WorkOrder $workOrder, WorkOrderSparePartsRequest|WorkOrderPart $request, ?int $actorId = null): void
+    {
+        self::send(
+            self::departmentSupervisors($workOrder),
+            $workOrder,
+            ['en' => 'Spare parts requested', 'ar' => 'طلب قطع غيار'],
+            [
+                'en' => 'Spare parts were requested for work order ' . $workOrder->wo_number . ': ' . $request->part_name . ' x' . $request->quantity . '.',
+                'ar' => 'تم طلب قطع غيار لأمر العمل ' . $workOrder->wo_number . ': ' . $request->part_name . ' ×' . $request->quantity . '.',
+            ],
+            $actorId,
+        );
+
+        $workOrder->loadMissing('site.company');
+        $procurementEmail = $workOrder->site?->company?->procurement_email;
+        if (is_string($procurementEmail) && trim($procurementEmail) !== '') {
+            Mail::to(trim($procurementEmail))->queue(new SparePartsRequestMail($workOrder, $request));
+        }
+    }
+
+    /**
+     * P1-35 (FRM-19): the response or resolution deadline passed. Sent once per breach by the
+     * scheduled SLA check, to the assigned technician and the department's supervisors.
+     *
+     * @param  'response'|'resolution'  $target
+     */
+    public static function slaBreached(WorkOrder $workOrder, string $target): void
+    {
+        $receivers = self::users([$workOrder->assigned_to])->concat(self::departmentSupervisors($workOrder));
+
+        [$title, $content] = $target === 'response'
+            ? [
+                ['en' => 'Response time missed', 'ar' => 'تم تجاوز وقت الاستجابة'],
+                [
+                    'en' => 'Work order ' . $workOrder->wo_number . ' passed its response deadline with no response.',
+                    'ar' => 'أمر العمل ' . $workOrder->wo_number . ' تجاوز موعد الاستجابة بدون استجابة.',
+                ],
+            ]
+            : [
+                ['en' => 'Resolution time missed', 'ar' => 'تم تجاوز وقت الحل'],
+                [
+                    'en' => 'Work order ' . $workOrder->wo_number . ' passed its resolution deadline and is not finished.',
+                    'ar' => 'أمر العمل ' . $workOrder->wo_number . ' تجاوز موعد الحل ولم ينتهِ.',
+                ],
+            ];
+
+        self::send($receivers, $workOrder, $title, $content, null, NotificationSettings::KIND_SLA_BREACH);
+    }
+
+    /**
+     * The supervisors who may see this work order's department at its site (P1-32 rule).
+     *
+     * @return Collection<int, User>
+     */
+    public static function departmentSupervisors(WorkOrder $workOrder): Collection
+    {
+        if ($workOrder->site_id === null) {
+            return collect();
+        }
+
+        return SiteNotificationRecipients::queryForSiteAndDepartment((int) $workOrder->site_id, $workOrder->department_id !== null ? (int) $workOrder->department_id : null)
+            ->whereHas('roles', fn ($r) => $r->where('name', UserRoleEnum::SUPERVISOR))
+            ->get();
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    public static function requesters(WorkOrder $workOrder): Collection
+    {
+        return self::users([$workOrder->reported_by, $workOrder->created_by]);
+    }
+
+    /**
+     * @param  array<int, int|string|null>  $ids
+     * @return Collection<int, User>
+     */
+    private static function users(array $ids): Collection
+    {
+        $ids = array_values(array_unique(array_filter(array_map(
+            fn ($id) => $id !== null ? (int) $id : null,
+            $ids,
+        ))));
+
+        return $ids === [] ? collect() : User::query()->whereIn('id', $ids)->get();
+    }
+
+    /**
+     * @param  iterable<User>  $receivers
+     * @param  array{en: string, ar: string}  $title
+     * @param  array{en: string, ar: string}  $content
+     */
+    private static function send(iterable $receivers, WorkOrder $workOrder, array $title, array $content, ?int $actorId, ?string $kind = null): void
+    {
+        $actorId ??= Auth::id();
+        $sender = ($actorId !== null ? User::query()->find($actorId) : null)
+            ?? User::query()->find(User::systemAccountId());
+
+        $seen = [];
+        foreach ($receivers as $receiver) {
+            if (isset($seen[$receiver->id])) {
+                continue;
+            }
+            $seen[$receiver->id] = true;
+
+            if ($receiver->is_system
+                || (int) $receiver->status !== UserStatusEnum::ACTIVE
+                || ($actorId !== null && (int) $receiver->id === (int) $actorId)) {
+                continue;
+            }
+
+            event(new NotificationEvent(
+                receiver: $receiver,
+                sender: $sender,
+                title: $title,
+                content: $content,
+                reference: $workOrder,
+                kind: $kind,
+            ));
+        }
+    }
+}

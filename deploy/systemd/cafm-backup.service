@@ -1,0 +1,11 @@
+# Nightly encrypted backup (deploy/backup/cafm-backup.sh). Install in /etc/systemd/system/.
+[Unit]
+Description=CAFM nightly backup (database and uploads, off-server copy)
+After=network-online.target mysqld.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/cafm-backup
+Nice=10
+IOSchedulingClass=idle

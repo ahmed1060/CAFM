@@ -1,6 +1,6 @@
 import { HStack } from "@chakra-ui/react";
 import MainContent from "../components/layout/MainContent";
-import Sidebar from "../components/layout/sidebar/Sidebar";
+import Sidebar from "../components/layout/Sidebar/Sidebar";
 import { useEffect } from "react";
 import { useLocation } from "react-router";
 
@@ -16,6 +16,7 @@ const titles: Record<string, string> = {
   "/ppms/checklist": "PPMs Checklist",
   "/settings/general": "General Settings",
   "/settings/configuration": "Configuration",
+  "/settings/departments": "Departments",
   "/roles": "Roles",
   "/safety": "Safety",
   "/safety/incidents": "Incidents",

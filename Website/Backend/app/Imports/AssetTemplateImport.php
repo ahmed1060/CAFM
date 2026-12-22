@@ -2,11 +2,12 @@
 
 namespace App\Imports;
 
-use App\Imports\Concerns\ImportsRowRange;
 use App\Enums\AssetStatusEnum;
 use App\Enums\ServiceClassEnum;
+use App\Imports\Concerns\ImportsRowRange;
 use App\Imports\Support\IndustrialAssetRows;
 use App\Services\AssetService;
+use App\Support\ActiveExists;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -334,14 +335,14 @@ class AssetTemplateImport
     public function validationRules(): array
     {
         return [
-            'serial_number' => ['nullable', 'string', 'max:255', 'unique:assets,serial_number'],
+            'serial_number' => ['nullable', 'string', 'max:255', Rule::unique('assets', 'serial_number')->whereNull('deleted_at')],
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
             'name.ar' => ['required', 'string', 'max:255'],
-            'category_id' => ['nullable', 'integer', 'exists:asset_categories,id'],
+            'category_id' => ['nullable', 'integer', ActiveExists::live('asset_categories')],
             'manufacturer' => ['nullable', 'string', 'max:255'],
             'model' => ['nullable', 'string', 'max:255'],
-            'site_id' => ['nullable', 'integer', 'exists:sites,id'],
+            'site_id' => ['nullable', 'integer', ActiveExists::live('sites')],
             'location_details' => ['nullable', 'string', 'max:255'],
             'installation_date' => ['nullable', 'date'],
             'warranty_expiry' => ['nullable', 'date'],

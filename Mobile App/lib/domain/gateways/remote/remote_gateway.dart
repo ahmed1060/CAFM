@@ -2,7 +2,6 @@ import 'package:auto_route/annotations.dart';
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 import 'package:tameer_client/core/utils/app_constants.dart';
-import 'package:tameer_client/domain/entities/auth/sites_response.dart';
 import 'package:tameer_client/domain/entities/general_response.dart';
 import 'package:tameer_client/domain/entities/manager/assets_categories_reponse.dart';
 import 'package:tameer_client/domain/entities/manager/manager_analytices_response.dart';
@@ -49,19 +48,42 @@ abstract class RemoteGateway {
     @Body() Map<String, dynamic> credentials,
   );
 
+  @POST("${AppConstants.prefix}/auth/2fa/verify")
+  @Extra({'twoFactorChallenge': true})
+  Future<HttpResponse<LoginResponse>> verifyLoginCode(
+    @Header('Authorization') String authorization,
+    @Body() Map<String, dynamic> payload,
+  );
+
+  @POST("${AppConstants.prefix}/auth/2fa/send")
+  @Extra({'twoFactorChallenge': true})
+  Future<HttpResponse<GeneralResponse>> resendLoginCode(
+    @Header('Authorization') String authorization,
+  );
+
   @POST("${AppConstants.prefix}/auth/logout")
-  Future<HttpResponse<GeneralResponse>> logoutUser();
+  @Extra({'twoFactorChallenge': true})
+  Future<HttpResponse<GeneralResponse>> cancelLoginChallenge(
+    @Header('Authorization') String authorization,
+  );
 
-  @POST("${AppConstants.prefix}/auth/delete-account")
-  Future<HttpResponse<GeneralResponse>> deleteAccount();
+  // Sign-out sends this device's push token as `device_token`, and the server removes it
+  // (P1-21, API-18; Track A's contract of 2026-12-15).
+  @POST("${AppConstants.prefix}/auth/logout")
+  Future<HttpResponse<GeneralResponse>> logoutUser(
+    @Body() Map<String, dynamic> body,
+  );
 
-  @GET("${AppConstants.prefix}/auth/sites")
-  Future<HttpResponse<SitesResponse>> getSites();
-
-  @POST("${AppConstants.prefix}/auth/register")
-  Future<HttpResponse<LoginResponse>> register(
+  // Push-notification device token: registered at every start while signed in and when
+  // Firebase renews it (P1-21, MOB-08, API-18).
+  @POST("${AppConstants.prefix}/auth/device-tokens")
+  Future<HttpResponse<GeneralResponse>> registerDeviceToken(
     @Body() Map<String, dynamic> dto,
   );
+
+  // The backend only has DELETE for this route; POST got 405 (P1-20, MOB-04, API-03).
+  @DELETE("${AppConstants.prefix}/auth/delete-account")
+  Future<HttpResponse<GeneralResponse>> deleteAccount();
 
   @GET("${AppConstants.prefix}/auth/profile")
   Future<HttpResponse<ProfileResponse>> getMyProfile();
@@ -107,7 +129,9 @@ abstract class RemoteGateway {
     @Path("buildingId") int buildingId,
   );
 
-  @GET("${AppConstants.prefix}/departments")
+  // The departments a request can go to, for every role that can create one (P1-19,
+  // contract C2). `/departments` needs departments.view_list, which clients don't have.
+  @GET("${AppConstants.prefix}/departments/options")
   Future<HttpResponse<DepartmentResponse>> getDepartments();
 
   @POST("${AppConstants.prefix}/media/upload")
@@ -124,9 +148,12 @@ abstract class RemoteGateway {
 
   // Technician
 
+  // Paged like every list (P1-39): the caller reads each page up to `meta.last_page`.
   @GET("${AppConstants.prefix}/work-orders/my-assigned")
   Future<HttpResponse<OrdersResponse>> getTechnicianOrders(
     @Query("work_order_type") int? workOrderType,
+    @Query("page") int? page,
+    @Query("per_page") int? perPage,
   );
 
   @GET("${AppConstants.prefix}/work-orders/my-assigned/stats")
@@ -217,6 +244,14 @@ abstract class RemoteGateway {
     @Body() Map<String, dynamic> dto,
   );
 
+  // Corrective work orders are assigned here; work-orders/{id}/assign takes PPMs only
+  // (P1-20, API-01).
+  @POST("${AppConstants.prefix}/corrective-work-orders/{id}/assign")
+  Future<HttpResponse<GeneralResponse>> assignCorrectiveTask(
+    @Path("id") int id,
+    @Body() Map<String, dynamic> dto,
+  );
+
   ////// Manager
   @GET("${AppConstants.prefix}/manager/home")
   Future<HttpResponse<ManagerHomeData>> getManagerHomeData();
@@ -252,6 +287,6 @@ abstract class RemoteGateway {
   @GET("${AppConstants.prefix}/notifications/unread-count")
   Future<HttpResponse<NotificationCountResponse>> getUnReadCount();
 
-  @GET("${AppConstants.prefix}/notifications/{id}")
+  @PATCH("${AppConstants.prefix}/notifications/{id}/read")
   Future<HttpResponse<GeneralResponse>> markNotificationAsRead(@Path("id") int id);
 }

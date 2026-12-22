@@ -3,10 +3,17 @@
 namespace Tests\Feature\Imports;
 
 use App\Enums\FrequencyEnum;
+use App\Enums\ImportBatchType;
+use App\Enums\UserRoleEnum;
 use App\Imports\MaintenanceTaskTemplateImport;
 use App\Models\Checklist;
 use App\Models\ChecklistTaskGroup;
+use App\Models\ImportBatch;
 use App\Models\MaintenanceTask;
+use App\Models\User;
+use App\Services\ImportBatchRunner;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -94,8 +101,39 @@ class MaintenanceTaskTemplateImportTest extends TestCase
         }
     }
 
+    public function test_import_can_use_an_existing_group_without_permission_to_create_one(): void
+    {
+        $checklist = Checklist::query()->create([
+            'name' => ['en' => 'Test checklist', 'ar' => 'Test checklist'],
+            'frequency' => FrequencyEnum::QUARTERLY,
+        ]);
+        $group = ChecklistTaskGroup::query()->create([
+            'name' => ['en' => 'Existing group', 'ar' => 'Existing group'],
+            'order' => 1,
+        ]);
+        $path = $this->buildSpreadsheet([
+            [$checklist->id, 'Test task', 'Test task', null, 1, 1, 'Existing group'],
+            [$checklist->id, 'Other task', 'Other task', null, 1, 2, 'Missing group'],
+        ]);
+
+        try {
+            $result = app(MaintenanceTaskTemplateImport::class)->import($path);
+
+            $this->assertCount(1, $result['created']);
+            $this->assertSame([3], array_column($result['errors'], 'row'));
+            $this->assertDatabaseCount('checklist_task_groups', 1);
+            $this->assertDatabaseHas('maintenance_tasks', ['checklist_id' => $checklist->id, 'task_group_id' => $group->id]);
+        } finally {
+            @unlink($path);
+        }
+    }
+
     public function test_import_creates_task_group_from_group_dropdown_label(): void
     {
+        $this->seed(RolePermissionSeeder::class);
+        $actor = User::factory()->create();
+        $actor->assignRole(UserRoleEnum::SUPER_ADMIN);
+        $batch = new ImportBatch(['user_id' => $actor->id, 'type' => ImportBatchType::MAINTENANCE_TASKS]);
         $checklist = Checklist::query()->create([
             'name' => ['en' => 'External drainage', 'ar' => 'صرف خارجي'],
             'frequency' => FrequencyEnum::QUARTERLY,
@@ -123,7 +161,7 @@ class MaintenanceTaskTemplateImportTest extends TestCase
         ]);
 
         try {
-            $result = app(MaintenanceTaskTemplateImport::class)->import($path);
+            $result = app(ImportBatchRunner::class)->runBatchChunk($batch, $path, 2, 3);
 
             $this->assertSame([], $result['errors'], json_encode($result['errors']));
             $this->assertCount(2, $result['created']);
@@ -136,6 +174,22 @@ class MaintenanceTaskTemplateImportTest extends TestCase
             $tasks = MaintenanceTask::query()->where('checklist_id', $checklist->id)->get();
             $this->assertCount(2, $tasks);
             $this->assertTrue($tasks->every(fn ($t) => (int) $t->task_group_id === (int) $groups[0]->id));
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    public function test_worker_requires_permission_to_process_a_maintenance_task_batch(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $actor = User::factory()->create();
+        $actor->assignRole(UserRoleEnum::TECHNICIAN);
+        $batch = new ImportBatch(['user_id' => $actor->id, 'type' => ImportBatchType::MAINTENANCE_TASKS]);
+        $path = $this->buildSpreadsheet([]);
+
+        try {
+            $this->expectException(AuthorizationException::class);
+            app(ImportBatchRunner::class)->runBatchChunk($batch, $path, 2, 2);
         } finally {
             @unlink($path);
         }

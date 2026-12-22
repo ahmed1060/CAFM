@@ -2,10 +2,12 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useForm,
+  useWatch,
   Controller,
   type FieldValues,
   type Resolver,
 } from "react-hook-form";
+import { applyServerErrors } from "@/core/api/serverErrors";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import {
@@ -19,8 +21,8 @@ import {
 import BaseField from "@/core/components/ui/form/BaseField";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { useAddSite, useAddSiteSLA } from "../../hooks/sitesMutations";
-import { useGetCompanies } from "@/dashboard/companies/hooks/companiesQueries";
-import { useGetUsersList } from "../../../users/hooks/usersQueries";
+import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
+import { useCompanySiteManagerOptions } from "../../hooks/companySiteManagers";
 import { siteTypeOptions } from "../../utils/sites.constants";
 
 type CreateSiteFormValues = z.infer<ReturnType<typeof getSiteSchema>>;
@@ -86,7 +88,7 @@ interface AddSiteFormProps {
 export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
   const { t } = useTranslation("sites");
   const { data: companiesData, isLoading: isLoadingCompanies } =
-    useGetCompanies({});
+    useGetAllCompanies({});
   const { mutate: mutateSite, isPending: isSitePending } = useAddSite();
   const { mutate: mutateSLA, isPending: isSLAPending } = useAddSiteSLA();
 
@@ -98,17 +100,6 @@ export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
   }, [companiesData]);
 
   const isPending = isSitePending || isSLAPending;
-
-  const { data: usersData, isLoading: isLoadingUsers } = useGetUsersList({
-    role: "site_manager",
-  });
-
-  const siteManagerOptions = useMemo(() => {
-    return (usersData?.data?.data || []).map((user) => ({
-      label: user.full_name,
-      value: String(user.id),
-    }));
-  }, [usersData]);
 
   const sitesOptions = useMemo(
     () =>
@@ -144,6 +135,8 @@ export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
     register,
     handleSubmit,
     control,
+    setError,
+    setValue,
     formState: { errors },
   } = useForm<CreateSiteFormValues>({
     resolver: zodResolver(
@@ -169,6 +162,12 @@ export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
       },
     },
   });
+
+  const selectedCompanyId = useWatch({ control, name: "company_id" });
+  const {
+    options: siteManagerOptions,
+    isLoading: isLoadingUsers,
+  } = useCompanySiteManagerOptions(selectedCompanyId);
 
   const onSubmit = (values: FieldValues) => {
     const { sla, site_manager_id, ...siteData } =
@@ -201,6 +200,7 @@ export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
           onSuccess?.();
         }
       },
+      onError: (error) => applyServerErrors(error, setError),
     });
   };
 
@@ -269,7 +269,11 @@ export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
                   placeholder={t("form.company")}
                   loading={isLoadingCompanies}
                   value={field.value ? [String(field.value)] : []}
-                  onValueChange={(e) => field.onChange(e.value[0])}
+                  onValueChange={(e) => {
+                    field.onChange(e.value[0]);
+                    // The site manager list belongs to the company, so a new company clears it.
+                    setValue("site_manager_id", undefined);
+                  }}
                 />
               </BaseField>
             )}
@@ -403,6 +407,7 @@ export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
                   options={siteManagerOptions}
                   placeholder={t("form.site_manager")}
                   loading={isLoadingUsers}
+                  disabled={!selectedCompanyId}
                   value={field.value ? [String(field.value)] : []}
                   onValueChange={(e) =>
                     field.onChange(

@@ -4,13 +4,13 @@ Reference for the dashboard and mobile clients. Every operation under `/api/v1` 
 
 ## Open the docs
 
-Serve the application, then open `/api-docs/` on that host.
+The app serves the docs at `/api-docs/` only when `API_DOCS_ENABLED` is true. It defaults to on when `APP_ENV` is `local` or `testing`, and off everywhere else (SEC-19).
 
 ```bash
 php artisan serve
 ```
 
-Then open `http://127.0.0.1:8000/api-docs/`. If Apache or Laragon already serves this app's `public` directory, use that host instead, for example `http://localhost/api-docs/`.
+Then open `http://127.0.0.1:8000/api-docs/`. If Apache or Laragon already serves this app, use that host instead, for example `http://localhost/api-docs/`.
 
 Authorize with the token from login. Swagger keeps it in the browser and sends `Authorization: Bearer {token}` on **Try it out**.
 
@@ -18,7 +18,7 @@ Authorize with the token from login. Swagger keeps it in the browser and sends `
 | --- | --- |
 | [openapi.json](openapi.json) | OpenAPI 3.0 specification. This is the source of truth. |
 | [endpoints.md](endpoints.md) | One-page index of method, path, auth, and permission. |
-| `public/api-docs/` | The same specification, served to Swagger UI. |
+| `resources/api-docs/index.html` | The Swagger UI page the app serves at `/api-docs/`. |
 
 `/api/v2` is reserved and has no operations.
 
@@ -30,7 +30,7 @@ After a route, permission, or validation rule changes:
 composer docs:api
 ```
 
-That rewrites `docs/api/openapi.json`, `docs/api/endpoints.md`, and `public/api-docs/openapi.json`.
+That rewrites `docs/api/openapi.json` and `docs/api/endpoints.md`.
 
 ## Call the API
 
@@ -60,9 +60,9 @@ curl -X POST http://127.0.0.1:8000/api/v1/auth/login \
 }
 ```
 
-Send `X-FCM-Token` (and optionally `X-Platform` and `X-Device-Name`) on login to register the device for push notifications.
+Send `X-FCM-Token` (and optionally `X-Platform` and `X-Device-Name`) on the request that completes sign-in to register the device for push notifications.
 
-When `two_factor_required` is true, call `POST /api/v1/auth/2fa/send`, then `POST /api/v1/auth/2fa/verify` with `{ "code": "123456" }`.
+When `two_factor_required` is true, login emails a verification code and returns a pending token. Send it as the bearer token to `POST /api/v1/auth/2fa/verify` with `{ "code": "123456" }`. Use `POST /api/v1/auth/2fa/send` only to request another code. Verification returns a new `token`, `user` and `two_factor_required: false`. Save the new token for authenticated requests. The pending token expires after 15 minutes, is revoked at verification, and receives HTTP 403 on protected endpoints. Five unsuccessful attempts within 15 minutes trigger HTTP 429 on further verification attempts. The code expires after 10 minutes.
 
 ### Password reset
 
@@ -72,7 +72,7 @@ When `two_factor_required` is true, call `POST /api/v1/auth/2fa/send`, then `POS
 
 ### Registration
 
-`GET /api/v1/auth/sites` returns the sites a person can pick. `POST /api/v1/auth/register` creates an account that stays under review until an administrator activates it. It does not return a token.
+There is no self-registration. Admins create accounts (owner decision, 15 Dec 2026). `POST /api/v1/auth/register` and `GET /api/v1/auth/sites` no longer exist.
 
 ### Current site
 

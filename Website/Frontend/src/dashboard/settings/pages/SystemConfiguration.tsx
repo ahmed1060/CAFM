@@ -4,10 +4,8 @@ import SystemOverview from "../components/SystemOverview";
 import AddCategory from "../components/AdditionButtonsBar/AddCategory";
 import AddCategoryType from "../components/AdditionButtonsBar/AddCategoryType";
 import AddSubcategory from "../components/AdditionButtonsBar/AddSubcategory";
-import AddDepartment from "../components/AdditionButtonsBar/AddDepartment";
 import AddTaskGroup from "../components/AdditionButtonsBar/AddTaskGroup";
 import AssetHierarchy from "../components/AssetCategoriesHierarchy/AssetHierarchy";
-import UserDepartments from "../components/Departments.tsx/UserDepartments";
 import TaskGroups from "../components/TaskGroups/TaskGroups";
 
 import { useTranslation } from "react-i18next";
@@ -27,18 +25,15 @@ function SystemConfiguration() {
         </Text>
       </Heading>
       <SystemOverview />
-      {/* categorys => types => subcategorys && department ACTIONS */}
+      {/* categorys => types => subcategorys ACTIONS (departments have their own tab) */}
       <HStack as="section" mt={4}>
         <AddCategory />
         <AddSubcategory />
         <AddCategoryType />
-        <AddDepartment />
         <AddTaskGroup />
       </HStack>
       {/* categorys => types => subcategorys Section */}
       <AssetHierarchy />
-      {/* departments Section */}
-      <UserDepartments />
       {/* Groups Section */}
       <TaskGroups />
     </Box>

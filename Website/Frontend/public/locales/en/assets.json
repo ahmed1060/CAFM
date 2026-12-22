@@ -90,18 +90,19 @@
       "notes": "Additional Notes",
       "asset_photos": "Asset Photos",
       "asset_documents": "Asset Documents",
-      "uploaded_media": "Uploaded Media"
+      "uploaded_media": "Uploaded Media",
+      "site_locked": "An asset stays at its site. The site can't be changed."
     },
     "import_assets": {
       "title": "Import Assets",
-      "description": "Import assets from a CSV or Excel file.",
+      "description": "Import assets from an Excel file.",
       "instructions_title": "Import Instructions",
       "instruction_1": "Download the template file and fill in asset information",
       "instruction_2": "Required fields: Serial Number, Asset Name, Category, Site",
-      "instruction_3": "Upload the completed CSV or Excel file",
+      "instruction_3": "Upload the completed Excel file",
       "instruction_4": "System will validate and import assets automatically",
       "download_template": "Download Template",
-      "upload_label": "Drop CSV or Excel file here or click to browse",
+      "upload_label": "Drop an Excel file here or click to browse",
       "site_selection": "Select Site *",
       "import_button": "Import",
       "cancel_button": "Cancel",
@@ -385,6 +386,11 @@
       "due_on": "due {{date}}",
       "no_plan": "No running-hours plan",
       "open_counts": "{{ppm}} PPM · {{corrective}} requests"
+    },
+    "open_work_warning": "This machine has work order {{number}}, which is {{status}}. You can still send this request, or pick another machine.",
+    "open_work_status": {
+      "4": "in progress",
+      "5": "on hold"
     }
   }
 }

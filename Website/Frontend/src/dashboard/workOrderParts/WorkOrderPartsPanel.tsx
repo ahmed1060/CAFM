@@ -51,7 +51,8 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
   const { t, i18n } = useTranslation("assets");
   const lang = (i18n.language || "en") as "en" | "ar";
   const { checkPermission } = usePermissions();
-  const canAdd = checkPermission("work_orders.edit") && workOrderStatus !== CLOSED;
+  // Merge #16: adding, using and cancelling parts needs work_orders.execute (as the server).
+  const canAdd = checkPermission("work_orders.execute") && workOrderStatus !== CLOSED;
 
   const { data, isLoading } = useGetWorkOrderParts(workOrderId);
   const parts = data?.data?.data ?? [];

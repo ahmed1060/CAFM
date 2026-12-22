@@ -3,7 +3,7 @@
     "info": {
         "title": "Hemaiah API",
         "version": "1.0.0",
-        "description": "Hemaiah is the facilities operations API used by the web dashboard and the mobile app. It covers companies and sites, the location tree, assets, preventive maintenance (PPM), corrective work orders, incidents, work permits, users, and reports.\n\nAll client routes live under `/api/v1`. The `/api/v2` prefix is reserved and currently has no operations.\n\n## Authentication\n\n`POST /v1/auth/login` with `email` and `password` returns a Sanctum bearer token. Send it on later calls:\n\n```\nAuthorization: Bearer {token}\nAccept: application/json\n```\n\nLogin can also register a push token. Send `X-FCM-Token`, and optionally `X-Platform` and `X-Device-Name`.\n\nIf the company requires two-factor authentication, `two_factor_required` is true. Call `POST /v1/auth/2fa/send`, then `POST /v1/auth/2fa/verify` with the code.\n\nPassword reset has three steps: `POST /v1/auth/forgot-password` (always responds the same way, so it does not reveal whether the email exists), `POST /v1/auth/verify-reset-otp`, then `POST /v1/auth/reset-password` with the `reset_token`.\n\nRegistration (`POST /v1/auth/register`) creates an account that stays under review until an administrator activates it. Load the site list for that form from `GET /v1/auth/sites`.\n\n## Language\n\nSend `Accept-Language: en` or `Accept-Language: ar`. The value must be exactly one of those two codes. Translatable fields such as names are objects with `en` and `ar` keys.\n\n## Current site\n\nSite-scoped lists and creates require the signed-in user to have `current_site_id`, except super admin and company admin. Set it with `PATCH /v1/me` and body `{ \"current_site_id\": 1 }`.\n\n- No current site: `422` with `Current site not set. Please select a site.`\n- Inactive site: `403`. A site manager may still call while the site is pending onboarding.\n\nOptional `site_id` on list endpoints further restricts the result. Anyone who is not a super admin must already have access to that site.\n\n## Roles\n\n`super_admin`, `admin` (company admin), `site_manager`, `supervisor`, `technician`, `client_user`.\n\nSuper admin bypasses permission checks. Other roles need the permission named on each operation. Permissions use dotted names such as `assets.view_list`. An operation with no permission listed is still authenticated; it enforces the current-site rule and any role checks inside that action. Location records (buildings, floors, units, zones, departments) are in that group.\n\n## Pagination and search\n\nList endpoints built on the shared query builder return every matching row in `data` unless you send `page`. With `page`, the response adds `links` and `meta` (`current_page`, `per_page`, `total`, …). `per_page` applies only in that paginated mode.\n\n`search_key` searches the resource's searchable columns. Other query keys that match a filterable column (often `status`, `site_id`, and foreign keys) are exact-match filters.\n\n## Writes, imports, and files\n\nCreate and update bodies are JSON. Translatable text is nested: `\"name\": { \"en\": \"...\", \"ar\": \"...\" }`.\n\nSpreadsheet import endpoints take `multipart/form-data` with an Excel file. Download the matching `template` endpoint first. Import and export jobs are queued; poll `GET /v1/import-batches/{uuid}` or `GET /v1/exports/{uuid}`.\n\nUpload images and other files first through `POST /v1/media/upload` (single) or `POST /v1/media/upload-multiple`. Pass the returned storage path when you create the parent record.\n\n## Errors\n\n| Status | Meaning |\n| --- | --- |\n| 401 | Missing or invalid token |\n| 403 | Authenticated, but missing permission or site access |\n| 404 | Unknown id, or the record is outside the caller's scope |\n| 422 | Validation failed, or a state rule rejected the action |\n| 429 | Rate limit. Authenticated callers default to 1000 requests per minute. Guests default to 60 per minute per IP. |\n\nValidation bodies look like `{ \"message\": \"...\", \"errors\": { \"field\": [\"...\"] } }`. Other errors are `{ \"message\": \"...\" }`.\n\n## Corrective work order SLA\n\nTargets are stored on the work order as `target_response_at` and `target_resolution_at`. They are calculated at creation from the site SLA (`site_id`, service type, and priority).\n\nPutting a work order on hold freezes the SLA. The hold duration is added to `sla_frozen_minutes`, and both targets move forward by the same amount. The stored timestamps are the real due dates, including pauses.\n\nThe corrective resource returns:\n\n- `time_tracking.total_minutes` — created to completed, closed, or now\n- `time_tracking.frozen_minutes` — stored frozen minutes, plus the current hold if the order is on hold\n- `time_tracking.active_sla_minutes` — total minus frozen\n- `sla_performance.response` and `sla_performance.resolution` — `expected_minutes`, `actual_minutes`, `variance_minutes`, and `met` (`variance_minutes <= 0`)\n\n## Realtime\n\nDashboard notifications can also arrive over Laravel Reverb. See `docs/reverb.md`."
+        "description": "Hemaiah is the facilities operations API used by the web dashboard and the mobile app. It covers companies and sites, the location tree, assets, preventive maintenance (PPM), corrective work orders, incidents, work permits, users, and reports.\n\nAll client routes live under `/api/v1`. The `/api/v2` prefix is reserved and currently has no operations.\n\n## Authentication\n\n`POST /v1/auth/login` with `email` and `password` returns a Sanctum bearer token. Send it on later calls:\n\n```\nAuthorization: Bearer {token}\nAccept: application/json\n```\n\nSign-in can also register a push token. Send `X-FCM-Token` and optionally `X-Platform` and `X-Device-Name` on the request that completes sign-in.\n\nWhen `two_factor_required` is true, login emails a code and returns a pending token. Send the pending bearer token to `POST /v1/auth/2fa/verify` with the code. A successful response returns a replacement token and `two_factor_required: false`. Use the pending token to resend a code or sign out. Other authenticated routes return HTTP 403 until verification. Codes expire after 10 minutes, pending tokens after 15 minutes, and five failed attempts within 15 minutes trigger HTTP 429.\n\nPassword reset has three steps: `POST /v1/auth/forgot-password` (always responds the same way, so it does not reveal whether the email exists), `POST /v1/auth/verify-reset-otp`, then `POST /v1/auth/reset-password` with the `reset_token`.\n\nRegistration (`POST /v1/auth/register`) creates a `client_user` account that stays under review until an approver activates it. The server ignores `role` if an older client sends it. Load the site list for that form from `GET /v1/auth/sites`.\n\n## Language\n\nSend `Accept-Language: en` or `Accept-Language: ar`. The value must be exactly one of those two codes. Translatable fields such as names are objects with `en` and `ar` keys.\n\n## Current site\n\nSite-scoped lists and creates require the signed-in user to have `current_site_id`, except super admin and company admin. Set it with `PATCH /v1/me` and body `{ \"current_site_id\": 1 }`.\n\n- No current site: `422` with `Current site not set. Please select a site.`\n- Inactive site: `403`. A site manager may still call while the site is pending onboarding.\n\nOptional `site_id` on list endpoints further restricts the result. Anyone who is not a super admin must already have access to that site.\n\n## Roles\n\n`super_admin`, `admin` (company admin), `site_manager`, `supervisor`, `technician`, `client_user`.\n\nSuper admin bypasses permission checks. Other roles need the permission named on each operation. Permissions use dotted names such as `assets.view_list`. An operation with no permission listed is still authenticated; it enforces the current-site rule and any role checks inside that action. Location records (buildings, floors, units, zones, departments) are in that group.\n\n## Pagination and search\n\nList endpoints built on the shared query builder return every matching row in `data` unless you send `page`. With `page`, the response adds `links` and `meta` (`current_page`, `per_page`, `total`, …). `per_page` applies only in that paginated mode.\n\n`search_key` searches the resource's searchable columns. Other query keys that match a filterable column (often `status`, `site_id`, and foreign keys) are exact-match filters.\n\n## Writes, imports, and files\n\nCreate and update bodies are JSON. Translatable text is nested: `\"name\": { \"en\": \"...\", \"ar\": \"...\" }`.\n\nSpreadsheet import endpoints take `multipart/form-data` with an Excel file. Download the matching `template` endpoint first. Import and export jobs are queued; poll `GET /v1/import-batches/{uuid}` or `GET /v1/exports/{uuid}`.\n\nUpload images and other files first through `POST /v1/media/upload` (single) or `POST /v1/media/upload-multiple`. Pass the returned storage path when you create the parent record.\n\n## Errors\n\n| Status | Meaning |\n| --- | --- |\n| 401 | Missing or invalid token |\n| 403 | Authenticated, but missing permission or site access |\n| 404 | Unknown id, or the record is outside the caller's scope |\n| 422 | Validation failed, or a state rule rejected the action |\n| 429 | Rate limit. Authenticated callers default to 1000 requests per minute. Guests default to 60 per minute per IP. |\n\nValidation bodies look like `{ \"message\": \"...\", \"errors\": { \"field\": [\"...\"] } }`. Other errors are `{ \"message\": \"...\" }`.\n\n## Corrective work order SLA\n\nTargets are stored on the work order as `target_response_at` and `target_resolution_at`. They are calculated at creation from the site SLA (`site_id`, service type, and priority).\n\nPutting a work order on hold freezes the SLA. The hold duration is added to `sla_frozen_minutes`, and both targets move forward by the same amount. The stored timestamps are the real due dates, including pauses.\n\nThe corrective resource returns:\n\n- `time_tracking.total_minutes` — created to completed, closed, or now\n- `time_tracking.frozen_minutes` — stored frozen minutes, plus the current hold if the order is on hold\n- `time_tracking.active_sla_minutes` — total minus frozen\n- `sla_performance.response` and `sla_performance.resolution` — `expected_minutes`, `actual_minutes`, `variance_minutes`, and `met` (`variance_minutes <= 0`)\n\n## Realtime\n\nDashboard notifications can also arrive over Laravel Reverb. See `docs/reverb.md`."
     },
     "servers": [
         {
@@ -147,10 +147,6 @@
         {
             "name": "Imports and exports",
             "description": "Status of queued spreadsheet imports and exports."
-        },
-        {
-            "name": "Development",
-            "description": "Local helpers for mail and Reverb. Do not call these from production clients."
         }
     ],
     "components": {
@@ -159,7 +155,7 @@
                 "type": "http",
                 "scheme": "bearer",
                 "bearerFormat": "Sanctum personal access token",
-                "description": "Token returned by POST /v1/auth/login. Send it as `Authorization: Bearer {token}`."
+                "description": "Token returned after login or successful two-factor verification. Send it as `Authorization: Bearer {token}`."
             }
         },
         "parameters": {
@@ -179,6 +175,29 @@
             }
         },
         "schemas": {
+            "AuthSession": {
+                "type": "object",
+                "required": [
+                    "user",
+                    "token",
+                    "two_factor_required",
+                    "message"
+                ],
+                "properties": {
+                    "user": {
+                        "$ref": "#/components/schemas/WebsiteUserResource"
+                    },
+                    "token": {
+                        "type": "string"
+                    },
+                    "two_factor_required": {
+                        "type": "boolean"
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                }
+            },
             "Message": {
                 "type": "object",
                 "properties": {
@@ -270,67 +289,13 @@
                     "password": {
                         "description": "required, string",
                         "type": "string"
+                    },
+                    "remember": {
+                        "description": "sometimes, boolean",
+                        "type": "boolean"
                     }
                 },
                 "required": [
-                    "email",
-                    "password"
-                ]
-            },
-            "AuthControllerRegisterRequest": {
-                "type": "object",
-                "properties": {
-                    "site_id": {
-                        "description": "required, integer, exists:sites,id",
-                        "type": "integer"
-                    },
-                    "first_name": {
-                        "description": "required, string, max:255",
-                        "maxLength": 255,
-                        "type": "string"
-                    },
-                    "middle_name": {
-                        "description": "nullable, string, max:255",
-                        "maxLength": 255,
-                        "type": "string"
-                    },
-                    "last_name": {
-                        "description": "required, string, max:255",
-                        "maxLength": 255,
-                        "type": "string"
-                    },
-                    "email": {
-                        "description": "required, email, unique:users,email",
-                        "format": "email",
-                        "type": "string"
-                    },
-                    "phone": {
-                        "description": "nullable, string, max:20",
-                        "maxLength": 20,
-                        "type": "string"
-                    },
-                    "password": {
-                        "description": "required, string, min:8, confirmed",
-                        "minLength": 8,
-                        "type": "string"
-                    },
-                    "role": {
-                        "description": "sometimes, string, in:super_admin,admin,site_manager,supervisor,technician,client_user",
-                        "enum": [
-                            "super_admin",
-                            "admin",
-                            "site_manager",
-                            "supervisor",
-                            "technician",
-                            "client_user"
-                        ],
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "site_id",
-                    "first_name",
-                    "last_name",
                     "email",
                     "password"
                 ]
@@ -388,6 +353,18 @@
                     "email"
                 ]
             },
+            "AuthControllerVerifyTwoFactorCodeRequest": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "description": "required, string, regex:/^[0-9]{6}$/D",
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code"
+                ]
+            },
             "AuthControllerUpdateProfileRequest": {
                 "type": "object",
                 "properties": {
@@ -407,18 +384,6 @@
                         "type": "string"
                     }
                 }
-            },
-            "AuthControllerVerifyTwoFactorCodeRequest": {
-                "type": "object",
-                "properties": {
-                    "code": {
-                        "description": "required, string, size:6",
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "code"
-                ]
             },
             "AuthControllerChangePasswordRequest": {
                 "type": "object",
@@ -493,32 +458,12 @@
                     }
                 }
             },
-            "MediaControllerUploadRequest": {
-                "type": "object",
-                "properties": {
-                    "file": {
-                        "description": "required, file, max:20480",
-                        "format": "binary",
-                        "maximum": 20480,
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "file"
-                ]
-            },
             "MediaControllerUploadMultipleRequest": {
                 "type": "object",
                 "properties": {
                     "files": {
                         "description": "required, array",
-                        "type": "array",
-                        "items": {
-                            "description": "required, file, max:20480",
-                            "format": "binary",
-                            "maximum": 20480,
-                            "type": "string"
-                        }
+                        "type": "object"
                     }
                 },
                 "required": [
@@ -973,7 +918,7 @@
                         "type": "integer"
                     },
                     "site_manager_id": {
-                        "description": "nullable, integer, exists:users,id",
+                        "description": "nullable, integer, exists:users,id,deleted_at,\"NULL\",status,\"1\"",
                         "type": "integer"
                     },
                     "contract_type": {
@@ -1126,7 +1071,7 @@
                         "type": "integer"
                     },
                     "site_manager_id": {
-                        "description": "nullable, integer, exists:users,id",
+                        "description": "nullable, integer",
                         "type": "integer"
                     },
                     "contract_type": {
@@ -1177,18 +1122,6 @@
                 "required": [
                     "company_id",
                     "name"
-                ]
-            },
-            "SiteControllerAssignManagerRequest": {
-                "type": "object",
-                "properties": {
-                    "site_manager_id": {
-                        "description": "required, integer, exists:users,id",
-                        "type": "integer"
-                    }
-                },
-                "required": [
-                    "site_manager_id"
                 ]
             },
             "SiteServiceSlaControllerStoreRequest": {
@@ -1914,7 +1847,7 @@
                         "description": "sometimes, nullable, array",
                         "type": "array",
                         "items": {
-                            "description": "integer, exists:sites,id",
+                            "description": "integer, exists:sites,id,deleted_at,\"NULL\",status,\"1\"",
                             "type": "integer"
                         }
                     },
@@ -1924,14 +1857,14 @@
                         "type": "string"
                     },
                     "department_id": {
-                        "description": "nullable, integer, exists:departments,id",
+                        "description": "nullable, integer, exists:departments,id,deleted_at,\"NULL\",active,\"1\"",
                         "type": "integer"
                     },
                     "department_ids": {
                         "description": "sometimes, nullable, array",
                         "type": "array",
                         "items": {
-                            "description": "integer, exists:departments,id",
+                            "description": "integer, exists:departments,id,deleted_at,\"NULL\",active,\"1\"",
                             "type": "integer"
                         }
                     },
@@ -2006,12 +1939,12 @@
                         "description": "sometimes, nullable, array",
                         "type": "array",
                         "items": {
-                            "description": "integer, exists:sites,id",
+                            "description": "integer, exists:sites,id,deleted_at,\"NULL\",status,\"1\"",
                             "type": "integer"
                         }
                     },
                     "current_site_id": {
-                        "description": "sometimes, nullable, integer, exists:sites,id",
+                        "description": "sometimes, nullable, integer, exists:sites,id,deleted_at,\"NULL\",status,\"1\"",
                         "type": "integer"
                     },
                     "employee_id": {
@@ -2020,14 +1953,14 @@
                         "type": "string"
                     },
                     "department_id": {
-                        "description": "sometimes, nullable, integer, exists:departments,id",
+                        "description": "sometimes, nullable, integer, exists:departments,id,deleted_at,\"NULL\",active,\"1\"",
                         "type": "integer"
                     },
                     "department_ids": {
                         "description": "sometimes, nullable, array",
                         "type": "array",
                         "items": {
-                            "description": "integer, exists:departments,id",
+                            "description": "integer, exists:departments,id,deleted_at,\"NULL\",active,\"1\"",
                             "type": "integer"
                         }
                     },
@@ -2107,7 +2040,7 @@
                         "description": "required, array",
                         "type": "array",
                         "items": {
-                            "description": "required, integer, exists:departments,id",
+                            "description": "required, integer, exists:departments,id,deleted_at,\"NULL\",active,\"1\"",
                             "type": "integer"
                         }
                     }
@@ -2650,20 +2583,6 @@
                         ],
                         "type": "integer"
                     },
-                    "status": {
-                        "description": "required, integer, in:1,2,3,4",
-                        "enum": [
-                            1,
-                            2,
-                            3,
-                            4
-                        ],
-                        "type": "integer"
-                    },
-                    "reported_by_id": {
-                        "description": "nullable, integer, exists:users,id",
-                        "type": "integer"
-                    },
                     "description": {
                         "description": "nullable, string",
                         "type": "string"
@@ -2744,8 +2663,7 @@
                     "title",
                     "type",
                     "classification",
-                    "severity",
-                    "status"
+                    "severity"
                 ]
             },
             "IncidentControllerUpdateRequest": {
@@ -2801,10 +2719,6 @@
                     },
                     "site_id": {
                         "description": "nullable, integer, exists:sites,id",
-                        "type": "integer"
-                    },
-                    "reported_by_id": {
-                        "description": "nullable, integer, exists:users,id",
                         "type": "integer"
                     },
                     "description": {
@@ -3375,6 +3289,10 @@
                         "format": "binary",
                         "maximum": 10240,
                         "type": "string"
+                    },
+                    "site_id": {
+                        "description": "nullable, integer, exists:sites,id",
+                        "type": "integer"
                     }
                 },
                 "required": [
@@ -3384,6 +3302,14 @@
             "WorkPermitControllerStoreRequest": {
                 "type": "object",
                 "properties": {
+                    "site_id": {
+                        "description": "required_for_super_admin, nullable, integer, exists:sites,id",
+                        "type": "integer"
+                    },
+                    "asset_category_id": {
+                        "description": "required, integer, exists:asset_categories,id",
+                        "type": "integer"
+                    },
                     "checklist_number": {
                         "description": "nullable, string, max:255, unique:work_permits,checklist_number",
                         "maxLength": 255,
@@ -3462,6 +3388,7 @@
                     }
                 },
                 "required": [
+                    "asset_category_id",
                     "name",
                     "category"
                 ]
@@ -3469,6 +3396,14 @@
             "WorkPermitControllerUpdateRequest": {
                 "type": "object",
                 "properties": {
+                    "site_id": {
+                        "description": "sometimes, required, integer, exists:sites,id",
+                        "type": "integer"
+                    },
+                    "asset_category_id": {
+                        "description": "sometimes, required, integer, exists:asset_categories,id",
+                        "type": "integer"
+                    },
                     "checklist_number": {
                         "description": "sometimes, required, string, max:255, unique:work_permits,checklist_number,NULL,id",
                         "maxLength": 255,
@@ -3554,6 +3489,8 @@
                     }
                 },
                 "required": [
+                    "site_id",
+                    "asset_category_id",
                     "checklist_number",
                     "name",
                     "category"
@@ -3723,11 +3660,11 @@
                 "type": "object",
                 "properties": {
                     "site_id": {
-                        "description": "required_for_super_admin, nullable, integer, exists:sites,id",
+                        "description": "required_for_super_admin, nullable, integer, exists:sites,id,deleted_at,\"NULL\",status,\"1\"",
                         "type": "integer"
                     },
                     "department_id": {
-                        "description": "nullable, integer, exists:departments,id",
+                        "description": "nullable, integer, exists:departments,id,deleted_at,\"NULL\",active,\"1\"",
                         "type": "integer"
                     },
                     "building_id": {
@@ -3768,7 +3705,7 @@
                         "type": "string"
                     },
                     "asset_id": {
-                        "description": "nullable, integer, exists:assets,id",
+                        "description": "nullable, integer, exists:assets,id,deleted_at,\"NULL\",site_id,\"NULL\"",
                         "type": "integer"
                     },
                     "external_request_id": {
@@ -3809,79 +3746,6 @@
                     "description"
                 ]
             },
-            "CorrectiveWorkOrderControllerUpdateRequest": {
-                "type": "object",
-                "properties": {
-                    "site_id": {
-                        "description": "sometimes, integer, exists:sites,id",
-                        "type": "integer"
-                    },
-                    "department_id": {
-                        "description": "sometimes, nullable, integer, exists:departments,id",
-                        "type": "integer"
-                    },
-                    "building_id": {
-                        "description": "sometimes, integer, exists:buildings,id",
-                        "type": "integer"
-                    },
-                    "floor_id": {
-                        "description": "nullable, integer, exists:floors,id",
-                        "type": "integer"
-                    },
-                    "unit_id": {
-                        "description": "nullable, integer, exists:units,id",
-                        "type": "integer"
-                    },
-                    "sub_location": {
-                        "description": "nullable, string, max:255",
-                        "maxLength": 255,
-                        "type": "string"
-                    },
-                    "service_type": {
-                        "description": "sometimes, integer, in:1,2,3,4,5,6",
-                        "enum": [
-                            1,
-                            2,
-                            3,
-                            4,
-                            5,
-                            6
-                        ],
-                        "type": "integer"
-                    },
-                    "priority": {
-                        "description": "sometimes, integer, in:1,2,3,4",
-                        "enum": [
-                            1,
-                            2,
-                            3,
-                            4
-                        ],
-                        "type": "integer"
-                    },
-                    "description": {
-                        "description": "sometimes, string",
-                        "type": "string"
-                    },
-                    "asset_id": {
-                        "description": "nullable, integer, exists:assets,id",
-                        "type": "integer"
-                    },
-                    "maintenance_category": {
-                        "description": "required_for_super_admin, nullable, integer, in:1,2,3,4,5,6,7",
-                        "enum": [
-                            1,
-                            2,
-                            3,
-                            4,
-                            5,
-                            6,
-                            7
-                        ],
-                        "type": "integer"
-                    }
-                }
-            },
             "CorrectiveWorkOrderControllerSetOnHoldRequest": {
                 "type": "object",
                 "properties": {
@@ -3897,18 +3761,6 @@
                 "required": [
                     "reason",
                     "remarks"
-                ]
-            },
-            "CorrectiveWorkOrderControllerAssignRequest": {
-                "type": "object",
-                "properties": {
-                    "assigned_to": {
-                        "description": "required, integer, exists:users,id",
-                        "type": "integer"
-                    }
-                },
-                "required": [
-                    "assigned_to"
                 ]
             },
             "CorrectiveWorkOrderControllerCompleteRequest": {
@@ -4002,18 +3854,6 @@
                 },
                 "required": [
                     "tasks"
-                ]
-            },
-            "WorkOrderControllerAssignRequest": {
-                "type": "object",
-                "properties": {
-                    "assigned_to": {
-                        "description": "required, integer, exists:users,id",
-                        "type": "integer"
-                    }
-                },
-                "required": [
-                    "assigned_to"
                 ]
             },
             "WorkOrderSparePartControllerStoreRequest": {
@@ -4523,27 +4363,6 @@
                 "required": [
                     "media"
                 ]
-            },
-            "WebsiteSiteForRegistrationResource": {
-                "type": "object",
-                "description": "Fields returned by WebsiteSiteForRegistrationResource. Nested relations are included only when the endpoint eager-loads them.",
-                "properties": {
-                    "id": {
-                        "type": "integer"
-                    },
-                    "name": {
-                        "description": "Often a translatable object with `en` and `ar` keys. Some endpoints return a plain string instead."
-                    },
-                    "city": {
-                        "nullable": true
-                    },
-                    "address": {
-                        "nullable": true
-                    },
-                    "admin_name": {
-                        "nullable": true
-                    }
-                }
             },
             "WebsiteUserResource": {
                 "type": "object",
@@ -5940,6 +5759,15 @@
                     "id": {
                         "type": "integer"
                     },
+                    "site_id": {
+                        "type": "integer"
+                    },
+                    "site_name": {
+                        "nullable": true
+                    },
+                    "asset_category_id": {
+                        "type": "integer"
+                    },
                     "checklist_number": {
                         "nullable": true
                     },
@@ -5970,13 +5798,25 @@
                     "site": {
                         "nullable": true
                     },
+                    "asset_category": {
+                        "nullable": true
+                    },
                     "assets": {
                         "description": "Relation or list. Included when the endpoint loads it."
                     },
                     "assets_count": {
                         "nullable": true
                     },
+                    "linked_assets_count": {
+                        "nullable": true
+                    },
                     "linked_asset_categories": {
+                        "description": "Relation or list. Included when the endpoint loads it."
+                    },
+                    "linked_ppms_count": {
+                        "nullable": true
+                    },
+                    "linked_ppms": {
                         "description": "Relation or list. Included when the endpoint loads it."
                     },
                     "tasks": {
@@ -6848,7 +6688,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `assets.view_list`, `assets.view_details`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "assets.view_list",
+                    "assets.view_details"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -6907,7 +6751,11 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `assets.view_list`, `assets.view_details`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "assets.view_list",
+                    "assets.view_details"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -6985,7 +6833,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `assets.view_list`, `assets.view_details`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "assets.view_list",
+                    "assets.view_details"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -7043,7 +6895,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `assets.view_list`, `assets.view_details`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "assets.view_list",
+                    "assets.view_details"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -7122,7 +6978,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `assets.view_list`, `assets.view_details`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "assets.view_list",
+                    "assets.view_details"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -7201,7 +7061,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `assets.view_list`, `assets.view_details`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "assets.view_list",
+                    "assets.view_details"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -7246,6 +7110,15 @@
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "site_id",
+                        "in": "query",
+                        "required": false,
+                        "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
+                        "schema": {
+                            "type": "integer"
+                        }
                     },
                     {
                         "name": "asset_id",
@@ -7300,18 +7173,14 @@
                         "schema": {
                             "type": "string"
                         }
-                    },
-                    {
-                        "name": "site_id",
-                        "in": "query",
-                        "required": false,
-                        "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
-                        "schema": {
-                            "type": "integer"
-                        }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `assets.view_list`, `assets.view_details`, `assets.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "assets.view_list",
+                    "assets.view_details",
+                    "assets.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -7370,7 +7239,12 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `assets.view_list`, `assets.view_details`, `assets.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "assets.view_list",
+                    "assets.view_details",
+                    "assets.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -7438,7 +7312,12 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `assets.view_list`, `assets.view_details`, `assets.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "assets.view_list",
+                    "assets.view_details",
+                    "assets.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -7524,7 +7403,12 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `assets.view_list`, `assets.view_details`, `assets.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "assets.view_list",
+                    "assets.view_details",
+                    "assets.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -7582,7 +7466,12 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `assets.view_list`, `assets.view_details`, `assets.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "assets.view_list",
+                    "assets.view_details",
+                    "assets.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -7659,7 +7548,12 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `assets.view_list`, `assets.view_details`, `assets.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "assets.view_list",
+                    "assets.view_details",
+                    "assets.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -7736,7 +7630,12 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `assets.view_list`, `assets.view_details`, `assets.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "assets.view_list",
+                    "assets.view_details",
+                    "assets.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -7798,6 +7697,43 @@
                         "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
                         "schema": {
                             "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "last_maintenance_from",
+                        "in": "query",
+                        "required": false,
+                        "description": "Exact-match filter.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "last_maintenance_to",
+                        "in": "query",
+                        "required": false,
+                        "description": "Exact-match filter.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "last_maintenance",
+                        "in": "query",
+                        "required": false,
+                        "description": "Exact-match filter.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "last_maintenance_date",
+                        "in": "query",
+                        "required": false,
+                        "description": "Exact-match filter.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
                         }
                     },
                     {
@@ -8035,6 +7971,43 @@
                         "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
                         "schema": {
                             "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "last_maintenance_from",
+                        "in": "query",
+                        "required": false,
+                        "description": "Exact-match filter.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "last_maintenance_to",
+                        "in": "query",
+                        "required": false,
+                        "description": "Exact-match filter.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "last_maintenance",
+                        "in": "query",
+                        "required": false,
+                        "description": "Exact-match filter.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "last_maintenance_date",
+                        "in": "query",
+                        "required": false,
+                        "description": "Exact-match filter.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
                         }
                     },
                     {
@@ -8810,7 +8783,12 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `assets.view_list`, `assets.view_details`, `assets.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "assets.view_list",
+                    "assets.view_details",
+                    "assets.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -9091,21 +9069,11 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Success. A single record or a message object. Collections are wrapped in `data`. Add `page` to also receive `links` and `meta`.",
+                        "description": "Sign-in response. A pending token is valid only for the two-factor challenge.",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "additionalProperties": true,
-                                    "properties": {
-                                        "data": {
-                                            "type": "object",
-                                            "additionalProperties": true
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        }
-                                    }
+                                    "$ref": "#/components/schemas/AuthSession"
                                 }
                             }
                         }
@@ -9457,26 +9425,19 @@
                             },
                             "example": {
                                 "email": "user@example.com",
-                                "password": "ChangeMe123"
+                                "password": "ChangeMe123",
+                                "remember": true
                             }
                         }
                     }
                 },
                 "responses": {
                     "200": {
-                        "description": "Success. A single record or a message object. Collections are wrapped in `data`. Add `page` to also receive `links` and `meta`.",
+                        "description": "Sign-in response. A pending token is valid only for the two-factor challenge.",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/WebsiteUserResource"
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        }
-                                    }
+                                    "$ref": "#/components/schemas/AuthSession"
                                 }
                             }
                         }
@@ -9660,66 +9621,6 @@
                 }
             }
         },
-        "/v1/auth/register": {
-            "post": {
-                "tags": [
-                    "Authentication"
-                ],
-                "summary": "Register a new user.",
-                "operationId": "post_v1_auth_register",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/AcceptLanguage"
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/AuthControllerRegisterRequest"
-                            },
-                            "example": {
-                                "site_id": 1,
-                                "first_name": "string",
-                                "middle_name": "string",
-                                "last_name": "string",
-                                "email": "user@example.com",
-                                "phone": "+966500000000",
-                                "password": "ChangeMe123",
-                                "role": "super_admin"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "Created. The new record is usually under `data`, sometimes beside a `message`.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/WebsiteUserResource"
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationError"
-                    },
-                    "429": {
-                        "$ref": "#/components/responses/TooManyRequests"
-                    }
-                }
-            }
-        },
         "/v1/auth/reset-password": {
             "post": {
                 "tags": [
@@ -9874,52 +9775,6 @@
                 }
             }
         },
-        "/v1/auth/sites": {
-            "get": {
-                "tags": [
-                    "Authentication"
-                ],
-                "summary": "List sites for registration (Select Site step).",
-                "operationId": "get_v1_auth_sites",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/AcceptLanguage"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Success. A single record or a message object. Collections are wrapped in `data`. Add `page` to also receive `links` and `meta`.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/components/schemas/WebsiteSiteForRegistrationResource"
-                                            }
-                                        },
-                                        "links": {
-                                            "$ref": "#/components/schemas/PaginationLinks"
-                                        },
-                                        "meta": {
-                                            "$ref": "#/components/schemas/PaginationMeta"
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFound"
-                    },
-                    "429": {
-                        "$ref": "#/components/responses/TooManyRequests"
-                    }
-                }
-            }
-        },
         "/v1/auth/verify-reset-otp": {
             "post": {
                 "tags": [
@@ -10024,7 +9879,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.view_list`, `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.view_list",
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -10083,7 +9942,11 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.view_list`, `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.view_list",
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -10156,7 +10019,11 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.view_list`, `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.view_list",
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -10220,7 +10087,11 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.view_list`, `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.view_list",
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -10279,7 +10150,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.view_list`, `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.view_list",
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -10337,7 +10212,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.view_list`, `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.view_list",
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -10419,7 +10298,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.view_list`, `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.view_list",
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -10501,7 +10384,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.view_list`, `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.view_list",
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -10556,7 +10443,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.view_list`, `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.view_list",
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -10640,7 +10531,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.view_list`, `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.view_list",
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -11212,7 +11107,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -11271,7 +11169,10 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -11373,6 +11274,15 @@
                         }
                     },
                     {
+                        "name": "site_id",
+                        "in": "query",
+                        "required": false,
+                        "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
                         "name": "category_id",
                         "in": "query",
                         "required": false,
@@ -11400,15 +11310,6 @@
                         }
                     },
                     {
-                        "name": "site_id",
-                        "in": "query",
-                        "required": false,
-                        "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
                         "name": "page",
                         "in": "query",
                         "required": false,
@@ -11427,7 +11328,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -11514,7 +11418,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -11568,7 +11475,10 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -11630,9 +11540,21 @@
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "site_id",
+                        "in": "query",
+                        "required": false,
+                        "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
+                        "schema": {
+                            "type": "integer"
+                        }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -11695,7 +11617,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -11754,7 +11679,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -11812,7 +11740,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -11865,7 +11796,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -12222,7 +12156,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `companies.view_list`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "companies.view_list"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -12749,6 +12686,15 @@
                         }
                     },
                     {
+                        "name": "department_id",
+                        "in": "query",
+                        "required": false,
+                        "description": "Exact-match filter.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
                         "name": "search_key",
                         "in": "query",
                         "required": false,
@@ -12818,15 +12764,6 @@
                         "description": "Exact-match filter.",
                         "schema": {
                             "type": "string"
-                        }
-                    },
-                    {
-                        "name": "department_id",
-                        "in": "query",
-                        "required": false,
-                        "description": "Exact-match filter.",
-                        "schema": {
-                            "type": "integer"
                         }
                     },
                     {
@@ -13036,6 +12973,15 @@
                         "schema": {
                             "type": "integer"
                         }
+                    },
+                    {
+                        "name": "department_id",
+                        "in": "query",
+                        "required": false,
+                        "description": "Exact-match filter.",
+                        "schema": {
+                            "type": "integer"
+                        }
                     }
                 ],
                 "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `corrective_requests.view_list`. Super admin bypasses permission checks.",
@@ -13099,16 +13045,7 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     },
                     {
-                        "name": "site_id",
-                        "in": "query",
-                        "required": false,
-                        "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "department_id",
+                        "name": "work_order_id",
                         "in": "query",
                         "required": false,
                         "description": "Exact-match filter.",
@@ -13133,18 +13070,14 @@
                             "application/json": {
                                 "schema": {
                                     "type": "object",
+                                    "additionalProperties": true,
                                     "properties": {
                                         "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/components/schemas/DashboardUserResource"
-                                            }
+                                            "type": "object",
+                                            "additionalProperties": true
                                         },
-                                        "links": {
-                                            "$ref": "#/components/schemas/PaginationLinks"
-                                        },
-                                        "meta": {
-                                            "$ref": "#/components/schemas/PaginationMeta"
+                                        "message": {
+                                            "type": "string"
                                         }
                                     }
                                 }
@@ -13256,29 +13189,6 @@
                         "bearerAuth": []
                     }
                 ],
-                "requestBody": {
-                    "required": false,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/CorrectiveWorkOrderControllerUpdateRequest"
-                            },
-                            "example": {
-                                "site_id": 1,
-                                "department_id": 1,
-                                "building_id": 1,
-                                "floor_id": 1,
-                                "unit_id": 1,
-                                "sub_location": "string",
-                                "service_type": 1,
-                                "priority": 1,
-                                "description": "string",
-                                "asset_id": 1,
-                                "maintenance_category": 1
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "description": "Success. A single record or a message object. Collections are wrapped in `data`. Add `page` to also receive `links` and `meta`.",
@@ -13343,29 +13253,6 @@
                         "bearerAuth": []
                     }
                 ],
-                "requestBody": {
-                    "required": false,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/CorrectiveWorkOrderControllerUpdateRequest"
-                            },
-                            "example": {
-                                "site_id": 1,
-                                "department_id": 1,
-                                "building_id": 1,
-                                "floor_id": 1,
-                                "unit_id": 1,
-                                "sub_location": "string",
-                                "service_type": 1,
-                                "priority": 1,
-                                "description": "string",
-                                "asset_id": 1,
-                                "maintenance_category": 1
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "description": "Success. A single record or a message object. Collections are wrapped in `data`. Add `page` to also receive `links` and `meta`.",
@@ -13488,19 +13375,6 @@
                         "bearerAuth": []
                     }
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/CorrectiveWorkOrderControllerAssignRequest"
-                            },
-                            "example": {
-                                "assigned_to": 1
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "description": "Success. A single record or a message object. Collections are wrapped in `data`. Add `page` to also receive `links` and `meta`.",
@@ -14102,6 +13976,71 @@
                 }
             }
         },
+        "/v1/corrective-work-orders/{id}/technicians": {
+            "get": {
+                "tags": [
+                    "Corrective work orders"
+                ],
+                "summary": "List technicians for a specific corrective (assign screen).",
+                "operationId": "get_v1_corrective_work_orders_id_technicians",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `corrective_requests.assign`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "corrective_requests.assign"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success. A single record or a message object. Collections are wrapped in `data`. Add `page` to also receive `links` and `meta`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true,
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": true
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
         "/v1/departments": {
             "get": {
                 "tags": [
@@ -14159,7 +14098,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `departments.view_list`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "departments.view_list"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -14218,7 +14160,10 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `departments.create`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "departments.create"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -14299,7 +14244,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `departments.view_details`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "departments.view_details"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -14357,7 +14305,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `departments.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "departments.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -14439,7 +14390,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `departments.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "departments.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -14521,7 +14475,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `departments.delete`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "departments.delete"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -14806,7 +14763,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.view_list`, `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.view_list",
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -14865,7 +14826,10 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -14938,7 +14902,10 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -15011,7 +14978,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -15070,7 +15040,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.view_list`, `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.view_list",
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -15128,7 +15102,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -15210,7 +15187,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -15292,7 +15272,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -15347,7 +15330,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -15460,7 +15446,7 @@
                 "tags": [
                     "Incidents"
                 ],
-                "summary": "Display a listing of the resource.",
+                "summary": "Display a listing of incidents.",
                 "operationId": "get_v1_incidents",
                 "parameters": [
                     {
@@ -15624,8 +15610,6 @@
                                 "type": "string",
                                 "classification": 1,
                                 "severity": 1,
-                                "status": 1,
-                                "reported_by_id": 1,
                                 "description": "string",
                                 "specific_location": "string",
                                 "injured_affected_persons": [
@@ -15745,7 +15729,7 @@
                 "tags": [
                     "Incidents"
                 ],
-                "summary": "Export incidents to CSV (same query-string filters/scope as index).",
+                "summary": "Export incidents to Excel (same query-string filters/scope as index).",
                 "operationId": "get_v1_incidents_export",
                 "parameters": [
                     {
@@ -15945,15 +15929,6 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     },
                     {
-                        "name": "site_id",
-                        "in": "query",
-                        "required": false,
-                        "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
                         "name": "type",
                         "in": "query",
                         "required": false,
@@ -15985,6 +15960,15 @@
                         "in": "query",
                         "required": false,
                         "description": "Exact-match filter.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "site_id",
+                        "in": "query",
+                        "required": false,
+                        "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
                         "schema": {
                             "type": "integer"
                         }
@@ -16194,7 +16178,6 @@
                                 "severity": 1,
                                 "status": 1,
                                 "site_id": 1,
-                                "reported_by_id": 1,
                                 "description": "string",
                                 "specific_location": "string",
                                 "injured_affected_persons": [
@@ -16297,7 +16280,6 @@
                                 "severity": 1,
                                 "status": 1,
                                 "site_id": 1,
-                                "reported_by_id": 1,
                                 "description": "string",
                                 "specific_location": "string",
                                 "injured_affected_persons": [
@@ -16519,6 +16501,15 @@
                         }
                     },
                     {
+                        "name": "site_id",
+                        "in": "query",
+                        "required": false,
+                        "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
                         "name": "task_group_id",
                         "in": "query",
                         "required": false,
@@ -16562,18 +16553,12 @@
                         "schema": {
                             "type": "string"
                         }
-                    },
-                    {
-                        "name": "site_id",
-                        "in": "query",
-                        "required": false,
-                        "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
-                        "schema": {
-                            "type": "integer"
-                        }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -16632,7 +16617,10 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -16705,7 +16693,10 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -16769,7 +16760,10 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -16828,7 +16822,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -16886,7 +16883,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -16968,7 +16968,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -17050,7 +17053,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `ppm.create_plan`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "ppm.create_plan"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -17264,6 +17270,57 @@
                 }
             }
         },
+        "/v1/media/file": {
+            "get": {
+                "tags": [
+                    "Media"
+                ],
+                "summary": "Show",
+                "operationId": "get_v1_media_file",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "path",
+                        "in": "query",
+                        "required": false,
+                        "description": "Exact-match filter.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success. A single record or a message object. Collections are wrapped in `data`. Add `page` to also receive `links` and `meta`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true,
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": true
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
         "/v1/media/upload": {
             "post": {
                 "tags": [
@@ -17281,16 +17338,6 @@
                         "bearerAuth": []
                     }
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "multipart/form-data": {
-                            "schema": {
-                                "$ref": "#/components/schemas/MediaControllerUploadRequest"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "description": "Success. A single record or a message object. Collections are wrapped in `data`. Add `page` to also receive `links` and `meta`.",
@@ -17347,9 +17394,12 @@
                 "requestBody": {
                     "required": true,
                     "content": {
-                        "multipart/form-data": {
+                        "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/MediaControllerUploadMultipleRequest"
+                            },
+                            "example": {
+                                "files": []
                             }
                         }
                     }
@@ -18208,6 +18258,15 @@
                         }
                     },
                     {
+                        "name": "queue",
+                        "in": "query",
+                        "required": false,
+                        "description": "Exact-match filter.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
                         "name": "status",
                         "in": "query",
                         "required": false,
@@ -18534,6 +18593,72 @@
                 }
             }
         },
+        "/v1/open-ppms/technicians": {
+            "get": {
+                "tags": [
+                    "Open PPMs"
+                ],
+                "summary": "List technicians for open PPM assignment UI.",
+                "operationId": "get_v1_open_ppms_technicians",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "work_order_id",
+                        "in": "query",
+                        "required": false,
+                        "description": "Exact-match filter.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `work_orders.assign`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "work_orders.assign"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success. A single record or a message object. Collections are wrapped in `data`. Add `page` to also receive `links` and `meta`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true,
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": true
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
         "/v1/open-ppms/{id}": {
             "get": {
                 "tags": [
@@ -18809,6 +18934,71 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
+        "/v1/open-ppms/{id}/technicians": {
+            "get": {
+                "tags": [
+                    "Open PPMs"
+                ],
+                "summary": "List technicians for a specific open PPM (assign screen).",
+                "operationId": "get_v1_open_ppms_id_technicians",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `work_orders.assign`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "work_orders.assign"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success. A single record or a message object. Collections are wrapped in `data`. Add `page` to also receive `links` and `meta`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true,
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": true
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
                     },
                     "429": {
                         "$ref": "#/components/responses/TooManyRequests"
@@ -19339,7 +19529,7 @@
                 "tags": [
                     "PPM plans"
                 ],
-                "summary": "Get statistics for PPM plans.",
+                "summary": "Get PPM plan statistics using the same site scope as the list.",
                 "operationId": "get_v1_ppm_plans_stats",
                 "parameters": [
                     {
@@ -19962,7 +20152,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `analytics.view`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "analytics.view"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -20808,7 +21001,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -20867,7 +21063,10 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -20946,7 +21145,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -21004,7 +21206,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -21084,7 +21289,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -21164,7 +21372,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -21211,6 +21422,15 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     },
                     {
+                        "name": "search_key",
+                        "in": "query",
+                        "required": false,
+                        "description": "Free-text search across the resource's searchable columns.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
                         "name": "company_id",
                         "in": "query",
                         "required": false,
@@ -21253,15 +21473,6 @@
                         "description": "Page size. Applied only when `page` is present. Many lists default to 15.",
                         "schema": {
                             "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "search_key",
-                        "in": "query",
-                        "required": false,
-                        "description": "Free-text search across the resource's searchable columns.",
-                        "schema": {
-                            "type": "string"
                         }
                     },
                     {
@@ -21432,6 +21643,15 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     },
                     {
+                        "name": "search_key",
+                        "in": "query",
+                        "required": false,
+                        "description": "Free-text search across the resource's searchable columns.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
                         "name": "company_id",
                         "in": "query",
                         "required": false,
@@ -21474,15 +21694,6 @@
                         "description": "Page size. Applied only when `page` is present. Many lists default to 15.",
                         "schema": {
                             "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "search_key",
-                        "in": "query",
-                        "required": false,
-                        "description": "Free-text search across the resource's searchable columns.",
-                        "schema": {
-                            "type": "string"
                         }
                     },
                     {
@@ -21549,7 +21760,7 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     },
                     {
-                        "name": "async",
+                        "name": "sync",
                         "in": "query",
                         "required": false,
                         "description": "Exact-match filter.",
@@ -21831,19 +22042,6 @@
                         "bearerAuth": []
                     }
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/SiteControllerAssignManagerRequest"
-                            },
-                            "example": {
-                                "site_manager_id": 1
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "description": "Success. A single record or a message object. Collections are wrapped in `data`. Add `page` to also receive `links` and `meta`.",
@@ -23160,92 +23358,6 @@
                 }
             }
         },
-        "/v1/test-notification-mail": {
-            "get": {
-                "tags": [
-                    "Development"
-                ],
-                "summary": "GET /v1/test-notification-mail",
-                "operationId": "get_v1_test_notification_mail",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/AcceptLanguage"
-                    }
-                ],
-                "description": "Development helper. It is not part of the supported client contract.",
-                "responses": {
-                    "200": {
-                        "description": "Success. A single record or a message object. Collections are wrapped in `data`. Add `page` to also receive `links` and `meta`.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "additionalProperties": true,
-                                    "properties": {
-                                        "data": {
-                                            "type": "object",
-                                            "additionalProperties": true
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFound"
-                    },
-                    "429": {
-                        "$ref": "#/components/responses/TooManyRequests"
-                    }
-                }
-            }
-        },
-        "/v1/test-reverb": {
-            "get": {
-                "tags": [
-                    "Development"
-                ],
-                "summary": "GET /v1/test-reverb",
-                "operationId": "get_v1_test_reverb",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/AcceptLanguage"
-                    }
-                ],
-                "description": "Development helper. It is not part of the supported client contract.",
-                "responses": {
-                    "200": {
-                        "description": "Success. A single record or a message object. Collections are wrapped in `data`. Add `page` to also receive `links` and `meta`.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "additionalProperties": true,
-                                    "properties": {
-                                        "data": {
-                                            "type": "object",
-                                            "additionalProperties": true
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFound"
-                    },
-                    "429": {
-                        "$ref": "#/components/responses/TooManyRequests"
-                    }
-                }
-            }
-        },
         "/v1/units": {
             "get": {
                 "tags": [
@@ -23330,7 +23442,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.view_list`, `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.view_list",
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -23389,7 +23505,10 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -23466,7 +23585,10 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -23539,7 +23661,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -23598,7 +23723,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.view_list`, `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.view_list",
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -23656,7 +23785,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -23742,7 +23874,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -23828,7 +23963,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -24267,6 +24405,15 @@
                         }
                     },
                     {
+                        "name": "work_order_id",
+                        "in": "query",
+                        "required": false,
+                        "description": "Exact-match filter.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
                         "name": "department_id",
                         "in": "query",
                         "required": false,
@@ -24345,7 +24492,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `users.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "users.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -25323,19 +25473,6 @@
                         "bearerAuth": []
                     }
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/WorkOrderControllerAssignRequest"
-                            },
-                            "example": {
-                                "assigned_to": 1
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "description": "Success. A single record or a message object. Collections are wrapped in `data`. Add `page` to also receive `links` and `meta`.",
@@ -26010,6 +26147,15 @@
                         }
                     },
                     {
+                        "name": "site_id",
+                        "in": "query",
+                        "required": false,
+                        "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
                         "name": "work_type",
                         "in": "query",
                         "required": false,
@@ -26052,15 +26198,6 @@
                         "description": "Free-text search across the resource's searchable columns.",
                         "schema": {
                             "type": "string"
-                        }
-                    },
-                    {
-                        "name": "site_id",
-                        "in": "query",
-                        "required": false,
-                        "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
-                        "schema": {
-                            "type": "integer"
                         }
                     }
                 ],
@@ -26612,6 +26749,24 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     },
                     {
+                        "name": "site_id",
+                        "in": "query",
+                        "required": false,
+                        "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "asset_category_id",
+                        "in": "query",
+                        "required": false,
+                        "description": "Exact-match filter.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
                         "name": "category",
                         "in": "query",
                         "required": false,
@@ -26654,15 +26809,6 @@
                         "description": "Free-text search across the resource's searchable columns.",
                         "schema": {
                             "type": "string"
-                        }
-                    },
-                    {
-                        "name": "site_id",
-                        "in": "query",
-                        "required": false,
-                        "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
-                        "schema": {
-                            "type": "integer"
                         }
                     }
                 ],
@@ -26745,6 +26891,8 @@
                                 "$ref": "#/components/schemas/WorkPermitControllerStoreRequest"
                             },
                             "example": {
+                                "site_id": 1,
+                                "asset_category_id": 1,
                                 "checklist_number": "string",
                                 "name": "string",
                                 "description": "string",
@@ -26806,11 +26954,29 @@
                 "tags": [
                     "Work permits"
                 ],
-                "summary": "Export work permits to CSV (same query-string filters as index).",
+                "summary": "Export work permits to Excel (same query-string filters as index).",
                 "operationId": "get_v1_work_permits_export",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "site_id",
+                        "in": "query",
+                        "required": false,
+                        "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "asset_category_id",
+                        "in": "query",
+                        "required": false,
+                        "description": "Exact-match filter.",
+                        "schema": {
+                            "type": "integer"
+                        }
                     },
                     {
                         "name": "category",
@@ -26855,15 +27021,6 @@
                         "description": "Free-text search across the resource's searchable columns.",
                         "schema": {
                             "type": "string"
-                        }
-                    },
-                    {
-                        "name": "site_id",
-                        "in": "query",
-                        "required": false,
-                        "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
-                        "schema": {
-                            "type": "integer"
                         }
                     }
                 ],
@@ -27012,6 +27169,15 @@
                         "description": "Free-text search across the resource's searchable columns.",
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "site_id",
+                        "in": "query",
+                        "required": false,
+                        "description": "Limit results to one site. Callers who are not super admin must have access to that site. Without it, results follow the caller's allowed sites.",
+                        "schema": {
+                            "type": "integer"
                         }
                     },
                     {
@@ -27451,6 +27617,8 @@
                                 "$ref": "#/components/schemas/WorkPermitControllerUpdateRequest"
                             },
                             "example": {
+                                "site_id": 1,
+                                "asset_category_id": 1,
                                 "checklist_number": "string",
                                 "name": "string",
                                 "description": "string",
@@ -27546,6 +27714,8 @@
                                 "$ref": "#/components/schemas/WorkPermitControllerUpdateRequest"
                             },
                             "example": {
+                                "site_id": 1,
+                                "asset_category_id": 1,
                                 "checklist_number": "string",
                                 "name": "string",
                                 "description": "string",
@@ -27719,7 +27889,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.view_list`, `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.view_list",
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -27778,7 +27952,10 @@
                         "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -27864,7 +28041,11 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.view_list`, `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.view_list",
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -27922,7 +28103,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -28009,7 +28193,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []
@@ -28096,7 +28283,10 @@
                         }
                     }
                 ],
-                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.",
+                "description": "Requires a current site for site managers, supervisors, technicians, and client users. Super admin and company admin skip this check. Set the site with `PATCH /v1/me`. A missing site returns 422. An inactive site returns 403, except a site manager whose site is still pending onboarding.\n\nPermission: `sites.edit`. Super admin bypasses permission checks.",
+                "x-permissions": [
+                    "sites.edit"
+                ],
                 "security": [
                     {
                         "bearerAuth": []

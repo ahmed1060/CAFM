@@ -57,6 +57,9 @@ export interface PPMPlanType {
   };
   created_at: string;
   updated_at: string;
+  /** Who made the plan and who last changed it (Track A P1-26); null on older plans. */
+  created_by?: { id: number; name: string } | null;
+  updated_by?: { id: number; name: string } | null;
 }
 
 export interface PPMsStatsType {
@@ -80,6 +83,8 @@ export interface OpenPPMsFiltersType {
   status: string | number;
   frequency: string;
   site_id: string;
+  // P1-32 (contract C4): open PPMs filter by the department of their plan.
+  department_id?: string;
   service_class?: string;
   spare_part_class?: string;
   start_date?: string;
@@ -110,6 +115,17 @@ export interface OpenPPMType {
       en: string;
     };
   };
+  // P1-32 (contract C4): the department of the plan, and its category.
+  department?: {
+    id: number;
+    name: { ar?: string; en?: string } | string;
+    code?: string;
+    class?: "soft" | "hard";
+  } | null;
+  department_category?: {
+    id: number;
+    name: { ar?: string; en?: string } | string;
+  } | null;
   assigned_to_user: {
     id: number;
     full_name: string;
@@ -143,6 +159,10 @@ export interface ChecklistFiltersType {
 export interface ChecklistType {
   id: number;
   ppm_plan_id: number | null;
+  /** P1-33: the first of the checklist's compounds. */
+  site_id?: number | null;
+  site_ids?: number[];
+  sites?: { id: number; name: { en: string; ar: string } }[];
   category_id: number;
   sub_category_id: number | null;
   asset_id: number | null;
@@ -372,6 +392,8 @@ export interface ChecklistFormValues {
   sub_category_id: number | undefined | null;
   asset_type_id: number | undefined | null;
   asset_id: number | undefined | null;
+  /** P1-33: the compounds a category checklist is offered at. */
+  site_ids: string[];
   tasks: ChecklistTaskFormValues[];
   required_tools: string[];
   safety_notes: string;

@@ -51,10 +51,77 @@ class _RemoteGateway implements RemoteGateway {
   }
 
   @override
-  Future<HttpResponse<GeneralResponse>> logoutUser() async {
-    final _extra = <String, dynamic>{};
+  Future<HttpResponse<LoginResponse>> verifyLoginCode(
+    String authorization,
+    Map<String, dynamic> payload,
+  ) async {
+    final _extra = <String, dynamic>{'twoFactorChallenge': true};
     final queryParameters = <String, dynamic>{};
-    final _headers = <String, dynamic>{};
+    final _headers = <String, dynamic>{r'Authorization': authorization};
+    _headers.removeWhere((k, v) => v == null);
+    final _data = <String, dynamic>{};
+    _data.addAll(payload);
+    final _options = _setStreamType<HttpResponse<LoginResponse>>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/auth/2fa/verify',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late LoginResponse _value;
+    try {
+      _value = LoginResponse.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    final httpResponse = HttpResponse(_value, _result);
+    return httpResponse;
+  }
+
+  @override
+  Future<HttpResponse<GeneralResponse>> resendLoginCode(
+    String authorization,
+  ) async {
+    final _extra = <String, dynamic>{'twoFactorChallenge': true};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{r'Authorization': authorization};
+    _headers.removeWhere((k, v) => v == null);
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<HttpResponse<GeneralResponse>>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/auth/2fa/send',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late GeneralResponse _value;
+    try {
+      _value = GeneralResponse.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    final httpResponse = HttpResponse(_value, _result);
+    return httpResponse;
+  }
+
+  @override
+  Future<HttpResponse<GeneralResponse>> cancelLoginChallenge(
+    String authorization,
+  ) async {
+    final _extra = <String, dynamic>{'twoFactorChallenge': true};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{r'Authorization': authorization};
+    _headers.removeWhere((k, v) => v == null);
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<HttpResponse<GeneralResponse>>(
       Options(method: 'POST', headers: _headers, extra: _extra)
@@ -79,16 +146,19 @@ class _RemoteGateway implements RemoteGateway {
   }
 
   @override
-  Future<HttpResponse<GeneralResponse>> deleteAccount() async {
+  Future<HttpResponse<GeneralResponse>> logoutUser(
+    Map<String, dynamic> body,
+  ) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
-    const Map<String, dynamic>? _data = null;
+    final _data = <String, dynamic>{};
+    _data.addAll(body);
     final _options = _setStreamType<HttpResponse<GeneralResponse>>(
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/api/v1/auth/delete-account',
+            '/api/v1/auth/logout',
             queryParameters: queryParameters,
             data: _data,
           )
@@ -107,25 +177,26 @@ class _RemoteGateway implements RemoteGateway {
   }
 
   @override
-  Future<HttpResponse<SitesResponse>> getSites() async {
+  Future<HttpResponse<GeneralResponse>> registerDeviceToken(Map<String, dynamic> dto) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
-    const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<HttpResponse<SitesResponse>>(
-      Options(method: 'GET', headers: _headers, extra: _extra)
+    final _data = <String, dynamic>{};
+    _data.addAll(dto);
+    final _options = _setStreamType<HttpResponse<GeneralResponse>>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/api/v1/auth/sites',
+            '/api/v1/auth/device-tokens',
             queryParameters: queryParameters,
             data: _data,
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
     final _result = await _dio.fetch<Map<String, dynamic>>(_options);
-    late SitesResponse _value;
+    late GeneralResponse _value;
     try {
-      _value = SitesResponse.fromJson(_result.data!);
+      _value = GeneralResponse.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;
@@ -135,26 +206,25 @@ class _RemoteGateway implements RemoteGateway {
   }
 
   @override
-  Future<HttpResponse<LoginResponse>> register(Map<String, dynamic> dto) async {
+  Future<HttpResponse<GeneralResponse>> deleteAccount() async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
-    final _data = <String, dynamic>{};
-    _data.addAll(dto);
-    final _options = _setStreamType<HttpResponse<LoginResponse>>(
-      Options(method: 'POST', headers: _headers, extra: _extra)
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<HttpResponse<GeneralResponse>>(
+      Options(method: 'DELETE', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/api/v1/auth/register',
+            '/api/v1/auth/delete-account',
             queryParameters: queryParameters,
             data: _data,
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
     final _result = await _dio.fetch<Map<String, dynamic>>(_options);
-    late LoginResponse _value;
+    late GeneralResponse _value;
     try {
-      _value = LoginResponse.fromJson(_result.data!);
+      _value = GeneralResponse.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;
@@ -494,7 +564,7 @@ class _RemoteGateway implements RemoteGateway {
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/api/v1/departments',
+            '/api/v1/departments/options',
             queryParameters: queryParameters,
             data: _data,
           )
@@ -585,10 +655,14 @@ class _RemoteGateway implements RemoteGateway {
   @override
   Future<HttpResponse<OrdersResponse>> getTechnicianOrders(
     int? workOrderType,
+    int? page,
+    int? perPage,
   ) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
       r'work_order_type': workOrderType,
+      r'page': page,
+      r'per_page': perPage,
     };
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
@@ -1189,6 +1263,38 @@ class _RemoteGateway implements RemoteGateway {
   }
 
   @override
+  Future<HttpResponse<GeneralResponse>> assignCorrectiveTask(
+    int id,
+    Map<String, dynamic> dto,
+  ) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(dto);
+    final _options = _setStreamType<HttpResponse<GeneralResponse>>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/corrective-work-orders/${id}/assign',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late GeneralResponse _value;
+    try {
+      _value = GeneralResponse.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    final httpResponse = HttpResponse(_value, _result);
+    return httpResponse;
+  }
+
+  @override
   Future<HttpResponse<ManagerHomeData>> getManagerHomeData() async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
@@ -1459,10 +1565,10 @@ class _RemoteGateway implements RemoteGateway {
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<HttpResponse<GeneralResponse>>(
-      Options(method: 'GET', headers: _headers, extra: _extra)
+      Options(method: 'PATCH', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/api/v1/notifications/${id}',
+            '/api/v1/notifications/${id}/read',
             queryParameters: queryParameters,
             data: _data,
           )

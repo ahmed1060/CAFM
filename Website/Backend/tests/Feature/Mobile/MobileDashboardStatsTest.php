@@ -9,6 +9,7 @@ use App\Enums\UserStatusEnum;
 use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
 use App\Models\Company;
+use App\Models\Department;
 use App\Models\Site;
 use App\Models\User;
 use App\Models\WorkOrder;
@@ -44,14 +45,22 @@ class MobileDashboardStatsTest extends TestCase
             'two_factor_verified_at' => now(),
         ]);
         $supervisor->assignRole(UserRoleEnum::SUPERVISOR);
-        $supervisor->assignedSites()->attach($siteA->id, ['is_primary' => true, 'joined_at' => now()]);
-        $supervisor->assignedSites()->attach($siteB->id, ['is_primary' => false, 'joined_at' => now()]);
+        // P1-32: a supervisor sees only their own departments' orders.
+        $department = Department::query()->create([
+            'company_id' => $company->id,
+            'name' => ['en' => 'Maintenance', 'ar' => 'صيانة'],
+            'active' => true,
+        ]);
+        $supervisor->update(['department_id' => $department->id]);
+        $supervisor->assignedSites()->syncWithoutDetaching([$siteA->id => ['is_primary' => true, 'joined_at' => now()]]);
+        $supervisor->assignedSites()->syncWithoutDetaching([$siteB->id => ['is_primary' => false, 'joined_at' => now()]]);
 
         Sanctum::actingAs($supervisor);
 
         // Site A: 2 WOs (1 closed, 1 in progress)
         WorkOrder::query()->create([
             'site_id' => $siteA->id,
+            'department_id' => $department->id,
             'building_id' => null,
             'floor_id' => null,
             'service_type' => 1,
@@ -68,6 +77,7 @@ class MobileDashboardStatsTest extends TestCase
         ]);
         WorkOrder::query()->create([
             'site_id' => $siteA->id,
+            'department_id' => $department->id,
             'building_id' => null,
             'floor_id' => null,
             'service_type' => 1,
@@ -84,6 +94,7 @@ class MobileDashboardStatsTest extends TestCase
         // Site B: 1 pending review (completed_at set, SLA compliant)
         WorkOrder::query()->create([
             'site_id' => $siteB->id,
+            'department_id' => $department->id,
             'building_id' => null,
             'floor_id' => null,
             'service_type' => 1,

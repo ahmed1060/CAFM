@@ -4,7 +4,6 @@ namespace Tests\Unit\Support;
 
 use App\Enums\AssetCategoryLevelEnum;
 use App\Models\Asset;
-use App\Models\AssetCategory;
 use App\Models\Checklist;
 use App\Support\AssetCategoryHierarchy;
 use Illuminate\Foundation\Testing\RefreshDatabase;

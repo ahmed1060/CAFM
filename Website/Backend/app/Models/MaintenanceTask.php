@@ -82,6 +82,26 @@ class MaintenanceTask extends Model
     /**
      * Optional task group within the checklist.
      */
+    /**
+     * P1-28 (DB-07): on a work order, the value copied when the task was added to it
+     * (task_name, task_description, task_required, task_order, task_group_name, task_group_order);
+     * elsewhere, or for an old row with nothing copied, the task's own value.
+     */
+    public function onWorkOrder(string $field): mixed
+    {
+        $copied = $this->pivot?->getAttribute('task_'.$field);
+        if ($copied !== null) {
+            return $copied;
+        }
+
+        return match ($field) {
+            'name' => $this->getTranslations('name'),
+            'group_name' => $this->relationLoaded('taskGroup') ? $this->taskGroup?->getTranslations('name') : null,
+            'group_order' => $this->relationLoaded('taskGroup') ? $this->taskGroup?->order : null,
+            default => $this->getAttribute($field),
+        };
+    }
+
     public function taskGroup(): BelongsTo
     {
         return $this->belongsTo(ChecklistTaskGroup::class, 'task_group_id');

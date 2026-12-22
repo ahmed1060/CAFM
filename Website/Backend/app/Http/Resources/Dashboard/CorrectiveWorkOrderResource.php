@@ -31,6 +31,12 @@ class CorrectiveWorkOrderResource extends JsonResource
             'location' => $this->location,
             'site_id' => $this->site_id,
             'department_id' => $this->department_id,
+            // P1-31 (D1): the category of the request's department.
+            'department_category_id' => $this->department_category_id,
+            'department_category' => $this->whenLoaded('departmentCategory', fn () => $this->departmentCategory ? [
+                'id' => $this->departmentCategory->id,
+                'name' => $this->departmentCategory->getTranslations('name'),
+            ] : null),
             'building_id' => $this->building_id,
             'floor_id' => $this->floor_id,
             'unit_id' => $this->unit_id,
@@ -73,7 +79,7 @@ class CorrectiveWorkOrderResource extends JsonResource
             'system_logs' => SystemLogResource::collection($this->filteredSystemLogs()),
             'media' => $this->whenLoaded('media', fn () => $this->media->map(fn ($m) => [
                 'id' => $m->id,
-                'file_url' => MediaService::publicUrl($m->file_url),
+                'file_url' => MediaService::fileUrl($m->file_url),
             ])),
             'created_at' => $this->created_at?->toDateTimeString(),
             'updated_at' => $this->updated_at?->toDateTimeString(),

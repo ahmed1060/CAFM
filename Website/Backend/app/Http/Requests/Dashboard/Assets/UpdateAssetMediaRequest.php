@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Dashboard\Assets;
 
 use App\Enums\MediaTypeEnum;
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateAssetMediaRequest extends FormRequest
@@ -23,7 +24,7 @@ class UpdateAssetMediaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'asset_id' => ['sometimes', 'required', 'integer', 'exists:assets,id'],
+            'asset_id' => ['sometimes', 'required', 'integer', ActiveExists::live('assets')],
             'media_type' => ['sometimes', 'required', 'integer', 'in:' . implode(',', MediaTypeEnum::all())],
             'file_url' => ['sometimes', 'required', 'string', 'max:2048'],
             'uploaded_at' => ['nullable', 'date'],

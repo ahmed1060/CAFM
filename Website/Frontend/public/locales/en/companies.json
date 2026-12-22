@@ -21,14 +21,14 @@
   },
   "import_companies": {
     "title": "Import Companies",
-    "description": "Import companies from a CSV or Excel file.",
+    "description": "Import companies from an Excel file.",
     "instructions_title": "Import Instructions",
     "instruction_1": "Download the template file and fill in company information",
     "instruction_2": "Required fields: Name, Type, Industry",
-    "instruction_3": "Upload the completed CSV or Excel file",
+    "instruction_3": "Upload the completed Excel file",
     "instruction_4": "System will validate and import companies automatically",
     "download_template": "Download Template",
-    "upload_label": "Drop CSV or Excel file here or click to browse",
+    "upload_label": "Drop an Excel file here or click to browse",
     "import_button": "Import",
     "cancel_button": "Cancel"
   },

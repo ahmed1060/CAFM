@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Building;
 use App\Models\Floor;
 use App\Models\Unit;
 use Illuminate\Validation\Validator;
@@ -48,6 +49,10 @@ class LocationHierarchy
         $buildingId = isset($data['building_id']) ? (int) $data['building_id'] : null;
         $siteId = isset($data['site_id']) ? (int) $data['site_id'] : null;
 
+        if ($siteId && $buildingId && ! Building::query()->whereKey($buildingId)->where('site_id', $siteId)->exists()) {
+            $validator->errors()->add('building_id', 'The selected building does not belong to the site.');
+        }
+
         if ($unitId) {
             $unit = Unit::query()->find($unitId);
             if (! $unit) {
@@ -82,6 +87,10 @@ class LocationHierarchy
             if ($buildingId !== null && $buildingId !== 0 && $buildingId !== $floor->building_id) {
                 $validator->errors()->add('floor_id', 'The selected floor does not belong to the building.');
             }
+
+            if ($siteId && (int) $floor->building?->site_id !== $siteId) {
+                $validator->errors()->add('floor_id', 'The selected floor does not belong to the site.');
+            }
         }
     }
 
@@ -94,8 +103,7 @@ class LocationHierarchy
         $floorId = array_key_exists('floor_id', $data)
             ? ($data['floor_id'] === null || $data['floor_id'] === '' ? null : (int) $data['floor_id'])
             : $existing?->floor_id;
-        $siteId = (int) ($data['site_id'] ?? $existing?->site_id ?? 0);
-
+        // P1-33 (INT-13): the unit's site comes from its building, so only the floor is checked.
         if ($floorId) {
             $floor = Floor::query()->find($floorId);
             if (! $floor) {
@@ -104,13 +112,6 @@ class LocationHierarchy
 
             if ($buildingId && $floor->building_id !== $buildingId) {
                 $validator->errors()->add('floor_id', 'The selected floor does not belong to the building.');
-            }
-
-            if ($siteId) {
-                $floor->loadMissing('building');
-                if ($floor->building && (int) $floor->building->site_id !== $siteId) {
-                    $validator->errors()->add('site_id', 'The selected site does not match the building.');
-                }
             }
         }
     }

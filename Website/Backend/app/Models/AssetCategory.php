@@ -125,7 +125,8 @@ class AssetCategory extends Model
             // Check for uniqueness and append suffix if duplicate exists
             $code = $baseCode;
             $counter = 1;
-            while (self::where('code', $code)->exists()) {
+            // P1-28 (DB-05): codes of deleted categories stay taken; a unique index backs this.
+            while (self::withTrashed()->where('code', $code)->exists()) {
                 // Append counter to ensure uniqueness (e.g., ELEC1, ELEC2)
                 $suffix = (string) $counter;
                 $code = substr($baseCode, 0, 5 - strlen($suffix)) . $suffix;

@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AxiosResponse } from "axios";
 import { toaster } from "@/core/components/ui/toaster";
 import exportsApi from "@/core/api/exports.api";
+import { getEcho } from "@/core/websocket/echoClient";
 import type {
   ExportBatch,
   ExportInitiateResponse,
@@ -20,9 +21,14 @@ export interface UseAsyncExportOptions<TParams = any> {
    */
   defaultFileName?: string | (() => string);
   /**
-   * Polling interval in milliseconds (default: 2000 ms = 2 seconds).
+   * Polling interval in milliseconds while live updates are not available (default: 2000 ms).
    */
   pollIntervalMs?: number;
+  /**
+   * Polling interval in milliseconds while the export's progress arrives over Reverb
+   * (default: 15000 ms). The rare check only catches an update the socket missed.
+   */
+  livePollIntervalMs?: number;
   /**
    * Maximum allowed polling duration in milliseconds before timing out (default: 1,800,000 ms = 30 minutes).
    */
@@ -107,6 +113,7 @@ export function useAsyncExport<TParams = any>({
   exportFn,
   defaultFileName = "export.xlsx",
   pollIntervalMs = 2000,
+  livePollIntervalMs = 15000,
   maxPollDurationMs = 1800000, // 30 minutes
   estimatedTime = "30 min",
   preparingMessage = "Preparing your export...",
@@ -119,6 +126,9 @@ export function useAsyncExport<TParams = any>({
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [exportStatus, setExportStatus] = useState<ExportStatus | "idle">("idle");
   const [isDownloading, setIsDownloading] = useState(false);
+  // True while the export's private channel is subscribed (PERF-FE-06).
+  const [liveUpdates, setLiveUpdates] = useState(false);
+  const queryClient = useQueryClient();
 
   // Real-time progress and batch metrics from server response
   const [progress, setProgress] = useState<ExportProgress | null>(null);
@@ -186,9 +196,12 @@ export function useAsyncExport<TParams = any>({
             : defaultFileName);
         const filename = extractFilename(disposition, fallback);
 
+        const contentType = response.headers["content-type"];
         const blob = new Blob([response.data], {
           type:
-            response.headers["content-type"] || "application/octet-stream",
+            typeof contentType === "string" && contentType
+              ? contentType
+              : "application/octet-stream",
         });
         const blobUrl = window.URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -341,10 +354,47 @@ export function useAsyncExport<TParams = any>({
         return false;
       }
 
-      return pollIntervalMs;
+      return liveUpdates ? livePollIntervalMs : pollIntervalMs;
     },
-    refetchIntervalInBackground: true,
+    // Not while the tab is hidden: it picks up again when the user comes back (PERF-FE-06).
+    refetchIntervalInBackground: false,
   });
+
+  // Progress over Reverb (PERF-FE-06): each update lands in the status query's cache, so the
+  // effect below handles it exactly like a polled answer. Polling slows down while subscribed.
+  useEffect(() => {
+    if (!isPolling || !activeUuid) return;
+
+    const queryKey = ["export-status", activeUuid];
+    const channelName = `export-batches.${activeUuid}`;
+    let echo: ReturnType<typeof getEcho> | null = null;
+    try {
+      echo = getEcho();
+    } catch {
+      // No websocket: polling at the normal pace carries on.
+    }
+    if (!echo) return;
+    const socket = echo;
+
+    const channel = socket.private(channelName);
+    channel.subscribed(() => {
+      setLiveUpdates(true);
+      // Catch an update sent before the subscription was in place.
+      queryClient.invalidateQueries({ queryKey });
+    });
+    channel.error(() => setLiveUpdates(false));
+    channel.listen(".ExportBatchUpdated", (payload: unknown) => {
+      // A status request still on its way would land after this update and undo it.
+      void queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, payload);
+    });
+
+    return () => {
+      channel.stopListening(".ExportBatchUpdated");
+      socket.leave(channelName);
+      setLiveUpdates(false);
+    };
+  }, [isPolling, activeUuid, queryClient]);
 
   // Watch status query results
   useEffect(() => {
@@ -402,6 +452,7 @@ export function useAsyncExport<TParams = any>({
         title: "Error",
         description:
           batch.error ||
+          batch.error_message ||
           batch.message ||
           "Export failed during processing. Please try again.",
         type: "error",

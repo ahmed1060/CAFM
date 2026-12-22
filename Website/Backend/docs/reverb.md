@@ -9,7 +9,7 @@ This project uses **Laravel Reverb** as the WebSocket server for real‑time eve
 - Reverb is installed via Composer (`laravel/reverb`).
 - Laravel events that implement `ShouldBroadcast` are sent to the Reverb server.
 - Example test event: `TestReverbEvent` (public channel `test-reverb`).
-- API test route: `GET /api/v1/test-reverb` dispatches that event for quick verification.
+- In the local environment, `GET /reverb-test/dispatch` dispatches that event for quick verification.
 
 ### Required environment variables
 

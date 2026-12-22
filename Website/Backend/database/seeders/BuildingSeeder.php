@@ -4,15 +4,16 @@ namespace Database\Seeders;
 
 use App\Models\Building;
 use App\Models\Site;
-use Illuminate\Database\Seeder;
 
-class BuildingSeeder extends Seeder
+class BuildingSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $sites = Site::all();
 
         if ($sites->isEmpty()) {

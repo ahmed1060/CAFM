@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard\Floors;
 
 use App\Enums\ImportBatchType;
+use App\Enums\PermissionEnum;
 use App\Exports\FloorTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\Floors\ImportFloorsRequest;
@@ -14,14 +15,14 @@ use App\Services\BuildingService;
 use App\Services\FloorService;
 use App\Services\QueuedImportService;
 use App\Services\UnitService;
-use App\Traits\AuthorizesSiteAccess;
+use App\Traits\HandlesSiteScoping;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class FloorController extends Controller
 {
-    use AuthorizesSiteAccess;
+    use HandlesSiteScoping;
 
     public function __construct(
         private FloorService $floorService,
@@ -30,6 +31,9 @@ class FloorController extends Controller
         private FloorTemplateExport $floorTemplateExport,
         private QueuedImportService $queuedImportService
     ) {
+        $this->middleware('permission:'.PermissionEnum::SITES_VIEW_LIST)->only(['index', 'show']);
+        $this->middleware('permission:'.PermissionEnum::SITES_VIEW_LIST.'|'.PermissionEnum::CORRECTIVE_VIEW_LIST)->only('units');
+        $this->middleware('permission:'.PermissionEnum::SITES_EDIT)->except(['index', 'show', 'units']);
         $this->middleware('current.site')->only(['index', 'store', 'downloadTemplate', 'import']);
     }
 
@@ -57,7 +61,7 @@ class FloorController extends Controller
     public function import(ImportFloorsRequest $request)
     {
         $user = $request->user();
-        $siteId = $request->validated('site_id') ?? $user?->current_site_id;
+        $siteId = $this->resolveAuthorizedSiteId($request->validated('site_id'));
 
         $options = array_filter(['site_id' => $siteId !== null ? (int) $siteId : null]);
 
@@ -76,13 +80,7 @@ class FloorController extends Controller
 
     private function resolveSiteIdForImport(Request $request): ?int
     {
-        if ($request->filled('site_id')) {
-            return (int) $request->input('site_id');
-        }
-
-        $user = $request->user();
-
-        return $user?->current_site_id !== null ? (int) $user->current_site_id : null;
+        return $this->resolveAuthorizedSiteId($request->filled('site_id') ? $request->integer('site_id') : null);
     }
 
     /**
@@ -94,6 +92,7 @@ class FloorController extends Controller
 
         $floors = $this->floorService->list(
             withRelations: ['building'],
+            withCountRelations: ['units'],
             orderBy: 'created_at',
             orderType: 'desc',
             callback: function (Builder $query) use ($user) {

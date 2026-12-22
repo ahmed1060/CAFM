@@ -7,26 +7,29 @@ use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Models\Notification;
 use App\Models\User;
-use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
-class NotificationSeeder extends Seeder
+class NotificationSeeder extends DemoSeeder
 {
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         // Ensure a predictable local dev user exists (so you can login + test Reverb private channels).
         $user = User::query()->where('email', 'superadmin@tameer.com')->first();
         if (! $user) {
+            $password = Str::password(24, symbols: false);
             $user = User::query()->create([
                 'first_name' => 'Super',
                 'middle_name' => null,
                 'last_name' => 'Admin',
                 'email' => 'superadmin@tameer.com',
                 'phone' => '+201000000000',
-                'password' => Hash::make('password'),
+                'password' => $password,
                 'status' => UserStatusEnum::ACTIVE,
             ]);
             $user->assignRole(UserRoleEnum::SUPER_ADMIN);
+            $this->command?->line('Temporary password for '.$user->email.': '.$password);
         }
 
         // Create a few visible notifications.

@@ -26,7 +26,7 @@ class UpdateProfileRequest extends FormRequest
 
         return [
             'name' => ['sometimes', 'string', 'max:255'],
-            'email' => ['sometimes', 'email', Rule::unique('users', 'email')->ignore($userId)],
+            'email' => ['sometimes', 'email', Rule::unique('users', 'email')->ignore($userId)->whereNull('deleted_at')],
             'phone' => ['sometimes', 'nullable', 'string', 'max:20'],
         ];
     }

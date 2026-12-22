@@ -6,6 +6,7 @@ import 'package:tameer_client/core/routes/app_router.dart';
 import 'package:tameer_client/domain/entities/orders/order.dart';
 import 'package:tameer_client/features/Roles/technician/home/components/home_buttons.dart';
 import 'package:tameer_client/features/Roles/technician/home/components/home_header.dart';
+import 'package:tameer_client/features/Roles/technician/home/components/offline_failures_banner.dart';
 import 'package:tameer_client/features/Roles/technician/orders/components/order_card.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
@@ -62,6 +63,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage> {
           child: Column(
             children: [
               if (stats != null) HomeHeader(technicianStats: stats),
+              const OfflineFailuresBanner(),
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: ordersBloc.refreshTechnicianStats,

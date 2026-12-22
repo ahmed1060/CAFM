@@ -9,7 +9,7 @@ import {
   BaseRadioCard,
   BaseRadioCardRoot,
 } from "@/core/components/ui/cards/BaseRadioCard";
-import { useGetAssets } from "../hooks/assetsQueries";
+import { useGetAllAssets } from "../hooks/assetsQueries";
 import { useGetProductionLines } from "./productionLines.hooks";
 import {
   ASSET_DOMAIN,
@@ -43,7 +43,8 @@ export default function IndustrialFields() {
   const needsParent = level === INDUSTRIAL_LEVEL.UNIT || level === INDUSTRIAL_LEVEL.COMPONENT;
 
   // Parent candidates on the same site: machines, and units too for a component.
-  const parentParams = { asset_domain: ASSET_DOMAIN.INDUSTRIAL, site_id: siteId, page: 1, per_page: 200 };
+  // Merge #18: lists are paged at 100 rows (P1-39), so every page is read (useGetAllAssets).
+  const parentParams = { asset_domain: ASSET_DOMAIN.INDUSTRIAL, site_id: siteId };
   const { data: machinesData, isFetching: fetchingMachines } = useGetAssetsWhen(
     industrial && needsParent && !!siteId,
     { ...parentParams, industrial_level: INDUSTRIAL_LEVEL.MACHINE },
@@ -224,7 +225,7 @@ export default function IndustrialFields() {
   );
 }
 
-/** useGetAssets that only runs when needed (the shared hook always runs). */
+/** Every page of the asset list, only when needed. */
 function useGetAssetsWhen(enabled: boolean, params: Record<string, unknown>) {
-  return useGetAssets(enabled ? params : undefined, enabled);
+  return useGetAllAssets(params, { enabled });
 }

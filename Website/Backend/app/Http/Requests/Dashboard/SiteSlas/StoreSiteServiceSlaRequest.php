@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Dashboard\SiteSlas;
 
 use App\Enums\ServiceTypeEnum;
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,9 +29,12 @@ class StoreSiteServiceSlaRequest extends FormRequest
                 \Illuminate\Validation\Rule::requiredIf(fn () => $this->user()?->isSuperAdmin()),
                 'nullable',
                 'integer',
-                'exists:sites,id',
+                ActiveExists::live('sites'),
             ],
-            'service_type' => ['required', 'integer', Rule::in(ServiceTypeEnum::all())],
+            // P1-31 (D1): the SLA is set per department. service_type is kept for app versions
+            // already installed and is mapped to the company's same-named department (else Maintenance).
+            'department_id' => ['nullable', 'integer'],
+            'service_type' => ['sometimes', 'nullable', 'integer', Rule::in(ServiceTypeEnum::all())],
             'priority' => ['required', 'integer', 'in:1,2,3,4'], // 1=emergency, 2=high, 3=medium, 4=low
             'response_time_during_minutes' => ['required', 'integer', 'min:0'],
             'resolution_time_during_minutes' => ['required', 'integer', 'min:0'],

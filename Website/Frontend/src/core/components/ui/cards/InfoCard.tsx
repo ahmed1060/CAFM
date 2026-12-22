@@ -1,9 +1,10 @@
 import { Box, VStack, HStack, Text, Icon } from "@chakra-ui/react";
-import bg_layer from "../../../../assets/BG_Card_layer.png";
+import bg_layer from "../../../../assets/BG_Card_layer.webp";
 import { formatNumber } from "@/core/utils/main.constants";
 import { GoArrowRight } from "react-icons/go";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
+import { keyboardClick } from "@/core/utils/a11y";
 
 interface filters {
   status?: string | number;
@@ -68,7 +69,7 @@ export function InfoCard({
         boxShadow: "0 0 10px rgba(0,0,0,0.2)",
         "& .hover-arrow": { opacity: 1, transform: "translateX(0)" },
       }}
-      onClick={() => {
+      {...keyboardClick} onClick={() => {
         if (goto) {
           navigate(goto, { state: { filters } });
         }

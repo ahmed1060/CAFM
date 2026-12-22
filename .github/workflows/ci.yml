@@ -1,0 +1,210 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [v2, main]
+  # The Deploy workflow runs these checks first (P1-37).
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    # PHP 8.3 like the V2 server (owner, 17 Dec 2026: composer.json requires ^8.3).
+    # The separate 8.2 job is gone; 8.3 gave the same results since P1-41.
+    name: Backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Website/Backend
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: tameer_test
+          MYSQL_USER: cafm
+          MYSQL_PASSWORD: ci-test-password
+          MYSQL_ROOT_PASSWORD: ci-root-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring, xml, curl, zip, gd, intl, bcmath, imagick, redis
+          tools: composer:v2
+          # P1-36: line coverage, reported in the job summary, never enforced.
+          coverage: pcov
+      - run: composer validate
+      - run: composer install --no-interaction --prefer-dist
+      - name: Run PHPUnit and compare with the Phase 1 baseline
+        env:
+          DB_USERNAME: cafm
+          DB_PASSWORD: ci-test-password
+        run: |
+          APP_KEY="base64:$(php -r 'echo base64_encode(random_bytes(32));')"
+          export APP_KEY
+          phpunit_status=0
+          php vendor/bin/phpunit --log-junit phpunit.junit.xml --coverage-clover coverage.clover.xml || phpunit_status=$?
+          php ../../scripts/ci/compare-baseline.php phpunit.junit.xml "$phpunit_status"
+      - name: Upload PHPUnit report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-phpunit
+          path: Website/Backend/phpunit.junit.xml
+      - name: Coverage summary (report only, P1-36)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          {
+            echo '### Backend coverage'
+            echo '| Part | Covered | Percent |'
+            echo '| --- | --- | --- |'
+            python3 ../../scripts/ci/coverage-summary.py 'Backend (app/)' coverage.clover.xml
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: Website/Backend/coverage.clover.xml
+          if-no-files-found: ignore
+      - name: Composer audit (all advisories, report only)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: composer audit --locked
+      - name: Composer audit (fails on High and Critical)
+        if: ${{ !cancelled() }}
+        # Listed exceptions, each with its reason, are in composer.json under config.audit.ignore.
+        run: composer audit --locked --ignore-severity=low --ignore-severity=medium
+      - name: Pint (blocking since the Phase 1 end merge, P1-42)
+        if: ${{ !cancelled() }}
+        run: php vendor/bin/pint --test
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Website/Frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Website/Frontend/package-lock.json
+      - run: npm ci
+      - name: Permission names match the backend (P1-22)
+        run: npm run permissions:check
+      - run: npx tsc -b
+      - run: npm run build
+      - name: Unit and component tests (Vitest, P1-36)
+        run: npm test
+      - name: Coverage (report only, P1-36)
+        # Runs the same tests again with coverage. The provider is installed here, at the
+        # installed Vitest's own version, and not saved to package.json; nothing fails on it.
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          npm install --no-save "@vitest/coverage-v8@$(node -p "require('vitest/package.json').version")"
+          npx vitest run --coverage.enabled --coverage.provider=v8 --coverage.reporter=lcov --coverage.reporter=text-summary --coverage.reportsDirectory=coverage --coverage.include='src/**'
+          {
+            echo '### Web coverage'
+            echo '| Part | Covered | Percent |'
+            echo '| --- | --- | --- |'
+            python3 ../../scripts/ci/coverage-summary.py 'Web (src/)' coverage/lcov.info
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: Website/Frontend/coverage/lcov.info
+          if-no-files-found: ignore
+      - name: ESLint (errors fail; warnings are reported)
+        # P1-42: blocking since the last errors were fixed (2026-12-16).
+        if: ${{ !cancelled() }}
+        run: npm run lint
+
+  deploy-config:
+    name: Server config (deploy/)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell scripts pass shellcheck
+        run: git ls-files -z 'deploy/*.sh' 'deploy/**/*.sh' | xargs -0 shellcheck --severity=warning
+      - name: Release and rollback scripts (stub php)
+        run: bash deploy/tests/release-test.sh
+      - name: Workflows pass actionlint
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
+          ./actionlint -color
+      - name: nginx real-IP config lists every Cloudflare range in the firewall lists
+        run: |
+          cat deploy/firewall/cloudflare-ips-v4.txt deploy/firewall/cloudflare-ips-v6.txt | while read -r range; do
+            grep -qx "set_real_ip_from $range;" deploy/nginx/cloudflare-realip.conf || { echo "missing $range"; exit 1; }
+          done
+          test "$(grep -c '^set_real_ip_from ' deploy/nginx/cloudflare-realip.conf)" = "$(cat deploy/firewall/cloudflare-ips-v4.txt deploy/firewall/cloudflare-ips-v6.txt | wc -l)"
+      - name: nginx -t with the deploy/nginx files
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q nginx
+          sudo rm -f /etc/nginx/sites-enabled/default
+          sudo mkdir -p /etc/ssl/cloudflare
+          sudo openssl req -x509 -nodes -newkey rsa:2048 -days 1 -subj '/CN=ci.invalid' \
+            -keyout /etc/ssl/cloudflare/origin.key -out /etc/ssl/cloudflare/origin.pem
+          sudo cp deploy/nginx/*.conf /etc/nginx/conf.d/
+          sudo nginx -t
+      - name: MySQL accepts deploy/mysql/cafm.cnf
+        # Copied under /etc/mysql first: the runner's AppArmor profile lets mysqld read config only there.
+        run: |
+          mysqld --version
+          sudo install -m 644 deploy/mysql/cafm.cnf /etc/mysql/cafm-ci.cnf
+          sudo mysqld --defaults-file=/etc/mysql/cafm-ci.cnf --user=mysql --validate-config
+
+  mobile:
+    # Blocking since P1-36 (2026-12-16): analyzer errors and failing tests fail the job;
+    # infos and warnings are reported (401 on 2026-12-16, all from before Phase 1).
+    name: Mobile
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Mobile App
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.35.7'
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test --coverage
+      - name: Coverage summary (report only, P1-36)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          {
+            echo '### Mobile coverage'
+            echo '| Part | Covered | Percent |'
+            echo '| --- | --- | --- |'
+            python3 ../scripts/ci/coverage-summary.py 'Mobile (lib/)' coverage/lcov.info
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-coverage
+          path: Mobile App/coverage/lcov.info
+          if-no-files-found: ignore
