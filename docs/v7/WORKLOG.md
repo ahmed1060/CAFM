@@ -19,30 +19,33 @@ Shared log for the V7 work on branch `v7-industrial`. Two people work on it: **M
 
 | Step | Who | Since |
 |---|---|---|
-| S2 mobile part (spec below) | **Arafa** (owner's decision, 2026-12-13) | 2026-12-13 |
+| S2 mobile part (spec below) | **Moez / Claude** (owner, 2026-12-22: the mobile work moves from Arafa to Moez's side; Arafa knows). Built on `claude/mobile-industrial`, not tested on a device yet | 2026-12-22 |
+| Device testing of the 2026-12-22 branches | **Moez**, last, on `v7-industrial` after they are merged in | — |
 | S7 rehearsal on the VM or demo server | waiting for Moez's go | — |
 
 ## Temporary until Phase 1 (V7-TEMP)
 
 Some V7 items need something Arafa builds in Phase 1. The owner's decision (2026-12-13): build them now in a simple form, and mark each one so everyone knows it is temporary. In the code every such place carries a comment starting with **`V7-TEMP(P1-xx)`** (search the repo for `V7-TEMP`). When that Phase 1 task is merged into this branch, the item is switched to the Phase 1 version and its row moves to the log.
 
-| Item (step) | Temporary form now | Becomes, after | Where |
-|---|---|---|---|
-| The machine on a request must be at the request's site (S2) | `MachineOnRequestGuard::assertAtSite()` called in `CorrectiveWorkOrderController` store and update, and in the staff correction | Phase 1 resolves the site before validation and checks the asset for every endpoint (WO-09); remove these calls (**P1-10**) | `CorrectiveWorkOrderController` (two calls), `app/Services/Industrial/MachineOnRequestGuard.php` |
-| "Require machine scan" applies to Hard-service requests (S2, decision M2) | Hard-service = the request type **Maintenance** (`MachineOnRequestGuard::scanRequired()`, and the web note field in `DetailInputs.tsx`) | Hard-service = the request's department is Hard, once the type is merged into Department (**P1-31**) | `app/Services/Industrial/MachineOnRequestGuard.php`, `DetailInputs.tsx` |
-| The machine field on the web request form shows for every request type (S2) | Shown always, optional | Show it by department (Hard-service, decision M2) once the type is merged into Department (**P1-31**) | `requests/components/CreateWorkOrder/DetailInputs.tsx` |
-| Spare-part moves are checked in one service (S3) | `WorkOrderPartService` allows only requested → approved → issued → used, or requested → rejected / cancelled | The moves join the work-order state machine (**P1-25**) | `app/Services/Industrial/WorkOrderPartService.php` |
-| Who requests, fits and cancels a spare part (S3) | Permission `work_orders.edit` (and staff or the assigned technician) | `work_orders.execute` (**P1-18**, `docs/v2/BRANCHING.md`) | `WorkOrderPartController` (middleware), `WorkOrderPartResource` (`can`), `WorkOrderPartsPanel.tsx` |
-| The S3 permission migration grants the role inline (S3) | Spatie calls written in the migration (adds only, same as the helper) | `RolePermissions::grant()` (**P1-03**) for new migrations; this one stays as it ran | `2026_12_13_110200_add_work_order_parts_approve_permission.php` |
-| Who issues a spare part (S3) | The approvers (`work_order_parts.approve`): there is no store keeper yet (DECISIONS: Deferred) | The store keeper, in the warehouse module (Phase 3); marked `V7-TEMP(store-keeper)` | `WorkOrderPartService::issue()` |
-| Machine-schedule PPM work orders are numbered and created like the classic generator (S4) | `WorkOrder::generateNextWoNumber()`, `created_by` = the first user, no service layer | Safe numbering and creation through the service (**P1-26**); merge P1-26 in before V7 goes live | `RunningHoursSchedule::createIfDue()` |
-| Machine-schedule PPM work orders get no department (S4) | As the classic generator today | The plan's PPM department (**P1-32**) | `RunningHoursSchedule::createIfDue()` |
-| A finished PPM restarts the machine's count from a model observer (S4) | `WorkOrderAssetObserver` calls `RunningHoursSchedule::onPpmClosed()` | Called from the state machine's close transition (**P1-25**) | `app/Observers/Industrial/WorkOrderAssetObserver.php` |
-| The mobile app sends no counter reading when a PPM is finished (S4, decision Q4) | The next count starts from the last reading on record; the system log says so (`reading_given_at_finish: false`) | The app asks for the reading (mobile, Arafa: see "S4 mobile part" below) | `RunningHoursSchedule::onPpmClosed()` |
-| The S4 permission migration grants the roles inline (S4) | As in S3 | `RolePermissions::grant()` (**P1-03**) for new migrations | `2026_12_13_120300_add_asset_meters_record_permission.php` |
-| Asset status and maintenance dates follow work orders (S2) | A `WorkOrder` model observer calls `AssetMaintenanceState::refresh()` on every relevant change | The work-order state machine calls `refresh()` from its transitions; the observer goes (**P1-25**) | `app/Observers/Industrial/WorkOrderAssetObserver.php`, `AppServiceProvider` (one line), `app/Services/Industrial/AssetMaintenanceState.php` |
+| Item (step) | Temporary form now | Becomes, after | Where | State on 2026-12-22 (after v2 is merged in, `claude/merge-v2-into-v7`) |
+|---|---|---|---|---|
+| The machine on a request must be at the request's site (S2) | `MachineOnRequestGuard::assertAtSite()` called in `CorrectiveWorkOrderController` store and update, and in the staff correction | Phase 1 resolves the site before validation and checks the asset for every endpoint (WO-09); remove these calls (**P1-10**) | `CorrectiveWorkOrderController` (two calls), `app/Services/Industrial/MachineOnRequestGuard.php` | **Done in the merge** for create and update (v2's request-side site check, decision #10). The one call left, the staff machine correction in `RequestMachineController`, **stays** by decision #10: without it staff could set a machine from another site. Only the comment changes |
+| "Require machine scan" applies to Hard-service requests (S2, decision M2) | Hard-service = the request type **Maintenance** (`MachineOnRequestGuard::scanRequired()`, and the web note field in `DetailInputs.tsx`) | Hard-service = the request's department is Hard, once the type is merged into Department (**P1-31**) | `app/Services/Industrial/MachineOnRequestGuard.php`, `DetailInputs.tsx` | **Done in the merge**: `scanRequired()` checks the request's department is Hard **and** the machine is Industrial (decision #14). Only the comment and this row are left |
+| The machine field on the web request form shows for every request type (S2) | Shown always, optional | Show it by department (Hard-service, decision M2) once the type is merged into Department (**P1-31**) | `requests/components/CreateWorkOrder/DetailInputs.tsx` | **Done in the merge**: the field shows by department. Only this row is left |
+| Spare-part moves are checked in one service (S3) | `WorkOrderPartService` allows only requested → approved → issued → used, or requested → rejected / cancelled | The moves join the work-order state machine (**P1-25**) | `app/Services/Industrial/WorkOrderPartService.php` | **Keep**: Phase 1's state machine (`App\Support\WorkOrderTransitions`) is for work orders, not parts, so moving the part moves gains nothing. Drop the label |
+| Who requests, fits and cancels a spare part (S3) | Permission `work_orders.edit` (and staff or the assigned technician) | `work_orders.execute` (**P1-18**, `docs/v2/BRANCHING.md`) | `WorkOrderPartController` (middleware), `WorkOrderPartResource` (`can`), `WorkOrderPartsPanel.tsx` | **Done in the merge**: `work_orders.execute` (decision #16). Only this row is left |
+| The S3 permission migration grants the role inline (S3) | Spatie calls written in the migration (adds only, same as the helper) | `RolePermissions::grant()` (**P1-03**) for new migrations; this one stays as it ran | `2026_12_13_110200_add_work_order_parts_approve_permission.php` | **Nothing to do**: the migration has run and stays as it ran; new migrations use `RolePermissions::grant()`. Drop the label |
+| Who issues a spare part (S3) | The approvers (`work_order_parts.approve`): there is no store keeper yet (DECISIONS: Deferred) | The store keeper, in the warehouse module (Phase 3); marked `V7-TEMP(store-keeper)` | `WorkOrderPartService::issue()` | **Open**: waits for the warehouse module (Phase 3). Can't be removed yet |
+| Machine-schedule PPM work orders are numbered and created like the classic generator (S4) | `WorkOrder::generateNextWoNumber()`, `created_by` = the first user, no service layer | Safe numbering and creation through the service (**P1-26**); merge P1-26 in before V7 goes live | `RunningHoursSchedule::createIfDue()` | **Half done in the merge**: `created_by` is the hidden System account (decision #15). **Left:** the number still comes from `WorkOrder::generateNextWoNumber()` without the duplicate-number retry that Phase 1's `WorkOrderService` uses, so two orders made at the same moment could clash. Small fix: create through the service. Industrial only |
+| Machine-schedule PPM work orders get no department (S4) | As the classic generator today | The plan's PPM department (**P1-32**) | `RunningHoursSchedule::createIfDue()` | **Done in the merge**: the plan's department, or Maintenance for an old plan with none (decision #15). The comment in `RunningHoursSchedule` is out of date |
+| A finished PPM restarts the machine's count from a model observer (S4) | `WorkOrderAssetObserver` calls `RunningHoursSchedule::onPpmClosed()` | Called from the state machine's close transition (**P1-25**) | `app/Observers/Industrial/WorkOrderAssetObserver.php` | See the last row: same observer |
+| The mobile app sends no counter reading when a PPM is finished (S4, decision Q4) | The next count starts from the last reading on record; the system log says so (`reading_given_at_finish: false`) | The app asks for the reading (mobile, Arafa: see "S4 mobile part" below) | `RunningHoursSchedule::onPpmClosed()` | **Open**: needs a screen in the app (S4 mobile part below). Nothing to delete. Industrial only |
+| The S4 permission migration grants the roles inline (S4) | As in S3 | `RolePermissions::grant()` (**P1-03**) for new migrations | `2026_12_13_120300_add_asset_meters_record_permission.php` | **Nothing to do**, as the S3 migration. Drop the label |
+| Asset status and maintenance dates follow work orders (S2) | A `WorkOrder` model observer calls `AssetMaintenanceState::refresh()` on every relevant change | The work-order state machine calls `refresh()` from its transitions; the observer goes (**P1-25**) | `app/Observers/Industrial/WorkOrderAssetObserver.php`, `AppServiceProvider` (one line), `app/Services/Industrial/AssetMaintenanceState.php` | **Needs work before it goes.** If the observer were deleted: an Industrial machine would no longer go to Under maintenance and back, its last and next PPM dates would stop, and the running-hours count would not restart when a PPM closes (next PPM due at the wrong time). Facility is not affected (manual, decision of 2026-12-22). Phase 1's transitions cover status changes only, not create, delete or a changed asset, so moving the calls there means many call sites. **Recommended (not decided):** keep the observer as the permanent design and drop the label |
 
-## S2 mobile part: for Arafa (owner's decision, 2026-12-13)
+## S2 mobile part (owner's decision, 2026-12-13; moved to Moez / Claude on 2026-12-22)
+
+The client request screen is built on `claude/mobile-industrial` (2026-12-22, see "Branches waiting for v7" below), with the 2026-12-22 rules: the scan applies to a Hard department and an Industrial machine (decision #14), not to the type Maintenance. Not tested on a device yet. **Still open:** the supervisor's **Change machine** on the request details (second row of the table).
 
 The backend for this is done and tested on this branch (`MachineOnRequestTest`, `MachineScanRuleTest`). What the app needs:
 
@@ -53,12 +56,90 @@ The backend for this is done and tested on this branch (`MachineOnRequestTest`, 
 
 Errors come back as 422 with the field: `asset_id`, `scan_token` or `machine_note`. Neither endpoint needs `assets.view_*` (client users don't have it, R10).
 
-## S4 mobile part: for Arafa (when the app is next worked on)
+## S4 mobile part (still open on 2026-12-22; the mobile work is now on Moez's side)
 
 | Screen | Behaviour | Backend |
 |---|---|---|
 | Technician: finish a PPM | When the PPM's plan has an hours interval, ask for the machine's counter (show the last reading); send it before finishing | `GET /api/v1/assets/{asset_id}/meter-readings` (`plans[]` has `hours_interval`, `current_hours` the last reading); `POST /api/v1/assets/{asset_id}/meter-readings` with `reading` and `work_order_id`, then the usual finish. 422 `reading` if lower than the last |
 | Technician: machine (after a QR scan) | Optional: record a reading | `POST /api/v1/assets/{id}/meter-readings` (`asset_meters.record`) |
+
+## Decisions of 2026-12-22 (owner, merging v2 into this branch)
+
+Moez gave these on calls on 2026-12-22, while v2 (Phase 1) was merged into this branch. His words are quoted where the chat has them. They add to `docs/v2/DECISIONS.md` and change nothing in it. A Phase 1 decision there still wins over this list.
+
+**Ground rules**
+
+- **Industrial only.** A new industrial rule applies only when the asset's domain is Industrial, and never changes Facility behaviour. Facility keeps v2.
+- **Branches.** Each feature goes on its own `claude/*` branch off the merge branch. A branch goes into `v7-industrial` only after its checks pass and Moez says yes ("تمام كده"). Nothing is merged into `main` or `v2` from here. Moez merges v2 into main himself after his Phase 1 smoke test on dev.
+- **Platform check first.** Run a full platform check (mapping, assets linked to PPMs, everything) on the merge branch before it lands on v7 ("ممكن تبقى دي ستيب أولية، قبل الميرج على طول"). Use seeder data on a local MySQL only, never client data or the live database.
+- **Device testing last,** by Moez, on v7 (v7 is not live).
+- **Mobile.** The mobile (Flutter) work moves from Arafa to Moez's side; Arafa knows ("معاك عرف يا صاحبي، كمل الموبايل عندك").
+
+**The merge conflicts**
+
+| # | Decision |
+|---|---|
+| 9 | The PPM plan template keeps Department in column K (v2). The running-hours columns move from K–N to L–O. V7's own Excel files, outside the repo, need their columns shifted. |
+| 10 | v2's request-side site check replaces `setSiteIdForCreate` / `assertAtSite` on corrective create and update. The site check stays in `RequestMachineController` (staff machine correction). |
+| — | Asset status: v7's automatic status and dates from work orders, and the lock on editing them by hand, apply to Industrial assets only. Facility stays manual, as in v2 ("ماشي اندستريال بس"). |
+| — | Open-order warning: an Industrial machine with an In progress or On hold order (PPM or corrective) is not refused on a new corrective request. The asset options and lookup name the open order, the form warns, and the user chooses. An Offline Industrial machine is accepted. Facility keeps v2's rule (Operational or Critical only) ("لا تمام كده"). |
+| 11 | Corrective requests are for both domains. The request's domain is its asset's domain, otherwise the site's; the user picks only on a Both site with no asset. The asset is required on a Hard department for Industrial requests only; Facility stays as v2, shown and optional ("Industrial بس"). |
+| 12 | Keep both PPM kinds. A running-hours or calendar-limit schedule is Industrial only: allowed only when every asset in the plan is Industrial, and the server refuses it otherwise ("موافق"). |
+| 13 | Spare parts are for both domains, on v7's one `work_order_parts` table; the old `WorkOrderSparePart` test import is dropped. Later branch: rows copied from the old tables (`legacy_source` set) are Facility, new v7 parts are Industrial ("امشي كده"). Per-asset parts list (BOM) for Industrial: an asset is required to add a part and only that machine's parts show; Facility is unchanged ("اه تمام، يمشي كده"). **Not built:** it needs a parts catalog and asset–part links, and neither exists. |
+| 14 | The machine scan rule stays a per-site switch, off by default. It applies when the site's switch is on, the department is Hard and the machine is Industrial. No client fallback. Keep the switch off on real sites until the app's scan button (`claude/mobile-industrial`) is on v7. |
+| 15 | A machine PPM with no department takes the plan's department, or Maintenance for an old plan with none. It is created by the System account. |
+| 16 | Adding, using and cancelling spare parts needs `work_orders.execute` (v7), not edit. |
+| 17 | The V7-TEMP shims stay as they are in the merge, to be cleaned up later on their own branch. Their state is in the V7-TEMP table above. |
+| 18 | Take v2's 100-row page cap and lazy-loading check as they are. Fix v7's `IndustrialFields.tsx` parent picker (`useGetAllAssets`) and the lazy-loading errors the tests show. |
+| 19 | v7's old test failures are the baseline. Regenerate `permissions.generated.ts`. |
+
+**Features decided the same day**
+
+- **Site domain.** Each site has a domain, Facility, Industrial or Both, set when the site is made. An Industrial asset is refused on a Facility-only site ("ده شيء اكيد"). Existing sites become Facility ("فاسيلتي"), except a site that already holds an Industrial asset, which becomes Both ("ممكن تعمله بوث"). The field is named **Site domain**, because sites already have a business "type" (Mall, Hospital, … Industrial). A Facility asset is **not** refused on an Industrial-only site: Claude's default, told to Moez, no objection.
+- **Mobile access per role.** A role may log in on the app only with `mobile.access`. It is on by default for every role ("اه، للاتنين"), and the server refuses mobile login without it. The app sends an `X-Client: mobile` header, which can be faked: this is a usage switch, not security. The app's tabs follow the user's permissions.
+- **Home screens by permission.** The supervisor and site manager homes check permissions, not role names ("ماشي اعملها"). Each home has its own permission ("صلاحية لكل هوم"): `mobile.supervisor_home` and `mobile.site_manager_home`, granted by migration to the supervisor and site manager roles only. Admin has no home tab in the app.
+- **Checklist required on machine plans.** A running-hours or calendar-limit plan must have a checklist ("لازم التشيك ليست يبقى اجباري"). The server refuses the plan on save, edit and Excel import. The generator makes no work order for a machine that no checklist covers. Classic (Facility) plans keep Phase 1's rules.
+
+## Branches waiting for v7 (2026-12-22)
+
+None of these is merged. Each is on GitHub, made by Claude on Moez's side. Every branch except the merge branch is cut from `claude/merge-v2-into-v7`. Tests ran on MySQL 8 locally with seeder or test data only. Nothing here has been tested on a device.
+
+| Branch | Commit(s) | What it does | Checks |
+|---|---|---|---|
+| `claude/merge-v2-into-v7` | 1794c3f | v2 (Phase 1) merged into v7, with decisions #9–#19. Fixes the spare-parts request mail, which now accepts a `WorkOrderPart`. Adds the open-order warning on the web. The running-hours command runs on one server, without overlap. | Backend 604 pass (v7 baseline had 16 failures and 7 errors). Web: tsc, lint (no errors), build, vitest 76. 20/20 seeded flows checked by a local script (not in the repo). |
+| `claude/fix-user-seeder-membership` | e913d8a | `UserSeeder` no longer adds the same site membership twice (`syncWithoutDetaching`) ("اعمله يا باشا"). | Fresh seed: 16 users. 511 seeder tests pass. |
+| `claude/mobile-access` | a09ed18, 477e537, bef87ce | `mobile.access` per role. The technician dashboard gap is closed: `reports/dashboard` now needs `dashboard.home.view`. Supervisor and site manager homes check permissions, with one permission each. App: tabs by permission. Admin and super admin get the working Requests, Assets, Reports, Notifications and Profile tabs, and the placeholder admin screens are off the tabs (their files are kept). | Backend 620 pass. App: 84 tests, `flutter analyze` 401 issues (the baseline, 0 errors). |
+| `claude/mobile-industrial` | 1c801ba, 59d2fc9 | App: machine field on a new request (list with search, or QR scan), open-order warning, scan rule (staff picking from the list give a reason; others must scan; the server checks too). On a Both site with no machine it asks Facility or Industrial, and an Industrial Hard request needs its machine. | App: 86 tests, analyze 401 (baseline). |
+| `claude/site-domain` | 3a4a0ea | Site domain on the server and web, the two migrations (`sites.site_domain`, with Both for sites that hold machines; `work_orders.request_domain`), the guards, and the site forms. | Backend 613 pass. Web: tsc, lint (14 warnings, as base), vitest 76, build. |
+| `claude/runtime-checklist` | 71f38ab | A machine plan needs a checklist: on save, edit and import, and the generator skips a machine no checklist covers. Web: the error shows under the checklist field. | Backend 608 pass. Web: tsc, eslint, vitest 77, build. |
+
+**Merge order and dependencies**
+
+1. `claude/merge-v2-into-v7` first: every other branch is built on it.
+2. `claude/site-domain` and `claude/mobile-industrial` must reach v7 **together**. The server makes `request_domain` required on a Both site with no asset, and only the app commit 59d2fc9 sends it. Without the app commit, app requests on such sites are refused.
+3. `claude/mobile-access` and `claude/mobile-industrial` both add lines at the end of the app's translation files (`app_en.arb`, `app_ar.arb`, `app_localizations*.dart`). Expect a small conflict: keep both sides, then run `flutter gen-l10n` (afterwards revert its change of `couldn't` to `couldn\'t` in a comment).
+4. The other branches are independent of each other.
+5. Suggested, not decided: put all the branches together on one integration branch, run the full suite and the platform check there, then take it into v7 once Moez says yes. This tests them the way they will be on v7.
+
+**Known gaps (2026-12-22)**
+
+- The seeders make **no PPM work orders**: several seeded plans have assets that no checklist covers, so the generator skips them (P1-34 / CLS-08). PPM generation is tested by the automated tests only, not on seeded data.
+- **No device testing** of any app change. The app was not run against a live server.
+- V7's plant data, demo files and templates are **on Moez's laptop only**. They must stay out of the repo (rule above: no client data). So the plant site, its machine plans and the 2026-12-22 rules (Both, required checklist) have not been checked on that data. From `S6-data-through-templates.md` Q3, every machine plan there has its checklist, so none should be refused (likely, not checked).
+- The supervisor and site manager app screens reported broken on 2026-12-22 could not be reproduced on seeded data. They need a device and the steps that break them.
+- `docs/v7/DATABASE.md` asks for an entry for every migration, in the same commit. The four migrations of 2026-12-22 have **no entry yet**, and each must get one on its own branch before it goes into v7:
+  - `claude/mobile-access`: `2026_12_22_100000_grant_mobile_access_permission` (gives `mobile.access` to every role; rollback takes it away) and `2026_12_22_110000_grant_mobile_home_permissions` (gives Supervisor Home to the supervisor and Site Manager Home to the site manager; rollback takes them away).
+  - `claude/site-domain`: `2026_12_22_120000_add_site_domain_to_sites_table` (adds `sites.site_domain`, default Facility, and sets Both on sites that hold an Industrial asset; rollback drops the column) and `2026_12_22_120100_add_request_domain_to_work_orders_table` (adds `work_orders.request_domain`, empty on older work orders; rollback drops the column).
+- In the app, `build_runner` fails in `injectable_generator` on `technician_work_orders_repository.dart` ("Can not resolve function type"). This was already the case before 2026-12-22. The JSON files it would make were edited by hand on the mobile branches.
+
+**Left to build (in order of need, none started)**
+
+- `V7-TEMP` cleanup branch (decision #17), from the state column of the table above: drop the labels that are done, keep the site check and the asset observer as permanent, and create machine PPM work orders through the service with the numbering retry.
+- The app asks for the counter reading when a PPM is finished (S4 mobile part).
+- A parts catalog and asset–part links, then the spare-part domain and the per-asset parts list (decision #13).
+- A store keeper who issues parts, in the warehouse module (Phase 3).
+- An app parts screen for the technician (S3 note).
+- The supervisor's Change machine screen in the app (S2 mobile part).
 
 ## Plan (V7 track)
 
@@ -70,7 +151,7 @@ Scope decision (owner, 2026-12-09): build what V7 needs, in this order. Phase 2 
 |---|---|---|---|
 | [x] | **S0 Setup** | Branch `v7-industrial` from `claude/serene-clarke-kgbolo` (since 2026-12-13 it takes `main` in, per `docs/v2/BRANCHING.md`); this log; local PHP 8.2 + MySQL 8.0 to run migrations and tests before every push (`LOCAL-SETUP.md`), test baseline (`test-baseline.md`) | — |
 | [x] | **S1 Asset Type** | `facility` / `industrial` on every asset (default `facility`, so nothing changes for existing assets). It decides which fields and screens show. Design first (`docs/v7/S1-asset-type.md`), reviewed by both, then code | Owner's concept, 2026-12-01 |
-| [x] | **S2 Machines on work orders** (web and backend; mobile part open) | Asset status and maintenance dates derived from work orders; the machine on corrective requests (pick or scan, staff can correct) | 2.C (CLS-09, G11) |
+| [x] | **S2 Machines on work orders** (web and backend; mobile request screen built on `claude/mobile-industrial` 2026-12-22, not device-tested; supervisor Change machine still open) | Asset status and maintenance dates derived from work orders; the machine on corrective requests (pick or scan, staff can correct) | 2.C (CLS-09, G11) |
 | [x] | **S3 Spare parts** | One `work_order_parts` table with a status (requested → approved → issued → used) for both work-order types | 2.D (CLS-10) |
 | [x] | **S4 Running-hours PPM** | Meter readings per machine; a PPM plan's trigger (calendar / running hours / whichever first); hours due per asset; the generator's hours branch; the reading recorded when a work order closes | Phase 3, operating-hours PPM |
 | [x] | **S5 Web screens** | Machine page with its counter, readings round for a line, plan form trigger, line dashboard | Plan of 2026-12-01 |
@@ -83,6 +164,7 @@ Merge order (`docs/v2/BRANCHING.md`): `v2-phase1` → `main` first (Moez reviews
 
 | Date | Who | What | Commit | Left |
 |---|---|---|---|---|
+| 2026-12-22 | Moez / Claude | **v2 (Phase 1) merged into this branch, and five feature branches on top, none merged yet.** Decisions #9–#19 and the features decided that day are in "Decisions of 2026-12-22" above. Branches, checks, merge order and gaps are in "Branches waiting for v7". The V7-TEMP table has a state column from that day's review. The S2 mobile part moved to Moez's side. `test-baseline.md` updated (604, all pass). This entry is docs only. | 1794c3f, e913d8a, a09ed18, 477e537, bef87ce, 1c801ba, 59d2fc9, 3a4a0ea, 71f38ab, (this commit) | Moez's yes on each branch; integration branch and platform check; device tests; V7-TEMP cleanup; parts catalog |
 | 2026-12-13 | Moez / Claude | **S7, local part.** `S7-qa-and-demo.md`: 27 test cases (S1–S6), each with its automated test and its local result (all pass; TC-13's export test fails here as in the baseline). Rehearsal on the plant's data on the local copy: a readings round opened a 500 h PPM live; assigned, 20 tasks done, a part requested → approved → issued → used, counter at finish, photo, finished; the next count started from the finishing reading. Found and fixed: the PPM plan form sent an empty description, which the API refuses, so a plan imported without one (every S6 plan) could not be edited from the form (`PPMPlanForm.tsx`, one field; old bug). ESLint: our files have no error (one unused directive removed in `MachineScheduleFields.tsx`); the 7 errors in `AssetDetails.tsx` are old lines. `vite build` passes; `tsc -b` stops at the 6 old casing errors on Windows (FE-02, fixed on Linux by P1-02). Checks rule above updated (CI decision: wait for `v2-phase1`). The demo script and the demo state scripts are with the owner's plant documents, not in the repo. | (this commit) | VM rehearsal when Moez says |
 | 2026-12-13 | Moez / Claude | **S6 done** (Q1–Q6 approved as recommended). Code: asset template columns N–V (domain, level, parent serial, line code, area, position, criticality, starting counter and date) with drop-downs and notes; `App\Imports\Support\IndustrialAssetRows` applies the S1 guard and the S2 manual-field guard per row, makes a parent listed in the same file from its own row first (chunks may run in any order), records the starting counter as an imported reading; PPM plan template columns K–N (running hours, calendar every N, last done date and hours of the row's asset; `RunningHoursSchedule::setLastDone()`); a machine plan's start date kept when the import also computes `next_due`. 5 tests in `IndustrialTemplatesTest.php`. Existing files changed: `AssetTemplateExport`, `AssetTemplateImport` (industrial rows routed to the helper; three methods made public for it), `PpmPlanTemplateExport`, `PpmPlanTemplateImport`, `PpmPlanScheduleObserver`. Data (local copy only, files on Moez's machine, not in the repo): the plant site emptied and loaded again through the four templates in order, every row with zero errors; the line dashboard shows each machine's next PPM. `LOCAL-SETUP.md`: `max_execution_time = 600` for local imports. Full suite: 180 tests, no new failure. | 6a2d964, (this commit) | S7 |
 | 2026-12-13 | Moez / Claude | **S6 design** written: `S6-data-through-templates.md` (asset template +9 columns with the S1 rules and a starting counter; PPM plan template +4 columns; how the plant's tasks become checklists and plans). Six questions (Q1–Q6) for Moez. | (this commit) | Answers to Q1–Q6, then code |
