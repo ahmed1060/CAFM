@@ -24,6 +24,7 @@ import { useAddSite, useAddSiteSLA } from "../../hooks/sitesMutations";
 import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
 import { useCompanySiteManagerOptions } from "../../hooks/companySiteManagers";
 import { siteTypeOptions } from "../../utils/sites.constants";
+import SiteDomainField from "../SiteDomainField";
 
 type CreateSiteFormValues = z.infer<ReturnType<typeof getSiteSchema>>;
 
@@ -36,6 +37,9 @@ const getSiteSchema = (t: (key: string) => string) =>
     site_type: z.coerce
       .number({ message: t("form.validation.required_site_type") })
       .min(1, t("form.validation.required_site_type")),
+    site_domain: z.coerce
+      .number({ message: t("form.validation.required_site_domain") })
+      .min(1, t("form.validation.required_site_domain")),
     address: z.object({
       en: z.string().min(1, t("form.validation.required_en_address")),
       ar: z.string().min(1, t("form.validation.required_ar_address")),
@@ -145,6 +149,7 @@ export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
     defaultValues: {
       name: { en: "", ar: "" },
       site_type: undefined,
+      site_domain: undefined,
       address: { en: "", ar: "" },
       city: "",
       country: "",
@@ -254,6 +259,11 @@ export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
                 />
               </BaseField>
             )}
+          />
+          <SiteDomainField
+            control={control}
+            name="site_domain"
+            error={errors.site_domain?.message}
           />
           {/* company */}
           <Controller

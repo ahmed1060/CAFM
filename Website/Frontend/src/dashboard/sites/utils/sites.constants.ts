@@ -19,6 +19,15 @@ export const siteTypeOptions: (BaseSelectOptionsType & { color: string })[] = la
   { label: "Office", value: "7", color: "blue" },
 ]);
 
+// The site's domain: which kind of assets it holds (owner decision, Dec 22).
+export const SITE_DOMAIN = { FACILITY: 1, INDUSTRIAL: 2, BOTH: 3 } as const;
+
+export const siteDomainOptions: BaseSelectOptionsType[] = labelled("site_domain", [
+  { label: "Facility", value: "1" },
+  { label: "Industrial", value: "2" },
+  { label: "Facility and Industrial", value: "3" },
+]);
+
 export const contractTypeOptions: BaseSelectOptionsType[] = [
   { label: "Basic Support", value: "1" },
   { label: "Standard Support", value: "2" },

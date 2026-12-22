@@ -191,6 +191,8 @@ export type CreateWorkOrderInputs = {
   asset_id: number | null;
   // V7 / CAFM Industrial (S2, decision M2): why the machine was picked, not scanned
   machine_note?: string;
+  // Site domain (Dec 22): on a Both site with no asset, the user picks Facility or Industrial
+  request_domain?: number;
   external_request_id: number | string | null;
   external_source: string | null;
   photos?: string[];

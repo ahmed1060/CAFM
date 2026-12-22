@@ -37,6 +37,8 @@ class Site extends Model
         'site_code',
         'client_name',
         'site_type',
+        // Owner decision (Dec 22): Facility / Industrial / Both (SiteDomainEnum).
+        'site_domain',
         'status',
 
         // Location
@@ -67,6 +69,7 @@ class Site extends Model
         'working_hours_start' => 'string',
         'working_hours_end' => 'string',
         'site_type' => 'integer',
+        'site_domain' => 'integer',
         'status' => 'integer',
         'contract_type' => 'integer',
         'working_hours_type' => 'integer',

@@ -24,6 +24,7 @@ use App\Jobs\GenerateSiteFullExportJob;
 use App\Models\ExportBatch;
 use App\Models\Site;
 use App\Models\User;
+use App\Services\Industrial\SiteDomainGuard;
 use App\Services\QueuedImportService;
 use App\Services\SiteService;
 use App\Support\PublicErrorMessage;
@@ -417,6 +418,7 @@ class SiteController extends Controller implements WritesListExport
     {
         $data = $request->validated();
         $this->authorizeCompanyDestination($request->user(), (int) $data['company_id']);
+        app(SiteDomainGuard::class)->prepareCreate($data);
         $site = $this->siteService->create($data);
 
         return $this->responseResource(
@@ -484,6 +486,7 @@ class SiteController extends Controller implements WritesListExport
         if (isset($data['company_id'])) {
             $this->authorizeCompanyDestination($request->user(), (int) $data['company_id']);
         }
+        app(SiteDomainGuard::class)->prepareUpdate($site, $data);
         $site = $this->siteService->update($site, $data);
 
         return $this->responseResource(

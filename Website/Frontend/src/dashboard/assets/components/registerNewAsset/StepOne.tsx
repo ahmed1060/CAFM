@@ -229,7 +229,11 @@ export default function StepOne({ isEdit = false }: { isEdit?: boolean }) {
         />
       )}
       {/* V7 / CAFM Industrial (S1): after the site, which the parent and line lists need */}
-      <IndustrialFields />
+      <IndustrialFields
+        siteDomainOf={(siteId) =>
+          sitesData?.data?.data?.find((site) => String(site.id) === String(siteId))?.site_domain
+        }
+      />
       <BaseField
         label={t("modals.form.asset_name_en")}
         error={errors.name?.en?.message}>

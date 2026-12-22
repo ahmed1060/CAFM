@@ -6,6 +6,7 @@ use App\Enums\AssetDomainEnum;
 use App\Enums\CompanyTypeEnum;
 use App\Enums\IndustrialLevelEnum;
 use App\Enums\ServiceClassEnum;
+use App\Enums\SiteDomainEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\UserStatusEnum;
 use App\Models\Asset;
@@ -22,7 +23,8 @@ trait IndustrialTestHelpers
 {
     private int $serial = 0;
 
-    protected function makeSite(string $name = 'Plant A'): Site
+    /** A plant: an Industrial site by default (owner decision Dec 22, site domain). */
+    protected function makeSite(string $name = 'Plant A', int $domain = SiteDomainEnum::INDUSTRIAL): Site
     {
         $company = Company::query()->create([
             'name' => $name.' Co',
@@ -33,6 +35,7 @@ trait IndustrialTestHelpers
             'company_id' => $company->id,
             'name' => ['en' => $name, 'ar' => $name],
             'status' => SiteStatusEnum::ACTIVE,
+            'site_domain' => $domain,
         ]);
     }
 

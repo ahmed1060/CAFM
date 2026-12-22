@@ -12,6 +12,8 @@ export interface SiteType {
     en: string;
   };
   site_type: number;
+  // Site domain (Dec 22): 1 Facility, 2 Industrial, 3 Both
+  site_domain?: number;
   status: number;
   address: {
     ar: string;
