@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Dashboard\Manager;
 
+use App\Enums\PermissionEnum;
 use App\Enums\PpmPlanStatusEnum;
-use App\Enums\UserRoleEnum;
 use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
 use App\Http\Controllers\Controller;
@@ -17,16 +17,23 @@ use Illuminate\Http\Request;
 class ManagerHomeController extends Controller
 {
     /**
-     * Ensure the current user is a site manager and return current site id.
+     * The site manager home goes by permission, not role name (mobile access, Dec 22). The caller
+     * must hold every permission given; it returns the current site id, or null when forbidden.
      *
-     * @return int|null Null means response already returned (forbidden).
+     * @param  list<string>  $permissions
      */
-    private function resolveManagerSiteId(Request $request): ?int
+    private function resolveManagerSiteId(Request $request, array $permissions): ?int
     {
         $user = $request->user();
 
-        if (! $user || ! $user->hasRole(UserRoleEnum::SITE_MANAGER)) {
+        if (! $user) {
             return null;
+        }
+
+        foreach ($permissions as $permission) {
+            if (! $user->can($permission)) {
+                return null;
+            }
         }
 
         return (int) ($user->current_site_id ?? 0);
@@ -37,7 +44,12 @@ class ManagerHomeController extends Controller
      */
     public function home(Request $request)
     {
-        $siteId = $this->resolveManagerSiteId($request);
+        $siteId = $this->resolveManagerSiteId($request, [
+            // Site cards: asset and PPM counts, the site's work orders and their recent activity.
+            PermissionEnum::DASHBOARD_HOME_VIEW,
+            PermissionEnum::ASSETS_VIEW_LIST,
+            PermissionEnum::PPM_VIEW_LIST,
+        ]);
         if ($siteId === null) {
             return $this->showMessage('Forbidden.', 403);
         }
@@ -95,7 +107,11 @@ class ManagerHomeController extends Controller
      */
     public function analytics(Request $request)
     {
-        $siteId = $this->resolveManagerSiteId($request);
+        $siteId = $this->resolveManagerSiteId($request, [
+            // Site-wide work figures: for those who run the site's work, not a client or technician.
+            PermissionEnum::ANALYTICS_VIEW,
+            PermissionEnum::WORK_ORDERS_ASSIGN,
+        ]);
         if ($siteId === null) {
             return $this->showMessage('Forbidden.', 403);
         }

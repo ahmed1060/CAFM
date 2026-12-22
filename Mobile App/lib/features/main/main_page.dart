@@ -18,18 +18,27 @@ class _Permission {
   static const assetsScan = 'assets.scan_qr';
   static const analytics = 'analytics.view';
   static const workOrders = 'work_orders.view';
+  static const workOrdersAssign = 'work_orders.assign';
+  static const dashboardHome = 'dashboard.home.view';
+  static const ppmList = 'ppm.view_list';
+
+  // What the supervisor and site manager home APIs check on the server (Dec 22).
+  static const supervisorHome = [workOrdersAssign];
+  static const supervisorAnalytics = [workOrdersAssign, analytics];
+  static const managerHome = [dashboardHome, assetsList, ppmList];
+  static const managerAnalytics = [analytics, workOrdersAssign];
 }
 
-/// One bottom-bar tab. [permission] is the one the tab's own data call needs on the server;
-/// a tab without one (notifications, support, profile, or a screen the server keeps to one
-/// role) is always shown for its layout.
+/// One bottom-bar tab. [permissions] are the ones the tab's own data call needs on the server
+/// (all of them); a tab without any (notifications, support, profile) is always shown for its
+/// layout.
 class _Tab {
   final PageRouteInfo<Object?> route;
   final IconData icon;
   final String Function(AppLocalizations l10n) label;
-  final String? permission;
+  final List<String> permissions;
 
-  const _Tab(this.route, this.icon, this.label, [this.permission]);
+  const _Tab(this.route, this.icon, this.label, [this.permissions = const []]);
 }
 
 @RoutePage()
@@ -76,11 +85,19 @@ class MainPage extends StatelessWidget {
   /// The tabs for [user]: the layout of their role, keeping only the tabs whose data their
   /// permissions allow. Owner decision (Dec 22): any role that may sign in to the app gets
   /// a working app, and nobody sees a tab the server would refuse.
+  /// The route names of [user]'s tabs, for tests.
+  @visibleForTesting
+  static List<String> tabRouteNamesFor(User? user) => [
+    for (final tab in _tabsFor(user)) tab.route.routeName,
+  ];
+
   static List<_Tab> _tabsFor(User? user) {
     final layout = _layoutFor(user?.role);
     final allowed = [
       for (final tab in layout)
-        if (tab.permission == null || (user?.can(tab.permission!) ?? false))
+        if (tab.permissions.every(
+          (permission) => user?.can(permission) ?? false,
+        ))
           tab,
     ];
     // A bottom bar needs two tabs; notifications and profile are open to every signed-in user.
@@ -91,18 +108,12 @@ class MainPage extends StatelessWidget {
     switch (role) {
       case UserRoleEnum.clientUser:
         return const [
-          _Tab(
-            HomeRoute(),
-            Icons.home_outlined,
-            _home,
+          _Tab(HomeRoute(), Icons.home_outlined, _home, [
             _Permission.correctiveList,
-          ),
-          _Tab(
-            RequestsRoute(),
-            Icons.list_alt_outlined,
-            _requests,
+          ]),
+          _Tab(RequestsRoute(), Icons.list_alt_outlined, _requests, [
             _Permission.correctiveList,
-          ),
+          ]),
           _Tab(
             NotificationsRoute(),
             Icons.notifications_outlined,
@@ -113,57 +124,68 @@ class MainPage extends StatelessWidget {
         ];
       case UserRoleEnum.technician:
         return const [
-          _Tab(
-            TechnicianHomeRoute(),
-            Icons.home_outlined,
-            _home,
+          _Tab(TechnicianHomeRoute(), Icons.home_outlined, _home, [
             _Permission.workOrders,
-          ),
-          _Tab(ScanQRRoute(), Icons.qr_code, _scan, _Permission.assetsScan),
-          _Tab(
-            OrdersRoute(),
-            Icons.list_alt_outlined,
-            _orders,
+          ]),
+          _Tab(ScanQRRoute(), Icons.qr_code, _scan, [_Permission.assetsScan]),
+          _Tab(OrdersRoute(), Icons.list_alt_outlined, _orders, [
             _Permission.workOrders,
-          ),
-          _Tab(
-            TechnicianStatsRoute(),
-            Icons.add_chart,
-            _stats,
+          ]),
+          _Tab(TechnicianStatsRoute(), Icons.add_chart, _stats, [
             _Permission.workOrders,
-          ),
+          ]),
           _Tab(TechnicianProfileRoute(), Icons.person_outline, _profile),
         ];
       case UserRoleEnum.supervisor:
-        // The supervisor screens' endpoints are kept to the supervisor role on the server.
+        // The supervisor home APIs go by permission on the server, not by role name.
         return const [
-          _Tab(SupervisorHomeRoute(), Icons.home_outlined, _home),
-          _Tab(TeamsRoute(), Icons.groups_2_outlined, _teams),
-          _Tab(TasksRoute(), Icons.list_alt_outlined, _tasks),
+          _Tab(
+            SupervisorHomeRoute(),
+            Icons.home_outlined,
+            _home,
+            _Permission.supervisorHome,
+          ),
+          _Tab(
+            TeamsRoute(),
+            Icons.groups_2_outlined,
+            _teams,
+            _Permission.supervisorHome,
+          ),
+          _Tab(
+            TasksRoute(),
+            Icons.list_alt_outlined,
+            _tasks,
+            _Permission.supervisorHome,
+          ),
           _Tab(
             SupervisroAnalyticsRoute(),
             Icons.analytics_outlined,
             _analytics,
+            _Permission.supervisorAnalytics,
           ),
           _Tab(TechnicianProfileRoute(), Icons.person_outline, _profile),
         ];
       case UserRoleEnum.siteManager:
-        // The home and analytics endpoints are kept to the site manager role on the server.
+        // The site manager home APIs go by permission on the server, not by role name.
         return const [
-          _Tab(ManagerHomeRoute(), Icons.home_outlined, _home),
-          _Tab(ManagerAnalyticsRoute(), Icons.analytics_outlined, _analytics),
           _Tab(
-            AssetsRoute(),
-            Icons.assessment_outlined,
-            _assets,
+            ManagerHomeRoute(),
+            Icons.home_outlined,
+            _home,
+            _Permission.managerHome,
+          ),
+          _Tab(
+            ManagerAnalyticsRoute(),
+            Icons.analytics_outlined,
+            _analytics,
+            _Permission.managerAnalytics,
+          ),
+          _Tab(AssetsRoute(), Icons.assessment_outlined, _assets, [
             _Permission.assetsList,
-          ),
-          _Tab(
-            ReportsRoute(),
-            Icons.dashboard_outlined,
-            _reports,
+          ]),
+          _Tab(ReportsRoute(), Icons.dashboard_outlined, _reports, [
             _Permission.analytics,
-          ),
+          ]),
           _Tab(TechnicianProfileRoute(), Icons.person_outline, _profile),
         ];
       case UserRoleEnum.superAdmin:
@@ -173,24 +195,15 @@ class MainPage extends StatelessWidget {
         // real data and are checked by permission, not by role name. (The old admin screens
         // showed fixed sample numbers and lists.)
         return const [
-          _Tab(
-            RequestsRoute(),
-            Icons.list_alt_outlined,
-            _requests,
+          _Tab(RequestsRoute(), Icons.list_alt_outlined, _requests, [
             _Permission.correctiveList,
-          ),
-          _Tab(
-            AssetsRoute(),
-            Icons.assessment_outlined,
-            _assets,
+          ]),
+          _Tab(AssetsRoute(), Icons.assessment_outlined, _assets, [
             _Permission.assetsList,
-          ),
-          _Tab(
-            ReportsRoute(),
-            Icons.dashboard_outlined,
-            _reports,
+          ]),
+          _Tab(ReportsRoute(), Icons.dashboard_outlined, _reports, [
             _Permission.analytics,
-          ),
+          ]),
           _Tab(
             NotificationsRoute(),
             Icons.notifications_outlined,
