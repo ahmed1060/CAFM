@@ -4,23 +4,46 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tameer_client/core/routes/app_router.dart';
 import 'package:tameer_client/core/utils/enums.dart';
+import 'package:tameer_client/domain/entities/auth/login_response.dart';
 import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
 
 import 'package:tameer_client/core/theme/app_colors.dart';
 import 'package:tameer_client/core/theme/app_typography.dart';
 import '../../l10n/app_localizations.dart';
+
+/// Permission names the tabs need, as the backend checks them (PermissionEnum.php).
+class _Permission {
+  static const correctiveList = 'corrective_requests.view_list';
+  static const assetsList = 'assets.view_list';
+  static const assetsScan = 'assets.scan_qr';
+  static const analytics = 'analytics.view';
+  static const workOrders = 'work_orders.view';
+}
+
+/// One bottom-bar tab. [permission] is the one the tab's own data call needs on the server;
+/// a tab without one (notifications, support, profile, or a screen the server keeps to one
+/// role) is always shown for its layout.
+class _Tab {
+  final PageRouteInfo<Object?> route;
+  final IconData icon;
+  final String Function(AppLocalizations l10n) label;
+  final String? permission;
+
+  const _Tab(this.route, this.icon, this.label, [this.permission]);
+}
+
 @RoutePage()
 class MainPage extends StatelessWidget {
   const MainPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final userRole = context.read<AuthBloc>().user?.role;
+    final user = context.read<AuthBloc>().user;
+    final tabs = _tabsFor(user);
+    final l10n = AppLocalizations.of(context)!;
     return AutoTabsScaffold(
       backgroundColor: AppColors.backgroundHome,
-      routes: _getUsersScreen(context,userRole),
-      // ✅ Gradient background bottom bar for better look
-      //bottomNavigationBuilder: _buildBottomNav(context),
+      routes: [for (final tab in tabs) tab.route],
       bottomNavigationBuilder: (_, tabsRouter) {
         return BottomNavigationBar(
           currentIndex: tabsRouter.activeIndex,
@@ -38,189 +61,163 @@ class MainPage extends StatelessWidget {
             color: Theme.of(context).colorScheme.primary,
           ).copyWith(fontWeight: FontWeight.w500),
           type: BottomNavigationBarType.fixed,
-          items: _getUsersTabs(context,userRole),
+          items: [
+            for (final tab in tabs)
+              BottomNavigationBarItem(
+                icon: Icon(tab.icon),
+                label: tab.label(l10n),
+              ),
+          ],
         );
       },
     );
   }
 
-  List<PageRouteInfo<Object?>>? _getUsersScreen(BuildContext context, UserRoleEnum? userRole) {
-    if (userRole == UserRoleEnum.clientUser) {
-      return const [
-        HomeRoute(),
-        RequestsRoute(),
-        NotificationsRoute(),
-        SupportRoute(),
-        ProfileRoute(),
-      ];
-    } else if (userRole == UserRoleEnum.technician) {
-      return const [
-        TechnicianHomeRoute(),
-        ScanQRRoute(),
-        OrdersRoute(),
-        TechnicianStatsRoute(),
-        TechnicianProfileRoute(),
-      ];
-    }else if (userRole == UserRoleEnum.supervisor) {
-      return const [
-        SupervisorHomeRoute(),
-        TeamsRoute(),
-        TasksRoute(),
-        SupervisroAnalyticsRoute(),
-        TechnicianProfileRoute(),
-      ];
-    }else if (userRole == UserRoleEnum.siteManager) {
-      return const [
-        ManagerHomeRoute(),
-        ManagerAnalyticsRoute(),
-        AssetsRoute(),
-        ReportsRoute(),
-        TechnicianProfileRoute(),
-      ];
-    }else if (userRole == UserRoleEnum.admin) {
-      return const [
-        AdminHomeRoute(),
-        RequestsRoute(),
-        SiteManagementRoute(),
-        AdminAnalyticsRoute(),
-        SettingsRoute(),
-      ];
-    } else {
-      return const [NotificationsRoute(), SupportRoute(), ProfileRoute()];
+  /// The tabs for [user]: the layout of their role, keeping only the tabs whose data their
+  /// permissions allow. Owner decision (Dec 22): any role that may sign in to the app gets
+  /// a working app, and nobody sees a tab the server would refuse.
+  static List<_Tab> _tabsFor(User? user) {
+    final layout = _layoutFor(user?.role);
+    final allowed = [
+      for (final tab in layout)
+        if (tab.permission == null || (user?.can(tab.permission!) ?? false))
+          tab,
+    ];
+    // A bottom bar needs two tabs; notifications and profile are open to every signed-in user.
+    return allowed.length >= 2 ? allowed : _fallback;
+  }
+
+  static List<_Tab> _layoutFor(UserRoleEnum? role) {
+    switch (role) {
+      case UserRoleEnum.clientUser:
+        return const [
+          _Tab(
+            HomeRoute(),
+            Icons.home_outlined,
+            _home,
+            _Permission.correctiveList,
+          ),
+          _Tab(
+            RequestsRoute(),
+            Icons.list_alt_outlined,
+            _requests,
+            _Permission.correctiveList,
+          ),
+          _Tab(
+            NotificationsRoute(),
+            Icons.notifications_outlined,
+            _notifications,
+          ),
+          _Tab(SupportRoute(), Icons.support_agent, _support),
+          _Tab(ProfileRoute(), Icons.person_outline, _profile),
+        ];
+      case UserRoleEnum.technician:
+        return const [
+          _Tab(
+            TechnicianHomeRoute(),
+            Icons.home_outlined,
+            _home,
+            _Permission.workOrders,
+          ),
+          _Tab(ScanQRRoute(), Icons.qr_code, _scan, _Permission.assetsScan),
+          _Tab(
+            OrdersRoute(),
+            Icons.list_alt_outlined,
+            _orders,
+            _Permission.workOrders,
+          ),
+          _Tab(
+            TechnicianStatsRoute(),
+            Icons.add_chart,
+            _stats,
+            _Permission.workOrders,
+          ),
+          _Tab(TechnicianProfileRoute(), Icons.person_outline, _profile),
+        ];
+      case UserRoleEnum.supervisor:
+        // The supervisor screens' endpoints are kept to the supervisor role on the server.
+        return const [
+          _Tab(SupervisorHomeRoute(), Icons.home_outlined, _home),
+          _Tab(TeamsRoute(), Icons.groups_2_outlined, _teams),
+          _Tab(TasksRoute(), Icons.list_alt_outlined, _tasks),
+          _Tab(
+            SupervisroAnalyticsRoute(),
+            Icons.analytics_outlined,
+            _analytics,
+          ),
+          _Tab(TechnicianProfileRoute(), Icons.person_outline, _profile),
+        ];
+      case UserRoleEnum.siteManager:
+        // The home and analytics endpoints are kept to the site manager role on the server.
+        return const [
+          _Tab(ManagerHomeRoute(), Icons.home_outlined, _home),
+          _Tab(ManagerAnalyticsRoute(), Icons.analytics_outlined, _analytics),
+          _Tab(
+            AssetsRoute(),
+            Icons.assessment_outlined,
+            _assets,
+            _Permission.assetsList,
+          ),
+          _Tab(
+            ReportsRoute(),
+            Icons.dashboard_outlined,
+            _reports,
+            _Permission.analytics,
+          ),
+          _Tab(TechnicianProfileRoute(), Icons.person_outline, _profile),
+        ];
+      case UserRoleEnum.superAdmin:
+      case UserRoleEnum.admin:
+      case null:
+        // Company admin, super admin and any role the app doesn't know: screens that read
+        // real data and are checked by permission, not by role name. (The old admin screens
+        // showed fixed sample numbers and lists.)
+        return const [
+          _Tab(
+            RequestsRoute(),
+            Icons.list_alt_outlined,
+            _requests,
+            _Permission.correctiveList,
+          ),
+          _Tab(
+            AssetsRoute(),
+            Icons.assessment_outlined,
+            _assets,
+            _Permission.assetsList,
+          ),
+          _Tab(
+            ReportsRoute(),
+            Icons.dashboard_outlined,
+            _reports,
+            _Permission.analytics,
+          ),
+          _Tab(
+            NotificationsRoute(),
+            Icons.notifications_outlined,
+            _notifications,
+          ),
+          _Tab(TechnicianProfileRoute(), Icons.person_outline, _profile),
+        ];
     }
   }
 
-  List<BottomNavigationBarItem> _getUsersTabs(BuildContext context, UserRoleEnum? userRole) {
-    if (userRole == UserRoleEnum.clientUser) {
-      return [
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.home_outlined),
-          label: AppLocalizations.of(context)!.nav_home,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.list_alt_outlined),
-          label: AppLocalizations.of(context)!.nav_requests,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.notifications_outlined),
-          label: AppLocalizations.of(context)!.nav_notifications,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.support_agent),
-          label: AppLocalizations.of(context)!.nav_support,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.person_outline),
-          label: AppLocalizations.of(context)!.nav_profile,
-        ),
-      ];
-    } else if (userRole == UserRoleEnum.technician) {
-      return [
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.home_outlined),
-          label: AppLocalizations.of(context)!.nav_home,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.qr_code),
-          label: AppLocalizations.of(context)!.nav_scan,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.list_alt_outlined),
-          label: AppLocalizations.of(context)!.nav_orders,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.add_chart),
-          label: AppLocalizations.of(context)!.nav_stats,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.person_outline),
-          label: AppLocalizations.of(context)!.nav_profile,
-        ),
-      ];
-    }  else if (userRole == UserRoleEnum.supervisor) {
-      return [
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.home_outlined),
-          label: AppLocalizations.of(context)!.nav_home,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.groups_2_outlined),
-          label: AppLocalizations.of(context)!.nav_teams,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.list_alt_outlined),
-          label: AppLocalizations.of(context)!.nav_tasks,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.analytics_outlined),
-          label: AppLocalizations.of(context)!.nav_analytics,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.person_outline),
-          label: AppLocalizations.of(context)!.nav_profile,
-        ),
-      ];
-    }  else if (userRole == UserRoleEnum.siteManager) {
-      return [
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.home_outlined),
-          label: AppLocalizations.of(context)!.nav_home,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.analytics_outlined),
-          label: AppLocalizations.of(context)!.nav_analytics,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.assessment_outlined),
-          label: AppLocalizations.of(context)!.nav_assets,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.dashboard_outlined),
-          label: AppLocalizations.of(context)!.nav_reports,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.person_outline),
-          label: AppLocalizations.of(context)!.nav_profile,
-        ),
-      ];
-    }  else if (userRole == UserRoleEnum.admin) {
-      return [
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.home_outlined),
-          label: AppLocalizations.of(context)!.nav_home,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.list_alt_outlined),
-          label: AppLocalizations.of(context)!.nav_requests,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.share_location_sharp),
-          label: AppLocalizations.of(context)!.nav_sites,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.analytics_outlined),
-          label: AppLocalizations.of(context)!.nav_analytics,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.person_outline),
-          label: AppLocalizations.of(context)!.nav_profile,
-        ),
-      ];
-    } else {
-      return [
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.notifications_outlined),
-          label: AppLocalizations.of(context)!.nav_notifications,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.support_agent),
-          label: AppLocalizations.of(context)!.nav_support,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.person_outline),
-          label: AppLocalizations.of(context)!.nav_profile,
-        ),
-      ];
-    }
-  }
+  static const List<_Tab> _fallback = [
+    _Tab(NotificationsRoute(), Icons.notifications_outlined, _notifications),
+    _Tab(SupportRoute(), Icons.support_agent, _support),
+    _Tab(TechnicianProfileRoute(), Icons.person_outline, _profile),
+  ];
+
+  static String _home(AppLocalizations l) => l.nav_home;
+  static String _requests(AppLocalizations l) => l.nav_requests;
+  static String _notifications(AppLocalizations l) => l.nav_notifications;
+  static String _support(AppLocalizations l) => l.nav_support;
+  static String _profile(AppLocalizations l) => l.nav_profile;
+  static String _scan(AppLocalizations l) => l.nav_scan;
+  static String _orders(AppLocalizations l) => l.nav_orders;
+  static String _stats(AppLocalizations l) => l.nav_stats;
+  static String _teams(AppLocalizations l) => l.nav_teams;
+  static String _tasks(AppLocalizations l) => l.nav_tasks;
+  static String _analytics(AppLocalizations l) => l.nav_analytics;
+  static String _assets(AppLocalizations l) => l.nav_assets;
+  static String _reports(AppLocalizations l) => l.nav_reports;
 }

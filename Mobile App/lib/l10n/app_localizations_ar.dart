@@ -1192,6 +1192,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get enumIncidentClassificationNearMiss => 'حادث كاد أن يقع';
 
   @override
+  String get enumUserRoleSuperAdmin => 'مدير المنصة';
+
+  @override
   String get enumUserRoleAdmin => 'مدير النظام';
 
   @override

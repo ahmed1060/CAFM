@@ -15,6 +15,14 @@ class AlertMessages {
   AlertMessages(this._context);
 
   showError(Exception exception) {
+    // The role may no longer use the app: show why, then sign out.
+    if (exception is MobileAccessDeniedException) {
+      _showExpiredSessionAlert(
+        exception.message ?? AppLocalizations.of(_context)!.forbidden_exception,
+        _context,
+      );
+      return;
+    }
     // The server's own message when it gave one (P1-20, MOB-03).
     final serverText = exception is ServerMessageException ? exception.message : null;
     if (serverText != null && serverText.trim().isNotEmpty) {

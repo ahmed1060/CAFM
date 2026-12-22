@@ -67,6 +67,10 @@ void handleAppException(Response? errorResponse) {
   final body = errorResponse?.data;
   switch (errorResponse?.statusCode) {
     case 403:
+      // The role's mobile.access switch is off: the server signs nothing more in from the app.
+      if (body is Map && body['code'] == MobileAccessDeniedException.code) {
+        throw MobileAccessDeniedException(serverMessage(body));
+      }
       throw ForbiddenException(serverMessage(body));
 
     case 409:
@@ -118,6 +122,17 @@ class ForbiddenException implements ServerMessageException {
   final String? message;
 
   ForbiddenException([this.message]);
+}
+
+/// HTTP 403 with code `mobile_access_denied`: this user's role may not use the mobile app.
+/// The app signs out and shows the server's message.
+class MobileAccessDeniedException implements ServerMessageException {
+  static const String code = 'mobile_access_denied';
+
+  @override
+  final String? message;
+
+  MobileAccessDeniedException([this.message]);
 }
 
 class ConflictException implements ServerMessageException {

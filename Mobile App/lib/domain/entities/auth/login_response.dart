@@ -44,6 +44,10 @@ class User {
   @JsonKey(name: "status")
   final int? statusId;
 
+  /// The role's permission names as the server sends them at sign-in (super admin: all of
+  /// them). Null for a user saved by an older app version, before it kept them.
+  final List<String>? permissions;
+
   const User({
     this.id,
     this.firstName,
@@ -55,6 +59,7 @@ class User {
     this.currentSite,
     this.currentSiteId,
     this.statusId,
+    this.permissions,
   });
 
   factory User.fromJson(Map<String, dynamic> json) => _$UserFromJson(json);
@@ -63,6 +68,10 @@ class User {
 
   UserStatusEnum? get status => UserStatusEnum.fromIdOrNull(statusId);
   UserRoleEnum? get role => UserRoleEnum.fromIdOrNull(roleId);
+
+  /// Whether the server gave this user [permission]. A user saved before permissions were
+  /// kept counts as having it, so an app update never hides a tab until the next sign-in.
+  bool can(String permission) => permissions?.contains(permission) ?? true;
 }
 
 @JsonSerializable()

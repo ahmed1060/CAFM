@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\PermissionEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
@@ -39,7 +40,7 @@ class AuthService extends BaseService
      * @return array
      * @throws ValidationException
      */
-    public function login(string $email, string $password, bool $remember = false): array
+    public function login(string $email, string $password, bool $remember = false, bool $mobile = false): array
     {
         $this->attempts->ensureLoginAllowed($email);
 
@@ -64,6 +65,15 @@ class AuthService extends BaseService
                 'user' => $user,
                 'token' => null,
                 'login_reason' => 'account_inactive',
+            ];
+        }
+
+        // Owner decision (Dec 22): a role without mobile.access can't sign in to the mobile app.
+        if ($mobile && ! $user->can(PermissionEnum::MOBILE_ACCESS)) {
+            return [
+                'user' => $user,
+                'token' => null,
+                'login_reason' => 'mobile_not_allowed',
             ];
         }
 

@@ -219,11 +219,18 @@ class PermissionEnum
     public const DEFAULT_SLA_EDIT = 'default_sla.edit';
 
     /**
+     * Owner decision (Dec 22): may this role sign in to and use the mobile app? A switch on the
+     * Roles screen; every role has it unless an admin turns it off (EnsureMobileAccess).
+     */
+    public const MOBILE_ACCESS = 'mobile.access';
+
+    /**
      * @return list<string>
      */
     public static function all(): array
     {
         return [
+            self::MOBILE_ACCESS,
             self::DASHBOARD_HOME_VIEW,
             self::DASHBOARD_HOME_FILTER_COMPANY,
             self::DASHBOARD_HOME_FILTER_SITE,
@@ -341,6 +348,7 @@ class PermissionEnum
     public static function forAdminRole(): array
     {
         return [
+            self::MOBILE_ACCESS,
             self::DASHBOARD_HOME_VIEW,
             self::ANALYTICS_VIEW,
             self::SITES_VIEW_LIST,
@@ -411,6 +419,7 @@ class PermissionEnum
     public static function forSiteManagerRole(): array
     {
         return [
+            self::MOBILE_ACCESS,
             self::DASHBOARD_HOME_VIEW,
             self::ANALYTICS_VIEW,
             self::ASSETS_VIEW_LIST,
@@ -480,6 +489,7 @@ class PermissionEnum
     public static function forClientUserRole(): array
     {
         return [
+            self::MOBILE_ACCESS,
             self::DASHBOARD_HOME_VIEW,
             self::ANALYTICS_VIEW,
             self::CORRECTIVE_VIEW_LIST,
@@ -516,6 +526,7 @@ class PermissionEnum
     public static function forTechnicianRole(): array
     {
         return [
+            self::MOBILE_ACCESS,
             self::ANALYTICS_VIEW,
             self::COMPANIES_VIEW_LIST,
             self::COMPANIES_VIEW_DETAILS,
@@ -554,6 +565,7 @@ class PermissionEnum
     public static function forSupervisorRole(): array
     {
         return [
+            self::MOBILE_ACCESS,
             self::DASHBOARD_HOME_VIEW,
             self::DASHBOARD_HOME_FILTER_SITE,
             self::ANALYTICS_VIEW,

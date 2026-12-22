@@ -176,6 +176,7 @@ mixin LocalizedEnumMixin {
 //
 
 enum UserRoleEnum with LocalizedEnumMixin {
+  superAdmin(id: 'super_admin', name: 'Super Admin', nameAr: 'مدير المنصة'),
   admin(id: 'admin', name: 'Admin', nameAr: 'مدير النظام'),
   siteManager(id: 'site_manager', name: 'Site Manager', nameAr: 'مدير الموقع'),
   supervisor(id: 'supervisor', name: 'Supervisor', nameAr: 'مشرف'),
