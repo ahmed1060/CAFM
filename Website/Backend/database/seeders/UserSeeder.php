@@ -188,12 +188,15 @@ class UserSeeder extends DemoSeeder
 
     /**
      * Attach a site to the user as primary (site_memberships with is_primary=true).
+     *
+     * Saving the user already writes the primary membership (User::booted), so attach() hit the
+     * unique (user_id, site_id) key; syncWithoutDetaching updates that row instead.
      */
     private function attachSiteAsPrimary(User $user, int $siteId): void
     {
-        $user->assignedSites()->attach($siteId, [
+        $user->assignedSites()->syncWithoutDetaching([$siteId => [
             'is_primary' => true,
             'joined_at' => now(),
-        ]);
+        ]]);
     }
 }
