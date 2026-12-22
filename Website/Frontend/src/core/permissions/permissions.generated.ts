@@ -107,6 +107,8 @@ export const PERMISSIONS = [
   "default_sla.view",
   "default_sla.edit",
   "mobile.access",
+  "mobile.supervisor_home",
+  "mobile.site_manager_home",
   "view system logs",
   "onboarding",
   "sites.configure_settings",

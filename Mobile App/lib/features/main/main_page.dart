@@ -21,12 +21,28 @@ class _Permission {
   static const workOrdersAssign = 'work_orders.assign';
   static const dashboardHome = 'dashboard.home.view';
   static const ppmList = 'ppm.view_list';
+  // Owner decision (Dec 22, "صلاحية لكل هوم"): one switch per home, as on the server.
+  static const supervisorHomeSwitch = 'mobile.supervisor_home';
+  static const managerHomeSwitch = 'mobile.site_manager_home';
 
   // What the supervisor and site manager home APIs check on the server (Dec 22).
-  static const supervisorHome = [workOrdersAssign];
-  static const supervisorAnalytics = [workOrdersAssign, analytics];
-  static const managerHome = [dashboardHome, assetsList, ppmList];
-  static const managerAnalytics = [analytics, workOrdersAssign];
+  static const supervisorHome = [supervisorHomeSwitch, workOrdersAssign];
+  static const supervisorAnalytics = [
+    supervisorHomeSwitch,
+    workOrdersAssign,
+    analytics,
+  ];
+  static const managerHome = [
+    managerHomeSwitch,
+    dashboardHome,
+    assetsList,
+    ppmList,
+  ];
+  static const managerAnalytics = [
+    managerHomeSwitch,
+    analytics,
+    workOrdersAssign,
+  ];
 }
 
 /// One bottom-bar tab. [permissions] are the ones the tab's own data call needs on the server

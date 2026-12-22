@@ -13,7 +13,11 @@ void main() {
     'a supervisor with the right to assign work keeps the home, team and tasks tabs',
     () {
       final tabs = MainPage.tabRouteNamesFor(
-        user('supervisor', ['work_orders.assign', 'analytics.view']),
+        user('supervisor', [
+          'mobile.supervisor_home',
+          'work_orders.assign',
+          'analytics.view',
+        ]),
       );
 
       expect(
@@ -42,6 +46,7 @@ void main() {
     () {
       final full = MainPage.tabRouteNamesFor(
         user('site_manager', [
+          'mobile.site_manager_home',
           'dashboard.home.view',
           'assets.view_list',
           'ppm.view_list',
@@ -56,6 +61,7 @@ void main() {
 
       final noPpm = MainPage.tabRouteNamesFor(
         user('site_manager', [
+          'mobile.site_manager_home',
           'dashboard.home.view',
           'assets.view_list',
           'analytics.view',
@@ -63,6 +69,30 @@ void main() {
       );
       expect(noPpm, isNot(contains(ManagerHomeRoute.name)));
       expect(noPpm, isNot(contains(ManagerAnalyticsRoute.name)));
+    },
+  );
+
+  test(
+    'each home has its own switch, so the other role\'s home stays hidden',
+    () {
+      // Same data permissions, but only the supervisor home switch.
+      final tabs = MainPage.tabRouteNamesFor(
+        user('supervisor', [
+          'mobile.supervisor_home',
+          'work_orders.assign',
+          'analytics.view',
+          'dashboard.home.view',
+          'assets.view_list',
+          'ppm.view_list',
+        ]),
+      );
+      expect(tabs, contains(SupervisorHomeRoute.name));
+
+      final noSwitch = MainPage.tabRouteNamesFor(
+        user('supervisor', ['work_orders.assign', 'analytics.view']),
+      );
+      expect(noSwitch, isNot(contains(SupervisorHomeRoute.name)));
+      expect(noSwitch, isNot(contains(SupervisroAnalyticsRoute.name)));
     },
   );
 }

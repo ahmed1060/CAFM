@@ -17,9 +17,10 @@ use Tests\TestCase;
 /**
  * Owner decision (Dec 22): the supervisor and site manager home APIs go by permission, not role
  * name, so a role with the right permissions gets a working mobile home.
- * - supervisor/*: work_orders.assign (the site's team and unassigned work); analytics also needs analytics.view.
- * - manager/home: dashboard.home.view + assets.view_list + ppm.view_list.
- * - manager/analytics: analytics.view + work_orders.assign.
+ * Then ("صلاحية لكل هوم"): each home has its own switch, so a role calls only the home it was given.
+ * - supervisor/*: mobile.supervisor_home + work_orders.assign; analytics also needs analytics.view.
+ * - manager/home: mobile.site_manager_home + dashboard.home.view + assets.view_list + ppm.view_list.
+ * - manager/analytics: mobile.site_manager_home + analytics.view + work_orders.assign.
  */
 class HomeByPermissionTest extends TestCase
 {
@@ -72,6 +73,8 @@ class HomeByPermissionTest extends TestCase
     {
         Role::create(['name' => 'shift_lead', 'guard_name' => 'web']);
         RolePermissions::grant('shift_lead', [
+            PermissionEnum::MOBILE_SUPERVISOR_HOME,
+            PermissionEnum::MOBILE_SITE_MANAGER_HOME,
             PermissionEnum::WORK_ORDERS_ASSIGN,
             PermissionEnum::ANALYTICS_VIEW,
             PermissionEnum::DASHBOARD_HOME_VIEW,
@@ -104,6 +107,64 @@ class HomeByPermissionTest extends TestCase
         Sanctum::actingAs($this->userWithRole(UserRoleEnum::SUPERVISOR));
         $this->getJson('/api/v1/supervisor/analytics')->assertForbidden();
         $this->getJson('/api/v1/supervisor/home')->assertOk();
+    }
+
+    public function test_each_role_calls_only_its_own_home(): void
+    {
+        // Supervisor holds the data permissions of the manager home, but not its switch.
+        Sanctum::actingAs($this->userWithRole(UserRoleEnum::SUPERVISOR));
+        foreach (self::MANAGER_PATHS as $path) {
+            $this->getJson($path)->assertForbidden();
+        }
+
+        Sanctum::actingAs($this->userWithRole(UserRoleEnum::SITE_MANAGER));
+        foreach (self::SUPERVISOR_PATHS as $path) {
+            $this->getJson($path)->assertForbidden();
+        }
+    }
+
+    public function test_the_switch_alone_does_not_open_a_home(): void
+    {
+        Role::create(['name' => 'viewer', 'guard_name' => 'web']);
+        RolePermissions::grant('viewer', [
+            PermissionEnum::MOBILE_SUPERVISOR_HOME,
+            PermissionEnum::MOBILE_SITE_MANAGER_HOME,
+        ]);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        Sanctum::actingAs($this->userWithRole('viewer'));
+        foreach ([...self::SUPERVISOR_PATHS, ...self::MANAGER_PATHS] as $path) {
+            $this->getJson($path)->assertForbidden();
+        }
+    }
+
+    public function test_turning_off_the_switch_closes_the_home(): void
+    {
+        RolePermissions::revoke(UserRoleEnum::SITE_MANAGER, [PermissionEnum::MOBILE_SITE_MANAGER_HOME]);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        Sanctum::actingAs($this->userWithRole(UserRoleEnum::SITE_MANAGER));
+        foreach (self::MANAGER_PATHS as $path) {
+            $this->getJson($path)->assertForbidden();
+        }
+    }
+
+    public function test_the_migration_gives_each_home_to_its_role_only(): void
+    {
+        $migration = require database_path('migrations/2026_12_22_110000_grant_mobile_home_permissions.php');
+        RolePermissions::revoke(UserRoleEnum::SUPERVISOR, [PermissionEnum::MOBILE_SUPERVISOR_HOME]);
+        RolePermissions::revoke(UserRoleEnum::SITE_MANAGER, [PermissionEnum::MOBILE_SITE_MANAGER_HOME]);
+
+        $migration->up();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $this->assertTrue(Role::findByName(UserRoleEnum::SUPERVISOR, 'web')->hasPermissionTo(PermissionEnum::MOBILE_SUPERVISOR_HOME));
+        $this->assertTrue(Role::findByName(UserRoleEnum::SITE_MANAGER, 'web')->hasPermissionTo(PermissionEnum::MOBILE_SITE_MANAGER_HOME));
+        foreach ([UserRoleEnum::ADMIN, UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER] as $role) {
+            $r = Role::findByName($role, 'web');
+            $this->assertFalse($r->hasPermissionTo(PermissionEnum::MOBILE_SUPERVISOR_HOME), $role);
+            $this->assertFalse($r->hasPermissionTo(PermissionEnum::MOBILE_SITE_MANAGER_HOME), $role);
+        }
     }
 
     private function userWithRole(string $role): User

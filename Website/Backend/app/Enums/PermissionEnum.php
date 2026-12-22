@@ -225,12 +225,23 @@ class PermissionEnum
     public const MOBILE_ACCESS = 'mobile.access';
 
     /**
+     * Owner decision (Dec 22, "صلاحية لكل هوم"): one switch per mobile home, so a role calls only
+     * the home it was given. Supervisor home (and its team, tasks and analytics screens).
+     */
+    public const MOBILE_SUPERVISOR_HOME = 'mobile.supervisor_home';
+
+    /** Site manager home and its analytics screen on the mobile app. */
+    public const MOBILE_SITE_MANAGER_HOME = 'mobile.site_manager_home';
+
+    /**
      * @return list<string>
      */
     public static function all(): array
     {
         return [
             self::MOBILE_ACCESS,
+            self::MOBILE_SUPERVISOR_HOME,
+            self::MOBILE_SITE_MANAGER_HOME,
             self::DASHBOARD_HOME_VIEW,
             self::DASHBOARD_HOME_FILTER_COMPANY,
             self::DASHBOARD_HOME_FILTER_SITE,
@@ -420,6 +431,7 @@ class PermissionEnum
     {
         return [
             self::MOBILE_ACCESS,
+            self::MOBILE_SITE_MANAGER_HOME,
             self::DASHBOARD_HOME_VIEW,
             self::ANALYTICS_VIEW,
             self::ASSETS_VIEW_LIST,
@@ -566,6 +578,7 @@ class PermissionEnum
     {
         return [
             self::MOBILE_ACCESS,
+            self::MOBILE_SUPERVISOR_HOME,
             self::DASHBOARD_HOME_VIEW,
             self::DASHBOARD_HOME_FILTER_SITE,
             self::ANALYTICS_VIEW,

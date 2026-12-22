@@ -481,13 +481,14 @@ class SupervisorHomeController extends Controller
     }
 
     /**
-     * The supervisor home goes by permission, not role name (mobile access, Dec 22): it shows the
-     * site's team and its unassigned work, so it needs the right to assign work orders. Supervisors,
-     * site managers and admins have it; technicians and client users do not.
+     * The supervisor home goes by permission, not role name (mobile access, Dec 22). It needs its own
+     * switch, mobile.supervisor_home ("صلاحية لكل هوم"), and, since it shows the site's team and its
+     * unassigned work, the right to assign work orders too.
      */
     private function canUseSupervisorHome(User $user): bool
     {
-        return $user->can(PermissionEnum::WORK_ORDERS_ASSIGN);
+        return $user->can(PermissionEnum::MOBILE_SUPERVISOR_HOME)
+            && $user->can(PermissionEnum::WORK_ORDERS_ASSIGN);
     }
 
     private function resolveSiteId(Request $request, User $user): int

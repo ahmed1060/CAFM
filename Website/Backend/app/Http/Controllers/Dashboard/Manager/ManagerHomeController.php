@@ -17,8 +17,9 @@ use Illuminate\Http\Request;
 class ManagerHomeController extends Controller
 {
     /**
-     * The site manager home goes by permission, not role name (mobile access, Dec 22). The caller
-     * must hold every permission given; it returns the current site id, or null when forbidden.
+     * The site manager home goes by permission, not role name (mobile access, Dec 22). Each call
+     * needs mobile.site_manager_home ("صلاحية لكل هوم") plus the data permissions it shows. The
+     * caller must hold every permission given; it returns the current site id, or null when forbidden.
      *
      * @param  list<string>  $permissions
      */
@@ -45,6 +46,7 @@ class ManagerHomeController extends Controller
     public function home(Request $request)
     {
         $siteId = $this->resolveManagerSiteId($request, [
+            PermissionEnum::MOBILE_SITE_MANAGER_HOME,
             // Site cards: asset and PPM counts, the site's work orders and their recent activity.
             PermissionEnum::DASHBOARD_HOME_VIEW,
             PermissionEnum::ASSETS_VIEW_LIST,
@@ -108,6 +110,7 @@ class ManagerHomeController extends Controller
     public function analytics(Request $request)
     {
         $siteId = $this->resolveManagerSiteId($request, [
+            PermissionEnum::MOBILE_SITE_MANAGER_HOME,
             // Site-wide work figures: for those who run the site's work, not a client or technician.
             PermissionEnum::ANALYTICS_VIEW,
             PermissionEnum::WORK_ORDERS_ASSIGN,
