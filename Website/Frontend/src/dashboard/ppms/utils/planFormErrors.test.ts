@@ -30,6 +30,12 @@ describe("planFormFieldErrors", () => {
     ).toEqual({ asset_ids: "Every asset needs a checklist." });
   });
 
+  it("maps checklist_ids to the checklist field", () => {
+    expect(
+      planFormFieldErrors(error422({ checklist_ids: ["A running-hours schedule needs a checklist."] })),
+    ).toEqual({ checklist_ids: "A running-hours schedule needs a checklist." });
+  });
+
   it("keeps the site error and drops fields the form doesn't show", () => {
     expect(
       planFormFieldErrors(error422({ site_id: ["This site is inactive."], name: ["x"] })),
