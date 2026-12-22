@@ -19,6 +19,8 @@ The schema itself lives in the migration files (`Website/Backend/database/migrat
 | 9 | `2026_12_13_120100_add_machine_schedule_to_asset_ppm_plan_table.php` | S4 | `asset_ppm_plan.last_done_at`, `last_done_hours`, `due_hours`, `due_date` | Drops the 4 columns |
 | 10 | `2026_12_13_120200_create_asset_meter_readings_table.php` | S4 | New table `asset_meter_readings` | Drops the table |
 | 11 | `2026_12_13_120300_add_asset_meters_record_permission.php` | S4 | New permission `asset_meters.record`, given to super admin, admin, site manager, supervisor, technician (adds only) | Deletes the permission |
+| 12 | `2026_12_22_100000_grant_mobile_access_permission.php` | 2026-12-22, mobile access | Gives the permission `mobile.access` to every role (adds only, through `RolePermissions::grant()`). Without it the server refuses a mobile login | Takes `mobile.access` away from every role |
+| 13 | `2026_12_22_110000_grant_mobile_home_permissions.php` | 2026-12-22, mobile homes | Gives `mobile.supervisor_home` to the supervisor and `mobile.site_manager_home` to the site manager (adds only). Admin and other roles get neither | Takes the two permissions away from those roles |
 
 All are additive: no existing column is changed or removed, no existing row is rewritten or deleted (the two old spare-parts tables stay, unread, until the V2 release). Every existing asset becomes **facility** through the column default.
 
