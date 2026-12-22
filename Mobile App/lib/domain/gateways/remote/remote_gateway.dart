@@ -13,6 +13,7 @@ import 'package:tameer_client/domain/entities/orders/scan_qrcode_response.dart';
 import 'package:tameer_client/domain/entities/orders/technician_performance.dart';
 import 'package:tameer_client/domain/entities/requests/building_response.dart';
 import 'package:tameer_client/domain/entities/requests/department_response.dart';
+import 'package:tameer_client/domain/entities/requests/asset_option.dart';
 import 'package:tameer_client/domain/entities/requests/category_response.dart';
 import 'package:tameer_client/domain/entities/requests/create_request_response.dart';
 import 'package:tameer_client/domain/entities/requests/request_stats.dart';
@@ -133,6 +134,19 @@ abstract class RemoteGateway {
   // contract C2). `/departments` needs departments.view_list, which clients don't have.
   @GET("${AppConstants.prefix}/departments/options")
   Future<HttpResponse<DepartmentResponse>> getDepartments();
+
+  // V7 / CAFM Industrial (S2): machines at the user's site for the request form. Every role
+  // that can create a request may call these (not assets.view_*).
+  @GET("${AppConstants.prefix}/assets/options")
+  Future<HttpResponse<AssetOptionsResponse>> getAssetOptions(
+    @Query("search") String? search,
+    @Query("limit") int? limit,
+  );
+
+  // The machine a scanned QR sticker points to (the sticker holds the asset id), with a
+  // short-lived scan token; 404 when it isn't at the user's site.
+  @GET("${AppConstants.prefix}/assets/lookup")
+  Future<HttpResponse<AssetLookupResponse>> lookupAsset(@Query("id") int id);
 
   @POST("${AppConstants.prefix}/media/upload")
   @MultiPart()

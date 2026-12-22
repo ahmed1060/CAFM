@@ -1295,4 +1295,68 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get enumMaintenanceCategoryHvac => 'تكييف وتهوية';
+
+  @override
+  String get machineOptional => 'الماكينة (اختياري)';
+
+  @override
+  String get selectMachine => 'اختر من القائمة';
+
+  @override
+  String get changeMachine => 'تغيير الماكينة';
+
+  @override
+  String get scanMachine => 'مسح';
+
+  @override
+  String get searchMachine => 'ابحث بالرقم التسلسلي أو الاسم';
+
+  @override
+  String get noMachinesFound => 'لا توجد ماكينات';
+
+  @override
+  String get removeMachine => 'إزالة الماكينة';
+
+  @override
+  String get machineScanned => 'تم المسح';
+
+  @override
+  String partOfMachine(String machine) {
+    return 'جزء من $machine';
+  }
+
+  @override
+  String get machineNotAtSite => 'هذه الماكينة غير موجودة في موقعك.';
+
+  @override
+  String get invalidMachineQr => 'رمز QR هذا ليس ملصق ماكينة.';
+
+  @override
+  String openWorkWarning(String number, String status) {
+    return 'على هذه الماكينة أمر العمل $number وهو $status. يمكنك إرسال هذا الطلب، أو اختيار ماكينة أخرى.';
+  }
+
+  @override
+  String get openWorkStatusInProgress => 'قيد التنفيذ';
+
+  @override
+  String get openWorkStatusOnHold => 'معلّق';
+
+  @override
+  String get openWorkStatusOpen => 'مفتوح';
+
+  @override
+  String get machineNote => 'لماذا لم يتم مسح الماكينة؟';
+
+  @override
+  String get machineNoteHelp => 'هذا الموقع يتطلب مسح ملصق QR للماكينة. إذا اخترتها من القائمة، اكتب السبب (مثلاً ملصق تالف).';
+
+  @override
+  String get machineNotePlaceholder => 'مثال: الملصق تالف';
+
+  @override
+  String get machineNoteRequired => 'الملاحظة مطلوبة عند اختيار الماكينة من القائمة في هذا الموقع.';
+
+  @override
+  String get machineScanRequired => 'هذا الموقع يتطلب مسح ملصق QR للماكينة. اضغط مسح لاختيارها.';
 }

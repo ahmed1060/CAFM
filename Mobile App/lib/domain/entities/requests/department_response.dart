@@ -23,7 +23,17 @@ class Department {
   // The department's categories, from departments/options (P1-31, contract C3).
   final List<DepartmentCategory>? categories;
 
-  const Department({this.id, this.name, this.categories});
+  /// 1 Soft, 2 Hard (ServiceClassEnum); null when the department has no class set.
+  @JsonKey(name: 'service_class')
+  final int? serviceClass;
+
+  const Department({this.id, this.name, this.categories, this.serviceClass});
+
+  /// Hard-service departments work on a machine; a department with no class set may still
+  /// pick one, since the machine is optional (as on the web form).
+  bool get worksOnAssets => serviceClass != 1;
+
+  bool get isHard => serviceClass == 2;
 
   factory Department.fromJson(Map<String, dynamic> json) =>
       _$DepartmentFromJson(json);

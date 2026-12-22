@@ -1295,4 +1295,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enumMaintenanceCategoryHvac => 'HVAC';
+
+  @override
+  String get machineOptional => 'Machine (optional)';
+
+  @override
+  String get selectMachine => 'Pick from list';
+
+  @override
+  String get changeMachine => 'Change machine';
+
+  @override
+  String get scanMachine => 'Scan';
+
+  @override
+  String get searchMachine => 'Search by serial or name';
+
+  @override
+  String get noMachinesFound => 'No machines found';
+
+  @override
+  String get removeMachine => 'Remove machine';
+
+  @override
+  String get machineScanned => 'Scanned';
+
+  @override
+  String partOfMachine(String machine) {
+    return 'Part of $machine';
+  }
+
+  @override
+  String get machineNotAtSite => 'No such machine at your site.';
+
+  @override
+  String get invalidMachineQr => 'This QR code is not a machine sticker.';
+
+  @override
+  String openWorkWarning(String number, String status) {
+    return 'This machine has work order $number, which is $status. You can still send this request, or pick another machine.';
+  }
+
+  @override
+  String get openWorkStatusInProgress => 'in progress';
+
+  @override
+  String get openWorkStatusOnHold => 'on hold';
+
+  @override
+  String get openWorkStatusOpen => 'open';
+
+  @override
+  String get machineNote => 'Why wasn\'t the machine scanned?';
+
+  @override
+  String get machineNoteHelp => 'This site requires scanning the machine\'s QR sticker. If you picked it from the list, say why (for example a damaged sticker).';
+
+  @override
+  String get machineNotePlaceholder => 'e.g. sticker damaged';
+
+  @override
+  String get machineNoteRequired => 'A note is required when the machine is picked from the list on this site.';
+
+  @override
+  String get machineScanRequired => 'This site requires scanning the machine\'s QR sticker. Tap Scan to choose it.';
 }

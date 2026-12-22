@@ -22,6 +22,18 @@ class RequestDto {
   final String? description;
   final List<String>? photos;
 
+  /// V7 / CAFM Industrial (S2): the machine, optional. Sent only when chosen.
+  @JsonKey(name: 'asset_id', includeIfNull: false)
+  final int? assetId;
+
+  /// The token GET /assets/lookup gave after a scan of the machine's sticker (decision M2).
+  @JsonKey(name: 'scan_token', includeIfNull: false)
+  final String? scanToken;
+
+  /// Why the machine was picked from the list on a scan-only site (staff only, decision M2).
+  @JsonKey(name: 'machine_note', includeIfNull: false)
+  final String? machineNote;
+
   const RequestDto({
     this.siteId,
     this.buildingId,
@@ -32,6 +44,9 @@ class RequestDto {
     this.priority,
     this.description,
     this.photos,
+    this.assetId,
+    this.scanToken,
+    this.machineNote,
   });
 
   factory RequestDto.fromJson(Map<String, dynamic> json) =>

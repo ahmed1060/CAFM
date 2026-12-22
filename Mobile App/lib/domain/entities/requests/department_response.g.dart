@@ -25,6 +25,7 @@ Department _$DepartmentFromJson(Map<String, dynamic> json) => Department(
   categories: (json['categories'] as List<dynamic>?)
       ?.map((e) => DepartmentCategory.fromJson(e as Map<String, dynamic>))
       .toList(),
+  serviceClass: (json['service_class'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$DepartmentToJson(Department instance) =>
@@ -32,6 +33,7 @@ Map<String, dynamic> _$DepartmentToJson(Department instance) =>
       'id': instance.id,
       'name': instance.name,
       'categories': instance.categories,
+      'service_class': instance.serviceClass,
     };
 
 DepartmentCategory _$DepartmentCategoryFromJson(Map<String, dynamic> json) =>

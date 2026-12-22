@@ -14,6 +14,7 @@ import 'package:tameer_client/domain/entities/orders/technician_performance.dart
 import 'package:tameer_client/domain/entities/orders/technician_stats.dart';
 import 'package:tameer_client/domain/entities/requests/building_response.dart';
 import 'package:tameer_client/domain/entities/requests/department_response.dart';
+import 'package:tameer_client/domain/entities/requests/asset_option.dart';
 import 'package:tameer_client/domain/entities/requests/category_response.dart';
 import 'package:tameer_client/domain/entities/requests/create_request_response.dart';
 import 'package:tameer_client/domain/entities/requests/floors_response.dart';
@@ -89,6 +90,10 @@ abstract class RequestRepository {
   Future<FloorResponse> getFloors(int buildingId);
 
   Future<DepartmentResponse> getDepartments();
+
+  Future<AssetOptionsResponse> getAssetOptions({String? search, int? limit});
+
+  Future<AssetLookupResponse> lookupAsset(int id);
 }
 
 @Singleton(as: RequestRepository)
@@ -297,5 +302,15 @@ class RequestRepositoryImpl extends RequestRepository {
   @override
   Future<DepartmentResponse> getDepartments() async {
     return await _remoteGateway.getDepartments().getDateOrThrowException();
+  }
+
+  @override
+  Future<AssetOptionsResponse> getAssetOptions({String? search, int? limit}) async {
+    return await _remoteGateway.getAssetOptions(search, limit).getDateOrThrowException();
+  }
+
+  @override
+  Future<AssetLookupResponse> lookupAsset(int id) async {
+    return await _remoteGateway.lookupAsset(id).getDateOrThrowException();
   }
 }
