@@ -22,8 +22,7 @@ use Illuminate\Validation\ValidationException;
  * - An asset with no PPM work order keeps the dates typed in its form or template.
  * - Industrial assets only (merge decision, Dec 22): Facility assets keep Phase 1's manual status.
  *
- * V7-TEMP(P1-25): called from WorkOrderObserver for now. When Phase 1's work-order state machine
- * (P1-25) is merged in, call refresh() from its transitions instead and drop the observer.
+ * Called from WorkOrderAssetObserver, permanently (cleanup of Dec 23): see the observer.
  */
 class AssetMaintenanceState
 {

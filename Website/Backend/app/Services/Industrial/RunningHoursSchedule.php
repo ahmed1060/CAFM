@@ -24,6 +24,7 @@ use App\Services\SystemLogService;
 use App\Support\AssetCategoryHierarchy;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -35,8 +36,9 @@ use Illuminate\Validation\ValidationException;
  * on it. Lives beside ppm:generate-work-orders and never touches it: a machine-schedule plan has no
  * next_due, so the classic generator skips it (docs/v2/BRANCHING.md).
  *
- * V7-TEMP(P1-26): work orders are numbered and created the way the classic generator does today.
- * V7-TEMP(P1-32): the work order gets no department, as the classic generator does today.
+ * A work order is numbered as Phase 1's classic generator does (P1-26): the locked per-year
+ * counter, and a fresh number when the insert clashes on wo_number (see createIfDue). It takes the
+ * plan's department and is created by the System account (P1-32, merge decision #15).
  */
 class RunningHoursSchedule
 {
@@ -531,7 +533,7 @@ class RunningHoursSchedule
             ? sprintf('due at %s h', rtrim(rtrim(number_format((float) $schedule->due_hours, 1, '.', ''), '0'), '.'))
             : 'due '.Carbon::parse($schedule->due_date)->toDateString();
 
-        $workOrder = WorkOrder::query()->create([
+        $data = [
             'ppm_plan_id' => $plan->id,
             'ppm_due_date' => $dueDate,
             'work_order_type' => WorkOrderTypeEnum::PPM,
@@ -546,20 +548,15 @@ class RunningHoursSchedule
             'status' => WorkOrderStatusEnum::SUBMITTED,
             'created_by' => $createdBy,
             'asset_id' => $asset->id,
-            'wo_number' => WorkOrder::generateNextWoNumber(),
             'target_resolution_at' => $assignExpires ?? $dueAt->copy()->addMinute(),
             'assignment_expires_at' => $assignExpires,
-        ]);
-
+        ];
         $taskIds = $plan->checklists()->with('maintenanceTasks:id,checklist_id')->get()
             ->filter(fn ($checklist) => AssetCategoryHierarchy::checklistAppliesToAsset($checklist, $asset))
             ->flatMap(fn ($checklist) => $checklist->maintenanceTasks->pluck('id'))
             ->unique()->values()->all();
-        if ($taskIds !== []) {
-            $workOrder->maintenanceTasks()->attach(array_fill_keys($taskIds, [
-                'completed' => false, 'completed_at' => null, 'completed_by' => null, 'notes' => null,
-            ]));
-        }
+
+        $workOrder = $this->createNumbered($data, $taskIds);
 
         Log::info('ppm.running_hours.created', [
             'plan_id' => $plan->id, 'asset_id' => $asset->id, 'work_order_id' => $workOrder->id,
@@ -568,6 +565,42 @@ class RunningHoursSchedule
         ]);
 
         return true;
+    }
+
+    /**
+     * Create the work order and attach its checklist tasks in one transaction, numbered as Phase 1's
+     * WorkOrderService::createPpm() does (P1-26): the locked per-year counter, and on a clash on
+     * wo_number (a number set by hand or imported) a fresh number, up to five tries. A clash on the
+     * PPM cycle index is a real duplicate and is thrown (cleanup of Dec 23).
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<int, int>  $taskIds
+     */
+    private function createNumbered(array $data, array $taskIds): WorkOrder
+    {
+        $attempts = 5;
+        for ($attempt = 1; $attempt <= $attempts; $attempt++) {
+            $data['wo_number'] = WorkOrder::generateNextWoNumber($attempt > 1);
+
+            try {
+                return DB::transaction(function () use ($data, $taskIds) {
+                    $workOrder = WorkOrder::query()->create($data);
+                    if ($taskIds !== []) {
+                        $workOrder->maintenanceTasks()->attach(array_fill_keys($taskIds, [
+                            'completed' => false, 'completed_at' => null, 'completed_by' => null, 'notes' => null,
+                        ]));
+                    }
+
+                    return $workOrder;
+                });
+            } catch (QueryException $exception) {
+                if ($attempt === $attempts || ! WorkOrder::isDuplicateWoNumberQueryException($exception)) {
+                    throw $exception;
+                }
+            }
+        }
+
+        throw new \RuntimeException('Failed to create a machine PPM work order with a unique wo_number.');
     }
 
     private function clean(?string $text): ?string

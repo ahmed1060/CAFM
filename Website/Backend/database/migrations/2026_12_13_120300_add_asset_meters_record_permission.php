@@ -11,7 +11,8 @@ use Spatie\Permission\PermissionRegistrar;
  * given to super admin, admin, site manager, supervisor and technician. It can then be changed on
  * the Roles screen. Idempotent: it only adds, never re-syncs a role (DECISIONS R-mig).
  *
- * V7-TEMP(P1-03): written inline; switch to RolePermissions::grant() once P1-03 is merged in.
+ * Written inline before P1-03's RolePermissions::grant() existed; it adds only, as the helper does.
+ * Kept as it ran; new permission migrations use the helper.
  */
 return new class () extends Migration {
     private const PERMISSION = 'asset_meters.record';

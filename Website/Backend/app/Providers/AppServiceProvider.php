@@ -28,7 +28,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Company::observe(CompanyObserver::class);
-        // V7 / CAFM Industrial (S2). V7-TEMP(P1-25): moves into the work-order state machine.
+        // V7 / CAFM Industrial (S2, S4): Industrial machine status, PPM dates and running-hours count.
         \App\Models\WorkOrder::observe(\App\Observers\Industrial\WorkOrderAssetObserver::class);
         \App\Models\PpmPlan::observe(\App\Observers\Industrial\PpmPlanScheduleObserver::class); // V7 S4
 

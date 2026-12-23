@@ -112,6 +112,25 @@ class RunningHoursPpmTest extends TestCase
         $this->assertTrue(json_decode($log->metadata, true)['reading_given_at_finish']);
     }
 
+    public function test_a_number_already_taken_is_skipped_and_the_ppm_is_still_created(): void
+    {
+        // Cleanup of Dec 23 (P1-26): a number set by hand or imported clashes with the counter's
+        // next one. As the classic generator, the machine PPM takes a fresh number and is created.
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $plan = $this->plan($site, [$machine], ['hours_interval' => 500]);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::TECHNICIAN, $site));
+        $this->read($machine, 1000)->assertCreated();
+
+        WorkOrder::factory()->create(['site_id' => $site->id, 'wo_number' => 'WO-2026-001']);
+        DB::table('number_sequences')->updateOrInsert(['key' => 'work_orders:2026'], ['last_value' => 0, 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->read($machine, 1500)->assertCreated();
+        $ppm = $this->ppmsOf($plan)->sole();
+        $this->assertSame('WO-2026-002', $ppm->wo_number);
+        $this->assertSame(1, WorkOrder::query()->where('wo_number', 'WO-2026-001')->count());
+    }
+
     public function test_whichever_comes_first_the_calendar_limit_creates_it_in_the_daily_run(): void
     {
         $site = $this->makeSite();

@@ -27,7 +27,8 @@ use Illuminate\Validation\ValidationException;
  *   cancel   -> cancelled      the requester, before approval
  *   direct use (Q4)            a part fitted without a request is recorded straight as used
  *
- * V7-TEMP(P1-25): the moves are checked here; they join the work-order state machine later.
+ * The moves are checked here, permanently: Phase 1's state machine (WorkOrderTransitions) is for
+ * work orders, not their parts (cleanup of Dec 23).
  */
 class WorkOrderPartService
 {
