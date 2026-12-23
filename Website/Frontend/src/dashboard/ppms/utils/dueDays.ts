@@ -26,7 +26,8 @@ interface MachineSchedule {
 
 /**
  * A plan by running hours only may allow up to a year: hours say nothing about the calendar. The
- * suggestion is a tenth of the shortest cycle, taking a machine that never stops (24 hours a day).
+ * suggestion is a tenth of the shortest cycle, taking a machine that never stops (24 hours a day),
+ * and never more than a yearly plan's.
  * See docs/v7/CONCEPT-CHANGES.md, IC-4.
  */
 export function dueDaysFor(
@@ -42,7 +43,8 @@ export function dueDaysFor(
 
   const max = calendarDays ?? DUE_DAYS[5].max;
   const shortest = Math.min(calendarDays ?? Infinity, hourDays ?? Infinity);
-  return { max, suggested: Math.min(max, Math.max(1, Math.floor(shortest / 10))) };
+  const tenth = Math.max(1, Math.floor(shortest / 10));
+  return { max, suggested: Math.min(max, tenth, DUE_DAYS[5].suggested) };
 }
 
 /**

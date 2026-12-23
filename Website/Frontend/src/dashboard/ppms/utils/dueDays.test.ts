@@ -25,6 +25,11 @@ describe("dueDaysFor", () => {
     expect(dueDaysFor(3, { hours: 3000, every: 1 })).toEqual({ max: 30, suggested: 3 });
   });
 
+  it("never suggests more than a yearly plan gets", () => {
+    expect(dueDaysFor(5, { every: 20 })).toEqual({ max: 7300, suggested: 36 });
+    expect(dueDaysFor(3, { hours: 40000 })).toEqual({ max: 365, suggested: 36 });
+  });
+
   it("reads the frequency as text too", () => {
     expect(dueDaysFor("3")).toEqual({ max: 30, suggested: 3 });
   });

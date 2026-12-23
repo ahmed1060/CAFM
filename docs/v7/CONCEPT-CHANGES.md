@@ -106,7 +106,7 @@ A work order In progress or On hold ─> the machine shows Under maintenance ─
 
 **Now.** The same rule as CC-1: "Due within (days)", counting the day it falls due; empty means that day only. The largest number is the plan's **calendar limit** (every 2 months: 60 days). A plan by running hours only has no calendar cycle, so any number up to a year is accepted.
 
-The form suggests a tenth of the shorter of the two: the calendar limit, or the hours counted as a machine that never stops (24 a day). Every 3,000 h gives 12 days, every 500 h gives 2, every 120 h gives 1. The user can change it.
+The form suggests a tenth of the shorter of the two: the calendar limit, or the hours counted as a machine that never stops (24 a day). Every 3,000 h gives 12 days, every 500 h gives 2, every 120 h gives 1. It never suggests more than 36 days, as for a yearly plan. The user can change it.
 
 **To decide per plan.** Machine plans loaded without a number are overdue from the next day. For work that needs a planned stop, set a number.
 
