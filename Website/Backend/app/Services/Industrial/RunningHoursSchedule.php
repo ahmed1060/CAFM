@@ -7,24 +7,25 @@ use App\Enums\IndustrialLevelEnum;
 use App\Enums\MeterReadingSourceEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Enums\ServiceTypeEnum;
+use App\Enums\SiteStatusEnum;
 use App\Enums\SystemLogAction;
 use App\Enums\UserRoleEnum;
 use App\Enums\WorkOrderPriorityEnum;
 use App\Enums\WorkOrderStatusEnum;
-use App\Enums\WorkOrderTypeEnum;
 use App\Models\Asset;
 use App\Models\AssetMeterReading;
 use App\Models\AssetPpmSchedule;
 use App\Models\Building;
 use App\Models\Floor;
 use App\Models\PpmPlan;
+use App\Models\Site;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\SystemLogService;
+use App\Services\WorkOrderService;
 use App\Support\AssetCategoryHierarchy;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -37,14 +38,15 @@ use Illuminate\Validation\ValidationException;
  * next_due, so the classic generator skips it (docs/v2/BRANCHING.md).
  *
  * A work order is numbered as Phase 1's classic generator does (P1-26): the locked per-year
- * counter, and a fresh number when the insert clashes on wo_number (see createIfDue). It takes the
+ * counter, and a fresh number when the insert clashes on wo_number. It takes the
  * plan's department and is created by the System account (P1-32, merge decision #15).
+ * WorkOrderService::createPpm() does it, with the first history row and the system log entry.
  */
 class RunningHoursSchedule
 {
     private const STAFF = [UserRoleEnum::SUPER_ADMIN, UserRoleEnum::ADMIN, UserRoleEnum::SITE_MANAGER, UserRoleEnum::SUPERVISOR];
 
-    public function __construct(private SystemLogService $systemLog)
+    public function __construct(private SystemLogService $systemLog, private WorkOrderService $workOrders)
     {
     }
 
@@ -522,6 +524,9 @@ class RunningHoursSchedule
         if ($reason === null || $this->openWorkOrder($schedule)) {
             return false; // Q3: one open work order per plan and machine
         }
+        if (! $this->siteTakesPpms((int) $schedule->asset->site_id)) {
+            return false; // the count goes on; what is due is created once the site works again
+        }
 
         $dueDate = $today->toDateString();
         if (WorkOrder::withTrashed()->where('ppm_plan_id', $schedule->ppm_plan_id)
@@ -576,7 +581,6 @@ class RunningHoursSchedule
         $data = [
             'ppm_plan_id' => $plan->id,
             'ppm_due_date' => $dueDate,
-            'work_order_type' => WorkOrderTypeEnum::PPM,
             'site_id' => $siteId,
             'building_id' => $buildingId,
             'floor_id' => $floorId,
@@ -585,14 +589,15 @@ class RunningHoursSchedule
             'department_category_id' => $plan->department_category_id,
             'priority' => WorkOrderPriorityEnum::MEDIUM,
             'description' => "PPM: {$plan->plan_number} – {$name} ({$why})",
-            'status' => WorkOrderStatusEnum::SUBMITTED,
             'created_by' => $createdBy,
             'asset_id' => $asset->id,
             'target_resolution_at' => $assignExpires ?? $dueAt->copy()->addMinute(),
             'assignment_expires_at' => $assignExpires,
         ];
 
-        $workOrder = $this->createNumbered($data, $taskIds);
+        $workOrder = $this->workOrders->createPpm($data, array_fill_keys($taskIds, [
+            'completed' => false, 'completed_at' => null, 'completed_by' => null, 'notes' => null,
+        ]));
 
         Log::info('ppm.running_hours.created', [
             'plan_id' => $plan->id, 'asset_id' => $asset->id, 'work_order_id' => $workOrder->id,
@@ -604,39 +609,15 @@ class RunningHoursSchedule
     }
 
     /**
-     * Create the work order and attach its checklist tasks in one transaction, numbered as Phase 1's
-     * WorkOrderService::createPpm() does (P1-26): the locked per-year counter, and on a clash on
-     * wo_number (a number set by hand or imported) a fresh number, up to five tries. A clash on the
-     * PPM cycle index is a real duplicate and is thrown (cleanup of Dec 23).
-     *
-     * @param  array<string, mixed>  $data
-     * @param  array<int, int>  $taskIds
+     * The classic generator's rule (P1-27, DB-04, owner decision 15 Dec): only Active and Under
+     * maintenance sites get PPM work orders; archived or deleted sites never do.
      */
-    private function createNumbered(array $data, array $taskIds): WorkOrder
+    private function siteTakesPpms(int $siteId): bool
     {
-        $attempts = 5;
-        for ($attempt = 1; $attempt <= $attempts; $attempt++) {
-            $data['wo_number'] = WorkOrder::generateNextWoNumber($attempt > 1);
-
-            try {
-                return DB::transaction(function () use ($data, $taskIds) {
-                    $workOrder = WorkOrder::query()->create($data);
-                    if ($taskIds !== []) {
-                        $workOrder->maintenanceTasks()->attach(array_fill_keys($taskIds, [
-                            'completed' => false, 'completed_at' => null, 'completed_by' => null, 'notes' => null,
-                        ]));
-                    }
-
-                    return $workOrder;
-                });
-            } catch (QueryException $exception) {
-                if ($attempt === $attempts || ! WorkOrder::isDuplicateWoNumberQueryException($exception)) {
-                    throw $exception;
-                }
-            }
-        }
-
-        throw new \RuntimeException('Failed to create a machine PPM work order with a unique wo_number.');
+        return Site::query()->whereKey($siteId)
+            ->whereNull('archived_at')
+            ->whereIn('status', [SiteStatusEnum::ACTIVE, SiteStatusEnum::UNDER_MAINTENANCE])
+            ->exists();
     }
 
     private function clean(?string $text): ?string

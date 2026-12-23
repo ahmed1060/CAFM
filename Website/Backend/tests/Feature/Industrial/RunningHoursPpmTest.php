@@ -6,6 +6,7 @@ use App\Enums\FrequencyEnum;
 use App\Enums\IndustrialLevelEnum;
 use App\Enums\MeterReadingSourceEnum;
 use App\Enums\PpmPlanStatusEnum;
+use App\Enums\SiteStatusEnum;
 use App\Enums\SystemLogAction;
 use App\Enums\UserRoleEnum;
 use App\Enums\WorkOrderStatusEnum;
@@ -14,6 +15,7 @@ use App\Models\Asset;
 use App\Models\AssetPpmSchedule;
 use App\Models\PpmPlan;
 use App\Models\Site;
+use App\Models\User;
 use App\Models\WorkOrder;
 use Carbon\Carbon;
 use Database\Seeders\RolePermissionSeeder;
@@ -425,5 +427,59 @@ class RunningHoursPpmTest extends TestCase
             fn ($message, $context = []) => $message === 'ppm.running_hours.skipped'
                 && $context['asset_id'] === $machine->id && $context['reason'] === 'no_checklist_tasks'
         )->once();
+    }
+
+    public function test_a_site_that_is_not_working_gets_no_machine_ppm_until_it_is(): void
+    {
+        // The classic generator's rule (P1-27, DB-04): only Active and Under maintenance sites get
+        // PPM work orders. The count goes on meanwhile, so what is due comes with the first run after.
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $hours = $this->plan($site, [$machine], ['hours_interval' => 500]);
+        $calendar = $this->plan($site, [$machine], ['calendar_every' => 3, 'frequency' => FrequencyEnum::DAILY, 'start_date' => '2026-12-01']);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN, $site));
+
+        foreach ([SiteStatusEnum::PENDING_ONBOARDING, SiteStatusEnum::INACTIVE] as $i => $status) {
+            $site->update(['status' => $status]);
+            $this->read($machine, 1000 + $i * 600)->assertCreated();
+            $this->artisan('ppm:generate-running-hours')->assertSuccessful();
+            $this->assertCount(0, $this->ppmsOf($hours));
+            $this->assertCount(0, $this->ppmsOf($calendar));
+        }
+        $this->assertSame(1500.0, $this->schedule($hours, $machine)->due_hours);
+
+        $site->update(['status' => SiteStatusEnum::UNDER_MAINTENANCE]);
+        $this->artisan('ppm:generate-running-hours')->assertSuccessful();
+        $this->assertCount(1, $this->ppmsOf($hours));
+        $this->assertCount(1, $this->ppmsOf($calendar));
+    }
+
+    public function test_an_archived_site_gets_no_machine_ppm(): void
+    {
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $plan = $this->plan($site, [$machine], ['calendar_every' => 3, 'frequency' => FrequencyEnum::DAILY, 'start_date' => '2026-12-01']);
+        $site->forceFill(['archived_at' => now()])->save();
+
+        $this->artisan('ppm:generate-running-hours')->assertSuccessful();
+
+        $this->assertCount(0, $this->ppmsOf($plan));
+    }
+
+    public function test_a_machine_ppm_starts_its_history_and_the_system_log_as_a_classic_one(): void
+    {
+        // Question b of the hand-off of Dec 23.
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $plan = $this->plan($site, [$machine], ['calendar_every' => 3, 'frequency' => FrequencyEnum::DAILY, 'start_date' => '2026-12-01']);
+
+        $this->artisan('ppm:generate-running-hours')->assertSuccessful();
+
+        $ppm = $this->ppmsOf($plan)->sole();
+        $row = $ppm->statusHistory()->sole();
+        $this->assertSame([WorkOrderStatusEnum::SUBMITTED, User::systemAccountId()], [(int) $row->status, (int) $row->changed_by]);
+        $this->assertSame('Scheduled PPM work order created', $row->comments);
+        $log = DB::table('system_logs')->where('action', SystemLogAction::WORK_ORDER_CREATED)->sole();
+        $this->assertSame([$ppm->id, 'ppm', $plan->id], [(int) $log->subject_id, json_decode($log->metadata, true)['stream'], json_decode($log->metadata, true)['ppm_plan_id']]);
     }
 }

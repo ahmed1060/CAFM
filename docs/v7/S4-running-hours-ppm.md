@@ -77,6 +77,7 @@ The trigger shown on screen comes from these: hours only = **Running hours**; ca
 
 - `RunningHoursSchedule` holds every rule; `PpmPlanScheduleObserver` keeps a machine-schedule plan's `next_due` empty and works the due points out again when its intervals change; the S2 work-order observer (V7-TEMP(P1-25)) starts the next count when a PPM is closed.
 - A machine newly added to a plan starts its count lazily: at its next reading, the daily run, or when its readings are opened.
+- **Since 2026-12-23:** a machine PPM is made only for a site that is Active or Under maintenance and not archived, as the classic generator does (P1-27). The count goes on meanwhile, so what is due is made by the first run or reading after the site works again. The order is made by `WorkOrderService::createPpm()`, so it gets the "created" history row and the system log entry too.
 - A work order needs a creator: like the classic generator, nothing is created on a database with no user.
 - A reading may not be dated before the machine's last one.
 - `GET /assets/{id}/meter-readings` returns each plan's due hours and date, hours left, and its open PPM, for S5's screens.
