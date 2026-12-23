@@ -452,15 +452,7 @@ class SiteController extends Controller implements WritesListExport
             'workOrders as overdue_ppm_count' => fn ($query) => $query
                 ->where('work_order_type', WorkOrderTypeEnum::PPM)
                 ->whereNull('completed_at')
-                ->where(function ($q) {
-                    $q->where(function ($inner) {
-                        $inner->whereNotNull('assignment_expires_at')
-                            ->where('assignment_expires_at', '<', now());
-                    })->orWhere(function ($inner) {
-                        $inner->whereNull('assignment_expires_at')
-                            ->whereDate('ppm_due_date', '<', now()->toDateString());
-                    });
-                }),
+                ->pastPpmDeadline(),
         ]);
 
         return SiteResource::make($site);

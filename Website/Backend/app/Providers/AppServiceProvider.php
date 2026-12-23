@@ -20,6 +20,7 @@ class AppServiceProvider extends ServiceProvider
         // P1-39 (PERF-14): site -> company map for audit rows, one per request or job.
         $this->app->scoped(\App\Support\SiteCompanyLookup::class);
         $this->app->scoped(\App\Support\RequestUserLookup::class);
+        $this->app->scoped(\App\Support\LatePpmLock::class);
     }
 
     /**

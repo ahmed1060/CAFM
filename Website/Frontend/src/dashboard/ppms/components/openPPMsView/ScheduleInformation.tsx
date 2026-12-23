@@ -7,6 +7,7 @@ import { ppmStatus } from "../../utils/ppms.constants";
 import { useGetOpenPPM } from "../../hooks/ppmsQueries";
 import { useParams } from "react-router";
 import moment from "moment";
+import { lastDueDay } from "../../utils/dueDays";
 
 export default function ScheduleInformation() {
   const { t } = useTranslation("ppms");
@@ -57,9 +58,7 @@ export default function ScheduleInformation() {
               <VStack gap={1} color={`${ppmIsOverdue?.color}.500`}>
                 <HStack fontSize={"md"} fontWeight={"semibold"}>
                   <Icon as={LuClock} />{" "}
-                  {moment(schedule?.due_by_date).format(
-                    "YYYY-MM-DD , h:mm A",
-                  ) || " - - - "}
+                  {lastDueDay(schedule?.due_by_date, "YYYY-MM-DD")}
                 </HStack>
                 {ppmDetails?.is_overdue && (
                   <Card.Root
@@ -74,6 +73,9 @@ export default function ScheduleInformation() {
                       <Text fontSize="xs">
                         {t("view.this_ppm_is_overdue")}
                       </Text>
+                      {schedule?.is_assignment_expired && !assigned_to_user && (
+                        <Text fontSize="xs">{t("view.late_assign_locked")}</Text>
+                      )}
                     </Card.Body>
                   </Card.Root>
                 )}

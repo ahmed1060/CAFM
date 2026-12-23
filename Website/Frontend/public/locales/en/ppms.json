@@ -37,6 +37,7 @@
     "open_date": "Open Date",
     "due_by_date": "Due By Date",
     "this_ppm_is_overdue": "This PPM is overdue",
+    "late_assign_locked": "Your company's settings stop a late PPM from being assigned.",
     "assigned_to": "Assigned To",
     "checklist_progress": "Checklist Progress",
     "items_completed": "{{count}}/{{total}} items completed",
@@ -92,6 +93,10 @@
     "7": "Reassigned",
     "8": "Closed",
     "9": "Overdue"
+  },
+  "late": {
+    "overdue": "Overdue",
+    "expired": "Overdue, locked"
   },
   "plans_overview": {
     "total_plans": "Total Plans",
@@ -209,7 +214,7 @@
       "forbidden": "You don't have access to these orders: {{count}}",
       "invalid_technician": "The technician isn't in the order's department: {{count}}",
       "already_completed": "Already closed: {{count}}",
-      "assignment_expired": "The time to assign has passed: {{count}}",
+      "assignment_expired": "Late, and your company locks late PPMs: {{count}}",
       "not_found": "No longer exist: {{count}}",
       "error": "Something went wrong: {{count}}"
     }
@@ -254,10 +259,10 @@
     "frequency": "Select Frequency",
     "start_date": "Start Date",
     "estimated_duration": "Estimated Duration (Hours)",
-    "assign_due_days": "Assign Due Date (Days)",
-    "assign_due_days_placeholder": "e.g. 1 (0 - 360)",
-    "assign_due_days_helper": "Days allowed after PPM opens to assign a technician (0 to 360). Leave empty for no lock.",
-    "no_assign_limit": "No lock",
+    "assign_due_days": "Due within (days)",
+    "assign_due_days_placeholder": "e.g. {{days}}",
+    "assign_due_days_helper": "Days to finish the PPM after it opens. It is overdue from the next day. 1 or empty = the due day itself. Up to {{max}} for this frequency.",
+    "no_assign_limit": "The due day only",
     "days_unit": "days",
     "checklist_template": "Checklist Template (Optional)",
     "status": "Plan Status",
@@ -284,9 +289,9 @@
       "start_date_required": "Start date is required",
       "duration_required": "Duration is required",
       "duration_min": "Duration must be at least 1 hour",
-      "assign_due_days_min": "Assign due days must be at least 0",
-      "assign_due_days_max": "Assign due days cannot exceed 360",
-      "assign_due_days_integer": "Assign due days must be a whole number",
+      "assign_due_days_min": "Due within must be 1 day or more",
+      "assign_due_days_max": "Up to {{max}} days for this frequency, so a late PPM shows before the next one opens",
+      "assign_due_days_integer": "Due within must be a whole number",
       "frequency_required": "Frequency is required",
       "category_required": "Category is required select category or asset",
       "tasks_count": "{{count}} tasks",

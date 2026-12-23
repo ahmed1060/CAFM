@@ -103,15 +103,13 @@ class DashboardCardService
             ->where('work_order_type', WorkOrderTypeEnum::PPM)
             ->whereNull('completed_at')
             ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
+            ->pastPpmDeadline()
             ->where(function ($q) use ($dateRange) {
                 $q->where(function ($inner) use ($dateRange) {
                     $inner->whereNotNull('assignment_expires_at')
-                        ->where('assignment_expires_at', '<', now())
                         ->whereBetween('assignment_expires_at', [$dateRange['start'], $dateRange['end']]);
                 })->orWhere(function ($inner) use ($dateRange) {
                     $inner->whereNull('assignment_expires_at')
-                        ->whereNotNull('ppm_due_date')
-                        ->where('ppm_due_date', '<', now())
                         ->whereBetween('ppm_due_date', [$dateRange['start'], $dateRange['end']]);
                 });
             })

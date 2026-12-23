@@ -36,6 +36,7 @@ export interface CompanyType {
   updated_at: string;
   notification_settings: NotificationSettingsType;
   two_factor_required: boolean;
+  lock_late_ppm_assignment: boolean;
   sites?: SiteType[];
 }
 export interface NotificationSettingsType {

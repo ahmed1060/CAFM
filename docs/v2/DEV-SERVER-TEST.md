@@ -284,10 +284,14 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - After Phase 1 (Default SLA card): one migration gives the new `default_sla.view` and `default_sla.edit` permissions (`2026_12_17_180000_grant_default_sla_permissions`): super admin and company admin get both, site managers get view. Check: a company admin can edit the Default SLA card in General Settings, a site manager sees it read-only, and a supervisor doesn't see it.
 
 - Web fixes of 23 Dec: one migration gives site managers and clients `sites.view_list` (`2026_12_23_100000_grant_site_list_to_site_managers_and_clients`). No other data changes.
+- PPM due days of 24 Dec: two migrations. `2026_12_24_100000_add_lock_late_ppm_assignment_to_companies` adds one setting, off for every company. `2026_12_24_100100_give_open_ppms_their_whole_due_day` changes data: open PPMs whose plan has no number of days get until the end of their due day instead of 12:01 AM. Finished work orders are not changed. After the deploy fewer PPMs count as overdue: that is the change, not a fault.
 
 ### Checks
 - Web fixes of 23 Dec, a client and a site manager on web: Sites lists their own sites only, a site in it can't be opened, and New request lets them pick the site and send it. Every menu entry opens, for them and for a supervisor.
 - Web fixes of 23 Dec, admin on web: open a PPM whose plan has no Service. It counts on its department's card (Hard or Soft) and on the Open PPMs total.
+- PPM due days, admin on web, new PPM plan: choosing a frequency fills "Due within (days)" (Daily 1, Weekly 1, Monthly 3, Quarterly 9, Yearly 36). Type another number, change the frequency: your number stays. A number above the plan's cycle (for example 31 on a monthly plan) is refused with a clear message, also in the Excel import.
+- PPM due days, admin on web, Open PPMs: a PPM due today is not overdue. One past its last day shows a red Overdue badge, counts on the Overdue card, and a technician can still be assigned to it.
+- PPM due days, super admin on web: Settings > General > PPM Settings, turn on "Stop assigning late PPMs". A late PPM whose plan has a number of days now shows "Overdue, locked" and can't be assigned, one by one or in bulk. Turn it off again: it can.
 - Open a list that has more than 100 rows without paging (for example assets): it shows the first 100, and paging still works.
 - Export assets with `?async=1`: the answer is 202, the status turns `completed`, and the file downloads. Export a large list without `?async=1`: it finishes without running out of memory.
 - Open Reports > Analytics twice with the same filters: the second load is fast. A custom range longer than 24 months shows an error.

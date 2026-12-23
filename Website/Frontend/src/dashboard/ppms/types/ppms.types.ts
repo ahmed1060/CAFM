@@ -108,6 +108,7 @@ export interface OpenPPMType {
   frequency: string;
   opened_date: string;
   due_by_date: string;
+  schedule_status?: "open" | "overdue" | "expired" | "completed" | null;
   site: {
     id: number;
     name: {

@@ -5,7 +5,11 @@ namespace App\Http\Requests\Dashboard\PpmPlans;
 use App\Enums\FrequencyEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Enums\ServiceClassEnum;
+use App\Models\PpmPlan;
+use App\Rules\FitsPpmCycle;
 use App\Support\ActiveExists;
+use App\Support\PpmDueWindow;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,6 +32,8 @@ class UpdatePpmPlanRequest extends FormRequest
     {
         $planId = $this->route('ppm_plan') ?? $this->route('ppm-plans') ?? $this->route('id');
 
+        $savedFrequency = $this->has('frequency') ? null : (int) PpmPlan::query()->whereKey($planId)->value('frequency');
+
         return [
             'plan_number' => [
                 'sometimes',
@@ -45,7 +51,7 @@ class UpdatePpmPlanRequest extends FormRequest
             'next_due' => ['nullable', 'date'],
             'last_completed' => ['nullable', 'date'],
             'estimated_duration' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-            'assign_due_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:3660'],
+            'assign_due_days' => ['sometimes', 'nullable', 'integer', 'min:1', new FitsPpmCycle($savedFrequency)],
             'description' => ['sometimes', 'nullable', 'array'],
             'description.en' => ['required_with:description', 'string'],
             'description.ar' => ['required_with:description', 'string'],
@@ -60,5 +66,23 @@ class UpdatePpmPlanRequest extends FormRequest
             'checklist_ids' => ['nullable', 'array'],
             'checklist_ids.*' => ['integer', ActiveExists::live('ppm_checklists')],
         ];
+    }
+
+    /** A new frequency sent alone is checked against the days the plan already has. */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            if (! $this->has('frequency') || $this->has('assign_due_days') || $validator->errors()->has('frequency')) {
+                return;
+            }
+
+            $planId = $this->route('ppm_plan') ?? $this->route('ppm-plans') ?? $this->route('id');
+            $days = PpmPlan::query()->whereKey($planId)->value('assign_due_days');
+            $max = PpmDueWindow::maxDays((int) $this->input('frequency'));
+
+            if ($days !== null && (int) $days > $max) {
+                $validator->errors()->add('assign_due_days', __('validation.custom.assign_due_days.cycle', ['max' => $max]));
+            }
+        });
     }
 }

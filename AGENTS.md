@@ -31,6 +31,7 @@ The live system (**V1**) is run by an outside vendor from their own repository a
 2. `docs/v2/PHASE-1.md`: the ordered Phase 1 task list (P1-00 … P1-43) with what each task closes, how to do it and when it is done.
 3. `docs/v2/PHASE-1-LOG.md`: who is on what, and what has been done. Pick the next task from here.
 3a. `docs/v2/BRANCHING.md`: the branch model, the merge order, and where Phase 2 depends on Phase 1.
+3b. `docs/CONCEPT-CHANGES.md`: how the main concepts worked before, how they work now, and how to go back. Read the entry before you change a concept again.
 4. For the task you pick: the findings it closes, in `docs/review/` (each finding ID such as `SEC-02` or `INT-01` has a full write-up with `file:line`, evidence and a fix). Useful indexes:
    - `PROJECT_REVIEW.md`: summary, scorecard, index of all 202 + 74 findings
    - `docs/review/12-fix-plan-addendum.md`: detailed design for workstreams 1.A–1.I, the PPM department design, the release checklist
@@ -63,6 +64,7 @@ The live system (**V1**) is run by an outside vendor from their own repository a
 6. Update the docs:
    - in `PHASE-1-LOG.md`, add a log line (newest at the top) with the date, task, what changed, files, tests added, the "V7 overlap" note if any, and what's left; free the task in "Who is on what"
    - in `docs/v2/DEV-SERVER-TEST.md`, in the current stage's section: add the manual checks for what this task changed (the role, the app (web or mobile), the steps and the expected result) and, under "Deploy notes", anything the deploy needs (a migration that changes existing data, a one-time command, a new environment variable, a worker or scheduler change). The owner tests by hand only on the development server at the stage gate (decision P7), so this is how nothing gets missed. Skip the checks only for tasks with nothing visible to test, and say so in the log. Use placeholders such as `<dev-api-host>`, never real hosts, IPs or passwords
+   - in `docs/CONCEPT-CHANGES.md`, **when the change alters how an existing concept works** (a rule, a cycle, a status, who sees or does what, the meaning of a field): add or update its entry in the same pull request, with Before, Now, Why, Flow, Where and Going back
    - in `PHASE-1.md`, tick the task
    - in `docs/review/12-fix-plan-addendum.md` (section 6) or `PROJECT_REVIEW.md`, tick the finding IDs closed
 7. Commit with the subject `P1-xx: <what changed>`, with the closed finding IDs in the body. Open or update the pull request into `v2`.
