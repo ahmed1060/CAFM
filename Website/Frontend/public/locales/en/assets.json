@@ -460,8 +460,13 @@
       "rule_4": "Stock on hand, Min stock and Supplier are optional columns.",
       "template": "Download template",
       "file": "Parts file (.xlsx)",
-      "all_critical": "Every row of this file is a critical part",
-      "start": "Import"
-    }
+      "all_critical": "Every row of the sheet read is a critical part",
+      "start": "Import",
+      "sheet": "Sheet",
+      "sheet_default": "Read \"{{name}}\" (the default)",
+      "sheet_option": "{{name}} ({{count}} rows)",
+      "critical_pick_sheet": "This file has more than one sheet of parts. Choose the sheet that holds only the critical parts."
+    },
+    "no_match": "No part on this machine matches \"{{search}}\"."
   }
 }

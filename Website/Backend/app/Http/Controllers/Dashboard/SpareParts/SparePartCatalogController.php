@@ -7,7 +7,9 @@ use App\Enums\PermissionEnum;
 use App\Exports\SparePartTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\SpareParts\ImportSparePartsRequest;
+use App\Http\Requests\Dashboard\SpareParts\PartsFileSheetsRequest;
 use App\Http\Requests\Dashboard\SpareParts\SaveSparePartSupplierRequest;
+use App\Imports\SparePartTemplateImport;
 use App\Models\Site;
 use App\Models\SparePart;
 use App\Models\SparePartSupplier;
@@ -148,7 +150,11 @@ class SparePartCatalogController extends Controller
         $batch = $this->queuedImportService->queue(
             $request->file('file'),
             ImportBatchType::SPARE_PARTS,
-            ['site_id' => $siteId, 'critical' => (bool) $request->validated('critical', false)],
+            [
+                'site_id' => $siteId,
+                'critical' => (bool) $request->validated('critical', false),
+                'sheet' => SparePartTemplateImport::wantedSheet($request->validated()),
+            ],
             (int) $request->user()->id,
         );
 
@@ -156,6 +162,27 @@ class SparePartCatalogController extends Controller
             'message' => 'Import accepted',
             'data' => $this->queuedImportService->toAcceptedPayload($batch),
         ], 202);
+    }
+
+    /**
+     * The file's sheets of parts (those with an Asset ID and a Part number column) and the one an
+     * import reads when none is chosen, so the form can offer a choice. Reads only the first rows.
+     */
+    public function sheets(PartsFileSheetsRequest $request): JsonResponse
+    {
+        $path = (string) $request->file('file')->getRealPath();
+
+        try {
+            $sheets = SparePartTemplateImport::partsSheets($path);
+            $default = SparePartTemplateImport::sheetFor($path)['name'];
+        } catch (\Throwable) {
+            abort(422, 'The file cannot be read as a workbook.');
+        }
+
+        return response()->json(['data' => [
+            'sheets' => array_map(fn ($s) => ['name' => $s['name'], 'rows' => max(0, $s['totalRows'] - $s['headerRow'])], $sheets),
+            'default' => $default,
+        ]]);
     }
 
     private function part(Request $request, string $id): SparePart

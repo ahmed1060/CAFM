@@ -31,7 +31,8 @@ class ImportBatchCompletionService
             'status' => ImportBatchStatus::COMPLETED,
             'result' => [
                 'created_count' => count($importResult['created']),
-                'error_count' => count($importResult['errors']),
+                // A note about rows that updated an existing record (kind "merged", parts file) is not an error.
+                'error_count' => count(array_filter($importResult['errors'], fn ($e) => ($e['kind'] ?? null) !== 'merged')),
                 'created' => $importResult['created'],
                 'errors' => $importResult['errors'],
             ],

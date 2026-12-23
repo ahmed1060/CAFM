@@ -38,7 +38,7 @@ class ChunkedImportDispatcher
         }
 
         $absolutePath = $disk->path($storedPath);
-        $chunks = $this->chunkPlanner->planChunks($absolutePath, $batch->type);
+        $chunks = $this->chunkPlanner->planChunks($absolutePath, $batch->type, (array) ($batch->options ?? []));
 
         $batch->update([
             'status' => ImportBatchStatus::PROCESSING,

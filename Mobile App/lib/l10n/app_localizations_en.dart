@@ -1488,4 +1488,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String moreMatchingParts(int count) {
     return 'More matches: $count. Type more to narrow the list.';
   }
+
+  @override
+  String get noMatchingParts => 'No part on this machine matches your search.';
 }

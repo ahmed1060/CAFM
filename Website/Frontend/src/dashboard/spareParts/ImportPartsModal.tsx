@@ -1,16 +1,17 @@
-// V7 parts catalog: load the parts file (sheet "Spare Parts") for one site. The import runs in the
-// background like the other imports; each row's Asset ID is matched to a machine's serial number at
-// that site, and an empty cell never clears a stored value.
+// V7 parts catalog: load the parts file for one site. The import runs in the background like the
+// other imports; each row's Asset ID is matched to the machine's Asset ID at that site, and an empty
+// cell never clears a stored value. A file with more than one parts sheet offers a choice of sheet,
+// and "critical" on such a file needs the sheet chosen, so the full list isn't marked critical.
 import BaseAlert from "@/core/components/ui/Alerts/BaseAlert";
 import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import BaseFileUpload from "@/core/components/ui/form/BaseFileUpload";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import ImportSuccessScreen from "@/core/components/ui/import/ImportSuccessScreen";
-import { Button, Checkbox, HStack, List, VStack } from "@chakra-ui/react";
+import { Button, Checkbox, HStack, List, Text, VStack } from "@chakra-ui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuDownload, LuFileUp } from "react-icons/lu";
-import { useImportParts, usePartsTemplate } from "./spareParts.hooks";
+import { type PartsFileSheets, useImportParts, usePartsFileSheets, usePartsTemplate } from "./spareParts.hooks";
 
 type Option = { label: string; value: string };
 
@@ -21,14 +22,31 @@ export default function ImportPartsModal({ siteOptions, siteId }: { siteOptions:
   const [site, setSite] = useState<string[]>(siteId ? [siteId] : []);
   const [critical, setCritical] = useState(false);
   const [done, setDone] = useState(false);
+  const [sheets, setSheets] = useState<PartsFileSheets | null>(null);
+  const [sheet, setSheet] = useState<string | null>(null);
   const template = usePartsTemplate();
   const importParts = useImportParts();
+  const readSheets = usePartsFileSheets();
+  const choice = (sheets?.sheets.length ?? 0) > 1;
+  const needsSheet = critical && choice && sheet === null;
 
   const reset = () => {
     setOpen(false);
     setFile(null);
     setCritical(false);
     setDone(false);
+    setSheets(null);
+    setSheet(null);
+  };
+
+  const pickFile = (picked: File | null) => {
+    setFile(picked);
+    setSheets(null);
+    setSheet(null);
+    if (!picked) return;
+    const form = new FormData();
+    form.append("file", picked);
+    readSheets.mutate(form, { onSuccess: setSheets });
   };
 
   const downloadTemplate = () =>
@@ -51,6 +69,7 @@ export default function ImportPartsModal({ siteOptions, siteId }: { siteOptions:
     form.append("file", file);
     form.append("site_id", site[0]);
     if (critical) form.append("critical", "1");
+    if (sheet) form.append("sheet", sheet);
     importParts.mutate(form, { onSuccess: () => setDone(true) });
   };
 
@@ -82,15 +101,22 @@ export default function ImportPartsModal({ siteOptions, siteId }: { siteOptions:
               <BaseSelect options={siteOptions} label={t("spare_parts.site")} placeholder={t("spare_parts.pick_site")}
                 value={site} onValueChange={(e) => setSite(e.value)} />
               <BaseFileUpload accept=".xlsx,.xls" maxFiles={1} label={t("spare_parts.import.file")}
-                onFileChange={(e) => setFile(e.acceptedFiles[0] || null)} />
+                onFileChange={(e) => pickFile(e.acceptedFiles[0] || null)} />
+              {choice && sheets && (
+                <BaseSelect label={t("spare_parts.import.sheet")}
+                  placeholder={t("spare_parts.import.sheet_default", { name: sheets.default })}
+                  options={sheets.sheets.map((s) => ({ label: t("spare_parts.import.sheet_option", { name: s.name, count: s.rows }), value: s.name }))}
+                  value={sheet ? [sheet] : []} onValueChange={(e) => setSheet(e.value[0] ? String(e.value[0]) : null)} />
+              )}
               <Checkbox.Root size="sm" checked={critical} onCheckedChange={(e) => setCritical(!!e.checked)}>
                 <Checkbox.HiddenInput />
                 <Checkbox.Control />
                 <Checkbox.Label>{t("spare_parts.import.all_critical")}</Checkbox.Label>
               </Checkbox.Root>
+              {needsSheet && <Text fontSize="sm" color="orange.600">{t("spare_parts.import.critical_pick_sheet")}</Text>}
               <HStack justifyContent="end">
                 <Button variant="outline" onClick={reset}>{t("spare_parts.cancel")}</Button>
-                <Button colorPalette="brand" onClick={upload} loading={importParts.isPending} disabled={!file || site.length === 0}>
+                <Button colorPalette="brand" onClick={upload} loading={importParts.isPending} disabled={!file || site.length === 0 || needsSheet || readSheets.isPending}>
                   {t("spare_parts.import.start")}
                 </Button>
               </HStack>

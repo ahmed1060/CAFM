@@ -480,8 +480,13 @@
       "rule_4": "أعمدة Stock on hand و Min stock و Supplier اختيارية.",
       "template": "تحميل القالب",
       "file": "ملف القطع (.xlsx)",
-      "all_critical": "كل صفوف الملف ده قطع حرجة",
-      "start": "استيراد"
-    }
+      "all_critical": "كل صفوف الشيت اللي هيتقري قطع حرجة",
+      "start": "استيراد",
+      "sheet": "الشيت",
+      "sheet_default": "هيتقري \"{{name}}\" (الافتراضي)",
+      "sheet_option": "{{name}} ({{count}} صف)",
+      "critical_pick_sheet": "الملف ده فيه أكتر من شيت قطع غيار. اختار الشيت اللي فيه القطع الحرجة بس."
+    },
+    "no_match": "مفيش قطعة على الماكينة دي بتطابق \"{{search}}\"."
   }
 }

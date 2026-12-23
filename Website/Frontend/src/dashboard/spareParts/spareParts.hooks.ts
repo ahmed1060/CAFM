@@ -203,6 +203,16 @@ export function usePartsTemplate() {
   });
 }
 
+export type PartsFileSheets = { sheets: { name: string; rows: number }[]; default: string };
+
+/** The parts sheets of a chosen file (read on the server, first rows only) and the one read by default. */
+export function usePartsFileSheets() {
+  return useMutation({
+    mutationFn: (data: FormData) =>
+      Axios.post<{ data: PartsFileSheets }>("/v1/parts-catalog/import/sheets", data).then((r) => r.data.data),
+  });
+}
+
 export function useImportParts() {
   const invalidate = useInvalidateParts();
   return useMutation({

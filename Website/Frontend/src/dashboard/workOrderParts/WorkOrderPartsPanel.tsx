@@ -21,6 +21,7 @@ import {
   useGetWorkOrderParts,
   useMoveWorkOrderPart,
 } from "./workOrderParts.hooks";
+import { pickerNotice, unitForPickedPart } from "./partsPicker";
 import { type MachinePart, UNITS, partLabel, useGetWorkOrderPartOptions } from "@/dashboard/spareParts/spareParts.hooks";
 
 const CLOSED = 8; // WorkOrderStatusEnum::CLOSED
@@ -37,6 +38,7 @@ const STATUS_COLOR: Record<number, string> = {
 type Mode = "request" | "used" | null;
 type Draft = { place_id: string; part_number: string; description: string; quantity: string; unit: string; reason: string; po_number: string };
 const emptyDraft: Draft = { place_id: "", part_number: "", description: "", quantity: "1", unit: "pcs", reason: "", po_number: "" };
+
 
 /** An action that asks for one value first (a note, a PO number, the quantity used). */
 type Pending = { id: number; action: PartAction; value: string } | null;
@@ -81,6 +83,8 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
   // The picked part stays in the list while the user searches for something else.
   const machineParts = picked && !matches.some((p) => p.id === picked.id) ? [picked, ...matches] : matches;
   const unitFixed = industrial && !!picked?.unit;
+  // A search counts only its own matches (the picked part stays in the list but is not a match).
+  const notice = pickerNotice(partSearch, partSearch === "" ? machineParts.length : matches.length, hasMachine);
   const unitOptions = draft.unit && !UNITS.includes(draft.unit) ? [draft.unit, ...UNITS] : UNITS;
 
   const quantity = Number(draft.quantity);
@@ -156,9 +160,9 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
           )}
         </HStack>
 
-        {canAdd && industrial && machineParts.length === 0 && (
+        {canAdd && industrial && notice !== null && notice !== "no_match" && (
           <Text fontSize="sm" color="gray.600">
-            {hasMachine ? t("spare_parts.machine_has_no_list") : t("spare_parts.pick_machine_first")}
+            {notice === "no_list" ? t("spare_parts.machine_has_no_list") : t("spare_parts.pick_machine_first")}
           </Text>
         )}
 
@@ -179,8 +183,12 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
                       const id = String(e.value[0] ?? "");
                       const part = machineParts.find((p) => String(p.id) === id) ?? null;
                       setPicked(part);
-                      setDraft({ ...draft, place_id: id, unit: part?.unit || draft.unit });
+                      // A part with no unit starts at the default, not at the last part's unit.
+                      setDraft({ ...draft, place_id: id, unit: unitForPickedPart(part) });
                     }} />
+                  {notice === "no_match" && (
+                    <Text fontSize="xs" color="gray.500">{t("spare_parts.no_match", { search: partSearch })}</Text>
+                  )}
                   {moreMatches > 0 && (
                     <Text fontSize="xs" color="gray.500">{t("spare_parts.more_matches", { count: moreMatches })}</Text>
                   )}

@@ -15,9 +15,10 @@ class ImportChunkPlanner
      * Uses listWorksheetInfo() so large XLSX files are not fully loaded into memory
      * just to discover the row count (full IOFactory::load OOMs at ~128MB).
      *
+     * @param  array<string, mixed>  $options  the batch's options (the parts file can name its sheet)
      * @return list<array{start: int, end: int}>
      */
-    public function planChunks(string $absolutePath, string $type): array
+    public function planChunks(string $absolutePath, string $type, array $options = []): array
     {
         $sheetConfig = config("imports.sheets.{$type}");
 
@@ -31,7 +32,7 @@ class ImportChunkPlanner
 
         // The parts file finds its sheet by name in any capitals, or by its header (SparePartTemplateImport).
         $highestRow = $type === ImportBatchType::SPARE_PARTS
-            ? SparePartTemplateImport::sheetFor($absolutePath)['totalRows']
+            ? SparePartTemplateImport::sheetFor($absolutePath, SparePartTemplateImport::wantedSheet($options))['totalRows']
             : $this->resolveHighestDataRow($absolutePath, $sheetName);
 
         if ($highestRow < $startRow) {

@@ -3028,6 +3028,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More matches: {count}. Type more to narrow the list.'**
   String moreMatchingParts(int count);
+
+  /// No description provided for @noMatchingParts.
+  ///
+  /// In en, this message translates to:
+  /// **'No part on this machine matches your search.'**
+  String get noMatchingParts;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

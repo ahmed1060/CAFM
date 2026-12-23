@@ -5,6 +5,7 @@ namespace App\Imports;
 use App\Enums\AssetDomainEnum;
 use App\Imports\Concerns\ImportsRowRange;
 use App\Imports\Concerns\ReadsImportSpreadsheet;
+use App\Imports\Support\XlsxRowStream;
 use App\Models\Asset;
 use App\Services\Industrial\SparePartCatalogService;
 use Illuminate\Validation\ValidationException;
@@ -22,9 +23,13 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  * (assets.asset_code) at the chosen site, not its serial number. An empty cell never wipes a value
  * already stored; stock and min stock go to the chosen site.
  *
+ * A sheet can also be named (the "sheet" option, --sheet on the command). With "critical" on, a
+ * workbook with more than one parts sheet must name it, so the whole list isn't marked critical.
+ *
  * Speed: reading the workbook costs far more than saving rows, and each chunk of a queued import
  * used to read all of it again. The sheet's rows are now written once to a plain file in
- * storage/app/import-cache, and every chunk reads its rows from there.
+ * storage/app/import-cache, and every chunk reads its rows from there. An .xlsx sheet is read row
+ * by row (XlsxRowStream), so a large sheet doesn't take gigabytes of memory.
  */
 class SparePartTemplateImport
 {
@@ -42,7 +47,9 @@ class SparePartTemplateImport
         'stk' => 'pcs', 'stck' => 'pcs', 'st' => 'pcs', 'stück' => 'pcs', 'stueck' => 'pcs', 'ea' => 'pcs',
         'each' => 'pcs', 'no' => 'pcs', 'nos' => 'pcs', 'nr' => 'pcs', 'pz' => 'pcs', 'pzs' => 'pcs',
         'set' => 'set', 'sets' => 'set', 'kit' => 'set', 'satz' => 'set',
-        'm' => 'm', 'mtr' => 'm', 'meter' => 'm', 'meters' => 'm', 'metre' => 'm', 'metres' => 'm', 'lfm' => 'm',
+        // "MT" is metres in the V7 file (hoses, cord, chain, quantities like 0.33): a machine's parts
+        // list doesn't hold tonnes. Mapped on that evidence; see docs/v7/WORKLOG.md, finding 4.
+        'm' => 'm', 'mt' => 'm', 'mtr' => 'm', 'mtrs' => 'm', 'meter' => 'm', 'meters' => 'm', 'metre' => 'm', 'metres' => 'm', 'lfm' => 'm',
         'l' => 'l', 'ltr' => 'l', 'liter' => 'l', 'liters' => 'l', 'litre' => 'l', 'litres' => 'l',
         'kg' => 'kg', 'kgs' => 'kg', 'kilogram' => 'kg', 'kilograms' => 'kg',
     ];
@@ -91,15 +98,18 @@ class SparePartTemplateImport
     /** @var array<string, array{row: int, columns: array<string, string>}> header found per file */
     private static array $headerCache = [];
 
-    /** @var array<string, array{name: string, totalRows: int}> sheet found per file */
+    /** @var array<string, array{name: string, totalRows: int, found: bool}> sheet found per file */
     private static array $sheetCache = [];
+
+    /** Changes when the cache file's format or the way it is read changes, so old files aren't reused. */
+    private const CACHE_VERSION = 'stream-1';
 
     public function __construct(private SparePartCatalogService $catalog)
     {
     }
 
     /**
-     * @param  array{site_id?: int|null, actor_id?: int|null, critical?: bool|int|string|null}  $options
+     * @param  array{site_id?: int|null, actor_id?: int|null, critical?: bool|int|string|null, sheet?: string|null}  $options
      * @return array{created: array<int, array{id: int, row: int}>, errors: array<int, array{row: int, message: string}>}
      */
     public function import(string $filePath, array $options = [], ?int $chunkStartRow = null, ?int $chunkEndRow = null): array
@@ -110,8 +120,14 @@ class SparePartTemplateImport
         }
         $userId = isset($options['actor_id']) ? (int) $options['actor_id'] : null;
         $allCritical = filter_var($options['critical'] ?? false, FILTER_VALIDATE_BOOL);
+        $wanted = self::wantedSheet($options);
 
-        $header = $this->header($filePath);
+        $problem = self::sheetProblem($filePath, $wanted, $allCritical);
+        if ($problem !== null) {
+            return ['created' => [], 'errors' => [['row' => 0, 'message' => $problem]]];
+        }
+
+        $header = $this->header($filePath, $wanted);
         if (! isset($header['columns']['asset_ref'], $header['columns']['part_number'])) {
             return ['created' => [], 'errors' => [['row' => 1, 'message' => 'The sheet needs an "Asset ID" column and a "Part number" column.']]];
         }
@@ -120,7 +136,7 @@ class SparePartTemplateImport
         $created = [];
         $errors = [];
         $merged = [];
-        foreach ($this->rows($filePath, $header, $chunkStartRow, $chunkEndRow) as $row => $data) {
+        foreach ($this->rows($filePath, $header, $wanted, $chunkStartRow, $chunkEndRow) as $row => $data) {
 
             $ref = $this->trimCell($data['asset_ref'] ?? '');
             if ($ref === '') {
@@ -246,22 +262,22 @@ class SparePartTemplateImport
      *
      * @return array{row: int, columns: array<string, string>}
      */
-    private function header(string $filePath): array
+    private function header(string $filePath, ?string $wanted = null): array
     {
-        $key = $filePath . '|' . (@filemtime($filePath) ?: 0);
+        $key = self::fileKey($filePath, $wanted);
         if (isset(self::$headerCache[$key])) {
             return self::$headerCache[$key];
         }
 
         // Kept on disk too, so each queue worker doesn't read the workbook again just for the header.
-        $saved = self::cacheDir() . '/spare-parts-' . sha1(implode('|', [realpath($filePath) ?: $filePath, @filemtime($filePath), @filesize($filePath)])) . '.header.json';
+        $saved = self::cacheDir() . '/spare-parts-' . sha1(implode('|', [realpath($filePath) ?: $filePath, @filemtime($filePath), @filesize($filePath), (string) $wanted, self::CACHE_VERSION])) . '.header.json';
         $found = json_decode((string) @file_get_contents($saved), true);
         if (! is_array($found) || ! isset($found['row'], $found['columns'], $found['sheet'])) {
-            $sheet = self::sheetFor($filePath);
+            $sheet = self::sheetFor($filePath, $wanted);
             $found = $this->headerIn($filePath, $sheet['name']) + ['sheet' => $sheet];
             @file_put_contents($saved, json_encode($found), LOCK_EX);
         }
-        self::$sheetCache[$key] = $found['sheet'];
+        self::$sheetCache[$key] = (array) $found['sheet'] + ['found' => true];
 
         return self::$headerCache[$key] = ['row' => (int) $found['row'], 'columns' => (array) $found['columns']];
     }
@@ -276,6 +292,75 @@ class SparePartTemplateImport
         return $dir;
     }
 
+    /** @param  array<string, mixed>  $options */
+    public static function wantedSheet(array $options): ?string
+    {
+        $sheet = trim((string) ($options['sheet'] ?? ''));
+
+        return $sheet === '' ? null : $sheet;
+    }
+
+    private static function fileKey(string $filePath, ?string $wanted): string
+    {
+        return $filePath . '|' . (@filemtime($filePath) ?: 0) . '|' . (string) $wanted;
+    }
+
+    private static function squash(string $name): string
+    {
+        return (string) preg_replace('/[^a-z0-9]/', '', mb_strtolower($name));
+    }
+
+    /**
+     * Why the file can't be read as asked, or null: a named sheet that isn't there, or "critical"
+     * on a workbook with more than one parts sheet and none named.
+     */
+    public static function sheetProblem(string $filePath, ?string $wanted, bool $critical): ?string
+    {
+        if ($wanted !== null) {
+            return self::sheetFor($filePath, $wanted)['found']
+                ? null
+                : 'The file has no sheet named "' . $wanted . '". Its sheets: ' . implode(', ', self::sheetNames($filePath)) . '.';
+        }
+        if (! $critical) {
+            return null;
+        }
+        $parts = self::partsSheets($filePath);
+        if (count($parts) < 2) {
+            return null;
+        }
+
+        return 'This file has ' . count($parts) . ' sheets of parts (' . implode(', ', array_column($parts, 'name'))
+            . '). "Critical" marks every row of the sheet read, so choose the sheet that holds only the critical parts.';
+    }
+
+    /** @return list<string> */
+    public static function sheetNames(string $filePath): array
+    {
+        return array_values(array_map(
+            fn ($s) => (string) ($s['worksheetName'] ?? ''),
+            IOFactory::createReaderForFile($filePath)->listWorksheetInfo($filePath),
+        ));
+    }
+
+    /**
+     * The sheets whose header has an Asset ID and a Part number column, in the file's order.
+     *
+     * @return list<array{name: string, totalRows: int, headerRow: int}>
+     */
+    public static function partsSheets(string $filePath): array
+    {
+        $import = app(self::class);
+        $found = [];
+        foreach (IOFactory::createReaderForFile($filePath)->listWorksheetInfo($filePath) as $s) {
+            $header = $import->headerIn($filePath, (string) $s['worksheetName']);
+            if (isset($header['columns']['asset_ref'], $header['columns']['part_number'])) {
+                $found[] = ['name' => (string) $s['worksheetName'], 'totalRows' => (int) ($s['totalRows'] ?? 0), 'headerRow' => (int) $header['row']];
+            }
+        }
+
+        return $found;
+    }
+
     /**
      * The header of one sheet, looked for in its first 15 rows.
      *
@@ -283,28 +368,43 @@ class SparePartTemplateImport
      */
     private function headerIn(string $filePath, string $sheetName): array
     {
-        $reader = IOFactory::createReaderForFile($filePath);
-        $reader->setReadDataOnly(true);
-        $reader->setLoadSheetsOnly([$sheetName]);
-        $reader->setReadFilter(new class () implements IReadFilter {
-            public function readCell(string $columnAddress, int $row, string $worksheetName = ''): bool
-            {
-                return $row <= 15;
+        $cells = [];
+        $stream = self::stream($filePath);
+        if ($stream !== null) {
+            foreach ($stream->rows($sheetName, 15) as $row => $values) {
+                $cells[$row] = $values;
             }
-        });
-        /** @var Worksheet $sheet */
-        $sheet = $reader->load($filePath)->getActiveSheet();
-        $lastColumn = min(Coordinate::columnIndexFromString($sheet->getHighestDataColumn()), 60);
+        } else {
+            $reader = IOFactory::createReaderForFile($filePath);
+            $reader->setReadDataOnly(true);
+            $reader->setLoadSheetsOnly([$sheetName]);
+            $reader->setReadFilter(new class () implements IReadFilter {
+                public function readCell(string $columnAddress, int $row, string $worksheetName = ''): bool
+                {
+                    return $row <= 15;
+                }
+            });
+            /** @var Worksheet $sheet */
+            $sheet = $reader->load($filePath)->getActiveSheet();
+            $lastColumn = min(Coordinate::columnIndexFromString($sheet->getHighestDataColumn()), 60);
+            for ($row = 1; $row <= 15; $row++) {
+                for ($col = 1; $col <= $lastColumn; $col++) {
+                    $letter = Coordinate::stringFromColumnIndex($col);
+                    $cells[$row][$letter] = $sheet->getCell($letter . $row)->getValue();
+                }
+            }
+        }
 
         $found = ['row' => 1, 'columns' => []];
         for ($row = 1; $row <= 15; $row++) {
             $columns = [];
-            for ($col = 1; $col <= $lastColumn; $col++) {
-                $letter = Coordinate::stringFromColumnIndex($col);
-                $name = preg_replace('/[^a-z0-9]/', '', mb_strtolower($this->trimCell($sheet->getCell($letter . $row)->getValue())));
-                $field = self::HEADERS[$name] ?? null;
+            foreach ($cells[$row] ?? [] as $letter => $value) {
+                if (XlsxRowStream::columnNumber((string) $letter) > 60) {
+                    continue;
+                }
+                $field = self::HEADERS[self::squash($this->trimCell($value))] ?? null;
                 if ($field !== null && ! isset($columns[$field])) {
-                    $columns[$field] = $letter;
+                    $columns[$field] = (string) $letter;
                 }
             }
             if (isset($columns['asset_ref'], $columns['part_number'])) {
@@ -317,33 +417,48 @@ class SparePartTemplateImport
         return $found;
     }
 
-    /**
-     * The parts sheet: the one named "Spare Parts" in any capitals and spacing, else the first sheet
-     * whose header has an Asset ID and a Part number column, else the first sheet.
-     *
-     * @return array{name: string, totalRows: int}
-     */
-    public static function sheetFor(string $filePath): array
+    /** The row-by-row reader for an .xlsx file, or null for any other file (it is read the old way). */
+    private static function stream(string $filePath): ?XlsxRowStream
     {
-        $key = $filePath . '|' . (@filemtime($filePath) ?: 0);
+        try {
+            return new XlsxRowStream($filePath);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * The parts sheet: the named one when a name is given (in any capitals and spacing), else the
+     * one named "Spare Parts" in any capitals and spacing, else the first sheet whose header has an
+     * Asset ID and a Part number column, else the first sheet. "found" is false only for a named
+     * sheet that isn't in the file.
+     *
+     * @return array{name: string, totalRows: int, found: bool}
+     */
+    public static function sheetFor(string $filePath, ?string $wanted = null): array
+    {
+        $key = self::fileKey($filePath, $wanted);
         if (isset(self::$sheetCache[$key])) {
             return self::$sheetCache[$key];
         }
 
         $sheets = IOFactory::createReaderForFile($filePath)->listWorksheetInfo($filePath);
-        $squash = fn (string $name) => preg_replace('/[^a-z0-9]/', '', mb_strtolower($name));
-        $found = collect($sheets)->first(fn ($s) => $squash((string) ($s['worksheetName'] ?? '')) === $squash(self::SHEET_NAME));
-        if ($found === null && count($sheets) > 1) {
-            $import = app(self::class);
-            $found = collect($sheets)->first(function ($s) use ($import, $filePath) {
-                $header = $import->headerIn($filePath, (string) $s['worksheetName']);
-
-                return isset($header['columns']['asset_ref'], $header['columns']['part_number']);
-            });
+        $named = fn (string $name) => collect($sheets)->first(fn ($s) => self::squash((string) ($s['worksheetName'] ?? '')) === self::squash($name));
+        if ($wanted !== null) {
+            $found = $named($wanted);
+            if ($found === null) {
+                return ['name' => $wanted, 'totalRows' => 0, 'found' => false];
+            }
+        } else {
+            $found = $named(self::SHEET_NAME);
+            if ($found === null && count($sheets) > 1) {
+                $first = self::partsSheets($filePath)[0] ?? null;
+                $found = $first === null ? null : ['worksheetName' => $first['name'], 'totalRows' => $first['totalRows']];
+            }
+            $found ??= $sheets[0] ?? ['worksheetName' => self::SHEET_NAME, 'totalRows' => 0];
         }
-        $found ??= $sheets[0] ?? ['worksheetName' => self::SHEET_NAME, 'totalRows' => 0];
 
-        return self::$sheetCache[$key] = ['name' => (string) $found['worksheetName'], 'totalRows' => (int) ($found['totalRows'] ?? 0)];
+        return self::$sheetCache[$key] = ['name' => (string) $found['worksheetName'], 'totalRows' => (int) ($found['totalRows'] ?? 0), 'found' => true];
     }
 
     /**
@@ -363,13 +478,13 @@ class SparePartTemplateImport
      * @param  array{row: int, columns: array<string, string>}  $header
      * @return \Generator<int, array<string, string>>
      */
-    private function rows(string $filePath, array $header, ?int $fromRow, ?int $toRow): \Generator
+    private function rows(string $filePath, array $header, ?string $wanted, ?int $fromRow, ?int $toRow): \Generator
     {
         $fields = array_keys($header['columns']);
         $from = max($fromRow ?? 1, $header['row'] + 1);
         $to = $toRow ?? PHP_INT_MAX;
 
-        $path = $this->rowsFile($filePath, $header);
+        $path = $this->rowsFile($filePath, $header, $wanted);
         $handle = fopen($path, 'r');
 
         try {
@@ -403,11 +518,11 @@ class SparePartTemplateImport
      *
      * @param  array{row: int, columns: array<string, string>}  $header
      */
-    private function rowsFile(string $filePath, array $header): string
+    private function rowsFile(string $filePath, array $header, ?string $wanted = null): string
     {
-        $sheet = self::sheetFor($filePath);
+        $sheet = self::sheetFor($filePath, $wanted);
         $dir = self::cacheDir();
-        $key = sha1(implode('|', [realpath($filePath) ?: $filePath, @filemtime($filePath), @filesize($filePath), $sheet['name'], json_encode($header)]));
+        $key = sha1(implode('|', [realpath($filePath) ?: $filePath, @filemtime($filePath), @filesize($filePath), $sheet['name'], json_encode($header), self::CACHE_VERSION]));
         $path = $dir . '/spare-parts-' . $key . '.csv';
         if (is_file($path)) {
             return $path;
@@ -442,6 +557,63 @@ class SparePartTemplateImport
         $tmp = $path . '.' . getmypid() . '.tmp';
         $out = fopen($tmp, 'w');
         $index = [];
+        $write = function (int $row, array $values) use ($out, &$index): void {
+            if ($this->isEmptyRow($values)) {
+                return;
+            }
+            if ($index === [] || $row - end($index)[0] >= 500) {
+                $index[] = [$row, ftell($out)];
+            }
+            fputcsv($out, [$row, ...$values], ',', '"', '');
+        };
+
+        try {
+            $stream = self::stream($filePath);
+            if ($stream !== null) {
+                $this->writeStreamed($stream, $sheet, $header, $write);
+            } else {
+                $this->writeInBlocks($filePath, $sheet, $header, $write);
+            }
+        } catch (\Throwable $e) {
+            fclose($out);
+            @unlink($tmp);
+
+            throw $e;
+        }
+        fclose($out);
+        file_put_contents($path . '.index', json_encode($index));
+        rename($tmp, $path);
+    }
+
+    /**
+     * An .xlsx sheet, read one row at a time.
+     *
+     * @param  array{name: string, totalRows: int}  $sheet
+     * @param  array{row: int, columns: array<string, string>}  $header
+     */
+    private function writeStreamed(XlsxRowStream $stream, array $sheet, array $header, callable $write): void
+    {
+        $letters = array_flip(array_values($header['columns']));
+        foreach ($stream->rows($sheet['name'], null, $letters) as $row => $cells) {
+            if ($row <= $header['row']) {
+                continue;
+            }
+            $values = [];
+            foreach ($header['columns'] as $column) {
+                $values[] = $this->trimCell($cells[$column] ?? null);
+            }
+            $write($row, $values);
+        }
+    }
+
+    /**
+     * Any other file (.xls), loaded a block of rows at a time.
+     *
+     * @param  array{name: string, totalRows: int}  $sheet
+     * @param  array{row: int, columns: array<string, string>}  $header
+     */
+    private function writeInBlocks(string $filePath, array $sheet, array $header, callable $write): void
+    {
         $letters = array_flip(array_values($header['columns']));
         for ($start = $header['row'] + 1; $start <= max($sheet['totalRows'], $header['row'] + 1); $start += self::BLOCK_ROWS) {
             $end = $start + self::BLOCK_ROWS - 1;
@@ -467,19 +639,53 @@ class SparePartTemplateImport
                 foreach ($header['columns'] as $column) {
                     $values[] = $this->trimCell($this->getCellValue($ws, $column . $row));
                 }
-                if ($this->isEmptyRow($values)) {
-                    continue;
-                }
-                if ($index === [] || $row - end($index)[0] >= 500) {
-                    $index[] = [$row, ftell($out)];
-                }
-                fputcsv($out, [$row, ...$values], ',', '"', '');
+                $write($row, $values);
             }
             $spreadsheet->disconnectWorksheets();
             unset($spreadsheet, $ws, $reader);
         }
-        fclose($out);
-        file_put_contents($path . '.index', json_encode($index));
-        rename($tmp, $path);
+    }
+
+    /**
+     * The sheet's rows read the old way, through PhpSpreadsheet. Kept for tests that check the
+     * row-by-row reader gives the same cache file.
+     *
+     * @internal
+     *
+     * @param  array{name: string, totalRows: int}  $sheet
+     * @param  array{row: int, columns: array<string, string>}  $header
+     * @return list<array{0: int, 1: list<string>}>
+     */
+    public function rowsInBlocksForTest(string $filePath, array $sheet, array $header): array
+    {
+        $rows = [];
+        $this->writeInBlocks($filePath, $sheet, $header, function (int $row, array $values) use (&$rows) {
+            if (! $this->isEmptyRow($values)) {
+                $rows[] = [$row, $values];
+            }
+        });
+
+        return $rows;
+    }
+
+    /**
+     * The same rows read by XlsxRowStream.
+     *
+     * @internal
+     *
+     * @param  array{name: string, totalRows: int}  $sheet
+     * @param  array{row: int, columns: array<string, string>}  $header
+     * @return list<array{0: int, 1: list<string>}>
+     */
+    public function rowsStreamedForTest(string $filePath, array $sheet, array $header): array
+    {
+        $rows = [];
+        $this->writeStreamed(new XlsxRowStream($filePath), $sheet, $header, function (int $row, array $values) use (&$rows) {
+            if (! $this->isEmptyRow($values)) {
+                $rows[] = [$row, $values];
+            }
+        });
+
+        return $rows;
     }
 }

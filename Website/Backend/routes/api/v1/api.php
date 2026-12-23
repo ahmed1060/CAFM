@@ -344,6 +344,7 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'mobile.access', '
     Route::get('parts-catalog', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'index']);
     Route::get('parts-catalog/template', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'downloadTemplate']);
     Route::post('parts-catalog/import', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'import']);
+    Route::post('parts-catalog/import/sheets', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'sheets']);
     Route::put('parts-catalog/{id}/stock', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'stock']);
     Route::post('parts-catalog/{id}/suppliers', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'saveSupplier']);
     Route::delete('parts-catalog/{id}/suppliers/{supplierId}', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'removeSupplier']);

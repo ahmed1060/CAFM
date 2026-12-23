@@ -32,5 +32,9 @@ return [
         'work_order_tasks_updated' => 'تحديث مهام قائمة أمر العمل',
         'work_order_task_completed' => 'اكتمال مهمة قائمة',
         'work_order_task_uncompleted' => 'إلغاء اكتمال مهمة قائمة',
+        // V7 (Industrial)
+        'work_order_part_added' => 'إضافة قطعة غيار لأمر العمل',
+        'work_order_part_status_changed' => 'تغيير حالة قطعة غيار',
+        'ppm_machine_count_restarted' => 'بدء عدّ الماكينة من جديد بعد الصيانة الوقائية',
     ],
 ];

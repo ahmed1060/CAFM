@@ -500,5 +500,6 @@
   "requestPart": "اطلب القطعة",
   "searchMachineParts": "رقم القطعة أو الوصف أو المجموعة أو المكان",
   "loadMoreParts": "اعرض أكتر (فاضل {count})",
-  "moreMatchingParts": "في {count} نتيجة كمان. اكتب أكتر عشان القائمة تصغر."
+  "moreMatchingParts": "في {count} نتيجة كمان. اكتب أكتر عشان القائمة تصغر.",
+  "noMatchingParts": "مفيش قطعة على الماكينة دي بتطابق البحث."
 }

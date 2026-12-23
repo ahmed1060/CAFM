@@ -16,7 +16,7 @@ use Illuminate\Console\Command;
  */
 class ImportSpareParts extends Command
 {
-    protected $signature = 'spare-parts:import {file : Path to the .xlsx file} {--site= : The site the machines are at} {--critical : Mark every row critical} {--chunk=500}';
+    protected $signature = 'spare-parts:import {file : Path to the .xlsx file} {--site= : The site the machines are at} {--critical : Mark every row of the sheet read critical} {--sheet= : The sheet to read (default: "Spare Parts", else the first sheet of parts)} {--chunk=500}';
 
     protected $description = 'V7: load a spare parts file for one site (Industrial machines only).';
 
@@ -35,7 +35,16 @@ class ImportSpareParts extends Command
             return self::FAILURE;
         }
 
-        $sheet = SparePartTemplateImport::sheetFor($path);
+        $critical = (bool) $this->option('critical');
+        $wanted = SparePartTemplateImport::wantedSheet(['sheet' => $this->option('sheet')]);
+        $problem = SparePartTemplateImport::sheetProblem($path, $wanted, $critical);
+        if ($problem !== null) {
+            $this->error($problem . ($wanted === null ? ' Give it with --sheet="…".' : ''));
+
+            return self::FAILURE;
+        }
+
+        $sheet = SparePartTemplateImport::sheetFor($path, $wanted);
         $lastRow = $sheet['totalRows'];
         $chunk = max(50, (int) $this->option('chunk'));
 
@@ -44,7 +53,7 @@ class ImportSpareParts extends Command
         $merged = 0;
         $errors = [];
         for ($start = 2; $start <= $lastRow; $start += $chunk) {
-            $result = $import->import($path, ['site_id' => $siteId, 'critical' => (bool) $this->option('critical')], $start, min($start + $chunk - 1, $lastRow));
+            $result = $import->import($path, ['site_id' => $siteId, 'critical' => $critical, 'sheet' => $wanted], $start, min($start + $chunk - 1, $lastRow));
             $saved += count($result['created']);
             foreach ($result['errors'] as $error) {
                 if (($error['kind'] ?? null) === 'merged') {
@@ -60,6 +69,8 @@ class ImportSpareParts extends Command
 
         $this->table(['', 'Count'], [
             ['Sheet read', $sheet['name']],
+            ['Every row marked critical', $critical ? 'yes' : 'no'],
+            ['Peak memory of PHP (MB)', round(memory_get_peak_usage(true) / 1048576)],
             ['Rows in the sheet (with the header)', $lastRow],
             ['Rows saved', $saved],
             ['Rows that updated a place already on the machine (same part, assembly, group, position)', $merged],

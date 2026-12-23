@@ -359,6 +359,37 @@ Checks (MySQL 8.0, PHP 8.3.6, dummy data and invented files only): **backend 662
 3. `php artisan spare-parts:fill-test-data --site=<plant site id>`, try the machine's card, the catalog's Machines column and the work order picker, then `php artisan spare-parts:clear-test-data`.
 4. Write counts only in the table above.
 
+## Fixes for the laptop findings on `claude/parts-fixes` (2026-12-23, not merged)
+
+The findings above ("Findings on `claude/parts-fixes`") were each checked in the code first; all five main ones were right.
+
+- **Unit of the last part (finding 1):** a picked part with no unit now gives "pcs", not the previous part's unit (web, `partsPicker.ts`). The app already sent the picked part's own unit.
+- **"No parts list" on a search with no match (finding 2):** a search that finds nothing now says so ("No part on this machine matches …"); "This machine has no spare parts list yet" shows only when nothing is searched. Web and app.
+- **Critical marks every part (finding 3):** a sheet can now be chosen: `--sheet="…"` on `spare-parts:import`, and a sheet list on the web import, filled from the file (`POST /parts-catalog/import/sheets`). With "critical" on and more than one sheet whose header has Asset ID and Part number, the import **refuses to start until a sheet is chosen** (422 on the web, an error on the command). A sheet name that isn't in the file is refused with the file's sheet names. A file with one parts sheet (the template) works as before. The command's table now says whether every row was marked critical.
+- **"MT" (finding 4):** `MT`, `mt.` and `mtrs` are read as metres. This rests on the laptop's description of the 20 places (hoses, cord, chain, quantities like 0.33) and on the file's German units (Stk., Satz, lfm); a machine's parts list doesn't hold tonnes. "g" stays "g".
+- **2 GB of memory (finding 5):** an .xlsx is now read row by row (`App\Imports\Support\XlsxRowStream`, XMLReader) for the header and for the cache file; the whole sheet is never loaded. The old block reader stays for .xls files and as a fallback. On an invented 6,000-row file the cache write takes under 8 MB more PHP memory (a test). **Not measured here on a 47 MB sheet**, and PHP doesn't count the XML reader's memory, so the laptop has to measure the process from outside. Two changes come with it: a formula cell gives its saved value, not the formula text; and the cache files have a new version (`stream-1`), so the first run after this reads the file again.
+- **Audit trail text (finding 6):** the missing words were in the server's language files (`lang/en|ar/system_logs.php`), not the web's. Added for `work_order_part_added`, `work_order_part_status_changed` and `ppm_machine_count_restarted`. **Still missing** (older, not parts): `site_archived`, `site_restored`, `site_deleted`, `work_order_resumed`, `work_order_open_ppm_resumed`.
+- **Error count (finding 7, first half):** the "merged rows" notes stay in the errors list but are no longer counted in `error_count`. This is one line in `ImportBatchCompletionService.php`, a Phase 1 file (P1-39); every import type goes through it, and only entries marked `merged` (parts only) are left out.
+- **Suppliers column cut at 1,440 wide (finding 7, second half): not fixed.** I can't see the layout here; it needs a look in the browser.
+
+Facility: unchanged.
+
+Checks (MySQL 8.0, PHP 8.3.6, dummy data and invented files only): **backend 673 pass** (662 + 11 new in `SparePartFileReadingTest`: the row reader against the old one, a hand-written file with inline text, phonetic runs and formulas, memory, the sheet rule on the command and the web, the planner, units, the error count, the audit words), Pint clean; web build OK, **79 tests** pass (77 + 2), lint 0 errors; app **102** tests pass, analyzer 401 issues as before. Not tried by hand.
+
+### Retest on the laptop (after these fixes)
+
+Use a copy of the plant's local database, or back it up first.
+
+1. `git fetch && git checkout claude/parts-fixes && git pull`. No new migration in this change.
+2. **Memory:** `php artisan spare-parts:import "/path/to/the original file.xlsx" --site=<plant site id>` and measure the process from outside (Task Manager or `Get-Process`), as before. Write the peak and the time, and compare the "Peak memory of PHP (MB)" line. Same counts as before are expected (41,181 saved, 55 refused).
+3. **Web import:** the same file through the upload and the queue, on the second database. Expected: same counts, and an error count of 55 (was 66), with the 11 merged-rows notes still in the list.
+4. **Critical:** `--critical` without `--sheet` must be refused with the list of parts sheets. Then, **only on a copy**, `--critical --sheet="<the critical sheet>"`: only that sheet's parts become critical. A normal import doesn't take critical off again, so this step changes data that the next import won't restore. The web import: picking the file shows the sheet list; with "critical" on, Start stays off until a sheet is picked.
+5. **Picker:** pick a part in metres, then a part with no unit: the unit is "pcs". Search for something that isn't there: "No part on this machine matches …", not "no parts list". On the phone too if one is at hand.
+6. **Units:** the 20 "MT" places now show "m".
+7. **Audit trail:** adding a part to a work order shows words, not `system_logs.actions.work_order_part_added`.
+8. **Suppliers column** at 1,440 wide: is it still cut, and where (a screenshot of the layout helps).
+9. Write counts and times only in the results table, then commit and push.
+
 ## Plan (V7 track)
 
 Goal: V7's site visit in **January 2027**: their machines and facility assets in the system, PPM by running hours on the machines, calendar PPM on the facility assets, and spare parts. No sensors yet.
@@ -382,6 +413,7 @@ Merge order (`docs/v2/BRANCHING.md`): `v2-phase1` → `main` first (Moez reviews
 
 | Date | Who | What | Commit | Left |
 |---|---|---|---|---|
+| 2026-12-23 | Moez / Claude | **Fixes for the laptop findings on `claude/parts-fixes`** (not merged): unit of the last part, the no-match message, a sheet to choose (required with critical when the file has more than one parts sheet), MT as metres, the .xlsx read row by row instead of whole, the audit words for the parts actions, merged-rows notes out of the error count (one line in `ImportBatchCompletionService.php`, Phase 1). Suppliers column at 1,440 not fixed. Backend 673 pass on MySQL 8, web 79, app 102. Details and retest steps in "Fixes for the laptop findings". | (this commit) | Retest on the laptop (memory measured from outside); the suppliers column; Moez's yes to merge |
 | 2026-12-23 | Moez / Claude | **The original parts file on the laptop** with `claude/parts-fixes` 9ff25a0: it loads as it is, from the console and through the web upload and queue, with the same result (17,102 parts, 40,819 places). The earlier findings are fixed. Seven new ones, the first three before the merge. Counts in "Results on the parts file". Test data cleared. | (this commit) | Fix findings 1 to 5; a try on a phone; Moez's yes to merge |
 | 2026-12-23 | Moez / Claude | **Parts fixes** (`claude/parts-fixes`, off `claude/parts-mobile`, not merged): Asset ID as its own Industrial field (`assets.asset_code`, unique per site, filled from the serial by the migration) and the parts file matched on it; findings 1 and 3 to 8 of the laptop run fixed; the planner's row count for a renamed sheet fixed too. Backend 662 pass on MySQL 8, web 77, app 102. Details in "Parts fixes". | (this commit) | The original file again on the laptop; Moez's yes to merge |
 | 2026-12-23 | Moez / Claude | **Parts catalog, app screens** (`claude/parts-mobile`, not merged): the machine's parts list after a scan, with Add for `spare_parts.manage`, and the parts section on Industrial work orders that picks from the machine's list. 100 app tests pass, analyzer unchanged. | (this commit) | A try on a phone; the real file on the laptop |

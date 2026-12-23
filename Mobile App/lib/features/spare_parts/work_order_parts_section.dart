@@ -116,6 +116,7 @@ class _PickPartSheetState extends State<_PickPartSheet> {
   final _quantity = TextEditingController(text: '1');
   late PartOptions _matches = widget.options;
   String _search = '';
+  String _matchesFor = '';
   Timer? _debounce;
   MachinePart? _picked;
   bool _used = false;
@@ -136,7 +137,12 @@ class _PickPartSheetState extends State<_PickPartSheet> {
       try {
         final lang = Localizations.maybeLocaleOf(context)?.languageCode ?? 'en';
         final found = await widget.api.partOptions(widget.workOrderId, lang: lang, search: search);
-        if (mounted && search == _search) setState(() => _matches = found);
+        if (mounted && search == _search) {
+          setState(() {
+            _matches = found;
+            _matchesFor = search;
+          });
+        }
       } catch (_) {
         // Keep the last matches; the next keystroke tries again.
       }
@@ -184,6 +190,11 @@ class _PickPartSheetState extends State<_PickPartSheet> {
               decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: l10n.searchMachineParts, isDense: true, border: const OutlineInputBorder()),
               onChanged: _searchChanged,
             ),
+            if (_matchesFor.isNotEmpty && _matches.parts.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(l10n.noMatchingParts, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              ),
             if (more > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 4),

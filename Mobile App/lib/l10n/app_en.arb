@@ -505,5 +505,6 @@
   "loadMoreParts": "Show more ({count} left)",
   "@loadMoreParts": {"placeholders": {"count": {"type": "int"}}},
   "moreMatchingParts": "More matches: {count}. Type more to narrow the list.",
-  "@moreMatchingParts": {"placeholders": {"count": {"type": "int"}}}
+  "@moreMatchingParts": {"placeholders": {"count": {"type": "int"}}},
+  "noMatchingParts": "No part on this machine matches your search."
 }

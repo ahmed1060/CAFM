@@ -32,5 +32,9 @@ return [
         'work_order_tasks_updated' => 'Work order checklist tasks updated',
         'work_order_task_completed' => 'Work order checklist task completed',
         'work_order_task_uncompleted' => 'Work order checklist task uncompleted',
+        // V7 (Industrial)
+        'work_order_part_added' => 'Spare part added to the work order',
+        'work_order_part_status_changed' => 'Spare part status changed',
+        'ppm_machine_count_restarted' => 'Machine count restarted after the PPM',
     ],
 ];

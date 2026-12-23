@@ -1488,4 +1488,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String moreMatchingParts(int count) {
     return 'في $count نتيجة كمان. اكتب أكتر عشان القائمة تصغر.';
   }
+
+  @override
+  String get noMatchingParts => 'مفيش قطعة على الماكينة دي بتطابق البحث.';
 }
