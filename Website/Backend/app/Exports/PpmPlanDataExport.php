@@ -37,7 +37,7 @@ class PpmPlanDataExport
             'Service Class',
             'Next Due',
             'Last Completed',
-            'Assign Due Days',
+            'Due Within Days',
             'Assets Count',
             'Checklists Count',
             'Estimated Duration',

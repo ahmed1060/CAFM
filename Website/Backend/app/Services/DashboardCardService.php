@@ -75,6 +75,11 @@ class DashboardCardService
             ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
             ->count();
 
+        // Every open PPM, also one whose plan and department have no service: the same rows as its list.
+        $openPpm = $this->baseOpenPpmQuery($siteIds)
+            ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
+            ->count();
+
         $openCorrective = $this->baseOpenCorrectiveQuery($siteIds)
             ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
             ->count();
@@ -98,15 +103,13 @@ class DashboardCardService
             ->where('work_order_type', WorkOrderTypeEnum::PPM)
             ->whereNull('completed_at')
             ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
+            ->pastPpmDeadline()
             ->where(function ($q) use ($dateRange) {
                 $q->where(function ($inner) use ($dateRange) {
                     $inner->whereNotNull('assignment_expires_at')
-                        ->where('assignment_expires_at', '<', now())
                         ->whereBetween('assignment_expires_at', [$dateRange['start'], $dateRange['end']]);
                 })->orWhere(function ($inner) use ($dateRange) {
                     $inner->whereNull('assignment_expires_at')
-                        ->whereNotNull('ppm_due_date')
-                        ->where('ppm_due_date', '<', now())
                         ->whereBetween('ppm_due_date', [$dateRange['start'], $dateRange['end']]);
                 });
             })
@@ -131,7 +134,7 @@ class DashboardCardService
         return [
             self::CARD_SOFT_SERVICES_PPM => $softPpm,
             self::CARD_HARD_SERVICES_PPM => $hardPpm,
-            self::CARD_OPEN_PPMS_PENDING => $softPpm + $hardPpm,
+            self::CARD_OPEN_PPMS_PENDING => $openPpm,
             self::CARD_OPEN_CORRECTIVE => $openCorrective,
             self::CARD_COMPLETED_PPM => $completedPpm,
             self::CARD_COMPLETED_CORRECTIVE => $completedCorrective,
@@ -199,7 +202,7 @@ class DashboardCardService
     /**
      * @param  array<int>  $siteIds
      */
-    private function baseOpenPpmQuery(array $siteIds, int $serviceClass): Builder
+    private function baseOpenPpmQuery(array $siteIds, ?int $serviceClass = null): Builder
     {
         return WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
@@ -212,7 +215,7 @@ class DashboardCardService
                 WorkOrderStatusEnum::RESPONDING,
                 WorkOrderStatusEnum::IN_PROGRESS,
             ])
-            ->whereHas('ppmPlan', fn (Builder $q) => $q->where('service_class', $serviceClass));
+            ->when($serviceClass !== null, fn (Builder $q) => $q->whereHas('ppmPlan', fn (Builder $p) => $p->ofServiceClass($serviceClass)));
     }
 
     /**
@@ -241,7 +244,7 @@ class DashboardCardService
     private function openPpmDetailsQuery(Request $request, array $siteIds, int $serviceClass, array $dateRange): Builder|QueryBuilder
     {
         $query = $this->baseOpenPpmQuery($siteIds, $serviceClass)
-            ->with(['ppmPlan', 'asset', 'site', 'assignedTo', 'systemLogs.actor.roles'])
+            ->with(['ppmPlan', 'department', 'asset', 'site', 'assignedTo', 'systemLogs.actor.roles'])
             ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
             ->orderByDesc('created_at');
 
@@ -271,7 +274,7 @@ class DashboardCardService
                 WorkOrderStatusEnum::RESPONDING,
                 WorkOrderStatusEnum::IN_PROGRESS,
             ])
-            ->with(['ppmPlan', 'asset', 'site', 'assignedTo', 'systemLogs.actor.roles'])
+            ->with(['ppmPlan', 'department', 'asset', 'site', 'assignedTo', 'systemLogs.actor.roles'])
             ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
             ->orderByDesc('created_at');
 
@@ -326,7 +329,7 @@ class DashboardCardService
             ->where('work_order_type', $workOrderType)
             ->whereNotNull('completed_at')
             ->whereBetween('completed_at', [$dateRange['start'], $dateRange['end']])
-            ->with(['reportedBy', 'assignedTo', 'site', 'ppmPlan'])
+            ->with(['reportedBy', 'assignedTo', 'site', 'ppmPlan', 'department'])
             ->orderByDesc('completed_at');
 
         if ($request->filled('status')) {
@@ -354,7 +357,7 @@ class DashboardCardService
             ->whereNotNull($dateColumn)
             ->where($dateColumn, '<', now())
             ->whereBetween($dateColumn, [$dateRange['start'], $dateRange['end']])
-            ->with(['reportedBy', 'assignedTo', 'site', 'ppmPlan'])
+            ->with(['reportedBy', 'assignedTo', 'site', 'ppmPlan', 'department'])
             ->orderByDesc($dateColumn);
 
         if ($request->filled('status')) {

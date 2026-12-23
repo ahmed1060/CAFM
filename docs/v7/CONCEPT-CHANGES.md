@@ -1,0 +1,205 @@
+# V7 / Industrial: concept changes
+
+What each existing concept was, what it is on `v7-industrial`, and how to go back. The rule, the shape of an entry and the general "Going back" steps are in `docs/CONCEPT-CHANGES.md`, which holds the changes made in V2 (CC-1 and on). This file holds only what V7 adds or changes for **Industrial** assets.
+
+**The one rule behind all of them:** an industrial rule applies only to Industrial assets. **Facility assets, plans and requests work as in V2** (owner, 22 Dec 2026). So "going back" for a facility site is always the same: keep its **Site domain** on Facility, and none of this is seen there.
+
+🟢 easy · 🟡 with care · 🔴 needs the old backup. The migrations are listed one by one, each with its rollback, in `docs/v7/DATABASE.md`.
+
+## The industrial cycle
+
+```
+Site (Industrial or Both)
+  └─ Production line ─ Machine ─ Unit ─ Component        each with an Asset ID; the machine has a running-hours counter
+                          │
+                          ├─ PPM plan: every N running hours, or every N days / weeks / months / years, whichever comes first
+                          │     reading (or the nightly run) reaches the due point ─> one work order for that machine
+                          │     finished, with the reading ─> the next count starts from there
+                          │
+                          ├─ Request: machine scanned or picked ─> work order
+                          │
+                          └─ Parts list (catalog) ─> part on a work order: requested ─> approved ─> issued ─> used
+                                                                              └─> rejected / cancelled
+A work order In progress or On hold ─> the machine shows Under maintenance ─> the last one closes ─> Operational
+```
+
+## Index
+
+| # | Concept | Changed | Going back |
+|---|---|---|---|
+| [IC-1](#ic-1) | What an asset is | 9 Dec 2026 | 🟡 |
+| [IC-2](#ic-2) | What a site may hold | 22 Dec 2026 | 🟢 |
+| [IC-3](#ic-3) | When a PPM falls due | 13 Dec 2026 | 🟡 |
+| [IC-4](#ic-4) | When a machine's PPM is overdue | 24 Dec 2026 | 🟢 |
+| [IC-5](#ic-5) | A machine's status and maintenance dates | 13 Dec 2026 | 🟢 |
+| [IC-6](#ic-6) | The machine on a request | 13–22 Dec 2026 | 🟢 |
+| [IC-7](#ic-7) | Spare parts on a work order | 13–22 Dec 2026 | 🟡 |
+| [IC-8](#ic-8) | Where a part's name comes from | 23 Dec 2026 | 🟡 |
+| [IC-9](#ic-9) | The machine's ID | 23 Dec 2026 | 🟢 |
+| [IC-10](#ic-10) | Who may use the mobile app | 22 Dec 2026 | 🟢 |
+
+---
+
+<a id="ic-1"></a>
+## IC-1 · What an asset is
+
+**Changed** 9 Dec 2026 (S1, decision A1). 🟡
+
+**Before.** One flat list. Every asset was the same kind, with a category and a site, and nothing said that one was part of another.
+
+**Now.** Every asset has an **Asset Domain**: Facility (as before) or Industrial. An Industrial asset also has a **level**, Machine → Unit → Component, a parent (none for a machine), a production line, its place on the line, and a criticality A, B or C. A unit or component takes its line from its machine.
+
+**Why.** A plant looks after machines made of units, and the work and the parts belong to one of them.
+
+**Data.** Every asset that existed became Facility.
+
+**Where.** `AssetDomainEnum`, `IndustrialLevelEnum`, table `production_lines`, design in `S1-asset-type.md`.
+
+**Going back.** Leave assets on Facility. Removing the columns loses the machine trees: export them first.
+
+<a id="ic-2"></a>
+## IC-2 · What a site may hold
+
+**Changed** 22 Dec 2026 (owner). 🟢
+
+**Before.** A site had a business type (Mall, Hospital, Industrial…), for information only.
+
+**Now.** It also has a **Site domain**: Facility, Industrial or Both. A Facility site refuses an Industrial asset. On a Both site, a request with no machine asks which of the two it is for.
+
+**Data.** Existing sites became Facility; a site that already held an Industrial asset became Both.
+
+**Where.** `sites.site_domain`, `work_orders.request_domain`, `SiteDomainEnum`.
+
+**Going back.** Set the site to Both: nothing is refused by domain.
+
+<a id="ic-3"></a>
+## IC-3 · When a PPM falls due
+
+**Changed** 13 Dec 2026 (S4). 🟡
+
+**Before, and still so for a classic plan.** By the calendar only. One due date for the whole plan, which moves on by the frequency **whether or not the work was done**.
+
+**Now, for a plan on machines.** Every N **running hours**, every N days, weeks, months or years, or **whichever comes first**.
+
+| | Classic plan | Machine plan |
+|---|---|---|
+| Counted | Once for the plan | For each machine |
+| Next one counts from | The plan's calendar | When it was **last done** on that machine |
+| Open at the same time | One for each cycle | **One** for each plan and machine: no new one until it is finished |
+| Made by | Nightly run, 01:00 | A reading that reaches the hours, or the nightly run at 01:15 |
+| Checklist | Must cover the asset | Required on the plan, and must cover the machine |
+
+**Flow.** Enter a reading (one machine, or a round of the line) → the due hours or date is reached → the work order is made → finish it with the current reading → the next due point is set. A reading lower than the last is refused, unless the meter was replaced.
+
+**Why.** Makers state most maintenance in running hours. A machine that stood still doesn't need it, and one that ran double needs it sooner.
+
+**Where.** `RunningHoursSchedule`, `asset_ppm_plan` (due hours and date), table `asset_meter_readings`, design in `S4-running-hours-ppm.md`.
+
+**Going back.** Clear the hours and the calendar limit on a plan and it is a classic plan again; set its start date. The readings stay.
+
+<a id="ic-4"></a>
+## IC-4 · When a machine's PPM is overdue
+
+**Changed** 24 Dec 2026, with CC-1. 🟢
+
+**Before.** As in CC-1: a plan with no number of days made its work order overdue at 12:01 AM of its own due day. For running hours that means the day the reading was entered, so the PPM was **overdue the moment it was made**.
+
+**Now.** The same rule as CC-1: "Due within (days)", counting the day it falls due; empty means that day only. The largest number is the plan's **calendar limit** (every 2 months: 60 days). A plan by running hours only has no calendar cycle, so any number up to a year is accepted.
+
+The form suggests a tenth of the shorter of the two: the calendar limit, or the hours counted as a machine that never stops (24 a day). Every 3,000 h gives 12 days, every 500 h gives 2, every 120 h gives 1. The user can change it.
+
+**To decide per plan.** Machine plans loaded without a number are overdue from the next day. For work that needs a planned stop, set a number.
+
+**Where.** `PpmDueWindow`, used by `RunningHoursSchedule`; `FitsPpmCycle` for the plan's requests and import; `dueDays.ts` on the web.
+
+**Going back.** With CC-1.
+
+<a id="ic-5"></a>
+## IC-5 · A machine's status and maintenance dates
+
+**Changed** 13 Dec 2026 (S2), Industrial only since 22 Dec. 🟢
+
+**Before, and still so for Facility.** Status, last and next maintenance dates were typed by hand and never followed the work.
+
+**Now, for Industrial.** They follow the work orders:
+
+- **Under maintenance** while any of its work orders is In progress or On hold; Operational when the last one ends.
+- **Offline** and **Critical** are still set by a person, and the system never overwrites them.
+- **Last** maintenance is its latest finished PPM; **next** is its earliest open PPM, even when that is overdue.
+
+**Where.** `AssetMaintenanceState`, `WorkOrderAssetObserver`.
+
+**Going back.** Take the `refreshAssets()` calls out of the observer, and allow the fields in the asset form again. **Don't remove the observer itself:** it also starts the next running-hours count (IC-3). The last values stay.
+
+<a id="ic-6"></a>
+## IC-6 · The machine on a request
+
+**Changed** 13–22 Dec 2026 (S2, decisions M1 and M2). 🟢
+
+**Before.** The machine was optional and showed for one kind of request only. A client's list was empty, and a machine of another site could be sent.
+
+**Now.** Everyone who can raise a request can pick or **scan** a machine of that site. The machine is required on an Industrial request for a Hard department. If it already has an open order, the form says so and the user chooses. A site may turn on **Require machine scan** (off by default): the machine must then be scanned, and staff may pick it with a reason, for example a damaged sticker.
+
+**Where.** `MachineOnRequestGuard`, `sites.require_machine_scan`, `/assets/options` and `/assets/lookup`.
+
+**Going back.** Turn the switch off on the site: picking from the list is enough.
+
+<a id="ic-7"></a>
+## IC-7 · Spare parts on a work order
+
+**Changed** 13–22 Dec 2026 (S3). 🟡 This one is for **both** domains.
+
+**Before.** Two lists that never met: on a request, parts **asked for**; on a PPM, parts **used**. A part asked for never became a part used.
+
+**Now.** One list for both kinds, and each part moves: **requested → approved → issued → used**, or rejected or cancelled. A part from the technician's own stock can be recorded straight as used. Requesting, using and cancelling need `work_orders.execute`; approving and issuing need `work_order_parts.approve`. The parts of a closed work order can't change.
+
+**Data.** Every old row was copied once. The two old tables are still there, unread.
+
+**Where.** Table `work_order_parts`, `WorkOrderPartService`, design in `S3-spare-parts.md`.
+
+**Going back.** The old rows are in the old tables. Parts added since are only in the new one, and would have to be copied back.
+
+**Still open.** The approver issues the part too, until there is a store keeper.
+
+<a id="ic-8"></a>
+## IC-8 · Where a part's name comes from
+
+**Changed** 23 Dec 2026 (parts catalog). 🟡
+
+**Before, and still so for Facility.** Free text, typed each time.
+
+**Now, for Industrial.** Picked from the **machine's own parts list**, which comes from the company's catalog. Free text is refused. Each part can have stock and min stock per site and several suppliers; **an empty stock means unknown, not zero**, and using a part doesn't take it from the stock yet.
+
+**Who.** Everyone on the job sees the machine's list. Only `spare_parts.manage` (super admin to begin with) adds or changes parts.
+
+**Where.** Tables `spare_parts`, `asset_spare_parts`, `spare_part_stocks`, `suppliers`; `work_order_parts.spare_part_id`.
+
+**Going back.** Allow free text for Industrial in the parts request again. Each work order keeps the part's number and description as text, so old orders stay readable.
+
+<a id="ic-9"></a>
+## IC-9 · The machine's ID
+
+**Changed** 23 Dec 2026. 🟢
+
+**Before.** Files matched a machine by its **serial number**. Our own ID for the machine was written there, so there was no place for the maker's real serial number.
+
+**Now.** An Industrial asset has its own **Asset ID**, unique in its site. Files match by it. The serial number is free for the maker's.
+
+**Data.** Each Industrial asset's Asset ID was filled from its serial number.
+
+**Where.** `assets.asset_code`, migration `2026_12_23_110000`.
+
+**Going back.** The serial numbers were not changed, so the old matching still finds them until someone types a real serial number.
+
+<a id="ic-10"></a>
+## IC-10 · Who may use the mobile app
+
+**Changed** 22 Dec 2026 (owner). 🟢 This one is for **both** domains.
+
+**Before.** Any user could sign in, and the app chose its tabs by the role's **name**.
+
+**Now.** Signing in on the app needs `mobile.access` (every role has it to begin with), and the tabs follow the user's **permissions**. The supervisor and site manager homes each have their own permission.
+
+**Where.** `mobile.access`, `mobile.supervisor_home`, `mobile.site_manager_home`.
+
+**Going back.** Tick or untick them on the Roles screen.

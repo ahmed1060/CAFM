@@ -167,6 +167,9 @@ return [
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
+        'assign_due_days' => [
+            'cycle' => 'مدة التنفيذ (بالأيام) أقصاها :max لهذا التكرار، حتى يظهر التأخير قبل فتح أمر الصيانة التالي.',
+        ],
     ],
 
     /*

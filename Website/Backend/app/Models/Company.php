@@ -23,6 +23,7 @@ class Company extends Model
         'name',
         'admin_id',
         'two_factor_required',
+        'lock_late_ppm_assignment',
         'type',
         'industry',
         'headquarters',
@@ -66,6 +67,7 @@ class Company extends Model
      */
     protected $casts = [
         'two_factor_required' => 'boolean',
+        'lock_late_ppm_assignment' => 'boolean',
         'enable_multi_site_management' => 'boolean',
         'require_sla_configuration' => 'boolean',
         'enable_procurement_integration' => 'boolean',

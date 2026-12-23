@@ -1,0 +1,459 @@
+# Concept changes: what it was, what it is now, and how to go back
+
+This file records every **concept** of the system that already existed and that we changed: a rule, a cycle or a word that people rely on. It has two uses:
+
+1. If a change turns out to be wrong, this page says how it worked before and how to get back to it.
+2. Later, the guide to the whole system is written from these pages.
+
+It is not a list of every fix. Fixes are in `docs/v2/PHASE-1-LOG.md`, the owner's decisions are in `docs/v2/DECISIONS.md`. The industrial (V7) concepts are in `docs/v7/CONCEPT-CHANGES.md` on `v7-industrial`.
+
+## The rule
+
+**A change to how an existing concept works adds or updates an entry here, in the same pull request.** Copy the shape of the entries below: Before, Now, Why, Flow, Where in the code, Going back. A brand-new feature that changes nothing old doesn't need one, unless it replaces something. Give the next free number (`CC-n`) and never use a number again. If a change is undone, keep the entry and write "Undone on <date>, because …" at its top.
+
+## Going back: read this first
+
+- **Before anything, take a database backup.** Every deploy makes one (`cafm-backup --pre-deploy`, see `deploy/README.md`).
+- **Code** goes back with `git revert -m 1 <merge>` or `git revert <commit>` on a branch, then a pull request like any other change. The commit is named in each entry. Later work may be built on it, so expect to fix conflicts and run the tests.
+- **Data** goes back with a **new migration**, never by editing or deleting an old one. `php artisan migrate:rollback` undoes the *latest batch*, which may hold other changes too: use it only right after a deploy.
+- The entries mark each change:
+  - 🟢 **Easy:** a setting, a permission or one commit.
+  - 🟡 **With care:** later work is built on it, or rows need a new migration.
+  - 🔴 **Needs the old backup:** the data was reshaped. The old values can't be worked out again from the new ones.
+
+## The two main cycles today
+
+**Corrective request**
+
+```
+Request raised (site, department, priority) ── SLA times set from the site, or the company default, or none
+   Submitted ─ assign ─> Assigned ─ respond ─> Responding ─ start ─> In progress ─ complete ─> Pending review ─ close ─> Closed
+                                                       │   ▲                                        │
+                                                    hold   resume (SLA moves by the held time)      └─ send back ─> Reassigned ─> start again
+                                                       ▼   │
+                                                      On hold
+```
+
+**PPM (planned maintenance)**
+
+```
+Plan (site, department, assets, checklists, frequency, start date, due within days)
+   │  every night, when the plan's next due date arrives
+   ▼
+One work order per asset, with its own copy of the checklist tasks ── the plan's next due date moves one cycle on
+   Submitted ─ assign ─> Assigned ─ start ─> In progress ─ all tasks + photo ─> Closed
+   │
+   └─ the last allowed day passes ─> also marked Overdue (it can still be assigned, unless the company locks late PPMs)
+```
+
+## Index
+
+| # | Concept | Changed | Going back |
+|---|---|---|---|
+| [CC-1](#cc-1) | When a PPM is overdue | 24 Dec 2026 | 🟢 |
+| [CC-2](#cc-2) | Assigning a late PPM | 24 Dec 2026 | 🟢 setting |
+| [CC-3](#cc-3) | A PPM's Service (Soft or Hard) | 23 Dec 2026 | 🟢 |
+| [CC-4](#cc-4) | A PPM plan has a department | 17 Dec 2026 | 🟡 |
+| [CC-5](#cc-5) | How PPM work orders are made and numbered | 15 Dec 2026 | 🟡 |
+| [CC-6](#cc-6) | What a PPM work order holds: tasks, assets, place | 15–17 Dec 2026 | 🟡 |
+| [CC-7](#cc-7) | Deleting a PPM plan | 17 Dec 2026 | 🟢 |
+| [CC-8](#cc-8) | Work Order Type became Department | 17 Dec 2026 | 🔴 |
+| [CC-9](#cc-9) | Departments belong to a company | 17 Dec 2026 | 🔴 |
+| [CC-10](#cc-10) | Who sees a work order | 15–17 Dec 2026 | 🟡 |
+| [CC-11](#cc-11) | SLA times, and "No SLA" | 15 Dec 2026 | 🟡 |
+| [CC-12](#cc-12) | The order of work-order statuses | 15 Dec 2026 | 🟢 |
+| [CC-13](#cc-13) | Who carries out a work order | 15 Dec 2026 | 🟡 |
+| [CC-14](#cc-14) | Deleting a site | 15 Dec 2026 | 🟡 |
+| [CC-15](#cc-15) | Inactive sites, and what never moves | 17 Dec 2026 | 🟢 |
+| [CC-16](#cc-16) | Who can list sites | 23 Dec 2026 | 🟢 |
+| [CC-17](#cc-17) | Accounts and signing in | 10–15 Dec 2026 | 🟡 |
+| [CC-18](#cc-18) | When a user leaves | 17 Dec 2026 | 🟢 |
+| [CC-19](#cc-19) | Using an email or serial number again | 15 Dec 2026 | 🟡 |
+| [CC-20](#cc-20) | Who gets a notification | 17 Dec 2026 | 🟢 |
+| [CC-21](#cc-21) | Photos and files | 15 Dec 2026 | 🟡 |
+| [CC-22](#cc-22) | How a change reaches the development server | 20 Dec 2026 | 🟢 |
+
+---
+
+# PPM
+
+<a id="cc-1"></a>
+## CC-1 · When a PPM is overdue
+
+**Changed** 24 Dec 2026, by Moez's decision (23 Dec). 🟢
+
+**Before.** The plan had an optional number called "Assign Due Date (Days)". It was meant as the time to *assign a technician*, but it also decided when the PPM was late:
+
+- **Empty:** the PPM was overdue at 12:01 AM **on its own due day**, before anyone could start. PPMs finished on the due day also counted as **late in the SLA reports**.
+- **0:** the same, and nobody could be assigned to it from that minute (CC-2).
+- **N:** overdue after N days.
+- Any number up to 3,660 was accepted, so a daily PPM could stay "on time" for ten years.
+- Five places in the code each had their own copy of the rule, and one (the site page) was already different.
+
+**Now.** The number is **"Due within (days)"**: how many days the work may take, counting the due day.
+
+| Plan's days | A PPM due on 10 January is on time until the end of | Overdue from |
+|---|---|---|
+| empty, or 1 | 10 January | 11 January |
+| 3 | 12 January | 13 January |
+
+- **Suggested on a new plan** (about a tenth of the cycle, and the user can change it): Daily 1, Weekly 1, Monthly 3, Quarterly 9, Yearly 36.
+- **At most the plan's own cycle:** Daily 1, Weekly 7, Monthly 30, Quarterly 90, Yearly 365. So a PPM is late before the next one opens. The smallest is 1.
+- Screens show the **last day on time** (10 January), not "11 January 12:01 AM".
+- An overdue PPM shows a red **Overdue** badge next to its status.
+
+**Why.** A technician can't be late on the morning of the day the work is due. The number also had two meanings, and the people filling it knew only one.
+
+**Flow.** The nightly run makes the work order and **writes the deadline on it** (`target_resolution_at`; also `assignment_expires_at` when the plan has a number). Changing the plan later changes new work orders only. Every list, card, count, export and report compares against that deadline.
+
+**Data.** The number on existing plans was not changed. An old 0 works as 1. Open work orders without a number had their deadline moved to the end of their due day. **Finished work orders were left as they were**, so SLA figures for past months still hold the old, stricter rule.
+
+**Still open.** Holding a PPM moves its deadline in the SLA reports, but not the date that marks it Overdue, so a held PPM can show as overdue. It was like this before; it needs a decision.
+
+**Where.** `App\Support\PpmDueWindow` (the rule), `WorkOrder::ppmEffectiveDueAt()` and `scopePastPpmDeadline()` (the only two readers), `App\Rules\FitsPpmCycle` (the limit), web `src/dashboard/ppms/utils/dueDays.ts`. The column is still called `assign_due_days`. Migration `2026_12_24_100100_give_open_ppms_their_whole_due_day`. Tests: `OpenPpmAssignDueTest`, `GeneratePpmWorkOrdersCommandTest`, `dueDays.test.ts`.
+
+**Going back.** Revert the pull request "PPM: due within days". Open work orders keep the later deadline until a new migration does what this one's `down()` does (moves them back to 12:01 AM of the due day). To change only the suggested or largest numbers, edit `PpmDueWindow` and `dueDays.ts` together.
+
+<a id="cc-2"></a>
+## CC-2 · Assigning a late PPM
+
+**Changed** 24 Dec 2026, by Moez's decision (23 Dec). 🟢 It is a setting.
+
+**Before.** When the plan had a number of days and they passed, the PPM was **Expired** and **locked**: no technician could be assigned, from the page or in bulk. The only way out was to change the plan or the data by hand, so a missed PPM stayed open for good.
+
+**Now.** A late PPM is only **Overdue**, and can still be assigned and finished. A company that wants the lock turns it on: **Settings → General → PPM Settings → "Stop assigning late PPMs"**. It is **off** for every company. With it on, a late PPM shows "Overdue, locked". A plan with no number of days never locks, as before.
+
+**Why.** Late work still has to be done. Moez: the lock may stay as an option in Settings.
+
+**Flow.** Deadline passes → is the company's lock on? **No:** Overdue, can be assigned. **Yes:** Overdue and locked (`schedule_status` = `expired`), and the server refuses to assign it.
+
+**Where.** `companies.lock_late_ppm_assignment` (migration `2026_12_24_100000`), `App\Support\LatePpmLock`, `WorkOrder::isPpmAssignmentExpired()`, web `PpmSettings.tsx`. It is saved through the company, so it needs `companies.configure_settings` (super admin today).
+
+**Going back.** Turn the setting on. No code change.
+
+<a id="cc-3"></a>
+## CC-3 · A PPM's Service (Soft or Hard)
+
+**Changed** 23 Dec 2026. 🟢
+
+**Before.** Service on a plan is optional. A plan without one was counted on neither the Soft nor the Hard card, and the total added those two, so the dashboard could show 0 open PPMs while some were open.
+
+**Now.** A plan with no Service uses its **department's**. The total counts every open PPM. The plan itself isn't changed: fill its Service and that is used instead.
+
+**Flow.** Plan's own Service → otherwise the department's → otherwise none (counted in the total only).
+
+**Where.** `PpmPlan::scopeOfServiceClass()`, `DashboardCardService`, `OpenPpmDataExport`. Commit 25c4093.
+
+**Going back.** Revert 25c4093 (it also holds the other fixes of that day, see CC-16).
+
+<a id="cc-4"></a>
+## CC-4 · A PPM plan has a department
+
+**Changed** 17 Dec 2026 (P1-32, decision D3). 🟡
+
+**Before.** A plan had no department. Its work orders had none either, so supervisors and admins of every department saw all of them.
+
+**Now.** Department is **required** on a plan (form and Excel, column K), and must be one the site offers. Every work order it makes carries it. A machine that needs two trades gets one plan per trade. Moving a plan to another department moves its open work orders and takes off technicians who aren't in the new one. Finished work orders keep theirs.
+
+**Data.** Every existing plan was given its company's Maintenance department.
+
+**Where.** Migration `2026_12_17_120000`, `App\Support\PpmPlanDepartment`. Commit 636e581 (web 10338c5).
+
+**Going back.** Departments on plans can be made optional again in the plan rules. Removing the columns loses the choice made on each plan: export the plans first.
+
+<a id="cc-5"></a>
+## CC-5 · How PPM work orders are made and numbered
+
+**Changed** 15 Dec 2026 (P1-26 and P1-28, decision L2; sites from D5). 🟡
+
+**Before.** The next number was "the highest number + 1". When two records were made at the same moment, one failed, and the nightly run could **skip a machine silently and still move the plan to its next cycle**. The creator was whichever user came first in the table. Work orders were also made for deleted and inactive sites. Monthly dates drifted at month ends.
+
+**Now.**
+
+- Numbers come from a locked counter (`number_sequences`), so they never repeat.
+- If any machine of a plan fails, the plan stays due and is tried again. Every skip is logged.
+- The creator is the hidden **System** account. The plan records who made it and who last edited it.
+- Only **Active** and **Under maintenance** sites get PPMs.
+- Dates are counted from the start date: 31 Jan, 28 Feb, 31 Mar.
+
+**Flow.** Nightly at 01:00: active plans whose next due date has arrived → for each asset, skip it if that cycle's order already exists → make the order → when all are done, move the next due date.
+
+**Where.** `GeneratePpmWorkOrders`, `App\Support\NumberSequence`, `App\Support\PpmSchedule`. Commits a36f55a, 276d869.
+
+**Going back.** Not advised: the old way lost work orders.
+
+<a id="cc-6"></a>
+## CC-6 · What a PPM work order holds: tasks, assets, place
+
+**Changed** 15–17 Dec 2026 (P1-28, P1-33, P1-34; decisions D7, L1). 🟡
+
+| | Before | Now |
+|---|---|---|
+| Tasks | Read live from the checklist: renaming or deleting a task changed old work orders | **Copied** onto the work order when it is made. Old orders never change |
+| An asset no checklist covers | Got a work order with no tasks, closed with one photo | The plan can't be saved, and the nightly run skips that asset. An order with no tasks can't be completed |
+| Assets of a plan | From any site | Only from the plan's site |
+| Checklist | Belonged to no site or one | Offered at **one or more** sites; used only by plans there |
+| Building and floor | The site's first building and floor, a guess | Empty. The place is the site |
+| Start date | Optional, so an active plan could never run | Required on an active plan |
+
+**Where.** Migrations `2026_12_15_140100` and `2026_12_17_130000`, `App\Support\PpmPlanSiteLinks`. Commits 276d869, efdd1b4, 038f6e1.
+
+**Going back.** Each row can be reverted alone. Keep the copied tasks: without them, closed work orders lose the record of what was done.
+
+<a id="cc-7"></a>
+## CC-7 · Deleting a PPM plan
+
+**Changed** 17 Dec 2026 (decision D10). 🟢
+
+**Before.** The plan went away and its open work orders stayed.
+
+**Now.** Refused while any of its work orders is **started** (Responding, In progress, On hold, Pending review). Otherwise its unstarted work orders are removed with it, each with a line in the system log. Closed ones stay as history.
+
+**Going back.** Part of P1-34 (038f6e1): change the delete in `PpmPlanService`.
+
+---
+
+# Requests and departments
+
+<a id="cc-8"></a>
+## CC-8 · Work Order Type became Department
+
+**Changed** 17 Dec 2026 (P1-31, decision D1). 🔴
+
+**Before.** A request had **two** answers to "who does this?": a fixed Work Order Type (Maintenance, Cleaning, Pest control, Landscape, Security, Training), which set the SLA, and a Department, which set who saw it. Nothing kept them the same: a request could be type Cleaning and department Security. Maintenance had its own fixed categories.
+
+**Now.** **One list: Department.** The company edits it. Each department has a code, a Service (Soft or Hard) and its own **Categories**. The department decides the SLA, who sees the request, which technicians can be picked, the notifications and the reports. **Each site ticks the departments it offers**, and forms show only those.
+
+**Flow.** Pick the site → the departments it offers → optionally one of that department's categories.
+
+**Data.** Each old type was matched to a department: Maintenance MNT (Hard), Cleaning/House Keeping HK or CLN, Pest PST, Landscape/Agriculture AGR or LND, Security SEC, Training TRN. The old `service_type` stays on old records. Requests whose two answers disagreed are listed by `php artisan work-orders:department-mismatches`.
+
+**Where.** Migrations `2026_12_17_110000` and `_110100`, tables `department_categories` and `department_site`. Commits 1300bd1, a5066eb, 611ee4a, 780e28a.
+
+**Going back.** Restore the backup from before the deploy. Undoing the migration **deletes** SLAs saved after the change and makes newer requests "Maintenance". To get the old look only, put the type on a report from `service_type`.
+
+<a id="cc-9"></a>
+## CC-9 · Departments belong to a company
+
+**Changed** 17 Dec 2026 (P1-30, decision D2). 🔴
+
+**Before.** One department list for all companies. An admin of one company who renamed a department renamed it for everyone.
+
+**Now.** Each company has its own list, and its admins manage it. A new company starts with Maintenance.
+
+**Data.** Every company received a copy of every department, and its requests and users were pointed at its own copy.
+
+**Where.** Migration `2026_12_17_100100`. Commit 7f8b80f.
+
+**Going back.** Restore the backup: the copies were edited separately since.
+
+<a id="cc-10"></a>
+## CC-10 · Who sees a work order
+
+**Changed** 15–17 Dec 2026 (P1-29 and P1-32, decisions D4, D5). 🟡
+
+**Before.** Department was optional on a request. Without one, supervisors and admins couldn't see it, while they were still notified about it. PPMs ignored departments.
+
+**Now.** One rule for requests and PPMs:
+
+| Role | Sees |
+|---|---|
+| Super admin | Everything |
+| Site manager | Everything at their sites |
+| Company admin, supervisor | Their own departments, at their sites |
+| Technician | The work at their site. They can act only on what is assigned to them (CC-13) |
+| Client | Only the requests they raised |
+
+A request always has a department. When none is chosen it gets Maintenance, and it can't be cleared later.
+
+**Where.** `App\Support\WorkOrderVisibility`, `App\Support\MaintenanceDepartment`. Commits 29fd2ad, 636e581.
+
+**Going back.** To let one person see more, add them to more departments. No code is needed.
+
+<a id="cc-11"></a>
+## CC-11 · SLA times, and "No SLA"
+
+**Changed** 15 Dec 2026 (P1-29, decision D5a); on departments from 17 Dec. 🟡
+
+**Before.** SLA times were set per site and Work Order Type. Where a site had none, the request's times were unclear and it could count in the on-time figures.
+
+**Now.** The site's SLA for that department and priority → otherwise the **company's default** for that priority → otherwise **No SLA**: no deadline, and left out of on-time figures. The default starts empty. Changing the site, department or priority works the times out again from when the request was raised.
+
+**Hold.** While a request is on hold the clock stops. On resume, the deadlines move by the held time.
+
+**Where.** `App\Support\SlaLookup`, table `company_default_slas`, Settings → Default SLA. Commits 29fd2ad, dcf0a69.
+
+**Going back.** Leave the default empty, and only site SLAs are used.
+
+<a id="cc-12"></a>
+## CC-12 · The order of work-order statuses
+
+**Changed** 15 Dec 2026 (P1-25). 🟢
+
+**Before.** A request's status could go from anything to anything: a closed request could be started again, and a new one closed with no work. Pressing Hold twice lost the held time. PPMs had different rules.
+
+**Now.** One table says what each action may start from (the cycles at the top of this page). **Nothing leaves Closed.** Only Pending review can be closed. Pressing Hold, Resume or Start twice does nothing the second time.
+
+**Where.** `App\Support\WorkOrderTransitions`: the whole rule is the `ALLOWED` table. Commit 69f1ac3.
+
+**Going back.** To allow one more step, add the status to that action's row in `ALLOWED`, with a test.
+
+<a id="cc-13"></a>
+## CC-13 · Who carries out a work order
+
+**Changed** 15 Dec 2026 (P1-18, decisions D6–D6c). 🟡
+
+**Before.** The same action needed one permission on a request and another on a PPM. Technicians could finish requests but not PPMs, and supervisors couldn't assign PPMs.
+
+**Now.** `work_orders.execute` covers start, hold, resume, complete, ticking tasks and logging parts, for both kinds. Technicians act only on work assigned to them. Supervisors, site managers and admins may act for the technician (`work_orders.act_on_behalf`), and history says "by X on behalf of Y". No reason is asked. A client closes or reopens only a request they raised.
+
+**Where.** Migration `2026_12_15_100000`, `App\Support\WorkOrderExecution`. Commits e4230a3, 336ce05.
+
+**Going back.** Permissions are on the Roles screen: untick `act_on_behalf` for a role to stop it.
+
+---
+
+# Sites
+
+<a id="cc-14"></a>
+## CC-14 · Deleting a site
+
+**Changed** 15 Dec 2026 (P1-27, decisions D1–D5 under "Data"). 🟡
+
+**Before.** Delete hid the site and nothing else. Its assets, plans and people stayed active, and PPMs kept being made for it.
+
+**Now.** Two steps:
+
+```
+Delete  ─> Archived: plans pause, open work orders freeze (SLA on hold), people move to another of their sites
+             ├─ Restore ─> only what the archive stopped starts again; the frozen time is added to the SLA
+             └─ Delete again ─> assets, buildings, plans and memberships go for good. Work orders, incidents and permits stay
+```
+
+Only the super admin sees the archive, restores, or deletes for good. A company with live sites can't be deleted.
+
+**Where.** `App\Services\SiteArchiveService`, page `/sites/archived`. Commits d43e845, d314e5d.
+
+**Going back.** A mistaken delete: restore it from Archived sites. A second delete can only be undone from a backup.
+
+<a id="cc-15"></a>
+## CC-15 · Inactive sites, and what never moves
+
+**Changed** 17 Dec 2026 (P1-34, decisions D8, D9, D12). 🟢
+
+| | Before | Now |
+|---|---|---|
+| Inactive site | A label with no effect | **Read-only:** history opens and open work can be finished, nothing new is made there |
+| Asset | Could be moved to another site | Its site is fixed. A machine that really moves is a new asset |
+| Site | Its company could be changed | It stays in its company |
+
+**Where.** Trait `App\Traits\OnlyNewAtOpenSites`. Commits 038f6e1, 1b0c31c.
+
+**Going back.** Set the site to Active to work there again. The two fixed fields are rules in the update requests.
+
+<a id="cc-16"></a>
+## CC-16 · Who can list sites
+
+**Changed** 23 Dec 2026 (decision R11 of 7 Dec). 🟢
+
+**Before.** Site managers and clients had no permission to list sites. The request form requires a site, so their list was empty and they couldn't raise a request on the web.
+
+**Now.** They have `sites.view_list` and see **only the sites they belong to**. They still can't open a site's page.
+
+**Where.** Migration `2026_12_23_100000`. Commit 25c4093.
+
+**Going back.** Untick `sites.view_list` for the two roles on the Roles screen.
+
+---
+
+# People
+
+<a id="cc-17"></a>
+## CC-17 · Accounts and signing in
+
+**Changed** 10–15 Dec 2026 (P1-05, P1-12, P1-14, P1-17). 🟡
+
+| | Before | Now |
+|---|---|---|
+| New accounts | Anyone could sign up in the app and choose a role | Made by an admin only |
+| Email code (2FA) | Shown on screen, not enforced by the server | Enforced. The code lasts 10 minutes, with 5 wrong tries in 15 minutes |
+| How long a sign-in lasts | For ever | 7 days, or 30 with "Remember me" |
+| Suspending a user | Their phone stayed signed in | Signed out everywhere, and push messages stop |
+| Wrong passwords | No limit per account | 5 per account and place, 20 per account, in 15 minutes |
+
+**Where.** `AuthService`, `TwoFactorAuthentication`, `SANCTUM_DEFAULT_EXPIRATION` and `SANCTUM_EXPIRATION` in `.env`. Commits 2ce3be6, f6d82b4, e41cab9, 7483df7, 803d49d.
+
+**Going back.** The number of days is a setting on the server. 2FA is a company setting. Sign-up shouldn't come back without a decision: it was a security hole.
+
+<a id="cc-18"></a>
+## CC-18 · When a user leaves
+
+**Changed** 17 Dec 2026 (P1-34, decision D11). 🟢
+
+**Before.** Their open work orders stayed with them and nobody was told.
+
+**Now.** Suspending, deactivating or deleting a technician, changing their role, or taking a site off them **sends their open work orders back to the queue** (Submitted, no technician), written in the history. A technician or client user belongs to one site.
+
+**Where.** `WorkOrderService::returnAssignedOrdersToQueue`. Commit 038f6e1.
+
+**Going back.** Assign the orders again: the history shows who had them.
+
+<a id="cc-19"></a>
+## CC-19 · Using an email or serial number again
+
+**Changed** 15 Dec 2026 (P1-28, decision D6 under "Data"). 🟡
+
+**Before.** A deleted user's email or employee ID, or a deleted asset's serial number, was taken for ever.
+
+**Now.** A new record may use it. The deleted one keeps its own value. Numbers the system makes (work orders, incidents, codes) are never used twice.
+
+**Where.** Migration `2026_12_15_140000`. Commit 276d869.
+
+**Going back.** Fails once a value has been used again: free those rows first.
+
+---
+
+# Everything else
+
+<a id="cc-20"></a>
+## CC-20 · Who gets a notification
+
+**Changed** 17 Dec 2026 (P1-35, decision D13). 🟢
+
+**Before.** Admins got news and daily summaries of sites they couldn't open. Some steps told nobody. There were no SLA breach alerts although Settings offered them.
+
+**Now.** News goes to the people who **can open the record and act on it**. Each step tells who acts next, and nobody hears about their own action. SLA breach alerts are checked every 5 minutes, once per breach.
+
+**Where.** `SiteNotificationRecipients`, `sla:alert-breaches`. Commits 8854122, 73f094a.
+
+**Going back.** Each kind of message can be switched off in Settings → Notifications.
+
+<a id="cc-21"></a>
+## CC-21 · Photos and files
+
+**Changed** 15 Dec 2026 (P1-13). 🟡
+
+**Before.** Files of assets, incidents and work orders were in a public folder: anyone with the link could open them for ever.
+
+**Now.** They are private, and each link works for 30 minutes. Files are checked by their content: images, PDF, and Excel for imports, 20 MB at most.
+
+**Where.** `private` disk, `GET /api/v1/media/file`, `php artisan media:move-to-private` at release. Commits 11e611e, 4bc9bef.
+
+**Going back.** Files already moved must be moved back too. Not advised.
+
+<a id="cc-22"></a>
+## CC-22 · How a change reaches the development server
+
+**Changed** 20 Dec 2026 (P1-43). 🟢
+
+**Before.** Copied by hand.
+
+**Now.** Every merge into `v2` runs the checks, takes a backup, and deploys by itself to the **development** server. It never touches the live system.
+
+```
+Branch ─> pull request into v2 ─> checks (CI) ─> review and merge ─> deploy to the development server ─> test there
+```
+
+**Where.** `.github/workflows/ci.yml` and `deploy.yml`, `deploy/release.sh`. Pull requests #85–#87 and #90.
+
+**Going back.** Run the Deploy workflow with `rollback` to return to the previous release. The database isn't rolled back: use the backup if a migration was the problem.

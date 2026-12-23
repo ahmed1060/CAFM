@@ -540,7 +540,8 @@ class SupervisorHomeController extends Controller
         $total = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->where(function ($q) use ($dayStart, $dayEnd) {
-                $q->whereBetween('target_resolution_at', [$dayStart, $dayEnd])
+                // A PPM's deadline is 12:01 AM after its last day: it belongs to that last day.
+                $q->whereBetween('target_resolution_at', [$dayStart->copy()->addMinutes(2), $dayEnd->copy()->addMinutes(2)])
                     ->orWhere(function ($q2) use ($dayStart, $dayEnd) {
                         $q2->whereNull('target_resolution_at')
                             ->whereBetween('created_at', [$dayStart, $dayEnd]);

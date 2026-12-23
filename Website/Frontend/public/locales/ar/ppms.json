@@ -37,6 +37,7 @@
     "open_date": "تاريخ الفتح",
     "due_by_date": "تاريخ الاستحقاق",
     "this_ppm_is_overdue": "أمر الصيانة هذا متأخر",
+    "late_assign_locked": "إعدادات الشركة تمنع إسناد أمر صيانة متأخر.",
     "assigned_to": "تم التعيين إلى",
     "checklist_progress": "تقدم القائمة",
     "items_completed": "{{count}}/{{total}} مهام مكتملة",
@@ -92,6 +93,10 @@
     "7": "أُعيد التعيين",
     "8": "مغلق",
     "9": "متأخر"
+  },
+  "late": {
+    "overdue": "متأخر",
+    "expired": "متأخر ومقفول"
   },
   "plans_overview": {
     "total_plans": "إجمالي الخطط",
@@ -209,7 +214,7 @@
       "forbidden": "ليس لديك صلاحية على هذه الطلبات: {{count}}",
       "invalid_technician": "الفني ليس من قسم الطلب: {{count}}",
       "already_completed": "مغلقة بالفعل: {{count}}",
-      "assignment_expired": "انتهى وقت الإسناد: {{count}}",
+      "assignment_expired": "متأخر، والشركة تقفل الإسناد بعد التأخير: {{count}}",
       "not_found": "لم تعد موجودة: {{count}}",
       "error": "حدث خطأ: {{count}}"
     }
@@ -254,10 +259,10 @@
     "frequency": "اختيار التكرار",
     "start_date": "تاريخ البدء",
     "estimated_duration": "المدة المقدرة (ساعات)",
-    "assign_due_days": "مهلة تعيين الفني (بالأيام)",
-    "assign_due_days_placeholder": "مثال: 1 (من 0 إلى 360)",
-    "assign_due_days_helper": "عدد الأيام المسموح بها لتعيين فني بعد فتح الـ PPM (من 0 إلى 360). اتركه فارغاً لعدم القفل.",
-    "no_assign_limit": "بدون قفل",
+    "assign_due_days": "مدة التنفيذ (بالأيام)",
+    "assign_due_days_placeholder": "مثال: {{days}}",
+    "assign_due_days_helper": "عدد الأيام المسموح بها لإنهاء أمر الصيانة بعد فتحه، ويصبح متأخراً من اليوم التالي. 1 أو فارغ = يوم الاستحقاق نفسه. الحد الأقصى لهذا التكرار {{max}}.",
+    "no_assign_limit": "يوم الاستحقاق فقط",
     "days_unit": "يوم",
     "checklist_template": "قالب قائمة الفحص (اختياري)",
     "status": "حالة الخطة",
@@ -284,9 +289,9 @@
       "start_date_required": "تاريخ البدء مطلوب",
       "duration_required": "المدة مطلوبة",
       "duration_min": "يجب أن تكون المدة ساعة واحدة على الأقل",
-      "assign_due_days_min": "مهلة التعيين يجب أن تكون 0 على الأقل",
-      "assign_due_days_max": "مهلة التعيين يجب ألا تتجاوز 360",
-      "assign_due_days_integer": "مهلة التعيين يجب أن تكون رقماً صحيحاً",
+      "assign_due_days_min": "مدة التنفيذ يجب أن تكون يوماً واحداً على الأقل",
+      "assign_due_days_max": "الحد الأقصى {{max}} يوم لهذا التكرار، حتى يظهر التأخير قبل فتح أمر الصيانة التالي",
+      "assign_due_days_integer": "مدة التنفيذ يجب أن تكون رقماً صحيحاً",
       "frequency_required": "التكرار مطلوب",
       "category_required": "الفئة مطلوبة اختر فئة أو أصلاً",
       "tasks_count": "{{count}} مهام",

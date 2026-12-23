@@ -173,6 +173,9 @@ return [
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
+        'assign_due_days' => [
+            'cycle' => 'Due within (days) can be :max at most for this frequency, so a PPM is late before the next one opens.',
+        ],
     ],
 
     /*

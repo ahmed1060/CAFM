@@ -10,6 +10,7 @@ use App\Models\Asset;
 use App\Models\Checklist;
 use App\Models\Department;
 use App\Models\User;
+use App\Rules\FitsPpmCycle;
 use App\Services\PpmPlanService;
 use App\Support\ActiveExists;
 use App\Support\AssetCategoryHierarchy;
@@ -25,7 +26,7 @@ class PpmPlanTemplateImport
 {
     use ImportsRowRange;
 
-    /** Template columns: A=Plan Number, B=Name EN, C=Name AR, D=Frequency, E=Status, F=Start Date, G=Asset Serial Number, H=Checklist ID/IDs, I=Service Class, J=Assign Due Days, K=Department (P1-32). Site ID from form data only.
+    /** Template columns: A=Plan Number, B=Name EN, C=Name AR, D=Frequency, E=Status, F=Start Date, G=Asset Serial Number, H=Checklist ID/IDs, I=Service Class, J=Due Within Days, K=Department (P1-32). Site ID from form data only.
      *  V7 / CAFM Industrial (S6): L=Every (running hours), M=Calendar every N x Frequency, N=Last done date, O=Last done hours (of the row's asset).
      *  Merge #9: Department stays in K, so the machine columns moved from K-N to L-O. */
     private const SHEET_NAME = 'PPM Plans';
@@ -36,7 +37,7 @@ class PpmPlanTemplateImport
      * After template update:
      * A=Plan Number, B=Name EN, C=Name AR, D=Frequency (label), E=Status (label),
      * F=Start Date (stored as start_date; also used to compute next_due), G=Asset Serial Number (text), H=Checklist ID or checklist label ("ID - EN | AR"),
-     * I=Service Class, J=Assign Due Days (optional integer).
+     * I=Service Class, J=Due Within Days (optional, 1 up to the plan's cycle).
      */
     private const DATE_COLUMNS = [5, 13]; // F (Start Date), N (Last done date; merge #9)
 
@@ -568,7 +569,7 @@ class PpmPlanTemplateImport
             'start_date' => ['required_if:status,'.PpmPlanStatusEnum::ACTIVE, 'nullable', 'date'],
             'next_due' => ['nullable', 'date'],
             'last_completed' => ['nullable', 'date'],
-            'assign_due_days' => ['nullable', 'integer', 'min:0', 'max:3660'],
+            'assign_due_days' => ['nullable', 'integer', 'min:1', new FitsPpmCycle()],
             'site_id' => ['required', 'integer', ActiveExists::live('sites')],
             'service_class' => ['nullable', 'integer', Rule::in(ServiceClassEnum::all())],
             'hours_interval' => ['nullable', 'integer', 'min:1', 'max:1000000'],

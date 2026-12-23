@@ -226,6 +226,21 @@ class GeneratePpmWorkOrdersCommandTest extends TestCase
         $this->assertSame([$fixture['electrical_task_id']], $electricalTaskIds);
     }
 
+    public function test_a_plan_without_days_gives_the_whole_due_day(): void
+    {
+        $fixture = $this->createDuePlanFixture();
+        $fixture['plan']->update(['assign_due_days' => null]);
+
+        $this->artisan('ppm:generate-work-orders')->assertSuccessful();
+
+        $workOrder = WorkOrder::query()->where('ppm_plan_id', $fixture['plan']->id)->firstOrFail();
+        $this->assertNull($workOrder->assignment_expires_at);
+        $this->assertSame(
+            Carbon::parse($fixture['due_date'])->addDay()->startOfDay()->addMinute()->toDateTimeString(),
+            $workOrder->target_resolution_at?->toDateTimeString()
+        );
+    }
+
     public function test_command_snapshots_assignment_expires_at_from_plan_assign_due_days(): void
     {
         $fixture = $this->createDuePlanFixture();

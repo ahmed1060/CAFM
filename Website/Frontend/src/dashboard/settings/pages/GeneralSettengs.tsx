@@ -4,6 +4,7 @@ import UserProfileForm from "../components/UserProfileForm";
 import ChangePassword from "../components/ChangePassword";
 import CompanyInformation from "../components/CompanyInformation";
 import NotificationSettings from "../components/NotificationSettings";
+import PpmSettings from "../components/PpmSettings";
 import SecuritySettings from "../components/SecuritySettings";
 import DefaultSlaSettings from "../components/DefaultSlaSettings";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
@@ -20,8 +21,8 @@ function GeneralSettengs() {
         <ChangePassword />
       </PermissionGuard>
 
-      {/* permission for company information */}
-      <PermissionGuard permission="settings.client_info">
+      {/* company information: the server lets only holders of this permission read or change it */}
+      <PermissionGuard permission="companies.configure_settings">
         <CompanyInformation />
       </PermissionGuard>
 
@@ -35,8 +36,13 @@ function GeneralSettengs() {
         <NotificationSettings />
       </PermissionGuard>
 
-      {/* permission for security settings */}
-      <PermissionGuard permission="settings.security">
+      {/* PPM rules of the company: the same server rule as the company information */}
+      <PermissionGuard permission="companies.configure_settings">
+        <PpmSettings />
+      </PermissionGuard>
+
+      {/* company-wide 2FA: the same server rule as the company information */}
+      <PermissionGuard permission="companies.configure_settings">
         {<SecuritySettings />}
       </PermissionGuard>
     </Stack>
