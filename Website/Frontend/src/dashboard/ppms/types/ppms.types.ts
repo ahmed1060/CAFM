@@ -355,6 +355,8 @@ export interface WorkOrderTasksType {
   completed?: number | boolean;
   completed_at?: string | null;
   completed_by?: number | null;
+  /** The person who ticked the task; empty on tasks ticked before that was kept. */
+  completed_by_user?: { first_name?: string | null; last_name?: string | null } | null;
   notes?: string | null;
   task_group_id?: number | null;
   task_group?: {
