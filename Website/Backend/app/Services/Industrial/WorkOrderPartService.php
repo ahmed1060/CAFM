@@ -2,11 +2,13 @@
 
 namespace App\Services\Industrial;
 
+use App\Enums\AssetDomainEnum;
 use App\Enums\SystemLogAction;
 use App\Enums\UserRoleEnum;
 use App\Enums\WorkOrderPartStatusEnum as S;
 use App\Enums\WorkOrderStatusEnum;
 use App\Models\Asset;
+use App\Models\AssetSparePart;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderPart;
@@ -27,13 +29,57 @@ use Illuminate\Validation\ValidationException;
  *   cancel   -> cancelled      the requester, before approval
  *   direct use (Q4)            a part fitted without a request is recorded straight as used
  *
+ * Industrial work orders (owner, Dec 23): the part is picked from the machine's parts list
+ * (asset_spare_part_id); its number and description come from the catalog. Facility work orders
+ * keep free text, unchanged.
+ *
  * The moves are checked here, permanently: Phase 1's state machine (WorkOrderTransitions) is for
  * work orders, not their parts (cleanup of Dec 23).
  */
 class WorkOrderPartService
 {
-    public function __construct(private SystemLogService $systemLog)
+    public function __construct(
+        private SystemLogService $systemLog,
+        private SparePartCatalogService $catalog,
+    ) {
+    }
+
+    /**
+     * Industrial work order: its machine is Industrial, or, with no machine, its request is
+     * Industrial. A part's domain is its work order's (owner, Dec 23).
+     */
+    public function isIndustrial(WorkOrder $workOrder): bool
     {
+        if ($workOrder->asset_id) {
+            $workOrder->loadMissing('asset');
+
+            return (int) $workOrder->asset?->asset_domain === AssetDomainEnum::INDUSTRIAL;
+        }
+
+        return (int) $workOrder->request_domain === AssetDomainEnum::INDUSTRIAL;
+    }
+
+    /** The older spare-part endpoints take free text, so they are for Facility work orders only. */
+    public function assertNotIndustrial(WorkOrder $workOrder): void
+    {
+        if ($this->isIndustrial($workOrder)) {
+            abort(422, 'Spare parts on an Industrial work order are picked from the machine\'s parts list.');
+        }
+    }
+
+    /**
+     * The parts that may be put on this work order: the machine's list, with its units and components.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, AssetSparePart>
+     */
+    public function optionsFor(WorkOrder $workOrder): \Illuminate\Database\Eloquent\Collection
+    {
+        $workOrder->loadMissing('asset');
+        if (! $this->isIndustrial($workOrder) || ! $workOrder->asset) {
+            return new \Illuminate\Database\Eloquent\Collection();
+        }
+
+        return $this->catalog->listFor($workOrder->asset);
     }
 
     /**
@@ -50,11 +96,13 @@ class WorkOrderPartService
         $now = now();
         $row = [
             'work_order_id' => $workOrder->id,
-            'asset_id' => $this->assetFor($workOrder, $data['asset_id'] ?? null),
-            'part_number' => $data['part_number'] ?? null,
-            'description' => $data['description'],
+            ...$this->isIndustrial($workOrder) ? $this->fromPartsList($workOrder, $data) : [
+                'asset_id' => $this->assetFor($workOrder, $data['asset_id'] ?? null),
+                'part_number' => $data['part_number'] ?? null,
+                'description' => $data['description'] ?? null,
+                'unit' => $data['unit'] ?? 'pcs',
+            ],
             'quantity' => $data['quantity'],
-            'unit' => $data['unit'] ?? 'pcs',
             'reason' => $data['reason'] ?? null,
             'estimated_delivery' => $data['estimated_delivery'] ?? null,
             'po_number' => $data['po_number'] ?? null,
@@ -176,6 +224,44 @@ class WorkOrderPartService
         throw ValidationException::withMessages([
             'asset_id' => 'The part must belong to the work order\'s machine or to one of its units or components.',
         ]);
+    }
+
+    /**
+     * An Industrial part comes from the machine's parts list: the place picked must be on the
+     * work order's machine or one of its units or components.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function fromPartsList(WorkOrder $workOrder, array $data): array
+    {
+        if (! $workOrder->asset_id) {
+            throw ValidationException::withMessages([
+                'asset_id' => 'Set the machine on this Industrial work order before adding parts.',
+            ]);
+        }
+        $placeId = $data['asset_spare_part_id'] ?? null;
+        if ($placeId === null || $placeId === '') {
+            throw ValidationException::withMessages([
+                'asset_spare_part_id' => 'Pick the part from the machine\'s parts list.',
+            ]);
+        }
+
+        $workOrder->loadMissing('asset');
+        $place = AssetSparePart::query()->with('sparePart')->find((int) $placeId);
+        if (! $place || ! in_array((int) $place->asset_id, $this->catalog->assetIdsUnder($workOrder->asset), true)) {
+            throw ValidationException::withMessages([
+                'asset_spare_part_id' => 'This part is not on the work order\'s machine.',
+            ]);
+        }
+
+        return [
+            'asset_id' => (int) $place->asset_id,
+            'spare_part_id' => (int) $place->spare_part_id,
+            'part_number' => $place->sparePart->part_number,
+            'description' => $place->sparePart->description,
+            'unit' => $place->unit ?: ($place->sparePart->unit ?: 'pcs'),
+        ];
     }
 
     private function assertWorksOn(WorkOrder $workOrder, User $user): void

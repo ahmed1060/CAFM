@@ -12,6 +12,7 @@ use App\Imports\IncidentTemplateImport;
 use App\Imports\MaintenanceTaskTemplateImport;
 use App\Imports\PpmPlanTemplateImport;
 use App\Imports\SiteTemplateImport;
+use App\Imports\SparePartTemplateImport;
 use App\Imports\UnitTemplateImport;
 use App\Imports\WorkPermitTaskTemplateImport;
 use App\Imports\WorkPermitTemplateImport;
@@ -36,6 +37,7 @@ class ImportBatchRunner
         $permission = match ($batch->type) {
             ImportBatchType::BUILDINGS, ImportBatchType::FLOORS, ImportBatchType::UNITS => PermissionEnum::SITES_EDIT,
             ImportBatchType::CHECKLISTS, ImportBatchType::MAINTENANCE_TASKS => PermissionEnum::PPM_CREATE_PLAN,
+            ImportBatchType::SPARE_PARTS => PermissionEnum::SPARE_PARTS_MANAGE,
             default => null,
         };
         if ($permission !== null) {
@@ -54,6 +56,7 @@ class ImportBatchRunner
             ImportBatchType::INCIDENTS,
             ImportBatchType::CHECKLISTS,
             ImportBatchType::WORK_PERMITS,
+            ImportBatchType::SPARE_PARTS,
         ], true)) {
             throw new AuthorizationException('The import must specify an accessible site.');
         }
@@ -101,6 +104,7 @@ class ImportBatchRunner
             ImportBatchType::BUILDINGS => app(BuildingTemplateImport::class)->import($absolutePath, $options, $startRow, $endRow),
             ImportBatchType::FLOORS => app(FloorTemplateImport::class)->import($absolutePath, $options, $startRow, $endRow),
             ImportBatchType::UNITS => app(UnitTemplateImport::class)->import($absolutePath, $options, $startRow, $endRow),
+            ImportBatchType::SPARE_PARTS => app(SparePartTemplateImport::class)->import($absolutePath, $options, $startRow, $endRow),
             default => throw new InvalidArgumentException('Unknown import batch type: ' . $type),
         };
     }

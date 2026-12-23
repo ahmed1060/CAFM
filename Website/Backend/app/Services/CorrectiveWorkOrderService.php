@@ -869,6 +869,8 @@ class CorrectiveWorkOrderService extends BaseService
      */
     public function createSparePartsRequest(WorkOrder $workOrder, array $data): WorkOrderPart
     {
+        app(\App\Services\Industrial\WorkOrderPartService::class)->assertNotIndustrial($workOrder);
+
         // Set work_order_id directly
         $data['work_order_id'] = $workOrder->id;
 

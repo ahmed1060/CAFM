@@ -26,6 +26,9 @@ class ImportBatchType
 
     public const UNITS = 'units';
 
+    /** V7 parts catalog: parts fitted on Industrial machines. */
+    public const SPARE_PARTS = 'spare_parts';
+
     /**
      * @return list<string>
      */
@@ -43,6 +46,7 @@ class ImportBatchType
             self::BUILDINGS,
             self::FLOORS,
             self::UNITS,
+            self::SPARE_PARTS,
         ];
     }
 }

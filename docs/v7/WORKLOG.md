@@ -182,10 +182,11 @@ It did **not** cover: V7's real plant data, any device, the parts catalog (not b
 ### Waiting on Moez
 
 - **a.** ~~His go-ahead to merge `claude/integration-v7` into `v7-industrial`.~~ Given 2026-12-23 ("ممكن تعمل ميرج دلوقتي"); merged as 614d74a.
-- **g.** His yes to merge `claude/v7-ci-green` into `v7-industrial`: it makes the first CI run green (see the log row of 2026-12-23 on CI).
+- **g.** ~~His yes to merge `claude/v7-ci-green` into `v7-industrial`.~~ Given 2026-12-23 ("اعمل ميرج للتصليح على في 7"); `v7-industrial` fast-forwarded to 38bbec2.
+- **h.** His word on the parts catalog branches (`claude/parts-catalog`, then web and app): not merged.
 - **b.** ~~Whether machine PPM work orders (Industrial only) get the "created" status-history row and system log entry that classic PPMs get.~~ Answered 2026-12-23: yes, added on this branch.
 - **c.** Whether he saw the supervisor and site manager app screens break himself, or meant admin only (see "Known gaps").
-- **d.** The parts file. The parts catalog and the per-machine parts list (decision #13) wait on it.
+- **d.** The parts file: on the laptop. The catalog is built on `claude/parts-catalog` (section "Parts catalog"); loading the real file is the laptop's next step.
 - **e.** His Phase 1 smoke test on dev, and the merge of v2 into main. He does both himself.
 - **f.** Device testing of the app, on `v7-industrial` (the branches are there now).
 
@@ -251,6 +252,36 @@ Limits: run on PHP 8.2 with Composer's platform check skipped (8.3 is not on the
 - **No client data** in the diff, in the new tests or in the results above: counts and findings only.
 - **`DevSeedingTest` (the laptop's one failure):** not caused by 5581711 and not a bug in the app. A case in that file fails whenever it is the run's first database test: the test database is migrated through Laravel's console mock in that test, and the mock then catches the console output that the case reads. Here the file alone fails the same way on PHP 8.3, and the full suite passes. Most likely the laptop's run started with it [not checked on the laptop]. Noted in `LOCAL-SETUP.md`; the test is not changed.
 
+## Parts catalog (branch `claude/parts-catalog`, 2026-12-23, not merged)
+
+Moez's decisions (2026-12-23, by voice): all V7 catalog and spare-parts data is **Industrial**, nothing to do with Facility. Parts are added through a **form under the machine**, behind its own permission (`spare_parts.manage`), which he gives to the roles he wants; the migration gives it to **super admin only**. The technician picks only from the machine's list. Stock and min stock, and suppliers, exist now as structure, empty until the client's data comes; for testing, a command fills **test** values and a second command removes them.
+
+What is on the branch (server only; web and app screens follow on `claude/parts-web` and `claude/parts-mobile`):
+
+- **Tables:** `spare_parts` (the company's catalog: maker, part number kept as text, description, category, spare class, unit; one row per company + maker + part number), `asset_spare_parts` (a part's place on a machine, unit or component: assembly, group, position, quantity, unit, **critical**, tags, source page, note), `spare_part_stocks` (per part **per site**: stock on hand and min stock, **empty = unknown, never 0**; no deduction when a part is used), `suppliers` (a new per-company list; none existed) and `spare_part_suppliers` (several suppliers per part: their part number, lead time, preferred). `work_order_parts.spare_part_id` links a work-order part to the catalog. Test rows carry `is_test_data`.
+- **The file:** `POST /parts-catalog/import` (queued, like the other imports) and `php artisan spare-parts:import {file} --site=` (no queue, for a laptop). Sheet "Spare Parts", or the first sheet. The header row may be anywhere in the first 15 rows and needs **Asset ID** and **Part number**; the other known columns are Maker, Assembly No, Assembly group, Pos, Description (EN), Description (original), Qty, Unit, Category (proposed), Spare class, Failure characteristic, Life cycles, Process unit, Electrical tag, Source document, Page, Note, Critical, Stock on hand, Min stock, Supplier, Supplier part number, Lead time. **Asset ID is matched to the machine's serial number at the chosen site** (an assumption, to be checked on the laptop). A row whose asset is missing or is not Industrial is refused. A Qty that is not a number goes into the note. **An empty cell never clears a stored value**; loading the same file twice adds nothing.
+- **Under the machine:** `GET/POST /assets/{id}/spare-parts`, `PATCH/DELETE /asset-spare-parts/{id}` (the list holds the machine's units and components too; Facility assets have no list). On the form an empty stock value means unknown.
+- **Catalog:** `GET /parts-catalog` (`site_id`, `search`, `below_min`), `PUT /parts-catalog/{id}/stock`, suppliers `POST/DELETE /parts-catalog/{id}/suppliers`, `GET /parts-catalog/template`.
+- **Industrial work orders** (domain = the work order's machine, else its request's domain): `GET /work-orders/{id}/part-options` lists the machine's parts; `POST /work-orders/{id}/parts` then needs `asset_spare_part_id` from that list and takes the part number and description from the catalog. The older free-text endpoints (`/work-orders/{id}/spare-parts`, `/corrective-work-orders/{id}/spare-parts-requests`) refuse an Industrial work order. **Facility work orders are unchanged** (free text, as before).
+- **Test data:** `php artisan spare-parts:fill-test-data --site=` writes test stock, min stock and suppliers ("TEST Supplier Alpha/Beta/Gamma") on the parts of that site's Industrial machines, only where no real value exists: the first part is below min stock, the second stays unknown, then about 1 in 10 below and 1 in 5 unknown. `php artisan spare-parts:clear-test-data` removes only rows marked `is_test_data`. Both refuse to run on production. The parts themselves are never test data.
+
+Checks (MySQL 8, PHP 8.3.6, dummy data and invented files in the client's column layout): **backend 651 tests pass** (637 before + 14 new in `SparePartCatalogTest`; `WorkOrderPartsTest` now runs its free-text flow on Facility assets). One test needs `APP_KEY`, which CI sets. Pint clean. `permissions.generated.ts` regenerated.
+
+### Next step on the laptop: the parts file
+
+Same rule as above: **no client data in the repo**; results here as counts only.
+
+1. `git fetch && git checkout claude/parts-catalog`, then `php artisan migrate` on the local test database that already holds the plant (not `tameer_test`).
+2. `php artisan spare-parts:import "/path/to/the parts file.xlsx" --site=<plant site id>` (add `--critical` only if every row of the file is a critical part). It prints counts and the kinds of refused rows, without cell values.
+3. Check **whether the file's Asset ID equals the machines' serial numbers**: if most rows are refused as "No asset with serial number", the assumption is wrong; stop and write what the Asset ID looks like (its pattern, not its values).
+4. `php artisan spare-parts:fill-test-data --site=<plant site id>`, then look at a machine's parts in the web app (after `claude/parts-web`) or through `GET /api/v1/assets/{id}/spare-parts`.
+5. `php artisan spare-parts:clear-test-data`, and check that the counts of test rows are back to 0.
+
+### Results on the parts file (to fill in on the laptop)
+
+| Date | Branch and commit | Check | Result (counts and findings only) |
+|---|---|---|---|
+
 ## Plan (V7 track)
 
 Goal: V7's site visit in **January 2027**: their machines and facility assets in the system, PPM by running hours on the machines, calendar PPM on the facility assets, and spare parts. No sensors yet.
@@ -274,6 +305,7 @@ Merge order (`docs/v2/BRANCHING.md`): `v2-phase1` → `main` first (Moez reviews
 
 | Date | Who | What | Commit | Left |
 |---|---|---|---|---|
+| 2026-12-23 | Moez / Claude | **Parts catalog, server part** (`claude/parts-catalog`, off 38bbec2, not merged). Tables for the catalog, the machine's parts list, stock and min stock per site, suppliers; the file import (web, queued, and `spare-parts:import`); the form under the machine behind `spare_parts.manage` (super admin only by migration); Industrial work orders take parts only from the machine's list, the older free-text endpoints refuse them, Facility unchanged; `spare-parts:fill-test-data` and `spare-parts:clear-test-data`. Backend 651 pass on MySQL 8. Details in "Parts catalog". | (this commit) | Web and app screens; the real file on the laptop |
 | 2026-12-23 | Moez / Claude | **Merge into v7, and CI on v7.** `claude/integration-v7` merged into `v7-industrial` (614d74a, no force push; nothing deploys this branch). At Moez's ask (`ضيف v7 للـ CI`), `ci.yml` now runs on every push and pull request to `v7-industrial` (0bfb1b4); deploy unchanged. First CI run (0bfb1b4): web, app and server config pass; the server job's tests pass (637, none outside the baseline) but two blocking steps fail, neither from the merge: (1) `composer audit` fails on High and Critical `phpseclib/phpseclib` 3.0.59 advisories published 2026-12-21; v2 has the same version, so v2's next CI or deploy fails the same way. (2) Pint (blocking since P1-42) finds 9 style issues in V7 files written before Phase 1's style check. `claude/v7-ci-green` (off 0bfb1b4, not merged) fixes both: Pint on those 9 files only (formatting and 2 unused imports, no behaviour change) and `phpseclib/phpseclib` 3.0.60. Note: CI compares with `docs/v2/test-baseline.md`; this branch's own baseline is `docs/v7/test-baseline.md`. Both now mean no failure, so the result is the same. | 614d74a, 0bfb1b4, (this commit) | Moez's yes to merge `claude/v7-ci-green` (g); v2 has the same phpseclib advisory (Arafa's side) |
 | 2026-12-23 | Moez / Claude | **Review of 5581711 and PHP 8.3** (docs only, this branch, not merged). Reviewed the laptop's fix: same site rule and same `createPpm()` as the classic generator, Facility unchanged, no client data. Full backend suite on PHP 8.3.6 and MySQL 8.0.46: 637 passed. `DevSeedingTest` fails only when it is the run's first database test (a test-order problem, not the app). `LOCAL-SETUP.md` now says PHP 8.3. See "Review of 5581711" under the results. | (this commit) | Moez's go-ahead to merge into v7 (a); c to f |
 | 2026-12-22 | Moez / Claude | **v2 (Phase 1) merged into this branch, and five feature branches on top, none merged yet.** Decisions #9–#19 and the features decided that day are in "Decisions of 2026-12-22" above. Branches, checks, merge order and gaps are in "Branches waiting for v7". The V7-TEMP table has a state column from that day's review. The S2 mobile part moved to Moez's side. `test-baseline.md` updated (604, all pass). This entry is docs only. | 1794c3f, e913d8a, a09ed18, 477e537, bef87ce, 1c801ba, 59d2fc9, 3a4a0ea, 71f38ab, (this commit) | Moez's yes on each branch; integration branch and platform check; device tests; V7-TEMP cleanup; parts catalog |

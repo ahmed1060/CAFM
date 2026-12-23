@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Industrial;
 
-use App\Enums\IndustrialLevelEnum;
+use App\Enums\AssetDomainEnum;
 use App\Enums\ServiceTypeEnum;
 use App\Enums\SystemLogAction;
 use App\Enums\UserRoleEnum;
@@ -24,6 +24,10 @@ use Tests\TestCase;
 
 /**
  * V7 / CAFM Industrial, S3 (fix plan 2.D): one spare-parts model for correctives and PPMs.
+ *
+ * Parts catalog (owner, Dec 23): an Industrial work order takes its parts from the machine's
+ * parts list only (SparePartCatalogTest). The free-text flow below is the Facility one, unchanged,
+ * so these tests run on Facility assets.
  */
 class WorkOrderPartsTest extends TestCase
 {
@@ -51,6 +55,12 @@ class WorkOrderPartsTest extends TestCase
         $user->assignedDepartments()->syncWithoutDetaching([$this->department($site)->id]);
 
         return $user;
+    }
+
+    /** A Facility asset, optionally under another one (a unit or component of it). */
+    private function facilityAsset(Site $site, ?Asset $parent = null): Asset
+    {
+        return $this->makeAsset($site, ['asset_domain' => AssetDomainEnum::FACILITY, 'parent_id' => $parent?->id]);
     }
 
     private function workOrder(Site $site, ?Asset $machine, int $type, ?User $technician = null, array $attrs = []): WorkOrder
@@ -86,8 +96,8 @@ class WorkOrderPartsTest extends TestCase
     public function test_a_part_on_a_ppm_goes_from_request_to_used(): void
     {
         $site = $this->makeSite();
-        $machine = $this->makeMachine($site);
-        $unit = $this->makeChild($machine, IndustrialLevelEnum::UNIT);
+        $machine = $this->facilityAsset($site);
+        $unit = $this->facilityAsset($site, $machine);
         $tech = $this->makeUser(UserRoleEnum::TECHNICIAN, $site);
         $supervisor = $this->supervisor($site);
         $wo = $this->workOrder($site, $machine, WorkOrderTypeEnum::PPM, $tech);
@@ -135,7 +145,7 @@ class WorkOrderPartsTest extends TestCase
     public function test_only_staff_or_the_assigned_technician_may_request_and_clients_may_not(): void
     {
         $site = $this->makeSite();
-        $machine = $this->makeMachine($site);
+        $machine = $this->facilityAsset($site);
         $assigned = $this->makeUser(UserRoleEnum::TECHNICIAN, $site);
         $other = $this->makeUser(UserRoleEnum::TECHNICIAN, $site);
         $client = $this->makeUser(UserRoleEnum::CLIENT_USER, $site);
@@ -153,7 +163,7 @@ class WorkOrderPartsTest extends TestCase
     public function test_a_rejection_needs_a_note_and_only_the_requester_cancels_before_approval(): void
     {
         $site = $this->makeSite();
-        $machine = $this->makeMachine($site);
+        $machine = $this->facilityAsset($site);
         $tech = $this->makeUser(UserRoleEnum::TECHNICIAN, $site);
         $supervisor = $this->supervisor($site);
         $wo = $this->workOrder($site, $machine, WorkOrderTypeEnum::PPM, $tech);
@@ -177,7 +187,7 @@ class WorkOrderPartsTest extends TestCase
     public function test_a_part_fitted_without_a_request_is_recorded_as_used_and_shows_on_the_old_ppm_screen(): void
     {
         $site = $this->makeSite();
-        $machine = $this->makeMachine($site);
+        $machine = $this->facilityAsset($site);
         $tech = $this->makeUser(UserRoleEnum::TECHNICIAN, $site);
         $wo = $this->workOrder($site, $machine, WorkOrderTypeEnum::PPM, $tech);
         Sanctum::actingAs($tech);
@@ -199,7 +209,7 @@ class WorkOrderPartsTest extends TestCase
     public function test_the_old_corrective_request_endpoint_writes_a_requested_part(): void
     {
         $site = $this->makeSite();
-        $machine = $this->makeMachine($site);
+        $machine = $this->facilityAsset($site);
         $manager = $this->makeUser(UserRoleEnum::SITE_MANAGER, $site);
         $wo = $this->workOrder($site, $machine, WorkOrderTypeEnum::CORRECTIVE);
         Sanctum::actingAs($manager);
@@ -220,9 +230,9 @@ class WorkOrderPartsTest extends TestCase
     public function test_the_part_belongs_to_the_machine_or_below_it_and_a_closed_order_is_frozen(): void
     {
         $site = $this->makeSite();
-        $machine = $this->makeMachine($site);
-        $component = $this->makeChild($this->makeChild($machine, IndustrialLevelEnum::UNIT), IndustrialLevelEnum::COMPONENT);
-        $otherMachine = $this->makeMachine($site);
+        $machine = $this->facilityAsset($site);
+        $component = $this->facilityAsset($site, $this->facilityAsset($site, $machine));
+        $otherMachine = $this->facilityAsset($site);
         $supervisor = $this->supervisor($site);
         $wo = $this->workOrder($site, $machine, WorkOrderTypeEnum::PPM);
         Sanctum::actingAs($supervisor);
@@ -242,7 +252,7 @@ class WorkOrderPartsTest extends TestCase
     {
         $site = $this->makeSite('Plant A');
         $other = $this->makeSite('Plant B');
-        $wo = $this->workOrder($other, $this->makeMachine($other), WorkOrderTypeEnum::PPM);
+        $wo = $this->workOrder($other, $this->facilityAsset($other), WorkOrderTypeEnum::PPM);
         $part = $this->part($wo, S::REQUESTED);
         Sanctum::actingAs($this->supervisor($site));
 
@@ -253,7 +263,7 @@ class WorkOrderPartsTest extends TestCase
     public function test_the_old_rows_are_copied_once_and_nothing_is_deleted(): void
     {
         $site = $this->makeSite();
-        $machine = $this->makeMachine($site);
+        $machine = $this->facilityAsset($site);
         $user = $this->makeUser(UserRoleEnum::TECHNICIAN, $site);
         $wo = $this->workOrder($site, $machine, WorkOrderTypeEnum::CORRECTIVE);
         $now = now();

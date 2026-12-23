@@ -113,6 +113,9 @@ class PermissionEnum
     /** V7 S3: approve, reject and issue spare parts on a work order (migration 2026_12_13_110200). */
     public const WORK_ORDER_PARTS_APPROVE = 'work_order_parts.approve';
 
+    /** V7 parts catalog (owner, Dec 23): a machine's parts list, the catalog, its import, stock and suppliers. */
+    public const SPARE_PARTS_MANAGE = 'spare_parts.manage';
+
     public const WORK_ORDERS_DELETE = 'work_orders.delete';
 
     public const WORK_ORDERS_ASSIGN = 'work_orders.assign';
@@ -296,6 +299,7 @@ class PermissionEnum
             self::WORK_ORDERS_EDIT,
             self::ASSET_METERS_RECORD,
             self::WORK_ORDER_PARTS_APPROVE,
+            self::SPARE_PARTS_MANAGE,
             self::WORK_ORDERS_DELETE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,

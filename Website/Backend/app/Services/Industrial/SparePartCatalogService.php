@@ -1,0 +1,348 @@
+<?php
+
+namespace App\Services\Industrial;
+
+use App\Enums\AssetDomainEnum;
+use App\Models\Asset;
+use App\Models\AssetSparePart;
+use App\Models\Site;
+use App\Models\SparePart;
+use App\Models\SparePartStock;
+use App\Models\SparePartSupplier;
+use App\Models\Supplier;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * V7 parts catalog (owner decisions Dec 23), Industrial only:
+ *
+ *   catalog part   one maker's part number per company (spare_parts)
+ *   place          where a part is fitted on a machine, unit or component, with its quantity (asset_spare_parts)
+ *   stock          on hand and minimum per part per site; empty means unknown (spare_part_stocks)
+ *   supplier       a company's suppliers, several per part (suppliers, spare_part_suppliers)
+ *
+ * Every write goes through here, from the form under the machine and from the import alike, so a
+ * part or a place is found again by its cleaned keys and is updated, never added twice. A value
+ * left empty never wipes a value already stored.
+ */
+class SparePartCatalogService
+{
+    /** Fields of a catalog part that a form or a file may fill. */
+    public const PART_FIELDS = [
+        'maker', 'part_number', 'description', 'description_original', 'category',
+        'spare_class', 'failure_characteristic', 'rated_life', 'unit',
+    ];
+
+    /** Fields of a place on a machine that a form or a file may fill. */
+    public const PLACE_FIELDS = [
+        'assembly_no', 'assembly_group', 'position', 'quantity', 'unit', 'is_critical',
+        'electrical_tag', 'process_unit', 'source_document', 'source_page', 'note',
+    ];
+
+    public static function makerKey(?string $maker): string
+    {
+        return mb_strtolower(self::squash($maker));
+    }
+
+    public static function partNumberKey(?string $partNumber): string
+    {
+        return mb_strtoupper(self::squash($partNumber));
+    }
+
+    public static function placeKey(?string $assemblyNo, ?string $group, ?string $position): string
+    {
+        return sha1(implode('|', array_map(fn ($v) => mb_strtolower(self::squash($v)), [$assemblyNo, $group, $position])));
+    }
+
+    private static function squash(?string $value): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', (string) $value));
+    }
+
+    /** A machine, unit or component the catalog may be used on: Industrial only. */
+    public function assertIndustrial(Asset $asset): void
+    {
+        if ((int) $asset->asset_domain !== AssetDomainEnum::INDUSTRIAL) {
+            throw ValidationException::withMessages([
+                'asset_id' => 'Spare parts lists are for Industrial machines only.',
+            ]);
+        }
+    }
+
+    public function companyIdOf(Asset $asset): int
+    {
+        $companyId = Site::query()->whereKey($asset->site_id)->value('company_id');
+        if ($companyId === null) {
+            throw ValidationException::withMessages(['asset_id' => 'The machine\'s site has no company.']);
+        }
+
+        return (int) $companyId;
+    }
+
+    /**
+     * Find the company's part by maker and part number, or create it. Filled values update it.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{0: SparePart, 1: bool} the part, and whether it was new
+     */
+    public function savePart(int $companyId, array $data, ?int $userId = null): array
+    {
+        $number = self::squash($data['part_number'] ?? null);
+        if ($number === '') {
+            throw ValidationException::withMessages(['part_number' => 'The part number is required.']);
+        }
+
+        $keys = [
+            'company_id' => $companyId,
+            'maker_key' => self::makerKey($data['maker'] ?? null),
+            'part_number_key' => self::partNumberKey($number),
+        ];
+        $filled = $this->filled($data, self::PART_FIELDS);
+        $filled['part_number'] = $number;
+
+        $part = SparePart::query()->where($keys)->first();
+        if ($part) {
+            $part->fill(array_diff_key($filled, ['part_number' => true, 'maker' => true]))->save();
+
+            return [$part, false];
+        }
+
+        if (! isset($filled['description'])) {
+            throw ValidationException::withMessages(['description' => 'A new part needs a description.']);
+        }
+
+        try {
+            $part = SparePart::query()->create($keys + $filled + ['created_by' => $userId]);
+
+            return [$part, true];
+        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+            // Another import chunk created it a moment ago: use that one.
+            $part = SparePart::query()->where($keys)->firstOrFail();
+            $part->fill(array_diff_key($filled, ['part_number' => true, 'maker' => true]))->save();
+
+            return [$part, false];
+        }
+    }
+
+    /**
+     * Fit a catalog part at one place on a machine, or update that place. Filled values update it.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{0: AssetSparePart, 1: bool} the place, and whether it was new
+     */
+    public function savePlace(Asset $asset, SparePart $part, array $data, ?int $userId = null): array
+    {
+        $this->assertIndustrial($asset);
+        $keys = [
+            'asset_id' => $asset->id,
+            'spare_part_id' => $part->id,
+            'place_key' => self::placeKey($data['assembly_no'] ?? null, $data['assembly_group'] ?? null, $data['position'] ?? null),
+        ];
+        $filled = $this->filled($data, self::PLACE_FIELDS);
+
+        $place = AssetSparePart::query()->where($keys)->first();
+        if ($place) {
+            $place->fill($filled)->save();
+
+            return [$place, false];
+        }
+
+        try {
+            return [AssetSparePart::query()->create($keys + $filled + ['created_by' => $userId]), true];
+        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+            $place = AssetSparePart::query()->where($keys)->firstOrFail();
+            $place->fill($filled)->save();
+
+            return [$place, false];
+        }
+    }
+
+    /**
+     * The form under the machine: the part goes into the company's catalog (or is found there) and
+     * is fitted on the machine, both in one step.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function addToMachine(Asset $asset, array $data, User $user): AssetSparePart
+    {
+        $this->assertIndustrial($asset);
+
+        return DB::transaction(function () use ($asset, $data, $user) {
+            [$part] = $this->savePart($this->companyIdOf($asset), $data, $user->id);
+            [$place] = $this->savePlace($asset, $part, $data, $user->id);
+            if (array_key_exists('quantity_on_hand', $data) || array_key_exists('min_stock', $data)) {
+                $this->saveStock($part, (int) $asset->site_id, $data, $user->id);
+            }
+
+            return $place;
+        });
+    }
+
+    /**
+     * Change a place on a machine: its place fields, and the catalog part's own fields.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function updatePlace(AssetSparePart $place, array $data, User $user): AssetSparePart
+    {
+        return DB::transaction(function () use ($place, $data, $user) {
+            $part = $place->sparePart;
+            $part->fill(array_intersect_key($data, array_flip(array_diff(self::PART_FIELDS, ['maker', 'part_number']))))->save();
+
+            $fields = array_intersect_key($data, array_flip(self::PLACE_FIELDS));
+            if (array_intersect(['assembly_no', 'assembly_group', 'position'], array_keys($fields)) !== []) {
+                $fields['place_key'] = self::placeKey(
+                    $fields['assembly_no'] ?? $place->assembly_no,
+                    $fields['assembly_group'] ?? $place->assembly_group,
+                    $fields['position'] ?? $place->position,
+                );
+                $taken = AssetSparePart::query()
+                    ->where(['asset_id' => $place->asset_id, 'spare_part_id' => $place->spare_part_id, 'place_key' => $fields['place_key']])
+                    ->whereKeyNot($place->id)->exists();
+                if ($taken) {
+                    throw ValidationException::withMessages(['position' => 'This part is already listed at that place on the machine.']);
+                }
+            }
+            $place->fill($fields)->save();
+            if (array_key_exists('quantity_on_hand', $data) || array_key_exists('min_stock', $data)) {
+                $this->saveStock($part, (int) $place->asset->site_id, $data, $user->id, true);
+            }
+
+            return $place->fresh(['sparePart']);
+        });
+    }
+
+    /**
+     * Stock of a part at a site. From a file, an empty value leaves the stored one alone; from the
+     * form ($exact), the value sent is stored, empty meaning unknown.
+     *
+     * @param  array<string, mixed>  $data  quantity_on_hand, min_stock
+     */
+    public function saveStock(SparePart $part, int $siteId, array $data, ?int $userId = null, bool $exact = false, bool $testData = false): ?SparePartStock
+    {
+        $fields = [];
+        foreach (['quantity_on_hand', 'min_stock'] as $key) {
+            if (! array_key_exists($key, $data)) {
+                continue;
+            }
+            $value = $data[$key];
+            if ($value === null || $value === '') {
+                if ($exact) {
+                    $fields[$key] = null;
+                }
+
+                continue;
+            }
+            $fields[$key] = (float) $value;
+        }
+        if ($fields === []) {
+            return SparePartStock::query()->where(['spare_part_id' => $part->id, 'site_id' => $siteId])->first();
+        }
+
+        $stock = SparePartStock::query()->firstOrNew(['spare_part_id' => $part->id, 'site_id' => $siteId]);
+        $stock->fill($fields + ['updated_by' => $userId]);
+        // Real numbers replace test ones; a test fill never marks real numbers as test data.
+        $stock->is_test_data = $testData && (! $stock->exists || $stock->is_test_data);
+        $stock->save();
+
+        return $stock;
+    }
+
+    /**
+     * A supplier of a part, found again by name in the company's list.
+     *
+     * @param  array<string, mixed>  $data  supplier_part_number, lead_time, is_preferred
+     */
+    public function saveSupplier(SparePart $part, string $name, array $data = [], bool $testData = false): SparePartSupplier
+    {
+        $name = self::squash($name);
+        if ($name === '') {
+            throw ValidationException::withMessages(['supplier' => 'The supplier\'s name is required.']);
+        }
+
+        $supplier = Supplier::query()->firstOrCreate(
+            ['company_id' => $part->company_id, 'name_key' => mb_strtolower($name)],
+            ['name' => mb_substr($name, 0, 150), 'is_test_data' => $testData],
+        );
+        if (! $testData && $supplier->is_test_data) {
+            $supplier->update(['is_test_data' => false]);
+        }
+
+        $link = SparePartSupplier::query()->firstOrNew(['spare_part_id' => $part->id, 'supplier_id' => $supplier->id]);
+        $link->fill($this->filled($data, ['supplier_part_number', 'lead_time', 'is_preferred']));
+        $link->is_test_data = $testData && (! $link->exists || $link->is_test_data);
+        $link->save();
+
+        return $link;
+    }
+
+    public function removePlace(AssetSparePart $place): void
+    {
+        $place->delete();
+    }
+
+    /**
+     * The machine's parts list, with each part's stock at the machine's site and its suppliers.
+     * A machine's list holds its own rows and those of its units and components.
+     *
+     * @return Collection<int, AssetSparePart>
+     */
+    public function listFor(Asset $machine, bool $withChildren = true): Collection
+    {
+        $assetIds = $withChildren ? $this->assetIdsUnder($machine) : [$machine->id];
+
+        return AssetSparePart::query()
+            ->whereIn('asset_id', $assetIds)
+            ->with([
+                'asset:id,name,serial_number,industrial_level,site_id',
+                'sparePart.stocks' => fn ($q) => $q->where('site_id', $machine->site_id),
+                'sparePart.supplierLinks.supplier:id,name',
+            ])
+            ->orderBy('assembly_no')->orderBy('assembly_group')->orderBy('position')->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * The asset and every unit and component under it (five levels at most, as the parts rule).
+     *
+     * @return list<int>
+     */
+    public function assetIdsUnder(Asset $asset): array
+    {
+        $ids = [(int) $asset->id];
+        $level = [(int) $asset->id];
+        for ($depth = 0; $level !== [] && $depth < 5; $depth++) {
+            $level = Asset::query()->whereIn('parent_id', $level)->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $ids = array_merge($ids, $level);
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  list<string>  $fields
+     * @return array<string, mixed>
+     */
+    private function filled(array $data, array $fields): array
+    {
+        $out = [];
+        foreach ($fields as $field) {
+            if (! array_key_exists($field, $data)) {
+                continue;
+            }
+            $value = $data[$field];
+            if (is_string($value)) {
+                $value = self::squash($value);
+            }
+            if ($value === null || $value === '') {
+                continue;
+            }
+            $out[$field] = $value;
+        }
+
+        return $out;
+    }
+}

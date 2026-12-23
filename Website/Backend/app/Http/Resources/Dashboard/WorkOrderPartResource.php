@@ -32,6 +32,7 @@ class WorkOrderPartResource extends JsonResource
                 'serial_number' => $this->asset->serial_number,
                 'industrial_level' => $this->asset->industrial_level,
             ] : null),
+            'spare_part_id' => $this->spare_part_id,
             'part_number' => $this->part_number,
             'description' => $this->description,
             'quantity' => $this->quantity,

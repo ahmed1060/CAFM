@@ -69,6 +69,7 @@ return [
         ImportBatchType::BUILDINGS => (int) env('IMPORT_BUILDINGS_CHUNK_SIZE', 100),
         ImportBatchType::FLOORS => (int) env('IMPORT_FLOORS_CHUNK_SIZE', 100),
         ImportBatchType::UNITS => (int) env('IMPORT_UNITS_CHUNK_SIZE', 200),
+        ImportBatchType::SPARE_PARTS => (int) env('IMPORT_SPARE_PARTS_CHUNK_SIZE', 200),
     ],
 
     /*
@@ -88,6 +89,7 @@ return [
         ImportBatchType::BUILDINGS => ['name' => 'Buildings', 'start_row' => 2],
         ImportBatchType::FLOORS => ['name' => 'Floors', 'start_row' => 2],
         ImportBatchType::UNITS => ['name' => 'Units', 'start_row' => 2],
+        ImportBatchType::SPARE_PARTS => ['name' => 'Spare Parts', 'start_row' => 2],
     ],
 
 ];

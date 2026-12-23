@@ -56,6 +56,7 @@ export const PERMISSIONS = [
   "work_orders.create",
   "work_orders.edit",
   "work_order_parts.approve",
+  "spare_parts.manage",
   "work_orders.delete",
   "work_orders.assign",
   "work_orders.close_incident",

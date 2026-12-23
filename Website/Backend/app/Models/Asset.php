@@ -161,6 +161,14 @@ class Asset extends Model
         return $this->belongsTo(ProductionLine::class);
     }
 
+    /**
+     * V7 parts catalog: the parts fitted on this machine, unit or component (its BOM).
+     */
+    public function spareParts(): HasMany
+    {
+        return $this->hasMany(AssetSparePart::class);
+    }
+
     public function isIndustrial(): bool
     {
         return (int) $this->asset_domain === AssetDomainEnum::INDUSTRIAL;

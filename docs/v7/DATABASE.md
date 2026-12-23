@@ -23,6 +23,12 @@ The schema itself lives in the migration files (`Website/Backend/database/migrat
 | 13 | `2026_12_22_110000_grant_mobile_home_permissions.php` | 2026-12-22, mobile homes | Gives `mobile.supervisor_home` to the supervisor and `mobile.site_manager_home` to the site manager (adds only). Admin and other roles get neither | Takes the two permissions away from those roles |
 | 14 | `2026_12_22_120000_add_site_domain_to_sites_table.php` | 2026-12-22, site domain | `sites.site_domain`, default Facility. Then sets Both on every site that holds an Industrial asset that is not deleted (data) | Drops the column |
 | 15 | `2026_12_22_120100_add_request_domain_to_work_orders_table.php` | 2026-12-22, site domain | `work_orders.request_domain` (empty on work orders made before it) | Drops the column |
+| 16 | `2026_12_23_100000_create_spare_parts_table.php` | 2026-12-23, parts catalog | New table `spare_parts`: the company's catalog, one row per company + maker + part number | Drops the table |
+| 17 | `2026_12_23_100100_create_asset_spare_parts_table.php` | 2026-12-23, parts catalog | New table `asset_spare_parts`: a part's place on a machine, unit or component (the machine's parts list) | Drops the table |
+| 18 | `2026_12_23_100200_create_spare_part_stocks_table.php` | 2026-12-23, parts catalog | New table `spare_part_stocks`: stock on hand and min stock per part per site (empty = unknown) | Drops the table |
+| 19 | `2026_12_23_100250_create_suppliers_tables.php` | 2026-12-23, parts catalog | New tables `suppliers` (per company) and `spare_part_suppliers` (several suppliers per part) | Drops both tables |
+| 20 | `2026_12_23_100300_add_spare_part_to_work_order_parts_table.php` | 2026-12-23, parts catalog | `work_order_parts.spare_part_id` (empty for free-text parts) | Drops the column and its key |
+| 21 | `2026_12_23_100400_grant_spare_parts_manage_permission.php` | 2026-12-23, parts catalog | New permission `spare_parts.manage`, given to super admin only through `RolePermissions::grant` (adds only) | Takes it back from super admin |
 
 All are additive: no existing column is changed or removed, no existing row is rewritten or deleted (the two old spare-parts tables stay, unread, until the V2 release). Every existing asset becomes **facility** through the column default. Migration 14 is the one exception that writes existing rows: it sets `site_domain` to Both on sites that already hold an Industrial asset (owner, 2026-12-22, "ممكن تعمله بوث"), so nothing already there is refused. Every other existing site becomes Facility through the column default.
 
@@ -133,6 +139,14 @@ Used only on machine-schedule plans. Finishing the PPM (status Closed) sets the 
 | `created_at`, `updated_at` | timestamp | yes | | |
 
 Index: (`asset_id`, `read_at`).
+
+## New tables: the parts catalog (2026-12-23)
+
+- `spare_parts`: `company_id`, `maker`, `maker_key`, `part_number` (text, as in the file), `part_number_key`, `description`, `description_original`, `category`, `spare_class`, `failure_characteristic`, `rated_life`, `unit`, `created_by`. Unique: company + maker key + part number key.
+- `asset_spare_parts`: `asset_id`, `spare_part_id`, `assembly_no`, `assembly_group`, `position`, `place_key` (hash of the three), `quantity` (empty = not given), `unit`, `is_critical`, `electrical_tag`, `process_unit`, `source_document`, `source_page`, `note`, `created_by`. Unique: asset + part + place key. Deleting an asset deletes its rows; a catalog part in use can't be deleted.
+- `spare_part_stocks`: `spare_part_id`, `site_id`, `quantity_on_hand`, `min_stock` (both empty = unknown), `is_test_data`, `updated_by`. Unique: part + site.
+- `suppliers`: `company_id`, `name`, `name_key`, `phone`, `email`, `note`, `is_test_data`. Unique: company + name key.
+- `spare_part_suppliers`: `spare_part_id`, `supplier_id`, `supplier_part_number`, `lead_time`, `is_preferred`, `is_test_data`. Unique: part + supplier.
 
 ## How they relate
 

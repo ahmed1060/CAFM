@@ -335,6 +335,18 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'mobile.access', '
     foreach (['approve', 'reject', 'issue', 'use', 'cancel'] as $partAction) {
         Route::post("work-order-parts/{id}/{$partAction}", [\App\Http\Controllers\Dashboard\WorkOrders\WorkOrderPartController::class, $partAction]);
     }
+    // V7 parts catalog (owner, Dec 23): Industrial machines' parts lists, the company catalog, stock and suppliers
+    Route::get('work-orders/{id}/part-options', [\App\Http\Controllers\Dashboard\WorkOrders\WorkOrderPartController::class, 'options']);
+    Route::get('assets/{id}/spare-parts', [\App\Http\Controllers\Dashboard\SpareParts\MachineSparePartController::class, 'index']);
+    Route::post('assets/{id}/spare-parts', [\App\Http\Controllers\Dashboard\SpareParts\MachineSparePartController::class, 'store']);
+    Route::patch('asset-spare-parts/{id}', [\App\Http\Controllers\Dashboard\SpareParts\MachineSparePartController::class, 'update']);
+    Route::delete('asset-spare-parts/{id}', [\App\Http\Controllers\Dashboard\SpareParts\MachineSparePartController::class, 'destroy']);
+    Route::get('parts-catalog', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'index']);
+    Route::get('parts-catalog/template', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'downloadTemplate']);
+    Route::post('parts-catalog/import', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'import']);
+    Route::put('parts-catalog/{id}/stock', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'stock']);
+    Route::post('parts-catalog/{id}/suppliers', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'saveSupplier']);
+    Route::delete('parts-catalog/{id}/suppliers/{supplierId}', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'removeSupplier']);
 
     // Assets routes (static paths before {asset} so "stats"/"export"/… are never bound as IDs)
     // V7 / CAFM Industrial (S2): the machine on a request, for every role that can create or edit one

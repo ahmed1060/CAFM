@@ -70,6 +70,7 @@ class WorkOrderSparePartController extends Controller
 
         $this->authorizeSiteAccessFor($workOrder);
         app(WorkOrderExecution::class)->authorize(request(), $workOrder);
+        app(\App\Services\Industrial\WorkOrderPartService::class)->assertNotIndustrial($workOrder);
 
         $data = $request->validated();
         $part = WorkOrderPart::create([

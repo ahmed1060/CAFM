@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Dashboard\WorkOrders;
 use App\Enums\PermissionEnum;
 use App\Enums\WorkOrderTypeEnum;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Dashboard\WorkOrders\StoreWorkOrderPartRequest;
+use App\Http\Resources\Dashboard\AssetSparePartResource;
 use App\Http\Resources\Dashboard\WorkOrderPartResource;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderPart;
@@ -19,6 +21,7 @@ use Illuminate\Http\Request;
  *
  *   GET  /work-orders/{id}/parts                 the parts, newest first
  *   POST /work-orders/{id}/parts                 request a part, or record one already fitted ("used": true)
+ *   GET  /work-orders/{id}/part-options          Industrial: the machine's parts list to pick from
  *   POST /work-order-parts/{id}/approve|reject|issue|use|cancel
  *
  * Request, use and cancel need work_orders.execute (P1-18; merge #16).
@@ -33,7 +36,7 @@ class WorkOrderPartController extends Controller
     {
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_VIEW.'|'.PermissionEnum::CORRECTIVE_VIEW_DETAILS)->only('index');
         // Merge #16 (owner, Dec 22): P1-18 is in, so adding, using and cancelling parts needs execute.
-        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['store', 'use', 'cancel']);
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['store', 'options', 'use', 'cancel']);
         $this->middleware('permission:'.PermissionEnum::WORK_ORDER_PARTS_APPROVE)->only(['approve', 'reject', 'issue']);
     }
 
@@ -59,24 +62,29 @@ class WorkOrderPartController extends Controller
         ]);
     }
 
-    public function store(Request $request, string $workOrderId): JsonResponse
+    public function store(StoreWorkOrderPartRequest $request, string $workOrderId): JsonResponse
     {
         $workOrder = $this->workOrder($request, $workOrderId);
-        $data = $request->validate([
-            'used' => ['sometimes', 'boolean'],
-            'part_number' => ['nullable', 'string', 'max:100'],
-            'description' => ['required', 'string', 'max:255'],
-            'quantity' => ['required', 'numeric', 'gt:0', 'max:99999999'],
-            'unit' => ['nullable', 'string', 'max:20'],
-            'reason' => ['nullable', 'string', 'max:2000'],
-            'estimated_delivery' => ['nullable', 'string', 'max:255'],
-            'po_number' => ['nullable', 'string', 'max:255'],
-            'asset_id' => ['nullable', 'integer'],
-        ]);
+        $data = $request->validated();
 
         $part = $this->service->add($workOrder, $request->user(), $data, (bool) ($data['used'] ?? false));
 
         return $this->answer($part, 'Spare part added', 201);
+    }
+
+    /** Industrial: the parts that may be put on this work order (an empty list for Facility). */
+    public function options(Request $request, string $workOrderId): JsonResponse
+    {
+        $workOrder = $this->workOrder($request, $workOrderId);
+
+        return response()->json([
+            'message' => 'Spare part options retrieved successfully',
+            'data' => AssetSparePartResource::collection($this->service->optionsFor($workOrder)),
+            'meta' => [
+                'industrial' => $this->service->isIndustrial($workOrder),
+                'has_machine' => $workOrder->asset_id !== null,
+            ],
+        ]);
     }
 
     public function approve(Request $request, string $id): JsonResponse

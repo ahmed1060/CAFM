@@ -21,6 +21,7 @@ class WorkOrderPart extends Model
     protected $fillable = [
         'work_order_id',
         'asset_id',
+        'spare_part_id',
         'part_number',
         'description',
         'quantity',
@@ -77,6 +78,12 @@ class WorkOrderPart extends Model
     public function asset(): BelongsTo
     {
         return $this->belongsTo(Asset::class);
+    }
+
+    /** V7 parts catalog: the catalog part, on Industrial work orders. */
+    public function sparePart(): BelongsTo
+    {
+        return $this->belongsTo(SparePart::class);
     }
 
     public function requestedByUser(): BelongsTo

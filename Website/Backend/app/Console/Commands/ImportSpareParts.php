@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Imports\SparePartTemplateImport;
+use App\Models\AssetSparePart;
+use App\Models\Site;
+use App\Models\SparePart;
+use App\Models\SparePartStock;
+use App\Models\Supplier;
+use Illuminate\Console\Command;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+
+/**
+ * V7 parts file straight into the database, without the queue (for a test database on a laptop).
+ * Same rules as the web import. Prints counts only, never the file's contents.
+ */
+class ImportSpareParts extends Command
+{
+    protected $signature = 'spare-parts:import {file : Path to the .xlsx file} {--site= : The site the machines are at} {--critical : Mark every row critical} {--chunk=500}';
+
+    protected $description = 'V7: load a spare parts file for one site (Industrial machines only).';
+
+    public function handle(SparePartTemplateImport $import): int
+    {
+        $path = (string) $this->argument('file');
+        $siteId = (int) $this->option('site');
+        if (! is_file($path)) {
+            $this->error('File not found.');
+
+            return self::FAILURE;
+        }
+        if (! Site::query()->whereKey($siteId)->exists()) {
+            $this->error('Give --site with the id of an existing site.');
+
+            return self::FAILURE;
+        }
+
+        $info = IOFactory::createReaderForFile($path)->listWorksheetInfo($path);
+        $sheet = collect($info)->firstWhere('worksheetName', SparePartTemplateImport::SHEET_NAME) ?? $info[0];
+        $lastRow = (int) $sheet['totalRows'];
+        $chunk = max(50, (int) $this->option('chunk'));
+
+        $before = $this->counts();
+        $saved = 0;
+        $errors = [];
+        for ($start = 2; $start <= $lastRow; $start += $chunk) {
+            $result = $import->import($path, ['site_id' => $siteId, 'critical' => (bool) $this->option('critical')], $start, min($start + $chunk - 1, $lastRow));
+            $saved += count($result['created']);
+            array_push($errors, ...$result['errors']);
+            $this->output->write('.');
+        }
+        $this->newLine();
+        $after = $this->counts();
+
+        $this->table(['', 'Count'], [
+            ['Rows in the sheet (with the header)', $lastRow],
+            ['Rows saved', $saved],
+            ['Messages (refused rows and warnings)', count($errors)],
+            ['New catalog parts', $after['parts'] - $before['parts']],
+            ['New places on machines', $after['places'] - $before['places']],
+            ['New stock rows', $after['stocks'] - $before['stocks']],
+            ['New suppliers', $after['suppliers'] - $before['suppliers']],
+        ]);
+
+        // Group messages by kind, without the cell values, so the counts can be shared.
+        $kinds = collect($errors)->countBy(fn ($e) => preg_replace('/"[^"]*"/', '"…"', $e['message']));
+        foreach ($kinds->sortDesc()->take(15) as $message => $count) {
+            $this->line(sprintf('%6d  %s', $count, $message));
+        }
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * @return array{parts: int, places: int, stocks: int, suppliers: int}
+     */
+    private function counts(): array
+    {
+        return [
+            'parts' => SparePart::query()->count(),
+            'places' => AssetSparePart::query()->count(),
+            'stocks' => SparePartStock::query()->count(),
+            'suppliers' => Supplier::query()->count(),
+        ];
+    }
+}
