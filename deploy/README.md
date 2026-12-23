@@ -135,11 +135,14 @@ restorecon -Rv /var/www/cafm
 
 - `shared/storage`: copy the folder structure of `Website/Backend/storage` (`app/public`, `app/private`, `framework/cache`, `framework/sessions`, `framework/views`, `logs`), owned by `nginx:nginx`, mode `2770`. When V1 data moves over, its uploads go to `shared/storage/app` (scan them first, plan 1.I step 2).
 - `shared/.env`: the app's settings (from `Website/Backend/.env.example`), `deploy:nginx`, mode `0640`. `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=warning`, `TRUSTED_PROXIES=127.0.0.1`, the `cafm_app` database user. Keep a copy in the secrets vault.
-- The deploy user may run exactly one command as root, the pre-deploy backup. `visudo -f /etc/sudoers.d/cafm-deploy`:
+- The deploy user may run exactly two commands as root: the pre-deploy backup, and the TERM signal that restarts Horizon. `visudo -f /etc/sudoers.d/cafm-deploy`:
 
   ```text
   deploy ALL=(root) NOPASSWD: /usr/local/sbin/cafm-backup --pre-deploy
+  deploy ALL=(root) NOPASSWD: /usr/bin/supervisorctl signal TERM cafm-horizon
   ```
+
+  Use the path that `command -v supervisorctl` prints. Horizon runs as `nginx`, so the deploy user can't signal it itself: `horizon:terminate` then fails with `Failed to kill process: ... (Operation not permitted)` and the workers keep the old code. With the rule, `release.sh` and `rollback.sh` send the TERM through Supervisor; Horizon finishes its running jobs and stops, and Supervisor starts it again from `current`. Without it they fall back to `horizon:terminate` and the deploy log shows the warning "Horizon not restarted".
 
 - Supervisor runs Horizon and Reverb from `current`, systemd runs the scheduler (see "Processes" below).
 
@@ -210,7 +213,7 @@ sudo cp ~/deploy/systemd/cafm-scheduler.service ~/deploy/systemd/cafm-scheduler.
 sudo systemctl daemon-reload && sudo systemctl enable --now cafm-scheduler.timer
 ```
 
-Horizon is the only queue consumer: remove any older `queue:work` program. Its `default` and `exports` supervisors are in `config/horizon.php` (Track A). Check: `sudo supervisorctl status` shows both programs `RUNNING`; `systemctl list-timers cafm-scheduler.timer` shows the next run within a minute; `journalctl -u cafm-scheduler -n 20` shows `schedule:run` finishing.
+Horizon is the only queue consumer: remove any older `queue:work` program. Check the deploy's restart right as the deploy user: `sudo -u deploy sudo -n supervisorctl signal TERM cafm-horizon` (Horizon restarts: `supervisorctl status cafm-horizon` shows an uptime of a few seconds) and `sudo -u deploy sudo -n supervisorctl stop cafm-horizon` (refused: the rule allows the signal only). Its `default` and `exports` supervisors are in `config/horizon.php` (Track A). Check: `sudo supervisorctl status` shows both programs `RUNNING`; `systemctl list-timers cafm-scheduler.timer` shows the next run within a minute; `journalctl -u cafm-scheduler -n 20` shows `schedule:run` finishing.
 
 ## Backups
 
