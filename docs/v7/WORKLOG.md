@@ -163,7 +163,7 @@ Written so a session with none of the earlier context can carry on. Everything b
 | `claude/site-domain` | 8096d17 | Backend 613, web 76 |
 | `claude/runtime-checklist` | 71f38ab | Backend 608, web 77 |
 | `claude/v7-temp-cleanup` | 87c82aa | Backend 605, web 76 |
-| **`claude/integration-v7`** | this commit (code last changed at 27c497c) | **All six branches above merged together off the merge branch. Backend 634 pass; web tsc, eslint 0 errors, vitest 77, build; app 95 tests, `flutter analyze` 401 issues and 0 errors (the baseline).** |
+| **`claude/integration-v7`** | this commit (code last changed at 5581711) | **All six branches above merged together off the merge branch, plus the laptop's fix 5581711. Backend 637 pass on PHP 8.3.6 (2026-12-23, after 5581711; 634 before it); web tsc, eslint 0 errors, vitest 77, build; app 95 tests, `flutter analyze` 401 issues and 0 errors (the baseline).** |
 
 Use `claude/integration-v7` for any test: it is the branch as v7 will be.
 
@@ -195,7 +195,7 @@ Moez's words (2026-12-23): V7's data stays on the laptop; Claude there loads it,
 
 Setup:
 
-1. `git fetch && git checkout claude/integration-v7`, then follow `LOCAL-SETUP.md` (PHP 8.2, MySQL 8.0, Horizon stubs, `.env`).
+1. `git fetch && git checkout claude/integration-v7`, then follow `LOCAL-SETUP.md` (PHP 8.3, MySQL 8.0, Horizon stubs, `.env`).
 2. Make a fresh local database for this run (not `tameer_test`), then `php artisan migrate:fresh` (add `--seed` for the demo users if wanted).
 3. In the web app: `npm ci`, `npm run dev`, sign in as the super admin.
 
@@ -237,9 +237,17 @@ What to check, and write below as counts:
 
 1. **Fixed 2026-12-23, after this run: machine PPMs ignored the site's status.** Found as follows. The classic generator makes PPMs only for Active and Under maintenance sites. `RunningHoursSchedule::createIfDue()` does not check the site, so a machine PPM was made on a site still in Pending onboarding, where the site's own users are blocked. From the code, Inactive and archived sites are not checked either (not run). Suggested: the same site rule as the classic generator, with a test.
 2. **A new site starts as Pending onboarding.** Until it is set to Active, its users get 403 and its classic PPMs are not made. Set the plant site to Active as well as Both.
-3. **`LOCAL-SETUP.md` is out of date:** it says PHP 8.2, but `composer.json` needs 8.3 since P1-41.
+3. ~~**`LOCAL-SETUP.md` is out of date:** it says PHP 8.2, but `composer.json` needs 8.3 since P1-41.~~ Fixed 2026-12-23: it now says 8.3.
 
 Limits: run on PHP 8.2 with Composer's platform check skipped (8.3 is not on the laptop; no locked package asks for more than 8.2). API and database only: no web screens, no device, and the test suites were not run again.
+
+**Review of 5581711 and the PHP 8.3 run (2026-12-23, repo session, dummy data only)**
+
+- **Full backend suite on PHP 8.3.6 and MySQL 8.0.46, code at 5581711: 637 passed, 0 failed (3244 assertions).** The web and the app were not run again: 5581711 changes only the backend (`RunningHoursSchedule.php`, its test, docs).
+- **The code:** `createIfDue()` now skips a site that isn't Active or Under maintenance or is archived, the same rule as the classic generator (P1-27, D5), and makes the order through `WorkOrderService::createPpm()`, the classic generator's own method. So a machine PPM now gets the same type, Submitted status, number retry, "Scheduled PPM work order created" history row and system log entry as a classic one. Nothing else was found to fix.
+- **Facility is unchanged:** the only code file changed is the running-hours generator, which works on Industrial plans only (decision #12). `createPpm()` itself is not changed, so classic PPMs behave as before.
+- **No client data** in the diff, in the new tests or in the results above: counts and findings only.
+- **`DevSeedingTest` (the laptop's one failure):** not caused by 5581711 and not a bug in the app. A case in that file fails whenever it is the run's first database test: the test database is migrated through Laravel's console mock in that test, and the mock then catches the console output that the case reads. Here the file alone fails the same way on PHP 8.3, and the full suite passes. Most likely the laptop's run started with it [not checked on the laptop]. Noted in `LOCAL-SETUP.md`; the test is not changed.
 
 ## Plan (V7 track)
 
@@ -264,6 +272,7 @@ Merge order (`docs/v2/BRANCHING.md`): `v2-phase1` → `main` first (Moez reviews
 
 | Date | Who | What | Commit | Left |
 |---|---|---|---|---|
+| 2026-12-23 | Moez / Claude | **Review of 5581711 and PHP 8.3** (docs only, this branch, not merged). Reviewed the laptop's fix: same site rule and same `createPpm()` as the classic generator, Facility unchanged, no client data. Full backend suite on PHP 8.3.6 and MySQL 8.0.46: 637 passed. `DevSeedingTest` fails only when it is the run's first database test (a test-order problem, not the app). `LOCAL-SETUP.md` now says PHP 8.3. See "Review of 5581711" under the results. | (this commit) | Moez's go-ahead to merge into v7 (a); c to f |
 | 2026-12-22 | Moez / Claude | **v2 (Phase 1) merged into this branch, and five feature branches on top, none merged yet.** Decisions #9–#19 and the features decided that day are in "Decisions of 2026-12-22" above. Branches, checks, merge order and gaps are in "Branches waiting for v7". The V7-TEMP table has a state column from that day's review. The S2 mobile part moved to Moez's side. `test-baseline.md` updated (604, all pass). This entry is docs only. | 1794c3f, e913d8a, a09ed18, 477e537, bef87ce, 1c801ba, 59d2fc9, 3a4a0ea, 71f38ab, (this commit) | Moez's yes on each branch; integration branch and platform check; device tests; V7-TEMP cleanup; parts catalog |
 | 2026-12-23 | Moez / Claude | **V7-TEMP cleanup** on `claude/v7-temp-cleanup` (off `claude/merge-v2-into-v7`, not merged): labels done, asset observer permanent, retry on a taken work-order number for machine PPMs (see "Cleanup of 2026-12-23"). Backend 605 pass on MySQL 8 (604 + 1 new test), web 76 pass. No migration. | (this commit) | Moez's yes on history row and log entry for machine PPMs; integration branch |
 | 2026-12-23 | Moez / Claude | **Hand-off for the laptop session** (docs only, at Moez's ask: push all work and record what waits on him). Every local branch was already on GitHub; nothing was missing. Added "Hand-off of 2026-12-23": branches and checks, what waits on Moez (a–f), and the steps to load and check V7's data on the laptop on `claude/integration-v7`, with an empty results table. | (this commit) | Laptop run on V7's data; Moez's answers a–f |
