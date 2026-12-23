@@ -3,9 +3,11 @@
 namespace App\Http\Requests\Dashboard\Sites;
 
 use App\Enums\ContractTypeEnum;
+use App\Enums\SiteDomainEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\SiteTypeEnum;
 use App\Enums\WorkingHoursTypeEnum;
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -30,7 +32,7 @@ class StoreSiteRequest extends FormRequest
     {
         return [
             // Company
-            'company_id' => ['required', 'integer', 'exists:companies,id'],
+            'company_id' => ['required', 'integer', ActiveExists::live('companies')],
 
             // Basic Information
             'name' => ['required', 'array'],
@@ -40,6 +42,8 @@ class StoreSiteRequest extends FormRequest
             'client_name.en' => ['nullable', 'string', 'max:255'],
             'client_name.ar' => ['nullable', 'string', 'max:255'],
             'site_type' => ['nullable', 'integer', 'in:' . implode(',', SiteTypeEnum::all())],
+            // Owner decision (Dec 22): chosen when the site is created; none given means Facility.
+            'site_domain' => ['nullable', 'integer', 'in:' . implode(',', SiteDomainEnum::all())],
             'status' => ['nullable', 'integer', 'in:' . implode(',', SiteStatusEnum::all())],
 
             // Location
@@ -53,7 +57,7 @@ class StoreSiteRequest extends FormRequest
             'qr_scan_radius_meters' => ['nullable', 'integer', 'min:1', 'max:500000'],
 
             // Site manager (optional; omit or null to leave unassigned)
-            'site_manager_id' => ['nullable', 'integer', 'exists:users,id'],
+            'site_manager_id' => ['nullable', 'integer', ActiveExists::siteManager($this->integer('company_id'))],
 
             // SLA Configuration
             'contract_type' => ['nullable', 'integer', 'in:' . implode(',', ContractTypeEnum::all())],

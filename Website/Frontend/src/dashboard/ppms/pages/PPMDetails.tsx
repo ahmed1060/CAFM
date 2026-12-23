@@ -21,6 +21,8 @@ import { useGetPpmPlan, useRenewPpmPlan } from "../hooks/ppmsQueries";
 import type { AssetsType } from "@/dashboard/assets/types/assets.types";
 import type { PPMPlanType } from "../types/ppms.types";
 import { LuArrowLeft } from "react-icons/lu";
+import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
+import { keyboardClick } from "@/core/utils/a11y";
 
 const DetailItem = ({
   label,
@@ -73,21 +75,8 @@ export default function PPMDetails() {
   }
 
   if (error || !ppm) {
-    return (
-      <Center h="50vh">
-        <VStack>
-          <Text color="red.500">{tCore("errors.failed_to_load")}</Text>
-          <HStack>
-            <Button variant="outline" onClick={() => window.location.reload()}>
-              {tCore("actions.retry")}
-            </Button>
-            <Button variant="outline" onClick={() => navigate(-1)}>
-              {tCore("actions.back")}
-            </Button>
-          </HStack>
-        </VStack>
-      </Center>
-    );
+    // P1-32: a plan in a department or site the user doesn't work in says so.
+    return <LoadErrorState error={error} record="ppm_plan" onBack={() => navigate(-1)} />;
   }
 
   const primaryChecklist = ppm.checklists?.[0];
@@ -207,7 +196,7 @@ export default function PPMDetails() {
                                 color: "blue.50",
                                 cursor: "pointer",
                               }}
-                              onClick={() => {
+                              {...keyboardClick} onClick={() => {
                                 navigate(`/assets/${a.id}`);
                               }}>
                               <Text fontSize="sm">
@@ -232,6 +221,14 @@ export default function PPMDetails() {
                     <DetailItem
                       label={t("form.start_date")}
                       value={ppm.start_date || ppm.created_at.split(" ")[0]}
+                    />
+                    <DetailItem
+                      label={t("details.created_by")}
+                      value={ppm.created_by?.name || "- - -"}
+                    />
+                    <DetailItem
+                      label={t("details.updated_by")}
+                      value={ppm.updated_by?.name || "- - -"}
                     />
                     <DetailItem
                       label={t("form.estimated_duration")}

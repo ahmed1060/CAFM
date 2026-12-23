@@ -11,11 +11,11 @@ import {
 import { LuArrowLeft } from "react-icons/lu";
 import { useNavigate } from "react-router";
 import OTPForm from "../components/OTPForm";
-import { useAuth } from "../context/AuthProvider";
+import { useCancelOtp } from "../hooks/otp";
 
 const OTPPage = () => {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const cancel = useCancelOtp();
 
   return (
     <Container maxW="100%" minH="100vh" display="flex" px="0" bg="gray.50">
@@ -35,8 +35,8 @@ const OTPPage = () => {
               size="sm"
               mb={4}
               onClick={() => {
-                logout.mutate(undefined, {
-                  onSuccess: () => navigate("/login", { replace: true }),
+                cancel.mutate(undefined, {
+                  onSettled: () => navigate("/login", { replace: true }),
                 });
               }}
               color="gray.600"
@@ -53,7 +53,7 @@ const OTPPage = () => {
               </Heading>
               <Text color="gray.600" fontSize="sm">
                 For your security, we've sent a verification code to your
-                registered device.
+                email address.
               </Text>
             </Stack>
           </Box>
@@ -67,7 +67,7 @@ const OTPPage = () => {
         flex="1"
         display={{ base: "none", md: "block" }}
         position="relative"
-        bgImage="url('/images/auth/login-hero-building.jpg')"
+        bgImage="image-set(url('/images/auth/login-hero-building.webp') type('image/webp'), url('/images/auth/login-hero-building.jpg') type('image/jpeg'))"
         bgSize="cover"
         bgPos="center"
         overflow="hidden"

@@ -16,4 +16,3 @@ class AssetCategoryRepository extends BaseRepository
         return AssetCategory::class;
     }
 }
-

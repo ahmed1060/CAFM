@@ -1,72 +1,12 @@
 import 'dart:async';
 
-<<<<<<< Updated upstream
 import 'package:flutter_test/flutter_test.dart';
-=======
-import 'package:flutter/material.dart' hide MetaData;
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:tameer_client/core/di/injection_container.dart';
-import 'package:tameer_client/core/theme/app_theme.dart';
->>>>>>> Stashed changes
 import 'package:tameer_client/domain/entities/requests/request_order.dart';
 import 'package:tameer_client/domain/entities/requests/requests_response.dart';
 import 'package:tameer_client/domain/respositories/request_repo.dart';
 import 'package:tameer_client/features/requests/bloc/list/request_list_bloc.dart';
-<<<<<<< Updated upstream
 
 void main() {
-=======
-import 'package:tameer_client/features/requests/requests_page.dart';
-import 'package:tameer_client/l10n/app_localizations.dart';
-
-void main() {
-  testWidgets('My Requests fits above search at large text size', (
-    tester,
-  ) async {
-    final repository = _RequestRepository();
-    getIt.registerSingleton<RequestRepository>(repository);
-    addTearDown(() => getIt.unregister<RequestRepository>());
-    tester.view.devicePixelRatio = 2.5;
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.padding = const FakeViewPadding(top: 75);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetPadding);
-
-    await tester.pumpWidget(
-      ScreenUtilInit(
-        designSize: const Size(375, 812),
-        builder: (_, _) => MaterialApp(
-          theme: AppTheme.lightTheme,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(2)),
-            child: child!,
-          ),
-          home: const RequestsPage(),
-        ),
-      ),
-    );
-    await tester.pump();
-    repository.responses.single.complete(const RequestsResponse());
-    await tester.pumpAndSettle();
-
-    final title = find.text('My Requests');
-    final titleBounds = tester.getRect(title);
-    final searchBounds = tester.getRect(find.byType(TextField));
-    expect(titleBounds.top, greaterThanOrEqualTo(30));
-    expect(titleBounds.bottom, lessThan(searchBounds.top));
-    expect(
-      searchBounds.bottom,
-      lessThan(tester.getTopLeft(find.byType(RefreshIndicator)).dy),
-    );
-  });
-
->>>>>>> Stashed changes
   test(
     'refresh waits for its request and joins an in-flight first page',
     () async {

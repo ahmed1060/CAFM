@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\WorkOrder;
 use App\Services\CorrectiveWorkOrderService;
 use App\Services\Industrial\MachineOnRequestGuard;
+use App\Services\Industrial\SiteDomainGuard;
 use App\Support\CorrectiveWorkOrderDepartmentScope;
 use App\Traits\AuthorizesSiteAccess;
 use Illuminate\Http\JsonResponse;
@@ -60,12 +61,15 @@ class RequestMachineController extends Controller
         $change = [
             'asset_id' => $data['asset_id'],
             'site_id' => $workOrder->site_id,
-            'service_type' => $workOrder->service_type,
+            'department_id' => $workOrder->department_id, // merge #14: Hard = the department's class
         ];
         $this->guard->applyScanRule($change, $request->user(), $request->input('scan_token'), $request->input('machine_note'));
+        // Owner decision #11 (Dec 22): the machine sets the request's domain.
+        app(SiteDomainGuard::class)->applyToRequest($change, $workOrder->request_domain);
 
         $workOrder = $this->service->update($workOrder, [
             'asset_id' => $change['asset_id'],
+            'request_domain' => $change['request_domain'],
             'machine_source' => $change['machine_source'],
             'machine_note' => $change['machine_note'],
         ]);

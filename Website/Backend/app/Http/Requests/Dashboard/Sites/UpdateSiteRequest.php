@@ -3,9 +3,13 @@
 namespace App\Http\Requests\Dashboard\Sites;
 
 use App\Enums\ContractTypeEnum;
+use App\Enums\SiteDomainEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\SiteTypeEnum;
 use App\Enums\WorkingHoursTypeEnum;
+use App\Models\Site;
+use App\Support\ActiveExists;
+use App\Traits\AuthorizesSiteAccess;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -13,6 +17,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class UpdateSiteRequest extends FormRequest
 {
+    use AuthorizesSiteAccess;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -28,9 +34,25 @@ class UpdateSiteRequest extends FormRequest
      */
     public function rules(): array
     {
+        $managerRules = ['nullable', 'integer'];
+        if ($this->filled('site_manager_id')) {
+            $site = Site::query()->find($this->route('site'));
+            if ($site !== null) {
+                $this->authorizeSiteAccessFor($site);
+                $companyId = $this->integer('company_id') ?: $site->company_id;
+                $managerRules[] = ActiveExists::siteManager($companyId);
+            }
+        }
+
         return [
             // Company
-            'company_id' => ['sometimes', 'required', 'integer', 'exists:companies,id'],
+            // P1-34 (INT-19): a site stays in its company. The edit form may send the same company.
+            'company_id' => ['sometimes', 'required', 'integer', ActiveExists::live('companies'), function (string $attribute, mixed $value, \Closure $fail): void {
+                $currentCompanyId = Site::query()->whereKey($this->route('site'))->value('company_id');
+                if ($currentCompanyId !== null && (int) $value !== (int) $currentCompanyId) {
+                    $fail('A site stays in its company and can\'t be moved to another company.');
+                }
+            }],
 
             // Basic Information
             'name' => ['sometimes', 'required', 'array'],
@@ -40,6 +62,8 @@ class UpdateSiteRequest extends FormRequest
             'client_name.en' => ['nullable', 'string', 'max:255'],
             'client_name.ar' => ['nullable', 'string', 'max:255'],
             'site_type' => ['nullable', 'integer', 'in:' . implode(',', SiteTypeEnum::all())],
+            // Owner decision (Dec 22): chosen when the site is created; none given means Facility.
+            'site_domain' => ['sometimes', 'integer', 'in:' . implode(',', SiteDomainEnum::all())],
             'status' => ['nullable', 'integer', 'in:' . implode(',', SiteStatusEnum::all())],
 
             // Location
@@ -53,7 +77,7 @@ class UpdateSiteRequest extends FormRequest
             'qr_scan_radius_meters' => ['nullable', 'integer', 'min:1', 'max:500000'],
 
             // Site Manager
-            'site_manager_id' => ['nullable', 'integer', 'exists:users,id'],
+            'site_manager_id' => $managerRules,
 
             // SLA Configuration
             'contract_type' => ['nullable', 'integer', 'in:' . implode(',', ContractTypeEnum::all())],

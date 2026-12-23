@@ -22,9 +22,15 @@ return new class () extends Migration {
      */
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropForeign(['department_id']);
-            $table->dropColumn([ 'phone', 'department_id']);
+        // P1-28 (DB-11): the departments rollback already dropped this key.
+        $hasDepartmentKey = collect(Schema::getForeignKeys('users'))
+            ->contains(fn ($key) => $key['columns'] === ['department_id']);
+
+        Schema::table('users', function (Blueprint $table) use ($hasDepartmentKey) {
+            if ($hasDepartmentKey) {
+                $table->dropForeign(['department_id']);
+            }
+            $table->dropColumn(['phone', 'department_id']);
         });
     }
 };

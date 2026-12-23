@@ -9,11 +9,15 @@ import {
   ppmsFrequencyOptions,
   ppmsOverviewStatusOptions,
 } from "../utils/ppms.constants";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { useParams, useSearchParams } from "react-router";
 import DateRangeFilter from "@/dashboard/reports/dashboard/components/DateRangeFilter";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
+import {
+  localizedName,
+  useGetDepartmentOptions,
+} from "@/dashboard/requests/hooks/departmentOptionsQuery";
 
 interface OpenPPMsFiltersProps {
   count: number;
@@ -36,7 +40,7 @@ export default function OpenPPMsFilters({
   const currentLang = i18n.language as "en" | "ar";
   const { checkPermission } = usePermissions();
 
-  const { data: sites, isFetching: isFetchingSites } = useGetSites(
+  const { data: sites, isFetching: isFetchingSites } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),
@@ -48,6 +52,7 @@ export default function OpenPPMsFilters({
     status: filters?.status ?? (searchParams.get("status") || ""),
     frequency: filters?.frequency ?? (searchParams.get("frequency") || ""),
     site_id: filters?.site_id || searchParams.get("site_id") || "",
+    department_id: filters?.department_id || searchParams.get("department_id") || "",
     service_class:
       filters?.service_class || searchParams.get("service_class") || "",
     spare_part_class:
@@ -55,6 +60,15 @@ export default function OpenPPMsFilters({
     start_date: filters?.start_date || searchParams.get("start_date") || "",
     end_date: filters?.end_date || searchParams.get("end_date") || "",
   });
+
+  const { data: departments, isLoading: isLoadingDepartments } = useGetDepartmentOptions();
+  const departmentOptions = [
+    { label: t("filters.all_departments"), value: "" },
+    ...(departments?.map((department) => ({
+      label: localizedName(department.name, i18n.language),
+      value: String(department.id),
+    })) ?? []),
+  ];
 
   const sitesOptions =
     sites?.data?.data.map((site) => ({
@@ -80,6 +94,7 @@ export default function OpenPPMsFilters({
         service_class: String(filters.service_class ?? ""),
         spare_part_class: String(filters.spare_part_class ?? ""),
         site_id: String(filters.site_id ?? ""),
+        department_id: String(filters.department_id ?? ""),
         frequency: String(filters.frequency ?? ""),
         start_date: String(filters.start_date ?? ""),
         end_date: String(filters.end_date ?? ""),
@@ -95,6 +110,7 @@ export default function OpenPPMsFilters({
       status: searchParams.get("status") || "",
       frequency: searchParams.get("frequency") || "",
       site_id: searchParams.get("site_id") || "",
+      department_id: searchParams.get("department_id") || "",
       service_class: searchParams.get("service_class") || "",
       spare_part_class: searchParams.get("spare_part_class") || "",
       start_date: searchParams.get("start_date") || "",
@@ -186,6 +202,18 @@ export default function OpenPPMsFilters({
             </BaseField>
           )}
         </PermissionGuard>
+
+        {/* department filter (P1-32, contract C4) */}
+        <BaseField>
+          <BaseSelect
+            loading={isLoadingDepartments}
+            options={departmentOptions}
+            placeholder={t("filters.department")}
+            w="full"
+            onValueChange={(e) => handleSelectChange(e, "department_id")}
+            value={[String(_filters.department_id ?? "")]}
+          />
+        </BaseField>
 
         {/* service type filter */}
         <BaseField>

@@ -13,7 +13,7 @@ class BroadcastServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Broadcast::routes([
-            'middleware' => ['api', 'auth:sanctum', 'license'],
+            'middleware' => ['api', 'auth:sanctum', 'license', '2fa.verified'],
         ]);
 
         require base_path('routes/channels.php');

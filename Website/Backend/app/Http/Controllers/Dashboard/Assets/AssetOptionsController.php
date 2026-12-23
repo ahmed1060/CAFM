@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard\Assets;
 use App\Enums\PermissionEnum;
 use App\Http\Controllers\Controller;
 use App\Models\Asset;
+use App\Services\Industrial\AssetMaintenanceState;
 use App\Services\Industrial\MachineOnRequestGuard;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -22,7 +23,7 @@ class AssetOptionsController extends Controller
 {
     private const MAX_LIMIT = 500;
 
-    public function __construct(private MachineOnRequestGuard $guard)
+    public function __construct(private MachineOnRequestGuard $guard, private AssetMaintenanceState $state)
     {
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_CREATE.'|'.PermissionEnum::CORRECTIVE_EDIT);
     }
@@ -55,12 +56,19 @@ class AssetOptionsController extends Controller
         }
 
         $assets = $query->limit($data['limit'] ?? 20)->get();
+        // Merge decision (Dec 22): an Industrial machine with work In progress or On hold carries
+        // that order, so the form can warn before a new request; null otherwise.
+        $open = $this->state->openWorkFor($assets->pluck('id')->all());
 
         return response()->json([
-            'data' => $assets->map(fn (Asset $a) => $this->guard->brief($a))->values(),
+            'data' => $assets->map(fn (Asset $a) => $this->guard->brief($a) + [
+                'open_work_order' => $open[$a->id] ?? null,
+            ])->values(),
             // The request form needs this without a site permission (decision M2).
             'meta' => [
                 'require_machine_scan' => (bool) \App\Models\Site::query()->whereKey($siteId)->value('require_machine_scan'),
+                // Owner decision #11 (Dec 22): the form asks Facility or Industrial only on a Both site with no asset.
+                'site_domain' => app(\App\Services\Industrial\SiteDomainGuard::class)->siteDomain($siteId !== null ? (int) $siteId : null),
             ],
         ]);
     }
@@ -89,6 +97,7 @@ class AssetOptionsController extends Controller
         }
 
         return response()->json(['data' => $this->guard->brief($asset) + [
+            'open_work_order' => $this->state->openWorkFor([$asset->id])[$asset->id] ?? null,
             'scan_token' => $this->guard->scanToken($asset, $request->user()),
         ]]);
     }

@@ -12,7 +12,7 @@ import {
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseField from "@/core/components/ui/form/BaseField";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import {
   useReportIncident,
   useUpdateIncident,
@@ -24,7 +24,6 @@ import {
 } from "@/core/components/ui/cards/BaseRadioCard";
 import { BaseCheckboxCard } from "@/core/components/ui/cards/BaseCheckboxCard";
 import BaseTagInput from "@/core/components/ui/form/BaseTagInput";
-import { useUserQuery } from "@/dashboard/auth/hooks/auth.hooks";
 import { FiAlertCircle } from "react-icons/fi";
 import { useEffect } from "react";
 import BaseMultipleImageUpload from "@/core/components/ui/form/BaseMultipleImageUpload";
@@ -47,7 +46,6 @@ export default function IncidentForm({
   const { t, i18n } = useTranslation("safety");
   const currentLang = i18n.language as "en" | "ar";
   const { checkPermission } = usePermissions();
-  const { data: userData } = useUserQuery();
   const isEdit = !!id;
   const shouldShowStatus = showStatus ?? isEdit;
 
@@ -212,7 +210,7 @@ export default function IncidentForm({
       });
     }
   }, [incidentData, reset, isLoadingIncident]);
-  const { data: sitesData, isLoading: isLoadingSites } = useGetSites(
+  const { data: sitesData, isLoading: isLoadingSites } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),
@@ -246,10 +244,23 @@ export default function IncidentForm({
       additional_comments: data.additional_comments,
       media: data.media,
       occurred_at: `${data.date} ${data.time}:00`,
-      reported_by_id: isEdit
-        ? incidentData?.data?.data?.reported_by?.id
-        : userData?.id || 1,
     };
+
+    if (isEdit) {
+      // Photos already attached aren't sent again (each save duplicated them): only new
+      // uploads, plus the ids of the photos removed here (P1-23, FRM-05).
+      const original = (incidentData?.data?.data?.media ?? []).map((m: any) => ({
+        id: typeof m === "object" && m ? m.id : undefined,
+        value: typeof m === "string" ? m : m.path || m.file_url || m,
+      }));
+      const current = data.media ?? [];
+      Object.assign(payload, {
+        media: current.filter((v) => !original.some((o: any) => o.value === v)),
+        removed_media_ids: original
+          .filter((o: any) => o.id != null && !current.includes(o.value))
+          .map((o: any) => o.id),
+      });
+    }
 
     if (isEdit) {
       updateIncident(payload, {

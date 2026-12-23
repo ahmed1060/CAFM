@@ -205,17 +205,18 @@ For V2 (the team): the Horizon files copied from the server on 29 Nov go into th
 
 | ✓ | Fix | Closes | Effort |
 |---|---|---|---|
-| [ ] | **Delete the unauthenticated test routes** (`test-notification-mail`, the broadcast test) from `routes/api/v1/api.php`. | BE-02, SEC-16, OPS-04, API-21 | S |
-| [ ] | **Remove `role` from `RegisterRequest`** and assign the default self-registration role on the server. | SEC-06, BE-07, API-20 | S |
+| [x] | **Delete the unauthenticated test routes** (`test-notification-mail`, the broadcast test) from `routes/api/v1/api.php`. | BE-02, SEC-16, OPS-04, API-21 | S |
+| [x] | **Remove `role` from `RegisterRequest`** and assign `client_user` on the server. Notify active approvers of pending registrations. | SEC-06, BE-07 (registration), API-20, INT-24 | S |
 | [ ] | **Mobile hotfix release:** delete `MyHttpOverrides` / `HttpOverrides.global` in `lib/main.dart`. | MOB-01 | S |
-| [ ] | **Role hierarchy and tenant check for user management.** Use a `UserPolicy` (or `authorize()` in the FormRequests): an actor can only touch users in their own company/sites and can't assign a role above their own. Only `super_admin` can create or edit `admin`/`super_admin` or change another user's email/password. | SEC-01 | M |
-| [ ] | **Tenant scoping on every object endpoint.** Apply the existing `AuthorizesSiteAccess` / `HandlesSiteScoping` traits (already used correctly by about 13 controllers) to the remaining controllers: Incidents, Checklists, MaintenanceTasks, WorkPermit tasks, AssetMedia, Users, the Companies export, and the rest listed in SEC-02. On create and import, derive `site_id`/`company_id` from the authenticated user, or validate them against the user's allowed sites. Add a cross-tenant feature test per controller. | SEC-02, SEC-08, TEST-03 | L |
-| [ ] | **Add permission middleware to unprotected controllers** (AssetCategory, department assignment, and the rest listed in SEC-03). | SEC-03 | M |
-| [ ] | **Enforce 2FA on the server.** At login, issue a token with only a `2fa:pending` ability. Swap it for a full token after `/2fa/verify`. Add middleware on the protected group that rejects pending tokens. Throttle OTP attempts per user (for example 5 per 15 minutes) and expire the code. Then make the mobile app handle `two_factor_required`. | SEC-05, FE-01, MOB-05, API-06, SEC-14 | M |
+| [x] | **Role hierarchy and tenant check for user management.** Use a `UserPolicy` (or `authorize()` in the FormRequests): an actor can only touch users in their own company/sites and can't assign a role above their own. Only `super_admin` can create or edit `admin`/`super_admin` or change another user's email/password. | SEC-01 | M |
+| [x] | **Tenant scoping on every object endpoint.** Apply the existing `AuthorizesSiteAccess` / `HandlesSiteScoping` traits (already used correctly by about 13 controllers) to the remaining controllers: Incidents, Checklists, MaintenanceTasks, WorkPermit tasks, AssetMedia, Users, the Companies export, and the rest listed in SEC-02. On create and import, derive `site_id`/`company_id` from the authenticated user, or validate them against the user's allowed sites. Add a cross-tenant feature test per controller. | SEC-02, SEC-08, part of TEST-03 | L |
+| [x] | **Add permission middleware to unprotected controllers** (AssetCategory, department assignment, and the rest listed in SEC-03). | SEC-03 | M |
+| [x] | **Enforce 2FA on the server.** At login, issue a token with only a `2fa:pending` ability. Swap it for a full token after `/2fa/verify`. Add middleware on the protected group that rejects pending tokens. Throttle OTP attempts per user (for example 5 per 15 minutes) and expire the code. Then make the mobile app handle `two_factor_required`. | SEC-05, FE-01, MOB-05, API-06, SEC-14 (OTP only) | M |
 | [ ] | **Lock down uploads.** Use an allowlist of mimes/extensions, save under a server-generated name with a server-chosen extension, keep files on a private disk and serve them through an authorized controller or temporary signed URLs. | SEC-04 | M |
-| [ ] | **Token lifecycle.** Set `sanctum.expiration`. Revoke all tokens on suspend, deactivate, password change and reset. On mobile, move the token to `flutter_secure_storage` and set `android:allowBackup="false"`. On the web, stop exposing the query cache on `window`. Longer term, move to Sanctum's cookie-based SPA auth instead of a bearer token in `localStorage`. | SEC-07, MOB-02, FE-13 | M |
+| [x] | **Token lifecycle.** Set `sanctum.expiration`. Revoke all tokens on suspend, deactivate, password change and reset. On mobile, move the token to `flutter_secure_storage` and set `android:allowBackup="false"`. On the web, stop exposing the query cache on `window`. Longer term, move to Sanctum's cookie-based SPA auth instead of a bearer token in `localStorage` (not done in P1-14). | SEC-07, MOB-02, FE-13 | M |
 | [ ] | **Patch dependencies within the current constraints.** Run `composer update phpoffice/phpspreadsheet laravel/framework league/commonmark symfony/* phpseclib/phpseclib guzzlehttp/* nette/utils nette/schema --with-all-dependencies` and re-run `composer audit`. Run `npm audit fix` for runtime `axios`/`react-router`/`zod`. Remove unused devtools packages from `dependencies`. | SEC-10, DEP-02, DEP-03, DEP-04 | S |
-| [ ] | **Guard dev-only commands and seeders** (`seed:super-admin`, demo/debug seeders) with `app()->isProduction()` checks. Generate random passwords instead of fixed ones. | SEC-09, DB-02, BE-22, DB-10 | S |
+| [x] | **Guard dev-only commands and seeders** (`seed:super-admin`, demo/debug seeders) with `app()->isProduction()` checks. Generate random passwords instead of fixed ones. | SEC-09, DB-02, BE-22, PROD-03 (V2 seed tooling) | S |
+| [x] | **Preserve custom role grants when reseeding.** Add missing defaults and reserve a full reset for an explicit option on existing installations. | DB-10 | S |
 | [ ] | **Remaining Medium security items:** per-account login/reset throttling, unauthenticated tenant/user enumeration, quota/licence self-edit, formula injection in exports (prefix `= + - @` cells with `'`), plaintext passwords in emails, raw error messages, CORS/websocket origins. | SEC-12, SEC-13, SEC-14, SEC-15, SEC-17, SEC-18, SEC-19 | S each |
 
 ### Phase 2 — Weeks 2–3: fix broken features and data integrity
@@ -228,12 +229,12 @@ For V2 (the team): the Horizon files copied from the server on 29 Nov go into th
 - [ ] Send the incident classification as the field the backend expects. *(API-04)* · S
 - [ ] Align login outcomes for inactive and no-site accounts. The backend and app should agree on status codes and payload. *(API-05, MOB-19)* · S
 - [ ] Harden the offline queue. A 401 must not wipe it, syncs must merge instead of overwrite, and permanently failing items must be shown to the user. *(MOB-06)* · M
-- [ ] Fix logout and push. Make logout work offline, clear state, and unregister the FCM token. Handle token refresh. *(MOB-07, MOB-08, MOB-09, API-18)* · M
+- [ ] Fix logout and push. Make logout work offline, clear state, and unregister the FCM token. Handle token refresh. *(MOB-07, MOB-08, MOB-09, API-18)* · M · *API-18 server side done in P1-21 (15 Dec 2026); mobile side open.*
 - [ ] Save the chosen language and send it as `Accept-Language`. *(MOB-11)* · S
 
 **Web app**
 
-- [ ] Fix import-path casing (`@/core/theme` → `@/core/Theme`, `layout/sidebar` → the real case) and delete the six `* (2).ts(x)` duplicates. Add a Linux build to CI so this can't come back. *(FE-02)* · S
+- [x] Fix import-path casing (`@/core/theme` → `@/core/Theme`, `layout/sidebar` → the real case) and delete the six `* (2).ts(x)` duplicates. Add a Linux build to CI so this can't come back. *(FE-02)* · S
 - [ ] Call `queryClient.clear()` and disconnect Echo on logout. *(FE-03)* · S
 - [ ] Create the Echo client lazily with the current token, reconnect on login, and `leave()` channels on logout. *(FE-04, API-08)* · M
 - [ ] Use the real permission names (`work_permits.view_list`, `incidents.view_list`, …). Generate a shared permission-name list from `PermissionEnum` so they can't drift again. *(FE-05)* · S–M
@@ -254,10 +255,14 @@ For V2 (the team): the Horizon files copied from the server on 29 Nov go into th
 ### Phase 3 — Weeks 2–4, in parallel: tests, CI and safe deploys
 
 - [ ] **Make the suite runnable.** Use a MySQL 8 service in CI (the migrations are MySQL-only). Commit the Horizon files (Phase 0). Build or stub the Vite manifest for `Feature\ExampleTest`. Make `migrate:fresh` and rollbacks reproducible from an empty database, adding a schema dump if needed. *(TEST-01, DB-11)* · S–M
+  - [x] **TEST-01 (P1-00 portion).** Run the suite on MySQL 8 in Codex Cloud, record the baseline, and guard the test database before migrations.
+  - [x] **BE-01, OPS-03, DEP-04 and TEST-01 (P1-01 portion).** Track Horizon's configuration and provider, restrict the dashboard to super admins, update the withdrawn dependency versions, and run `Feature\ExampleTest` without a Vite manifest.
+  - [x] **TEST-01 (P1-02 portion).** Run the suite on MySQL 8 in pull-request CI, upload the JUnit report and reject new failures against the Phase 1 baseline.
 - [ ] **Factories** for the models the new tests need. *(DB-14)* · M
 - [ ] **Regression tests for Phase 1.** Login, register, 2FA, reset, logout, token revocation, cross-tenant access per controller, role escalation, and channel authorization. *(TEST-02, TEST-03)* · M–L
 - [ ] **Tests for core workflows.** Corrective WO lifecycle and SLA, incidents, work permits, exports, media, notifications. *(TEST-04, TEST-07)* · M
 - [ ] **CI gates before deploy.** `composer validate`, `pint --test`, `phpunit`, `composer audit`, frontend `eslint` + `tsc -b` + `vite build` on Linux, `flutter analyze` + `flutter test`. Deploy only from a green `main` or a tag, with a manual approval step. Move the pipeline to the monorepo root. *(OPS-01, OPS-12, OPS-13, HYG-02)* · M
+  - [x] **OPS-01, OPS-12, OPS-13 and HYG-02 (P1-02 CI portion).** Add a root GitHub Actions workflow for backend, frontend and mobile checks on pull requests. Backend tests and the Linux web build block regressions. Audit, formatting, lint and mobile checks report their results.
 - [ ] **Safer deploys.** Use release directories with an atomic symlink switch (Deployer/Envoyer style). Back up before migrations, `php artisan down` around non-trivial migrations, run `horizon:terminate` / `queue:restart` and restart Reverb, and keep a rollback command. *(OPS-02, OPS-05, OPS-07)* · M
 - [ ] **Harden the pipeline's SSH and sudo setup.** Pin the server host key instead of `StrictHostKeyChecking=no`, stop printing key lines to the log, and narrow the sudo rules. *(SEC-11, OPS-06)* · S
 - [ ] **Scheduler and jobs.** Add `onOneServer()` + `withoutOverlapping()`, idempotent summary jobs, and a documented cron. *(BE-13, OPS-10, PERF-12)* · S–M
@@ -524,7 +529,7 @@ Severity and effort are as rated in each detail file. Open the linked file for l
 | DB-07 | Executed work orders reference mutable checklist templates | Medium | M |
 | DB-08 | PPM `next_due` drifts for month-end anchors | Medium | S |
 | DB-09 | Relation sync silently ignores empty arrays | Medium | S |
-| DB-10 | Re-running the role seeder overwrites customised role permissions | Medium | S |
+| DB-10 ✓ | Re-running the role seeder overwrites customised role permissions (closed in P1-03) | Medium | S |
 | DB-11 | Migration history is not reproducible, and rollbacks are broken | Medium | M |
 | DB-12 | Duplicate sources of truth and dead schema | Low | M |
 | DB-13 | Column type and enum consistency | Low | M |

@@ -51,18 +51,20 @@ class PpmPlanTemplateExport
             'H1' => 'Checklist ID (optional - select from dropdown; see Checklists sheet)',
             'I1' => 'Service (optional)',
             'J1' => 'Assign Due Days (optional - days after open when assign is allowed; e.g. 30)',
-            // V7 / CAFM Industrial (S6): a plan counted per machine (empty K and L = a classic plan)
-            'K1' => 'Every (running hours; optional)',
-            'L1' => 'Calendar limit: every N x Frequency (optional; e.g. 6 with Monthly = 6 months)',
-            'M1' => 'Last done date of the row asset (YYYY-MM-DD; optional)',
-            'N1' => 'Last done hours of the row asset (counter then; optional)',
+            'K1' => 'Department * (name or code, e.g. Maintenance or MNT)',
+            // V7 / CAFM Industrial (S6): a plan counted per machine (empty L and M = a classic plan).
+            // Merge #9: Department stays in K (Phase 1), so the machine columns sit in L-O.
+            'L1' => 'Every (running hours; optional)',
+            'M1' => 'Calendar limit: every N x Frequency (optional; e.g. 6 with Monthly = 6 months)',
+            'N1' => 'Last done date of the row asset (YYYY-MM-DD; optional)',
+            'O1' => 'Last done hours of the row asset (counter then; optional)',
         ];
 
         foreach ($headers as $cell => $value) {
             $sheet->setCellValue($cell, $this->sanitizeForExcel($value));
         }
 
-        $sheet->getStyle('A1:N1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:O1')->getFont()->setBold(true);
         $sheet->freezePane('A2');
 
         $this->addFrequencyValidation($sheet);
@@ -213,6 +215,9 @@ class PpmPlanTemplateExport
         $sheet->getStyle('A' . $row)->getFont()->setBold(true);
         $row++;
         $sheet->setCellValue('A' . $row, 'Assign Due Days (column J): optional integer. Days after Open PPM open date during which technician assign is allowed. Empty = no assign expiry.');
+        $sheet->getStyle('A' . $row)->getFont()->setBold(true);
+        $row++;
+        $sheet->setCellValue('A' . $row, 'Department (column K): required. The English or Arabic name, or the code, of a department that the upload site offers.');
         $sheet->getStyle('A' . $row)->getFont()->setBold(true);
         $row++;
         $sheet->setCellValue('A' . $row, 'Assets are auto-linked from selected checklist categories (and all subcategories).');

@@ -20,6 +20,7 @@ import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import moment from "moment";
 import { FaRegEdit } from "react-icons/fa";
+import { keyboardClick } from "@/core/utils/a11y";
 
 export default function WorkPermitDetails() {
   const { checkPermission } = usePermissions();
@@ -77,12 +78,10 @@ export default function WorkPermitDetails() {
             </Button>
             <Box>
               {checkPermission("work_permits.edit") && (
-                <Link to={`/safety/work-permits/edit/${workPermit?.id}`}>
-                  <Button colorPalette="blue">
+                <Button asChild colorPalette="blue"><Link to={`/safety/work-permits/edit/${workPermit?.id}`}>
                     <FaRegEdit />{" "}
                     {t("work_permit.details.actions.edit_checklist")}
-                  </Button>
-                </Link>
+                  </Link></Button>
               )}
             </Box>
           </HStack>
@@ -199,7 +198,7 @@ export default function WorkPermitDetails() {
                                 color: "blue.50",
                                 cursor: "pointer",
                               }}
-                              onClick={() => {
+                              {...keyboardClick} onClick={() => {
                                 navigate(`/assets/${asset.id}`);
                               }}>
                               <Text fontSize="sm">
@@ -246,7 +245,7 @@ export default function WorkPermitDetails() {
                                 color: "green.50",
                                 cursor: "pointer",
                               }}
-                              onClick={() => {
+                              {...keyboardClick} onClick={() => {
                                 navigate(`/ppms/${ppm.id}`);
                               }}>
                               <Text fontSize="sm">

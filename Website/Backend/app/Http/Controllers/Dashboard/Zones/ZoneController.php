@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Dashboard\Zones;
 
+use App\Enums\PermissionEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\Zones\StoreZoneRequest;
 use App\Http\Requests\Dashboard\Zones\UpdateZoneRequest;
 use App\Http\Resources\Dashboard\ZoneResource;
+use App\Models\Building;
 use App\Services\ZoneService;
 use App\Traits\HandlesSiteScoping;
 
@@ -16,6 +18,8 @@ class ZoneController extends Controller
     public function __construct(
         private ZoneService $zoneService
     ) {
+        $this->middleware('permission:'.PermissionEnum::SITES_VIEW_LIST)->only(['index', 'show']);
+        $this->middleware('permission:'.PermissionEnum::SITES_EDIT)->except(['index', 'show']);
         $this->middleware('current.site')->only(['index', 'store']);
     }
 
@@ -40,7 +44,9 @@ class ZoneController extends Controller
     public function store(StoreZoneRequest $request)
     {
         $data = $request->validated();
-        $this->setSiteIdForCreate($data);
+
+        // P1-33 (INT-13): a zone is in its building's site; a site sent by the client is ignored.
+        $data['site_id'] = $this->siteOfBuilding((int) $data['building_id']);
 
         $zone = $this->zoneService->create($data);
 
@@ -83,9 +89,13 @@ class ZoneController extends Controller
         $this->authorizeSiteAccessFor($zone);
 
         $data = $request->validated();
-        if (! request()->user()->isSuperAdminOrCompanyAdmin()) {
-            unset($data['site_id']);
+
+        // P1-33 (INT-13): the site always follows the building.
+        unset($data['site_id']);
+        if (array_key_exists('building_id', $data)) {
+            $data['site_id'] = $this->siteOfBuilding((int) $data['building_id']);
         }
+
         $zone = $this->zoneService->update($zone, $data);
 
         return $this->responseResource(
@@ -110,5 +120,13 @@ class ZoneController extends Controller
         $this->zoneService->delete($zone);
 
         return $this->showMessage('Zone deleted successfully');
+    }
+
+    private function siteOfBuilding(int $buildingId): int
+    {
+        $building = Building::query()->findOrFail($buildingId);
+        $this->authorizeSiteAccessFor($building);
+
+        return (int) $building->site_id;
     }
 }

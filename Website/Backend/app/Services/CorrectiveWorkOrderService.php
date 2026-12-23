@@ -6,9 +6,9 @@ use App\Enums\SystemLogAction;
 use App\Enums\WorkOrderStatusEnum;
 use App\Events\CorrectiveWorkOrderCreated;
 use App\Events\NotificationEvent;
+use App\Models\DepartmentCategory;
 use App\Models\PpmPlan;
 use App\Models\Site;
-use App\Models\SiteServiceSla;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAssignment;
@@ -16,10 +16,13 @@ use App\Models\WorkOrderMedia;
 use App\Models\WorkOrderPart;
 use App\Models\WorkOrderStatusHistory;
 use App\Repositories\WorkOrderRepository;
-use Carbon\Carbon;
+use App\Support\MaintenanceDepartment;
+use App\Support\SlaLookup;
+use App\Support\WorkOrderNotifier;
+use App\Support\WorkOrderTransitions;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Database\QueryException;
 
 class CorrectiveWorkOrderService extends BaseService
 {
@@ -45,10 +48,21 @@ class CorrectiveWorkOrderService extends BaseService
         unset($data['photos']);
         $data['status'] = WorkOrderStatusEnum::SUBMITTED;
 
+        // P1-31 (D1): service_type and maintenance_category are history only; the request maps
+        // them to department_id / department_category_id.
+        unset($data['service_type'], $data['maintenance_category']);
+
+        // P1-29 (WO-02, D5): a corrective always has a department; none given means Maintenance.
+        // P1-30 (D2): the Maintenance department of the site's company.
+        if (empty($data['department_id'])) {
+            $companyId = Site::withoutGlobalScopes()->whereKey($data['site_id'] ?? null)->value('company_id');
+            $data['department_id'] = MaintenanceDepartment::id((int) $companyId);
+        }
+
         $attempts = 5;
 
         for ($attempt = 1; $attempt <= $attempts; $attempt++) {
-            $data['wo_number'] = WorkOrder::generateNextWoNumber();
+            $data['wo_number'] = WorkOrder::generateNextWoNumber($attempt > 1);
 
             try {
                 /** @var WorkOrder $workOrder */
@@ -122,6 +136,17 @@ class CorrectiveWorkOrderService extends BaseService
      */
     public function assign(WorkOrder $workOrder, int $assignedToUserId, int $assignedByUserId): WorkOrder
     {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::ASSIGN, fn (WorkOrder $locked) => $this->applyAssign($locked, $assignedToUserId, $assignedByUserId));
+    }
+
+    private function applyAssign(WorkOrder $workOrder, int $assignedToUserId, int $assignedByUserId): WorkOrder
+    {
+        // P1-25: assigning an order on hold ends the hold, so the SLA freeze is closed first.
+        if ($workOrder->status === WorkOrderStatusEnum::ON_HOLD) {
+            $this->resumeSlaIfOnHold($workOrder);
+            $workOrder = $workOrder->fresh();
+        }
+
         $prevAssignedTo = $workOrder->assigned_to;
         $prevStatus = $workOrder->status;
 
@@ -182,6 +207,9 @@ class CorrectiveWorkOrderService extends BaseService
             ['assigned_by' => $assignedByUserId]
         );
 
+        // P1-35 (FRM-17): the technician taken off hears about it too.
+        WorkOrderNotifier::technicianRemoved($fresh, $prevAssignedTo !== null ? (int) $prevAssignedTo : null, $assignedByUserId);
+
         return $fresh;
     }
 
@@ -190,6 +218,11 @@ class CorrectiveWorkOrderService extends BaseService
      * Only updates the assigned technician, keeps current status, tracks in history.
      */
     public function reassign(WorkOrder $workOrder, int $assignedToUserId, int $assignedByUserId): WorkOrder
+    {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::REASSIGN, fn (WorkOrder $locked) => $this->applyReassign($locked, $assignedToUserId, $assignedByUserId));
+    }
+
+    private function applyReassign(WorkOrder $workOrder, int $assignedToUserId, int $assignedByUserId): WorkOrder
     {
         $prevAssignedTo = $workOrder->assigned_to;
 
@@ -232,6 +265,20 @@ class CorrectiveWorkOrderService extends BaseService
             ['reassigned_by' => $assignedByUserId]
         );
 
+        // P1-35 (FRM-17): both the new and the old technician hear about the change.
+        $newTechnician = User::find($assignedToUserId);
+        $sender = User::find($assignedByUserId);
+        if ($newTechnician && $sender && (int) $prevAssignedTo !== $assignedToUserId) {
+            event(new NotificationEvent(
+                receiver: $newTechnician,
+                sender: $sender,
+                title: 'Corrective work order assigned',
+                content: 'You have been assigned work order ' . $fresh->wo_number,
+                reference: $fresh
+            ));
+        }
+        WorkOrderNotifier::technicianRemoved($fresh, $prevAssignedTo !== null ? (int) $prevAssignedTo : null, $assignedByUserId);
+
         return $fresh;
     }
 
@@ -254,11 +301,8 @@ class CorrectiveWorkOrderService extends BaseService
             $this->throwValidationException('Work order must be assigned before it can be re-assigned.');
         }
 
-        if ($workOrder->status !== WorkOrderStatusEnum::PENDING_REVIEW) {
-            $this->throwValidationException('Only work orders in pending review can be re-assigned to the same technician.');
-        }
-
-        return DB::transaction(function () use ($workOrder, $remarks, $assignedByUserId) {
+        // P1-25: the status check runs on the locked row inside the transaction.
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::REASSIGN_SAME, function (WorkOrder $workOrder) use ($remarks, $assignedByUserId) {
             $prevStatus = $workOrder->status;
 
             $this->workOrderRepository->update($workOrder, [
@@ -303,6 +347,8 @@ class CorrectiveWorkOrderService extends BaseService
                 User::class
             );
 
+            WorkOrderNotifier::sentBack($fresh, $remarks, $assignedByUserId);
+
             return $fresh;
         });
     }
@@ -311,6 +357,11 @@ class CorrectiveWorkOrderService extends BaseService
      * Set status to responding (technician acknowledged).
      */
     public function setResponding(WorkOrder $workOrder): WorkOrder
+    {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::RESPOND, fn (WorkOrder $locked) => $this->applySetResponding($locked));
+    }
+
+    private function applySetResponding(WorkOrder $workOrder): WorkOrder
     {
         $prevStatus = $workOrder->status;
 
@@ -354,6 +405,11 @@ class CorrectiveWorkOrderService extends BaseService
      * Start work (status in_progress).
      */
     public function start(WorkOrder $workOrder): WorkOrder
+    {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::START, fn (WorkOrder $locked) => $this->applyStart($locked));
+    }
+
+    private function applyStart(WorkOrder $workOrder): WorkOrder
     {
         $prevStatus = $workOrder->status;
 
@@ -401,6 +457,17 @@ class CorrectiveWorkOrderService extends BaseService
      * Idempotent if already in progress with timestamps set.
      */
     public function beginWorkFromAssetQrScan(WorkOrder $workOrder, int $actingUserId): WorkOrder
+    {
+        // P1-25: decide on the locked row, so two scans at once make one change.
+        return DB::transaction(function () use ($workOrder, $actingUserId) {
+            /** @var WorkOrder $locked */
+            $locked = WorkOrder::query()->whereKey($workOrder->getKey())->lockForUpdate()->firstOrFail();
+
+            return $this->applyBeginWorkFromAssetQrScan($locked, $actingUserId);
+        });
+    }
+
+    private function applyBeginWorkFromAssetQrScan(WorkOrder $workOrder, int $actingUserId): WorkOrder
     {
 
         if ((int) $workOrder->assigned_to !== $actingUserId) {
@@ -480,6 +547,11 @@ class CorrectiveWorkOrderService extends BaseService
      */
     public function complete(WorkOrder $workOrder, ?string $notes = null): WorkOrder
     {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::COMPLETE, fn (WorkOrder $locked) => $this->applyComplete($locked, $notes));
+    }
+
+    private function applyComplete(WorkOrder $workOrder, ?string $notes = null): WorkOrder
+    {
         $this->assertCorrectiveCompletionRequirements($workOrder);
 
         $prevStatus = $workOrder->status;
@@ -525,6 +597,8 @@ class CorrectiveWorkOrderService extends BaseService
             $notes !== null && $notes !== '' ? ['notes' => $notes] : null
         );
 
+        WorkOrderNotifier::pendingReview($workOrder);
+
         return $workOrder;
     }
 
@@ -560,6 +634,11 @@ class CorrectiveWorkOrderService extends BaseService
      * Freezes SLA timer by recording on_hold_started_at.
      */
     public function setOnHold(WorkOrder $workOrder, string $reason, string $onHoldComments): WorkOrder
+    {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::HOLD, fn (WorkOrder $locked) => $this->applySetOnHold($locked, $reason, $onHoldComments));
+    }
+
+    private function applySetOnHold(WorkOrder $workOrder, string $reason, string $onHoldComments): WorkOrder
     {
         $prevStatus = $workOrder->status;
         $now = now();
@@ -616,6 +695,8 @@ class CorrectiveWorkOrderService extends BaseService
             ]
         );
 
+        WorkOrderNotifier::onHold($fresh, $reason);
+
         return $fresh;
     }
 
@@ -624,6 +705,11 @@ class CorrectiveWorkOrderService extends BaseService
      * Resumes the SLA timer and records status history + system log.
      */
     public function setOnProgress(WorkOrder $workOrder): WorkOrder
+    {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::RESUME, fn (WorkOrder $locked) => $this->applySetOnProgress($locked));
+    }
+
+    private function applySetOnProgress(WorkOrder $workOrder): WorkOrder
     {
         if ($workOrder->status !== WorkOrderStatusEnum::ON_HOLD) {
             $this->throwValidationException('Only work orders currently on hold can be resumed to in progress.');
@@ -711,6 +797,11 @@ class CorrectiveWorkOrderService extends BaseService
      */
     public function close(WorkOrder $workOrder): WorkOrder
     {
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::CLOSE, fn (WorkOrder $locked) => $this->applyClose($locked));
+    }
+
+    private function applyClose(WorkOrder $workOrder): WorkOrder
+    {
         $prevStatus = $workOrder->status;
 
         // Resume SLA if was on hold before status change
@@ -745,56 +836,26 @@ class CorrectiveWorkOrderService extends BaseService
             ['status' => (int) $workOrder->status]
         );
 
+        WorkOrderNotifier::closed($workOrder);
+
         return $workOrder;
     }
 
     /**
-     * Set target_response_at and target_resolution_at from SiteServiceSla.
+     * Set target_response_at and target_resolution_at (see SlaLookup).
      */
-    private function setSlaTargets(WorkOrder $workOrder): void
+    private function setSlaTargets(WorkOrder $workOrder, ?\DateTimeInterface $from = null): void
     {
-        $sla = SiteServiceSla::where('site_id', $workOrder->site_id)
-            ->where('service_type', $workOrder->service_type)
-            ->where('priority', $workOrder->priority)
-            ->first();
+        // P1-29 (WO-05, INT-10): site SLA, else the company default, else no targets.
+        // Old targets never stay behind when the SLA no longer applies.
+        $targets = SlaLookup::targets($workOrder, $from);
 
-        if (! $sla) {
+        if ($targets['target_response_at'] === null && $workOrder->target_response_at === null
+            && $workOrder->target_resolution_at === null) {
             return;
         }
 
-        $site = Site::find($workOrder->site_id);
-        $now = Carbon::now();
-        $duringHours = $this->isDuringWorkingHours($site, $now);
-
-        if ($duringHours) {
-            $responseMinutes = $sla->response_time_during_minutes;
-            $resolutionMinutes = $sla->resolution_time_during_minutes;
-        } else {
-            $responseMinutes = $sla->response_time_after_minutes;
-            $resolutionMinutes = $sla->resolution_time_after_minutes;
-        }
-
-        $this->workOrderRepository->update($workOrder, [
-            'target_response_at' => $now->copy()->addMinutes($responseMinutes),
-            'target_resolution_at' => $now->copy()->addMinutes($resolutionMinutes),
-        ]);
-    }
-
-    private function isDuringWorkingHours(?Site $site, Carbon $when): bool
-    {
-        if (! $site || ! $site->working_hours_start || ! $site->working_hours_end) {
-            return true;
-        }
-
-        $time = $when->format('H:i:s');
-        $start = $site->working_hours_start;
-        $end = $site->working_hours_end;
-
-        if (strcmp($start, $end) <= 0) {
-            return $time >= $start && $time <= $end;
-        }
-
-        return $time >= $start || $time <= $end;
+        $this->workOrderRepository->update($workOrder, $targets);
     }
 
     /**
@@ -841,6 +902,8 @@ class CorrectiveWorkOrderService extends BaseService
             ]
         );
 
+        WorkOrderNotifier::sparePartsRequested($workOrder, $request, (int) $request->requested_by);
+
         return $request;
     }
 
@@ -850,8 +913,35 @@ class CorrectiveWorkOrderService extends BaseService
     public function update($model, array $data)
     {
         $before = $model->fresh()->systemLogSnapshot();
+
+        // P1-31 (D1): service_type and maintenance_category are history only.
+        unset($data['service_type'], $data['maintenance_category']);
+
+        // P1-29 (WO-04c) + P1-31: the category belongs to one department, so a new department
+        // without a category of its own clears it.
+        $departmentId = (int) ($data['department_id'] ?? $model->department_id);
+        $categoryId = array_key_exists('department_category_id', $data) ? $data['department_category_id'] : $model->department_category_id;
+        if ($categoryId !== null && ! DepartmentCategory::query()->whereKey($categoryId)->where('department_id', $departmentId)->exists()) {
+            $data['department_category_id'] = null;
+        }
+
+        $slaKeysBefore = array_map('intval', $model->only(['site_id', 'department_id', 'priority']));
+
         /** @var WorkOrder $workOrder */
-        $workOrder = parent::update($model, $data);
+        $workOrder = DB::transaction(function () use ($model, $data, $slaKeysBefore) {
+            /** @var WorkOrder $workOrder */
+            $workOrder = parent::update($model, $data);
+
+            // P1-29 (WO-04a): a new site, department or priority means new SLA targets,
+            // still counted from when the request was raised.
+            // (The repository returns a fresh copy, so compare against the values before the save.)
+            $slaKeysAfter = array_map('intval', $workOrder->only(['site_id', 'department_id', 'priority']));
+            if ($slaKeysAfter !== $slaKeysBefore) {
+                $this->setSlaTargets($workOrder, $workOrder->created_at);
+            }
+
+            return $workOrder;
+        });
         $workOrder = $workOrder->fresh();
         [$old, $new] = $this->systemLogService->diffAttributeSnapshots($before, $workOrder->systemLogSnapshot());
         if ($old !== [] || $new !== []) {

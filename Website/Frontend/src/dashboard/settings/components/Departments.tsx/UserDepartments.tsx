@@ -16,11 +16,15 @@ import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { VirtualizedList } from "@/core/utils/VirtualizedList";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
+import { useDepartmentCompanies } from "../DepartmentSettings/useDepartmentCompanies";
 
 function UserDepartments() {
   const { t } = useTranslation("settings");
   const currentLanguage = i18n.language;
   const { checkPermission } = usePermissions();
+  const { isSuperAdmin, companyName } = useDepartmentCompanies();
+  const canEdit = checkPermission("departments.edit");
+  const canDelete = checkPermission("departments.delete");
   const [selectedDepartment, setSelectedDepartment] =
     useState<DepartmentsTypes | null>(null);
 
@@ -33,7 +37,7 @@ function UserDepartments() {
   return isLoading ? (
     <BaseLoader minH="200px" w="full" />
   ) : (
-    <PermissionGuard permission="departments.view_details">
+    <PermissionGuard permission="departments.view_list">
       <BaseCard
         mt={4}
         title={
@@ -67,8 +71,13 @@ function UserDepartments() {
                   <Icon as={LuUsersRound} size="sm" color="green.600" />
                 </Flex>
                 <Text fontWeight="semibold" fontSize="sm" color="gray.800">
-                  {department.name[currentLanguage as keyof LocalizedText]}
+                  {department.name[currentLanguage as keyof LocalizedText] || department.name.en}
                 </Text>
+                {department.code && (
+                  <Badge variant="subtle" colorPalette="gray">
+                    {department.code}
+                  </Badge>
+                )}
                 <Badge variant="outline">
                   {`${department.users_count || 0} ${
                     (department.users_count ?? 0) <= 1
@@ -76,19 +85,29 @@ function UserDepartments() {
                       : t("departments.users")
                   }`}
                 </Badge>
+                {department.active === false && (
+                  <Badge variant="subtle" colorPalette="orange">
+                    {t("departments.inactive")}
+                  </Badge>
+                )}
+                {isSuperAdmin && department.company_id != null && (
+                  <Text fontSize="xs" color="fg.muted">
+                    {companyName(department.company_id) ?? `#${department.company_id}`}
+                  </Text>
+                )}
               </HStack>
 
               <ActionButtons
-                onEdit={{
-                  onClick: () => {
-                    setSelectedDepartment(department);
-                  },
-                }}
-                onDelete={{
-                  onClick: () => {
-                    setDeptToDelete(department);
-                  },
-                }}
+                onEdit={
+                  canEdit
+                    ? { onClick: () => setSelectedDepartment(department) }
+                    : undefined
+                }
+                onDelete={
+                  canDelete
+                    ? { onClick: () => setDeptToDelete(department) }
+                    : undefined
+                }
               />
             </HStack>
           )}

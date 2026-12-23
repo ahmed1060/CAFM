@@ -90,18 +90,19 @@
       "notes": "ملاحظات إضافية",
       "asset_photos": "صور الأصل",
       "asset_documents": "مستندات الأصل",
-      "uploaded_media": "الوسائط المرفوعة"
+      "uploaded_media": "الوسائط المرفوعة",
+      "site_locked": "يبقى الأصل في موقعه، ولا يمكن تغيير الموقع."
     },
     "import_assets": {
       "title": "استيراد الأصول",
-      "description": "استيراد الأصول من ملف CSV أو Excel.",
+      "description": "استيراد الأصول من ملف Excel.",
       "instructions_title": "تعليمات الاستيراد",
       "instruction_1": "قم بتنزيل ملف القالب وتعبئة معلومات الأصول",
       "instruction_2": "الحقول المطلوبة: الرقم التسلسلي، اسم الأصل، الفئة، الموقع",
-      "instruction_3": "قم برفع ملف CSV أو Excel المكتمل",
+      "instruction_3": "قم برفع ملف Excel المكتمل",
       "instruction_4": "سيقوم النظام بالتحقق واستيراد الأصول تلقائيًا",
       "download_template": "تنزيل القالب",
-      "upload_label": "قم بإسقاط ملف CSV أو Excel هنا أو انقر للتصفح",
+      "upload_label": "قم بإسقاط ملف Excel هنا أو انقر للتصفح",
       "site_selection": "اختر الموقع *",
       "import_button": "استيراد",
       "cancel_button": "إلغاء",
@@ -182,6 +183,7 @@
     "facility_desc": "خدمات المبنى: تكييف، كهرباء، سباكة...",
     "industrial": "صناعي",
     "industrial_desc": "ماكينة إنتاج، أو وحدة أو جزء منها",
+    "facility_only_site": "الموقع ده مرافق بس، فمينفعش يبقى فيه أصول صناعية. غيّر مجال الموقع الأول.",
     "level": "المستوى",
     "level_placeholder": "ماكينة أو وحدة أو جزء",
     "level_machine": "ماكينة",
@@ -235,6 +237,9 @@
     "machine_note_help": "هذا الموقع يتطلب مسح ملصق QR للماكينة. إذا اخترتها من القائمة، اكتب السبب (مثلاً ملصق تالف).",
     "machine_note_placeholder": "مثال: الملصق تالف",
     "machine_note_required": "الملاحظة مطلوبة عند اختيار الماكينة من القائمة في هذا الموقع",
+    "request_domain": "نوع الشغل",
+    "request_domain_required": "اختار مرافق أو صناعي",
+    "machine_required": "الطلب الصناعي في القسم ده محتاج الماكينة",
     "machine_scanned": "تم المسح",
     "machine_picked": "تم الاختيار من القائمة",
     "parts": {
@@ -405,6 +410,11 @@
       "due_on": "مستحق {{date}}",
       "no_plan": "مفيش خطة بساعات التشغيل",
       "open_counts": "{{ppm}} PPM · {{corrective}} طلب"
+    },
+    "open_work_warning": "على هذه الماكينة أمر العمل {{number}} وهو {{status}}. يمكنك إرسال هذا الطلب، أو اختيار ماكينة أخرى.",
+    "open_work_status": {
+      "4": "قيد التنفيذ",
+      "5": "معلّق"
     }
   }
 }

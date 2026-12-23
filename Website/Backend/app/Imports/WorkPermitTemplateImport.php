@@ -2,8 +2,8 @@
 
 namespace App\Imports;
 
-use App\Imports\Concerns\ImportsRowRange;
 use App\Enums\SafetyCategoryEnum;
+use App\Imports\Concerns\ImportsRowRange;
 use App\Models\AssetCategory;
 use App\Services\WorkPermitService;
 use Illuminate\Support\Facades\Validator;

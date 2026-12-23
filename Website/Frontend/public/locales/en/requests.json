@@ -109,20 +109,23 @@
           "select_maintenance_category": "Select Maintenance Category",
           "select_site": "Select Site...",
           "select_asset": "Select Asset ⟶ Serial ...",
-          "sub_location": "e.g. Room / Area / Zone"
+          "sub_location": "e.g. Room / Area / Zone",
+          "select_category": "Select Category"
         },
         "submit": "Submit Work Order",
         "cancel": "Cancel",
         "asset": "Asset",
         "maintenance_category": "Maintenance Category",
         "all_sites": "All Sites",
-        "clear_location": "Clear Selection"
+        "clear_location": "Clear Selection",
+        "category": "Category"
       },
       "validation": {
         "priority_required": "Priority is required",
         "type_required": "Work order type is required",
         "department_required": "Department is required",
         "maintenance_category_required": "Maintenance category is required",
+        "category_required": "Category is required",
         "asset_required": "Asset is required",
         "description_required": "Description is required",
         "building_required": "Building is required",
@@ -170,7 +173,10 @@
         "expected": "Expected",
         "actual": "Actual",
         "variance": "Variance",
-        "minutes_unit": "min"
+        "minutes_unit": "min",
+        "no_sla": "NO SLA",
+        "pending": "PENDING",
+        "no_target": "No SLA set"
       },
       "time_tracking": {
         "title": "Time Tracking",

@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Dashboard\WorkPermits;
 
 use App\Enums\SafetyCategoryEnum;
+use App\Enums\WorkPermitWorkTypeEnum;
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -23,11 +25,11 @@ class UpdateWorkPermitRequest extends FormRequest
      */
     public function rules(): array
     {
-        $workPermitId = $this->route('work-permit') ?? $this->route('id');
+        $workPermitId = $this->route('work_permit') ?? $this->route('id');
 
         return [
-            'site_id' => ['sometimes', 'required', 'integer', 'exists:sites,id'],
-            'asset_category_id' => ['sometimes', 'required', 'integer', 'exists:asset_categories,id'],
+            'site_id' => ['sometimes', 'required', 'integer', ActiveExists::live('sites')],
+            'asset_category_id' => ['sometimes', 'required', 'integer', ActiveExists::live('asset_categories')],
             'checklist_number' => [
                 'sometimes',
                 'required',
@@ -41,8 +43,8 @@ class UpdateWorkPermitRequest extends FormRequest
             'mandatory' => ['sometimes', 'boolean'],
             'last_updated' => ['nullable', 'date'],
             'tasks' => ['sometimes', 'array'],
-            'tasks.*.id' => ['sometimes', 'integer', 'exists:work_permit_tasks,id'],
-            'tasks.*.work_type' => ['sometimes', 'nullable', 'integer'],
+            'tasks.*.id' => ['sometimes', 'integer', ActiveExists::live('work_permit_tasks')],
+            'tasks.*.work_type' => ['sometimes', 'nullable', 'integer', Rule::in(WorkPermitWorkTypeEnum::all())],
             'tasks.*.name' => ['sometimes', 'required', 'array'],
             'tasks.*.name.en' => ['required_with:tasks.*.name', 'string', 'max:255'],
             'tasks.*.name.ar' => ['required_with:tasks.*.name', 'string', 'max:255'],
@@ -55,7 +57,7 @@ class UpdateWorkPermitRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
-            $workPermitId = $this->route('work-permit') ?? $this->route('id');
+            $workPermitId = $this->route('work_permit') ?? $this->route('id');
             $tasks = $this->input('tasks');
             if (! is_array($tasks) || $workPermitId === null) {
                 return;

@@ -14,8 +14,8 @@ import type {
   WorkPermitFiltersType,
 } from "../types/safety.types";
 import { LuSearch } from "react-icons/lu";
-import { workTypeOptions } from "../utils/saftey.constants";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { safetyCategoryOptions } from "../utils/saftey.constants";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { useParams } from "react-router-dom";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 import { usePermissions } from "@/core/hooks/usePermissions";
@@ -32,7 +32,7 @@ export default function WorkPermitFilters({
   const currentLang = i18n.language as "en" | "ar";
   const { checkPermission } = usePermissions();
 
-  const { data: sites, isFetching: isFetchingSites } = useGetSites(
+  const { data: sites, isFetching: isFetchingSites } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),
@@ -96,7 +96,7 @@ export default function WorkPermitFilters({
             value={[String(filters.category)]}
             options={[
               { label: t("work_permit.filters.all_categories"), value: "" },
-              ...workTypeOptions.map((option) => ({
+              ...safetyCategoryOptions.map((option) => ({
                 ...option,
                 label: t(`work_permit.filters.categories.${option.label}`),
                 value: String(option.value),

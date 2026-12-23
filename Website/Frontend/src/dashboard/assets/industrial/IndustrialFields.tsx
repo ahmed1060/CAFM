@@ -9,7 +9,7 @@ import {
   BaseRadioCard,
   BaseRadioCardRoot,
 } from "@/core/components/ui/cards/BaseRadioCard";
-import { useGetAssets } from "../hooks/assetsQueries";
+import { useGetAllAssets } from "../hooks/assetsQueries";
 import { useGetProductionLines } from "./productionLines.hooks";
 import {
   ASSET_DOMAIN,
@@ -28,7 +28,16 @@ type Values = {
   criticality?: string;
 };
 
-export default function IndustrialFields() {
+// Site domain (Dec 22): 1 Facility, 2 Industrial, 3 Both. A Facility-only site can't hold
+// Industrial assets; the server refuses it too, so this only saves the user a failed save.
+const SITE_DOMAIN_FACILITY = 1;
+
+export default function IndustrialFields({
+  siteDomainOf,
+}: {
+  /** The chosen site's domain, when the form knows it. */
+  siteDomainOf?: (siteId?: string) => number | undefined;
+} = {}) {
   const { t, i18n } = useTranslation("assets");
   const lang = i18n.language as "en" | "ar";
   const { control, register, setValue } = useFormContext<Values>();
@@ -39,11 +48,13 @@ export default function IndustrialFields() {
   const siteId = useWatch({ control, name: "site_id" });
 
   const industrial = domain === String(ASSET_DOMAIN.INDUSTRIAL);
+  const facilityOnlySite = siteDomainOf?.(siteId) === SITE_DOMAIN_FACILITY;
   const isMachine = level === INDUSTRIAL_LEVEL.MACHINE;
   const needsParent = level === INDUSTRIAL_LEVEL.UNIT || level === INDUSTRIAL_LEVEL.COMPONENT;
 
   // Parent candidates on the same site: machines, and units too for a component.
-  const parentParams = { asset_domain: ASSET_DOMAIN.INDUSTRIAL, site_id: siteId, page: 1, per_page: 200 };
+  // Merge #18: lists are paged at 100 rows (P1-39), so every page is read (useGetAllAssets).
+  const parentParams = { asset_domain: ASSET_DOMAIN.INDUSTRIAL, site_id: siteId };
   const { data: machinesData, isFetching: fetchingMachines } = useGetAssetsWhen(
     industrial && needsParent && !!siteId,
     { ...parentParams, industrial_level: INDUSTRIAL_LEVEL.MACHINE },
@@ -88,7 +99,13 @@ export default function IndustrialFields() {
         control={control}
         name="asset_domain"
         render={({ field }) => (
-          <BaseField label={t("industrial.asset_domain")}>
+          <BaseField
+            label={t("industrial.asset_domain")}
+            error={
+              errors.asset_domain?.message ??
+              (facilityOnlySite && industrial ? t("industrial.facility_only_site") : undefined)
+            }
+            helperText={facilityOnlySite ? t("industrial.facility_only_site") : undefined}>
             <BaseRadioCardRoot
               value={field.value || String(ASSET_DOMAIN.FACILITY)}
               onValueChange={(e) => field.onChange(e.value)}
@@ -103,6 +120,7 @@ export default function IndustrialFields() {
                   value={String(ASSET_DOMAIN.INDUSTRIAL)}
                   label={t("industrial.industrial")}
                   description={t("industrial.industrial_desc")}
+                  disabled={facilityOnlySite && !industrial}
                 />
               </SimpleGrid>
             </BaseRadioCardRoot>
@@ -224,7 +242,7 @@ export default function IndustrialFields() {
   );
 }
 
-/** useGetAssets that only runs when needed (the shared hook always runs). */
+/** Every page of the asset list, only when needed. */
 function useGetAssetsWhen(enabled: boolean, params: Record<string, unknown>) {
-  return useGetAssets(enabled ? params : undefined, enabled);
+  return useGetAllAssets(params, { enabled });
 }

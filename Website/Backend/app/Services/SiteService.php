@@ -3,9 +3,13 @@
 namespace App\Services;
 
 use App\Enums\SiteStatusEnum;
+use App\Enums\UserRoleEnum;
 use App\Models\Company;
 use App\Models\Site;
+use App\Models\User;
 use App\Repositories\SiteRepository;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class SiteService extends BaseService
 {
@@ -33,28 +37,49 @@ class SiteService extends BaseService
             $data['status'] = SiteStatusEnum::PENDING_ONBOARDING;
         }
 
-        if (! empty($data['company_id'])) {
-            $company = Company::query()->find((int) $data['company_id']);
+        return DB::transaction(function () use ($data) {
+            $company = empty($data['company_id']) ? null : Company::query()->lockForUpdate()->find((int) $data['company_id']);
             if ($company) {
                 $this->companyQuotaService->assertCanCreateSite($company);
 
                 // Force-sync: new site always inherits company notification settings.
                 $data['notification_settings'] = $this->notificationSettingsService->normalize($company->notification_settings);
             }
-        }
 
-        return parent::create($data);
+            $site = parent::create($data);
+
+            if ($company) {
+                $this->enrollCompanyAdmins($site);
+            }
+
+            return $site;
+        });
     }
 
-
-    public function listForRegistration()
+    private function enrollCompanyAdmins(Site $site): void
     {
-        return $this->list(
-            withRelations: ['manager'],
-            orderBy: 'id',
-            orderType: 'asc',
-            callback: fn ($query) => $query->where('status', SiteStatusEnum::ACTIVE)
-        );
+        $companyId = $site->company_id;
+        $sameCompany = fn ($query) => $query->where('sites.company_id', $companyId);
+        $otherCompany = fn ($query) => $query->where('sites.company_id', '!=', $companyId);
+
+        $admins = User::query()->whereHas('roles', fn ($query) => $query->where('name', UserRoleEnum::ADMIN))
+            ->where(function ($query) use ($companyId, $sameCompany, $otherCompany) {
+                $query->where('company_id', $companyId)
+                    ->orWhere(function ($legacy) use ($sameCompany, $otherCompany) {
+                        $legacy->whereNull('company_id')
+                            ->where(function ($affiliation) use ($sameCompany) {
+                                $affiliation->whereHas('currentSiteById', $sameCompany)
+                                    ->orWhereHas('assignedSites', $sameCompany);
+                            })
+                            ->whereDoesntHave('currentSiteById', $otherCompany)
+                            ->whereDoesntHave('assignedSites', $otherCompany);
+                    });
+            })
+            ->lockForUpdate();
+
+        foreach ($admins->lazyById() as $admin) {
+            $admin->assignedSites()->attach($site->id, ['joined_at' => now()]);
+        }
     }
 
     /**
@@ -73,10 +98,12 @@ class SiteService extends BaseService
     }
 
     /**
-     * Delete a site.
-     * When a site is deleted:
-     * - All users' site_id will be set to null (handled by database foreign key constraint)
-     * - The site_manager_id will remain as is (it's a reference to users table, not sites)
+     * Delete a site (P1-27, DB-04).
+     *
+     * A normal delete archives the site: it is frozen and hidden, and only the
+     * super admin can restore it or delete it for good (see SiteArchiveService).
+     * A forced delete is a real database delete and is refused by the database
+     * while work orders, assets or buildings still point at the site.
      *
      * @param \App\Models\Site $site
      * @param bool $force_delete
@@ -84,9 +111,12 @@ class SiteService extends BaseService
      */
     public function delete($site, bool $force_delete = false)
     {
-        // Note: Users' site_id will automatically be set to null due to nullOnDelete()
-        // in the migration. No need to manually update users.
+        if ($force_delete) {
+            parent::delete($site, true);
 
-        parent::delete($site, $force_delete);
+            return;
+        }
+
+        app(SiteArchiveService::class)->archive($site, Auth::user());
     }
 }

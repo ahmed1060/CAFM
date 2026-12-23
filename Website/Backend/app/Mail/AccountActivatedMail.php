@@ -4,17 +4,21 @@ namespace App\Mail;
 
 use App\Models\User;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
-class AccountActivatedMail extends Mailable
+/**
+ * Carries a secret, so its queued copy is encrypted (SEC-17).
+ */
+class AccountActivatedMail extends Mailable implements ShouldBeEncrypted
 {
     use Queueable;
     use SerializesModels;
 
     public function __construct(
         public User $user,
-        public string $password,
+        public string $setPasswordUrl,
         public string $loginUrl
     ) {
     }
@@ -25,7 +29,7 @@ class AccountActivatedMail extends Mailable
             ->view('emails.auth.account_activated')
             ->with([
                 'user' => $this->user,
-                'password' => $this->password,
+                'setPasswordUrl' => $this->setPasswordUrl,
                 'loginUrl' => $this->loginUrl,
             ]);
     }

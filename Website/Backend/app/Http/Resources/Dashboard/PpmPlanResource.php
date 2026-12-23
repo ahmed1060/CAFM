@@ -73,6 +73,18 @@ class PpmPlanResource extends JsonResource
             'assign_due_days' => $this->assign_due_days !== null ? (int) $this->assign_due_days : null,
             'description' => $description,
             'site_id' => $this->site_id,
+            // P1-32 (D3): the department that does this plan's work, and its optional category.
+            'department_id' => $this->department_id,
+            'department' => $this->whenLoaded('department', fn () => $this->department ? [
+                'id' => $this->department->id,
+                'name' => $this->department->getTranslations('name'),
+                'code' => $this->department->code,
+            ] : null),
+            'department_category_id' => $this->department_category_id,
+            'department_category' => $this->whenLoaded('departmentCategory', fn () => $this->departmentCategory ? [
+                'id' => $this->departmentCategory->id,
+                'name' => $this->departmentCategory->getTranslations('name'),
+            ] : null),
             'service_class' => $this->service_class,
             'service_class_label' => $this->service_class !== null
                 ? (ServiceClassEnum::labels()[(int) $this->service_class] ?? null)
@@ -81,8 +93,28 @@ class PpmPlanResource extends JsonResource
             'assets' => AssetResource::collection($this->whenLoaded('assets')),
             'checklists' => ChecklistResource::collection($this->whenLoaded('checklists')),
             'checklists_count' => $this->whenLoaded('checklists', fn () => $this->checklists->count()),
+            // P1-26: who created the plan and who last edited it (null for older plans).
+            'created_by' => $this->personSummary('creator', $this->created_by),
+            'updated_by' => $this->personSummary('editor', $this->updated_by),
             'created_at' => $this->created_at?->toDateTimeString(),
             'updated_at' => $this->updated_at?->toDateTimeString(),
+        ];
+    }
+
+    /**
+     * @return array{id: int, name: string|null}|null
+     */
+    private function personSummary(string $relation, mixed $userId): ?array
+    {
+        if ($userId === null) {
+            return null;
+        }
+
+        $user = $this->relationLoaded($relation) ? $this->{$relation} : null;
+
+        return [
+            'id' => (int) $userId,
+            'name' => $user?->full_name,
         ];
     }
 }

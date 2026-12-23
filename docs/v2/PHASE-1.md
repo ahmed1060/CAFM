@@ -2,10 +2,10 @@
 
 **Goal:** make the current system safe, correct and testable, and prepare V2's own environment, so Phase 2 and 3 can build on it.
 **Effort:** about 16–22 developer-weeks, plus the owner's dev-server testing at the eight stage gates (about half a day to a day each, more for Stage 4) and the fixes it turns up.
-**Branch:** `v2-phase1`.
+**Branch:** `v2`.
 **Rules:** `AGENTS.md`. **Decisions:** `DECISIONS.md` (don't re-decide).
 
-**How to use this list.** Work top to bottom; a stage's tasks can run in any order once their dependencies are done. **Each stage ends with a gate:** the owner deploys `v2-phase1` to the development server and tests it, and the next stage starts only after the owner signs the stage off (decision P7). Each task lists:
+**How to use this list.** Work top to bottom; a stage's tasks can run in any order once their dependencies are done. **Owner decision 15 Dec 2026: one dev-server test after all of Phase 1; the stage gates below no longer stop the work, and their checks run together after P1-43 (see `DECISIONS.md` P7).** Originally, **each stage ended with a gate:** the owner deploys `v2` to the development server and tests it, and the next stage starts only after the owner signs the stage off (decision P7). Each task lists:
 
 | Field | Meaning |
 |---|---|
@@ -25,8 +25,8 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 
 ## Stage 0: Foundations (do first)
 
-### [ ] P1-00 Cloud environment, test guard and real test baseline
-- **Closes:** part of TEST-01. Phase 1 is developed and tested in **Codex cloud**; the development server is only updated when Phase 1 is finished (decision P7).
+### [x] P1-00 Cloud environment, test guard and real test baseline
+- **Closes:** part of TEST-01. Phase 1 is developed and tested in **Codex cloud**. The owner updates the development server at each stage gate (decision P7).
 - **Do:**
   - Check the environment from `docs/v2/CODEX-SETUP.md`: PHP 8.2 with `imagick`, MySQL 8.0 running, Composer and Node installed, `composer install` done. Record the versions in the log.
   - If the Horizon files are missing, use Horizon's own stubs **locally only** (P1-01 commits the real ones).
@@ -37,7 +37,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Done when:** the "Status" section of `docs/v2/test-baseline.md` holds the real result (date, PHP and MySQL versions, counts, list), the guard is committed, `DEV-SERVER-TEST.md` exists, and the log has an entry.
 - **Effort:** S.
 
-### [ ] P1-01 A fresh checkout boots and tests
+### [x] P1-01 A fresh checkout boots and tests
 - **Closes:** BE-01, OPS-03, DEP-04, TEST-01 (the `ExampleTest` part).
 - **Do:**
   - Commit `app/Providers/HorizonServiceProvider.php` and `config/horizon.php`, and remove both from `Website/Backend/.gitignore`. **[Owner]** may provide the copies taken from the live server on 29 Nov (hashes in `docs/review/14-production-checks.md`, B4). Otherwise publish Horizon's stubs.
@@ -48,10 +48,10 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Done when:** the steps in `CODEX-SETUP.md` work on a clean machine without copying files by hand.
 - **Effort:** S.
 
-### [ ] P1-02 CI on every pull request, and a frontend that builds on Linux
+### [x] P1-02 CI on every pull request, and a frontend that builds on Linux
 - **Closes:** OPS-01, OPS-12, OPS-13, FE-02, part of HYG-02.
 - **Do:**
-  - Add `.github/workflows/ci.yml`. It runs on pull requests to `v2-phase1` and `main`.
+  - Add `.github/workflows/ci.yml`. It runs on pull requests to `v2` and `main`.
   - **Backend job:** PHP 8.2 with the same extensions as the Codex cloud setup script (`docs/v2/CODEX-SETUP.md`), including `imagick`, and a MySQL 8.0 service; `composer validate`; `composer install`; `phpunit` with a JUnit report; a small script (`scripts/ci/compare-baseline.php` or shell) that **fails only on tests not in `docs/v2/test-baseline.md`**; `composer audit --locked` and `pint --test` report only, until P1-15 and P1-42.
   - **Frontend job:** Node 22: `npm ci`, `npx tsc -b`, `npm run build` (both must pass), `npm run lint` report only.
   - **Mobile job:** `flutter analyze` and `flutter test`, report only until P1-36.
@@ -60,7 +60,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Done when:** a pull request shows the three jobs. A deliberately added failing test turns the backend job red, and a baseline failure doesn't.
 - **Effort:** M.
 
-### [ ] P1-03 Roles: a non-destructive seeder and permission migrations
+### [x] P1-03 Roles: a non-destructive seeder and permission migrations
 - **Closes:** DB-10; plan 1.A step 0 (c), (d), (e).
 - **Do:**
   - Change `RolePermissionSeeder`: on an existing database it only **adds** missing permissions to each role (`givePermissionTo` of the difference). A full `syncPermissions` happens only on an empty database or with an explicit `--reset` option.
@@ -70,6 +70,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Running the seeder twice on a database where a role was customised keeps the customisation.
   - A matrix test asserts the seeded role ↔ permission sets equal `PermissionEnum::for*Role()`.
 - **Done when:** both tests pass and the helper is used by at least one migration (P1-18).
+- **Stage 0 status:** the seeder and helper are covered on MySQL. The first migration that uses the helper remains part of P1-18.
 - **Effort:** S–M.
 
 ### [ ] Stage 0 gate: dev-server test
@@ -94,21 +95,21 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 
 ## Stage 1: Security
 
-### [ ] P1-04 Remove the unauthenticated debug routes
+### [x] P1-04 Remove the unauthenticated debug routes
 - **Closes:** BE-02, SEC-16, OPS-04, API-21.
 - **Do:** delete the test routes (`test-notification-mail`, the broadcast test) from `routes/api/v1/api.php`, and any controller code used only by them.
 - **Test:** both URLs return 404.
 - **Effort:** S.
 
-### [ ] P1-05 Self-registration can't choose a role
+### [x] P1-05 Self-registration can't choose a role
 - **Closes:** SEC-06, BE-07, API-20, INT-24.
 - **Do:**
-  - Remove `role` from `RegisterRequest`. The server assigns the self-registration role, **client_user**, which is what both apps' sign-up screens target today. Confirm in the code; ask the owner if the sign-up screens target another role.
+  - Remove `role` from `RegisterRequest`. The server assigns **client_user**. The owner confirmed that mobile signup should be client-only after the role picker was found to offer Technician as well.
   - Notify the users who can activate accounts for every pending registration.
 - **Test:** a registration that sends `role=super_admin` creates a client_user. A role-less account can't be created.
 - **Effort:** S.
 
-### [ ] P1-06 Guard dev-only commands and seeders
+### [x] P1-06 Guard dev-only commands and seeders
 - **Closes:** SEC-09, DB-02, BE-22, and the V2 side of PROD-03 (V1's password was already changed by the owner).
 - **Do:**
   - `seed:super-admin` and the demo/debug seeders refuse to run when `app()->isProduction()`.
@@ -117,13 +118,14 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Test:** the command exits with an error in the production environment. The created password isn't a constant.
 - **Effort:** S.
 
-### [ ] P1-07 One validation rule for "exists, active, and mine"
+### [x] P1-07 One validation rule for "exists, active, and mine"
 - **Closes:** INT-17 (the foundation for P1-10 and P1-33).
 - **Do:** add a small rule factory (plan 1.E step 1), e.g. `ActiveExists::site()`, `::asset($siteId)`, `::technician($siteId)`, `::department($companyId)`. It applies `whereNull('deleted_at')`, the active/status column, and the tenant column. Use it on the write paths touched in Stage 1; the rest follow in P1-33.
 - **Test:** a soft-deleted, inactive, or other-company id is rejected with 422 for each factory method.
+- **Owner-approved staging:** departments are shared today. P1-07 checks department activity and soft deletion. P1-30 adds `departments.company_id`, company-scoped validation and its regression test.
 - **Effort:** M.
 
-### [ ] P1-08 Site scoping fails closed
+### [x] P1-08 Site scoping fails closed
 - **Closes:** INT-01.
 - **Do:**
   - In `App\Traits\HandlesSiteScoping`, an empty allowed-site list and no current site return **nothing** (`whereRaw('0 = 1')`), never everything.
@@ -132,27 +134,29 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Test:** an admin with no site membership gets empty lists on the 12 list endpoints named in INT-01. A new site is visible to its company's admins.
 - **Effort:** S–M.
 
-### [ ] P1-09 User management respects roles and companies
+### [x] P1-09 User management respects roles and companies
 - **Closes:** SEC-01, WO-07.
 - **Do:**
   - Add a `UserPolicy` (or `authorize()` in the user FormRequests). An actor can only manage users of their own company and sites, and can't assign a role above their own. Only `super_admin` creates or edits `admin`/`super_admin` or changes another user's email or password.
   - `assignDepartments` gets permission middleware (`users.edit`) and the same policy, and accepts only departments of the target's company.
+  - **Owner-approved staging (13 Dec 2026)** keeps active department validation now. P1-30 adds the target company filter and its regression test when departments gain company ownership.
   - Production roles give user permissions to the super admin only (R6). Keep the checks anyway: they protect any role that's given `users.*` later.
 - **Test:**
   - An admin who has `users.edit` can't promote themselves to super admin or edit another company's user.
   - A supervisor can't call `assign-departments` on themselves.
 - **Effort:** M.
 
-### [ ] P1-10 Tenant scoping on every object endpoint
+### [x] P1-10 Tenant scoping on every object endpoint
 - **Closes:** SEC-02, SEC-08, WO-09, part of TEST-03.
 - **Depends on:** P1-07, P1-08.
 - **Do:**
   - Apply `AuthorizesSiteAccess` / `HandlesSiteScoping` (already correct in about 13 controllers) to every controller SEC-02 lists: incidents, checklists, maintenance tasks, work-permit tasks, asset media, users, the companies export, and the rest of that list.
   - On create and import, derive `site_id`/`company_id` from the user, or authorize the requested site (`Gate::authorize('access-site', …)`). Resolve `site_id` **before** validation (`prepareForValidation`), so location and asset checks compare against the right site (WO-09).
+  - The owner approved limiting existing checklists with no site and their maintenance tasks to super admins until P1-33 defines global checklist behavior.
 - **Test:** for each listed controller, a user of company B gets 404 (or 403) on show, update and delete of a company A record, and can't create one in company A's site.
 - **Effort:** L.
 
-### [ ] P1-11 Permission checks on unprotected controllers
+### [x] P1-11 Permission checks on unprotected controllers
 - **Closes:** SEC-03.
 - **Do:**
   - Add permission middleware to every controller SEC-03 lists (asset categories, checklists, task groups, maintenance tasks, the department assignment, and others).
@@ -161,7 +165,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Test:** for each endpoint, one allowed role succeeds and one disallowed role gets 403. The client's request-form calls still succeed for client_user.
 - **Effort:** M.
 
-### [ ] P1-12 Two-factor authentication enforced by the server
+### [x] P1-12 Two-factor authentication enforced by the server
 - **Closes:** SEC-05, FE-01, MOB-05, API-06; the OTP part of SEC-14.
 - **Do:**
   - At login, when 2FA is required, issue a token with only a `2fa:pending` ability. `/2fa/verify` swaps it for a full token. Middleware on the protected route group rejects pending tokens.
@@ -173,21 +177,23 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - The 6th wrong code is throttled.
 - **Effort:** M.
 
-### [ ] P1-13 Uploads can't carry code
+### [x] P1-13 Uploads can't carry code
 - **Closes:** SEC-04 (the V2 code side of PROD-02).
 - **Do:**
   - **Must:** an allow-list of extensions and MIME types per upload kind (images: jpg, jpeg, png, webp, heic; documents: pdf; imports: xlsx, xls), checked by content, not by name. Store under a server-generated name with an extension chosen from the detected type. Set size limits per kind.
   - **Should:** new files go to a private disk, served through an authorized route or temporary signed URLs. Existing stored URLs keep working; moving old files happens at release (plan 7.4).
+    - *Done 15 Dec 2026 (owner's go-ahead):* asset, incident and work-order attachments go to the `private` disk and are served only through signed links that expire after 30 minutes (`MEDIA_SIGNED_URL_MINUTES`). Links appear only in responses for records the user may already read. Files from before this change keep their public URL until `php artisan media:move-to-private` runs at release. Asset QR images stay public: they're server-made and hold only the asset id.
   - The nginx side is P1-38.
 - **Test:**
   - Uploading `x.php`, or a PHP file renamed `x.jpg`, is refused (422).
   - An allowed image is stored with a generated name.
 - **Effort:** M.
 
-### [ ] P1-14 Tokens expire and are revoked
+### [x] P1-14 Tokens expire and are revoked
 - **Closes:** SEC-07, MOB-02, FE-13.
 - **Do:**
   - Set `sanctum.expiration`. Revoke all of a user's tokens on suspend, deactivate, password change and password reset.
+  - Owner's choice (2026-12-15): a sign-in lasts 7 days, or 30 days with "Remember me" on the web and mobile login.
   - Mobile: store the token in `flutter_secure_storage` and set `android:allowBackup="false"`.
   - Web: stop exposing the query cache on `window`.
 - **Test:** after a password change, the old token gets 401. After suspension, every token gets 401.
@@ -211,8 +217,10 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 
 ### [ ] P1-17 Remaining security items
 - **Closes:** SEC-12, SEC-13, SEC-14, SEC-15, SEC-17, SEC-18, SEC-19 (SEC-11 is in P1-37).
+- **Status (15 Dec 2026):** backend part done in the P1-17 PR. Follow-up PR (15 Dec 2026, owner decisions): self-registration and the public site list removed on the server (SEC-15), "email already taken" kept, API docs moved out of `public` and served only when `API_DOCS_ENABLED` is on (SEC-19). Still open: the no-op licence middleware (SEC-12, owner left it until licensing is decided), the Flutter password `print` (SEC-17, Track B). The mobile sign-up screens were removed on 17 Dec after the `phase1-moez` merge; the web had none (see the log).
 - **Do:**
   - Per-account login and reset throttling.
+  - **Owner decision (15 Dec 2026):** 2FA for company admins doesn't depend on a current site. Today `TwoFactorAuthentication::isRequiredFor` skips 2FA when `current_site_id` is null, so a company admin of a company that requires 2FA can sign in without a code. Decide the rule from the admin's company (or any of their sites' companies) and add a regression test.
   - No unauthenticated tenant or user enumeration.
   - Companies can't edit their own quota or licence.
   - Formula injection: prefix `= + - @` export cells with `'`.
@@ -224,6 +232,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Effort:** S each.
 
 ### [ ] P1-18 Who executes work orders (D6)
+- **Status (15 Dec 2026):** backend half done in the P1-18 PR (permissions, policy, on-behalf logging, client close rule, migration). Owner decision 15 Dec 2026: acting on behalf needs no reason. Still open: the Roles screen groups (Track B) and PPM department scoping for on-behalf (P1-32).
 - **Closes:** CLS-01, FRM-01; plan 1.A step 1.
 - **Depends on:** P1-03.
 - **Do:**
@@ -244,6 +253,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Effort:** M–L.
 
 ### [ ] P1-19 Client users can submit requests on mobile
+- **Status (15 Dec 2026):** backend half done in the P1-19 PR (`GET /departments/options`; owner decision 15 Dec: a client must choose a department, no Maintenance default). Still open: the web and mobile request forms (Track B, contract C2).
 - **Closes:** WO-03, FRM-02; plan 1.A step 2.
 - **Do:**
   - Add `GET /departments/options`: id, name and categories of active departments of the user's company, offered at the user's site (D1a, once P1-31/P1-32 exist; until then, all active departments). Allow it for every role that can create a request.
@@ -263,7 +273,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Each role sees only its own company's, site's and department's records. Try opening another company's record by changing the ID in the URL; it must fail.
   - Uploading a `.php` file (or one renamed to `.jpg`) is rejected.
   - Two-factor authentication can't be skipped, and tokens expire and are revoked on logout.
-  - Technicians can act only on work assigned to them. A supervisor acting on their behalf must give a reason, and the history shows it (D6).
+  - Technicians can act only on work assigned to them. A supervisor can act on their behalf without a reason, and the history shows "by X on behalf of Y" (D6, owner decision 15 Dec).
   - A client user can submit a request from the mobile app (P1-19).
 
 ---
@@ -289,6 +299,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Logout works offline, clears state and unregisters the FCM token.
   - Token refresh is handled. Notifications have titles, no duplicates, and taps that open the right screen.
 - **Effort:** M.
+- **Status (15 Dec 2026):** backend half done in the P1-21 PR (API-18: logout removes this device's push token, revoked sessions remove push tokens, removed tokens can register again, `device-tokens:prune` daily). Still open: all mobile parts (Track B).
 
 ### [ ] P1-22 Web app fixes
 - **Closes:** FE-03, FE-04, API-08, FE-05, FE-06, FE-07, FE-09, API-12, FE-11.
@@ -310,6 +321,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - **Excel only on imports (X1):** `BaseImportDialog` default and 6 forms → `".xlsx,.xls"`.
 - **Test:** for each renamed field, a test asserts the value is **saved**, not only that the response is 200.
 - **Effort:** M.
+- **Status (15 Dec 2026):** backend half done in the P1-23 PR (FRM-05 photo sync with `removed_media_ids`, FRM-07 one password rule, FRM-08 asset notes, FRM-10 picked site on create, FRM-11, FRM-12, FRM-13; saved-value tests for FRM-03/04). FRM-20 and FRM-25 were already done. Still open: the web and mobile changes (Track B), including FRM-09, FRM-21 and FRM-24.
 
 ### [ ] P1-24 Arabic validation messages and language choice
 - **Closes:** BE-06, API-07.
@@ -343,6 +355,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Wrap multi-step writes (user create, register, asset + media + QR, company create, PPM task linking) in transactions. File moves happen after commit.
 - **Test:** illegal transitions are refused. A double hold doesn't reset the SLA. A failure halfway leaves no partial rows.
 - **Effort:** M.
+- **Status (15 Dec 2026):** done in the P1-25 PR. One table of allowed status changes (`app/Support/WorkOrderTransitions.php`), every change on a locked row in one transaction, hold and resume safe to repeat, transactions around user create, asset + photos + QR, company create/update, PPM generator order + tasks and work-order create, photo uploads removed only after commit. Register no longer exists (removed in the P1-17 follow-up).
 
 ### [ ] P1-26 Safe numbering, and a PPM generator that never loses work
 - **Closes:** BE-05, PERF-04.
@@ -351,6 +364,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - In `GeneratePpmWorkOrders`: tell a real duplicate (same plan, asset and cycle) from a number collision; log every skip; never advance `next_due` when creation failed; create through the service layer (status history, system log, a real `created_by`).
 - **Test:** a forced number collision still creates the work order. A failed creation leaves `next_due` unchanged.
 - **Effort:** M.
+- **Status (15 Dec 2026):** done in the P1-26 PR. Work order, incident, permit-checklist, PPM plan and asset numbers come from counter rows in `number_sequences` held under `lockForUpdate()` (`app/Support/NumberSequence.php`), starting from the highest number already used; after a clash the counter catches up and the save is retried. The generator skips only a real duplicate of the same plan, asset and cycle, logs every skip, keeps `next_due` when any order failed, and creates through `WorkOrderService::createPpm` (status history and system log). Generated orders are created by a hidden System account (decision L2). PPM plans now record `created_by` and `updated_by`.
 
 ### [ ] P1-27 Deletes keep history
 - **Closes:** DB-04, BE-20, DB-01.
@@ -359,11 +373,13 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - History-bearing foreign keys change from `cascade` to `restrict` in new migrations.
 - **Test:** a deleted site's plans generate nothing. A hard delete of a site with work orders is refused.
 - **Effort:** M.
+- **Status (15 Dec 2026):** done in the P1-27 PR, following the owner's decisions D1–D5 (DECISIONS, "Deleting sites and companies"). Deleting a site archives it (`archived_at`, hidden from everyone by the `HideArchivedSites` scope): active PPM plans pause, open work orders freeze with the SLA on hold, users whose current site it was move to another of their sites. Only the super admin sees the archive (`/sites/archived`), restores (plans and orders the archive stopped carry on, frozen time added to the SLA) or deletes it for good (assets, buildings, floors, zones, units, plans and memberships go; work orders, incidents and permits stay). The generator serves only sites that are Active or Under maintenance. Ten history foreign keys now `restrict` instead of `cascade`. A company with live sites can't be deleted. Category delete runs in one transaction.
 
 ### [ ] P1-28 Remaining data-integrity items
 - **Closes:** DB-05, DB-07, DB-08, DB-09, DB-11.
 - **Do:** each finding's fix. `DB-11`: `migrate:fresh` and rollbacks work from an empty database; add a schema dump if useful.
 - **Effort:** S–M each.
+- **Status (15 Dec 2026):** done in the P1-28 PR. **DB-05** (owner decision D6): a deleted user's email and employee ID and a deleted asset's serial number can be used again; live rows stay unique through unique indexes on generated columns that are empty once a row is deleted. Site codes and asset category codes get a real unique index and new codes skip deleted and archived rows. **DB-07:** a work order's task list is fixed when the order is made; the task's name, description, required flag, order and group are copied onto the order, so renaming or deleting checklist tasks or groups changes nothing on existing orders. **DB-08:** PPM dates are counted from the start date without month overflow (31 Jan, 28 Feb, 31 Mar); renew moves one period without overflow. **DB-09:** `checklist_ids: []` or `asset_ids: []` on a plan update really clears the list. **DB-11:** four broken `down()` methods fixed; a test runs every migration from empty, rolls all of them back and runs them again with the same schema. No schema dump: it would hide the migration path the test checks.
 
 ### [ ] Stage 3 gate: dev-server test
 - **Agent, after the stage's last task:**
@@ -396,6 +412,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - A missing SLA falls back or is reported as "No SLA", never as "on time".
   - Admin, supervisor and technician users need at least one active department.
 - **Effort:** M.
+- **Status (15 Dec 2026):** done in the P1-29 PR. Requests with no department get Maintenance (new and old); the department can't be cleared and a department-scoped user moves a request only into their own department; a change of site, department or priority works the SLA out again from when the request was raised; a non-Maintenance request loses its category; priority is checked on create and needs `corrective_requests.change_priority` to change; owner decision D5a adds a company default SLA (`company_default_slas`, `GET/PUT /companies/{id}/default-slas`, starts empty); with no SLA a request has no targets and reports count it as `no_sla_count`; a deleted site SLA can be set again; admins, supervisors and technicians must keep at least one department (old ones without get Maintenance). Not done here: "only departments the site offers" waits for P1-31 (sites don't list departments yet); the assignee check is not needed because a request can only be edited before it is assigned. Track B: the default SLA screen and showing "No SLA". Web and mobile follow-up (17 Dec): the Default SLA settings card and "No SLA" in request details and reports.
 
 ### [ ] P1-30 Departments belong to a company
 - **Closes:** WO-06; decision D2 (plan 1.C step 8).
@@ -406,6 +423,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - The migration must be idempotent and must also run on a **copy** of V1's database at release (plan 7.4).
 - **Test:** company A can't see, use or edit company B's departments. After migration, every existing record keeps a department of its own company.
 - **Effort:** M.
+- **Status (17 Dec 2026):** done in the P1-30 PR. Owner chose that every company gets a copy of **all** of today's departments (a deleted department goes only to the companies that still use it). Migration `2026_12_17_100100_add_company_to_departments` adds `company_id`, makes the copies and moves work orders, `users.department_id` and `department_user` to the copy of their own company; it only touches departments with no company, so running it again changes nothing. Every department list, option list, check and report filter now keeps to the user's companies (super admin: all); another company's department is 404 or 422. Company admins can view, add, edit and delete their own departments (`2026_12_17_100000_grant_company_admin_department_permissions`). A new company gets its own Maintenance department, and a request with no department goes to its company's Maintenance. Track B (after the phase1-moez merge): the company picker on the web department form for the super admin.
 
 ### [ ] P1-31 Merge "Work Order Type" into Department
 - **Closes:** WO-01, CLS-03, the departments and categories part of CLS-12 (decisions D1, D1a, D1b; plan 1.C step 9).
@@ -416,7 +434,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
     - add `department_categories`, which replaces `MaintenanceCategoryEnum`
     - add `department_site` availability (all offered by default)
     - work orders get a required `department_id` plus `department_category_id`; `service_type` and `maintenance_category` stay read-only for history
-    - the SLA is keyed by site + department + priority
+    - the SLA is keyed by site + department + priority. **Keep the P1-29 fallback (owner, 15 Dec):** when the site has no SLA for that department and priority, the company default SLA for the priority applies (`company_default_slas`, `App\Support\SlaLookup`); with neither, the request has no targets and shows "No SLA"
     - reports, analytics and exports group by department
     - both apps drop the hard-coded type and category lists and load from `GET /departments/options`; screen labels become **"Department"** and **"Category"**
     - data migration, plus a mismatch report of old type vs department
@@ -424,10 +442,12 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Test:**
   - A request picks a department and category.
   - The SLA comes from the department.
+  - A department with no SLA at the site falls back to the company default SLA, and with no default shows "No SLA".
   - A department not offered at the site is refused.
   - The old `service_type` payload still creates a request.
   - The migration produces the mismatch report.
 - **Effort:** L.
+- **Status (17 Dec 2026):** done in the P1-31 PR. Migration `2026_12_17_110000_add_department_categories_and_sites` adds `departments.code` (unique in the company) and `service_class` (Soft/Hard), the tables `department_categories`, `department_site` (which departments a site offers) and `work_order_department_mismatches`, `work_orders.department_category_id`, and `site_service_slas.department_id` (unique per site, department and priority); `service_type` becomes nullable on both. Migration `2026_12_17_110100_move_service_types_to_departments` gives each company a department for every service type it used, sets codes (MNT, CLN, PST, LND, SEC, TRN) and classes (Maintenance Hard, the other five Soft), gives every Maintenance department the 7 old categories and links old requests to them, has every site offer every department of its company (D1a), moves SLAs to the department, and lists corrective requests whose old service type differs from their department in the mismatch table (they are not changed; `php artisan work-orders:department-mismatches` writes a CSV). Requests take `department_id` and `department_category_id`, the department must be offered at the site, and a department with active categories needs one; new requests no longer write `service_type` or `maintenance_category`. The SLA is looked up by site + department + priority, then the company default (P1-29), else No SLA. Old app versions: a `service_type` (and `maintenance_category`) with no `department_id` is mapped to the company's department and category of the same name, else Maintenance, and Maintenance still needs its category as before; SLA create and edit map it the same way. New endpoints: `GET/PUT /sites/{id}/departments`, `GET/POST /departments/{id}/categories`, `PUT/DELETE /departments/{id}/categories/{categoryId}`; `/departments/options` lists only the site's departments with their active categories. Reports add `department_performance` (`service_type_performance` stays for old apps and counts only older requests); the full export adds the category, the department's code and class, and the SLA's department. PPM orders keep `service_type` until P1-32 gives them a department. Track B (after the phase1-moez merge): the web and mobile forms, SLA screen, site department ticks, department code/class fields and category screens.
 
 ### [ ] P1-32 PPM departments and one visibility rule
 - **Closes:** CLS-02, CLS-04, INT-06, FRM-14, WO-08, FRM-16 (decision D3; plan 1.D and section 3).
@@ -444,6 +464,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Notifications follow the same rule.
 - **Test:** the tests listed in plan section 3 ("Tests").
 - **Effort:** L.
+- **Status (17 Dec 2026):** done in the P1-32 PR. Migration `2026_12_17_120000_add_department_to_ppm_plans` adds `ppm_plans.department_id` and `department_category_id`, gives every plan with a site its company's Maintenance (D5) and copies the plan's department onto its open PPM work orders (closed ones only where empty). The department is then required on the plan form and the import (new column K, name or code); it must be an active department the plan's site offers, and a company admin or supervisor can only pick one of their own. The generator copies the plan's department and category onto every order it makes (`WorkOrder` and `PpmPlan` also fill them on create as a safety net). Moving a plan to another department moves its open orders and unassigns technicians who aren't in the new department. One rule, `App\Support\WorkOrderVisibility` (site, then department for company admins and supervisors, D4), now covers lists, counts, dashboards, analytics, exports, show and actions for both work-order types and PPM plans. `App\Rules\AssignableTechnicianRule` (active technician at the site, in the order's department) is used for single, bulk and corrective assignment. The generator sends one notice per site and department to the people who can assign there, in place of one notice per order; corrective notices go to the request's department. `php artisan ppm:departments` reports what is missing and `--fix` fills it. Screens are on the after-Moez list.
 
 ### [ ] Stage 4 gate: dev-server test
 - **Agent, after the stage's last task:**
@@ -474,16 +495,19 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - The work-permit update reads the right route parameter.
   - Replace the remaining bare `exists:` rules on write paths with P1-07's factory.
 - **Effort:** M.
+- **Status (17 Dec 2026):** done in the P1-33 PR. PPM plans take only assets at their site and checklists offered at their site (store, update, import; the generator leaves others out and logs them). Asset categories have no loops, the right level under their parent, one chain on assets and checklists, and can't be deleted while used. Zones and units take their site from their building and move with it. Task endpoints touch only the order's own tasks and are locked in Pending review and Closed. The work-permit update reads `work_permit`. Every bare `exists:` on write paths uses `ActiveExists::live()` (no deleted rows, no archived sites). **Owner decision (17 Dec):** a checklist is offered at one or more sites (`checklist_site`, migration `2026_12_17_130000_create_checklist_site_table`); see DECISIONS D7.
 
 ### [ ] P1-34 Lifecycle consistency
 - **Closes:** INT-04, INT-05, INT-07, INT-09, INT-11, INT-12, INT-16, CLS-08, INT-18, INT-19, INT-22, INT-23 (plan 1.F).
 - **Do:** follow plan 1.F steps 1–11. **L1:** generated PPM work orders leave building and floor empty, with the site as their location.
 - **Effort:** M–L.
+- **Status (17 Dec 2026):** done in the P1-34 PR. Incidents always have a site. An active PPM plan needs a start date, and a frequency or start-date change recomputes the next due date from the start date. An inactive site is read-only (D8), an asset never moves to another site (D9) and a site stays in its company (D12). Users who leave hand their open orders back to the queue, and a technician or client user has one site (D11). A permit edit keeps hand-picked assets. Every asset on a plan needs a checklist that covers it; the generator skips an uncovered asset and leaves building and floor empty (L1); a PPM order with no tasks can't be completed. Site notifications go to active users only. Deleting a plan removes its unstarted orders and is refused while any is started (D10). Spare parts follow their order's asset. New `php artisan health:lifecycle [--fix]` and migration `2026_12_17_140000_sync_spare_part_assets_with_work_orders`.
 
 ### [ ] P1-35 Notifications follow who can act
 - **Closes:** FRM-06, FRM-15, FRM-17, FRM-18, FRM-19, FRM-22, FRM-23 (plan 1.G).
 - **Do:** follow plan 1.G steps 1–7, reusing the P1-32 recipient rule. SLA-breach alerts run as a scheduled job; hide the setting until the job exists.
 - **Effort:** M.
+- **Status (17 Dec 2026):** done in the P1-35 PR (server side). A site's manager must be a site manager of its company and becomes a member of the site (store, update, assign-manager, import). Site notifications and the daily and weekly summaries go only to people with the site, and company admins and supervisors get their own departments' figures (D13). Work orders now notify on review, technician change, send-back, hold, close and spare-parts requests (procurement gets an email). SLA breach alerts run every 5 minutes (`sla:alert-breaches`) once per breach, so the setting stays. Incident imports send one summary per site, and incident notifications have the kind `incident`. FRM-18 needed nothing: sign-up and its pending-approval alerts were removed in P1-17. Steps 6 and 7 on web and mobile (incident, PPM and user taps) are on the after-Moez list. Migrations `2026_12_17_150000_add_sla_breach_notified_to_work_orders` and `2026_12_17_150100_mark_incident_notifications_kind`.
 
 ### [ ] Stage 5 gate: dev-server test
 - **Agent, after the stage's last task:**
@@ -515,6 +539,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Make the mobile CI job blocking.
 - **Done when:** the baseline file is empty, or each remaining row has a written reason.
 - **Effort:** M–L.
+- **Status (17 Dec 2026):** server side done in the P1-36 PR. The baseline is down to one row, with its reason: `UserShowRecentActivityTest` needs the language default from P1-24, which is on `phase1-moez`. Creates now answer 201, and paged card details keep their paging. New tests cover sign-in and password reset, other-company access on eight routes, the private channels and an incident's whole life. Twelve factories were added. Web Vitest tests, mobile bloc and widget tests and the blocking mobile CI job are on the after-Moez list.
 
 ### [ ] P1-37 V2 deploy pipeline and runtime operations
 - **Closes:** OPS-02, OPS-05, OPS-07, SEC-11, OPS-06, BE-13, OPS-10, PERF-12, BE-17, OPS-08, OPS-11, OPS-14, OPS-09, BE-23, PROD-07, PROD-08, PROD-09 (plan 1.I steps 1, 6 and 7).
@@ -526,6 +551,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - **Backups:** `deploy/backup/` scripts (nightly encrypted `mysqldump` plus uploads, copied off-server, retention, failure alert, restore test).
 - **[Owner]:** the V2 server, accounts and secrets (PROD-08); fill the pipeline's secrets.
 - **Effort:** M–L.
+- **Status (17 Dec 2026):** Track A part done in the P1-37 PR: Horizon's `default` and `exports` supervisors, long jobs on the `exports` queue with their own `retry_after`, scheduler guards and no repeated summaries, a failed-job alert and clean-up, `/health`, rate limits in `config/api.php`, the error-tracking hook, safer logs, one CORS layer. The deploy workflow, backups, log rotation and the Sentry package are Track B's (on `phase1-moez`); the `.env.example` and deploy items left are on the after-Moez list.
 
 ### [ ] P1-38 V2 server configuration as code
 - **Closes:** PROD-01, PROD-02, PROD-05, PROD-06 (plan 1.I steps 2–5).
@@ -541,6 +567,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Add `deploy/README.md` with every verification command from plan 1.I.
 - **[Owner]:** apply to the V2 server and run the verifications.
 - **Effort:** S–M.
+- **Status (17 Dec 2026):** done in Track B on `phase1-moez` (f2696bc); it lands with that branch's merge. Track A has no part. The Stage 6 deploy notes and checks are in `DEV-SERVER-TEST.md`.
 
 ### [ ] Stage 6 gate: dev-server test
 - **Agent, after the stage's last task:**
@@ -572,6 +599,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Push-token caching and timeouts.
   - Remove the dead `Redis::keys()` cache layer.
 - **Effort:** M–L.
+- **Status (17 Dec 2026):** server side done in the P1-39 PR. Seven indexes on the busy filter columns; every list is paged (100 rows when no page is asked for, `per_page` capped at 100); the dead `Redis::keys()` cache layer is gone; lazy loading throws in tests and logs a warning on the development server; the PPM generator reads each plan's existing orders in one query; analytics are grouped in SQL and cached for 5 minutes; notification, log and search queries use their indexes; the FCM token is cached and calls have time limits; import progress survives a broadcast failure; the five list exports stream to disk and take `?async=1` to run on the exports queue. The web and mobile parts are on the after-merge list in `PHASE-1-LOG.md`.
 
 ### [ ] P1-40 Web and mobile performance
 - **Closes:** PERF-FE-01…06, MOB-20, MOB-14, MOB-13.
@@ -580,6 +608,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Images and polling.
   - Mobile: resize photos before upload, fix list pagination, no fetching in `build()`.
 - **Effort:** S–M.
+- **Status (17 Dec 2026):** the web and mobile work is done on `phase1-moez` (2c07f81, Track B PR #43) and arrives with that merge. The P1-40 PR adds the server side it asked for: both floor lists (`GET /buildings/{id}/floors` and `GET /floors`) send `units_count`, so the site tree stops loading every floor's units (PERF-FE-03). The technician's task list (`GET /work-orders/my-assigned`) and the notification list already page with `?page` and `per_page` since P1-39 (MOB-14); new tests keep it that way. Pushing export progress and work-order status over Reverb (PERF-FE-06, optional) is not built: the web keeps polling, and stops while the tab is hidden.
 
 ### [ ] P1-41 High accessibility items and PHP 8.3
 - **Closes:** A11Y-01, A11Y-02, the PHP part of DEP-01.
@@ -587,6 +616,8 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Custom widgets work from the keyboard. Icon buttons get `aria-label`s. No links wrapped around buttons.
   - Run CI on PHP 8.3 as well and fix what breaks. **[Owner]:** the V2 server runs PHP 8.3 (8.2 security support ends 31 Dec 2026).
 - **Effort:** M.
+- **Status (17 Dec 2026):** the keyboard, button-name and link fixes and the PHP 8.3 CI job are done on `phase1-moez` (b8c0ee9, Track B PR #44) and arrive with that merge. Track A's part was to fix any backend code that 8.3 breaks: nothing does. On PHP 8.3.6 the whole backend suite (499 tests) gives the same result as the baseline, every PHP file under `app`, `config`, `database` and `routes` compiles, and a run with deprecations logged (`LOG_DEPRECATIONS_CHANNEL=single LOG_DEPRECATIONS_WHILE_TESTING=true`) logged none. No code changed.
+- **After the end merge (17 Dec 2026, owner):** `composer.json` requires PHP `^8.3` (with `config.platform.php` 8.3.0), CI and the deploy workflow run 8.3 only, and the separate 8.2 job is gone.
 
 ### [ ] P1-42 Clean-up
 - **Closes:** CLS-11, CLS-13, WO-10 (plan 1.H), and the rest of HYG-02.
@@ -596,6 +627,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - A technician's "specialty" shows all their departments.
   - Make `pint --test` and `npm run lint` blocking in CI once clean.
 - **Effort:** S–M.
+- **Status (17 Dec 2026):** the client half is done on `phase1-moez` (5d22262, Track B PR #45): enum labels come by id, the dead web maps and mobile enums are gone, and `npm run lint` blocks in CI. Track A's half: **WO-10:** the supervisor screens (`task-details` available technicians, `members`, the `analytics` team and the dashboard's top performers) send `departments: [{id, name}]` with every department of the technician (the `department_user` rows, then the old `users.department_id` if it is not among them); `specialty` and `title` stay for older apps. The web technician lists already get `departments` from `UserResource`. **HYG-02:** the unused `OpenPpmStatusEnum`, `SiteSlaConfig` model and `SiteSlaConfigSeeder` are removed (the `site_sla_configs` table stays: dropping it is a separate, owner-approved step), and the backend passes `pint --test` (36 files reformatted, none of them Track B's or V7's). Making `pint --test` blocking is a CI change, so it waits for the phase1-moez merge (after-merge list in PHASE-1-LOG).
 
 ### [ ] P1-43 Stage 7 gate and final dev-server test of Phase 1
 - **Closes:** decision P7. This is Stage 7's gate and the last test before merging into `main`.
@@ -604,10 +636,11 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Add a **"Full Phase 1 regression"** section: every check from Stages 0–7 grouped **by role** (super admin, admin, site manager, supervisor, technician, client user) and by app (web, mobile), plus the smoke test.
   - Add a **"Full upgrade rehearsal"** section: restore the backup taken before the Stage 0 deploy into a **separate** database on the development server, run all of Phase 1's migrations and data steps in one go, and compare record counts per table before and after. This is what V1's data will go through at the V2 release (`docs/review/12-fix-plan-addendum.md` section 7).
   - Never put real hostnames, IP addresses, passwords or keys in the file: use placeholders such as `<dev-api-host>`.
-- **Do (owner):** deploy the final `v2-phase1`, run the full regression and the upgrade rehearsal, and record problems in `PHASE-1-LOG.md` under "Dev-server test results".
+- **Do (owner):** deploy the final `v2`, run the full regression and the upgrade rehearsal, and record problems in `PHASE-1-LOG.md` under "Dev-server test results".
 - **Then (agent):** fix each recorded problem as its own small commit `P1-43: <fix>` with a test, and the owner re-checks it.
 - **Done when:** every check passes on the development server, or the owner has accepted it in writing in the log, and the owner writes "Stage 7 passed" and "Phase 1 passed" under "Stage sign-off".
 - **Effort:** S for the agent's documents; the owner's test time and the fixes depend on what's found.
+- **Status (17 Dec 2026):** the agent's documents are done: `DEV-SERVER-TEST.md` has the Stage 7 performance checks, the **Full upgrade rehearsal** (restore the Stage 0 backup into `<rehearsal-db-name>`, a separate release copy with mail to the log and no workers, all migrations in one go, the data steps in order, a per-table row-count diff with what may and may not change, the P1-30/31/33 SQL checks, clean-up) and the **Full Phase 1 regression** by role and app. Placeholders only. Waiting on the owner's dev-server run after the `phase1-moez` merge.
 
 ---
 
@@ -618,4 +651,4 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - [ ] CI green on MySQL 8 on every pull request; `test-baseline.md` empty or every row justified.
 - [ ] **Every stage signed off** (Stages 0–7 "passed" in `PHASE-1-LOG.md`), and **P1-43 passed**: the full regression and the full upgrade rehearsal on the development server, including the server checks from `docs/review/14-production-checks.md` (A1, B1–B4, C2). **[Owner]**
 - [ ] `PROJECT_REVIEW.md` and `docs/review/12-fix-plan-addendum.md` section 6 show the closed findings ticked.
-- [ ] **Merge ① (`docs/v2/BRANCHING.md`):** `main` merged into `v2-phase1` once more, CI green, then a pull request `v2-phase1` → `main` **reviewed by Moez**. After it is merged, tell Moez so the Phase 2 branch can bring `main` in.
+- [ ] **Merge ① (`docs/v2/BRANCHING.md`):** `main` merged into `v2` once more, CI green, then a pull request `v2` → `main` **reviewed by Moez**. After it is merged, tell Moez so the Phase 2 branch can bring `main` in.

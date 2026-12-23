@@ -6,9 +6,8 @@ use App\Enums\FrequencyEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Models\Asset;
 use App\Models\PpmPlan;
-use Illuminate\Database\Seeder;
 
-class SeedPpmPlan2ForTestingSeeder extends Seeder
+class SeedPpmPlan2ForTestingSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
@@ -18,6 +17,8 @@ class SeedPpmPlan2ForTestingSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         // Ensure assets 1, 2, 3 exist
         $assets = Asset::whereIn('id', [1, 2, 3])->get();
 
@@ -33,7 +34,7 @@ class SeedPpmPlan2ForTestingSeeder extends Seeder
         // Get or create PPM plan with ID = 2
         $plan = PpmPlan::find(2);
 
-        if (!$plan) {
+        if (! $plan) {
             // Create plan with ID = 2
             $plan = PpmPlan::create([
                 'id' => 2,
@@ -67,7 +68,7 @@ class SeedPpmPlan2ForTestingSeeder extends Seeder
         // Attach assets that are not already linked
         $assetsToAttach = array_diff($assetIds, $currentAssetIds);
 
-        if (!empty($assetsToAttach)) {
+        if (! empty($assetsToAttach)) {
             $plan->assets()->attach($assetsToAttach);
             $this->command->info("Linked assets " . implode(', ', $assetsToAttach) . " to PPM plan ID = 2");
         } else {

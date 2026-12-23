@@ -4,15 +4,16 @@ namespace Database\Seeders;
 
 use App\Models\Checklist;
 use App\Models\MaintenanceTask;
-use Illuminate\Database\Seeder;
 
-class MaintenanceTaskSeeder extends Seeder
+class MaintenanceTaskSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $checklists = Checklist::all();
 
         if ($checklists->isEmpty()) {

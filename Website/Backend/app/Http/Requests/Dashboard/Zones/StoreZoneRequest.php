@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard\Zones;
 
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreZoneRequest extends FormRequest
@@ -22,13 +23,9 @@ class StoreZoneRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'site_id' => [
-                \Illuminate\Validation\Rule::requiredIf(fn () => $this->user()?->isSuperAdmin()),
-                'nullable',
-                'integer',
-                'exists:sites,id',
-            ],
-            'building_id' => ['required', 'integer', 'exists:buildings,id'],
+            // P1-33 (INT-13): ignored; the zone takes its building's site.
+            'site_id' => ['nullable', 'integer'],
+            'building_id' => ['required', 'integer', ActiveExists::live('buildings')],
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
             'name.ar' => ['required', 'string', 'max:255'],

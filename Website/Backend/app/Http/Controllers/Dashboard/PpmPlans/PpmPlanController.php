@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Dashboard\PpmPlans;
 use App\Enums\ImportBatchType;
 use App\Enums\PermissionEnum;
 use App\Enums\PpmPlanStatusEnum;
-use App\Enums\FrequencyEnum;
 use App\Enums\UserRoleEnum;
 use App\Exports\PpmPlanDataExport;
 use App\Exports\PpmPlanTemplateExport;
@@ -19,9 +18,13 @@ use App\Models\Checklist;
 use App\Models\PpmPlan;
 use App\Models\User;
 use App\Services\PpmPlanService;
-use App\Support\AssetCategoryHierarchy;
-use App\Support\TranslatableSearch;
 use App\Services\QueuedImportService;
+use App\Support\AssetCategoryHierarchy;
+use App\Support\PpmPlanDepartment;
+use App\Support\PpmPlanSiteLinks;
+use App\Support\PublicErrorMessage;
+use App\Support\TranslatableSearch;
+use App\Support\WorkOrderVisibility;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -55,7 +58,7 @@ class PpmPlanController extends Controller
     public function index(Request $request)
     {
         $plans = $this->ppmPlanService->list(
-            withRelations: ['assets', 'site'],
+            withRelations: ['assets', 'site', 'creator', 'editor', 'department', 'departmentCategory'],
             orderBy: 'created_at',
             orderType: 'desc',
             callback: $this->ppmPlansIndexScopeCallback($request)
@@ -83,9 +86,7 @@ class PpmPlanController extends Controller
             $query = $this->ppmPlansExportQuery($request);
             $result = $this->ppmPlanDataExport->buildFromQuery($query);
         } catch (\Throwable $e) {
-            report($e);
-
-            return $this->showMessage('Export failed: ' . $e->getMessage(), 500);
+            return $this->showMessage(PublicErrorMessage::for($e, 'Export failed.'), 500);
         }
 
         $filename = 'ppm_plans_export_' . date('Y-m-d_His') . '.xlsx';
@@ -106,7 +107,7 @@ class PpmPlanController extends Controller
         $query = PpmPlan::query();
         ($this->ppmPlansIndexScopeCallback($request))($query);
 
-        foreach (['frequency', 'status', 'site_id', 'service_class'] as $attribute) {
+        foreach (['frequency', 'status', 'site_id', 'department_id', 'service_class'] as $attribute) {
             $value = $request->input($attribute);
             if ($value !== null && $value !== '') {
                 $query->where($attribute, $value);
@@ -154,7 +155,14 @@ class PpmPlanController extends Controller
             }
         };
 
-        return $this->mergeWithSiteScopeCallback($extra);
+        // P1-32 (D4): company admins and supervisors see only their own departments' plans.
+        $user = $request->user();
+        $scoped = function ($query) use ($extra, $user) {
+            $extra($query);
+            WorkOrderVisibility::scopeDepartment($query, $user);
+        };
+
+        return $this->mergeWithSiteScopeCallback($scoped);
     }
 
     /**
@@ -171,6 +179,42 @@ class PpmPlanController extends Controller
 
         // Set site_id for non-admin users
         $this->setSiteIdForCreate($data);
+
+        // P1-32 (D3): the department must fit the plan's site and the user's own departments.
+        $data['department_category_id'] = $data['department_category_id'] ?? null;
+        PpmPlanDepartment::assert(
+            (int) $data['department_id'],
+            $data['department_category_id'] !== null ? (int) $data['department_category_id'] : null,
+            isset($data['site_id']) ? (int) $data['site_id'] : null,
+            $request->user(),
+        );
+
+        // P1-33 (INT-02): the plan has a site, and its assets and checklists are at that site.
+        PpmPlanSiteLinks::assert(
+            isset($data['site_id']) ? (int) $data['site_id'] : null,
+            is_array($assetIds) ? $assetIds : [],
+            $checklistIds,
+        );
+        // P1-34 (INT-16): every asset chosen by hand needs a checklist that covers it.
+        if (is_array($assetIds) && $assetIds !== []) {
+            PpmPlanSiteLinks::assertAssetsCovered($assetIds, $checklistIds);
+        }
+
+        // Merge #12: a plan counted per machine holds Industrial assets only (chosen or derived).
+        \App\Services\Industrial\RunningHoursSchedule::assertIndustrialOnly(
+            ($data['hours_interval'] ?? null) !== null || ($data['calendar_every'] ?? null) !== null,
+            is_array($assetIds) && $assetIds !== []
+                ? $assetIds
+                : ($request->exists('asset_ids') && ! empty($checklistIds) && isset($data['site_id'])
+                    ? $this->getAssetIdsFromChecklistCategories($checklistIds, (int) $data['site_id'])
+                    : []),
+        );
+
+        // Owner decision (Dec 22): a plan counted per machine needs a checklist.
+        \App\Services\Industrial\RunningHoursSchedule::assertHasChecklist(
+            ($data['hours_interval'] ?? null) !== null || ($data['calendar_every'] ?? null) !== null,
+            is_array($checklistIds) ? $checklistIds : [],
+        );
 
         $plan = $this->ppmPlanService->create($data);
 
@@ -193,7 +237,7 @@ class PpmPlanController extends Controller
         }
 
         return $this->responseResource(
-            PpmPlanResource::make($plan->load(['assets', 'site'])),
+            PpmPlanResource::make($plan->load(['assets', 'site', 'creator', 'editor', 'department', 'departmentCategory'])),
             ['message' => 'PPM plan created successfully'],
             201
         );
@@ -216,6 +260,10 @@ class PpmPlanController extends Controller
 
         $this->ppmPlanService->loadRelations($plan, [
             'site',
+            'creator',
+            'editor',
+            'department',
+            'departmentCategory',
             'assets',
             'assets.site',
             'assets.category',
@@ -243,41 +291,92 @@ class PpmPlanController extends Controller
         $this->authorizeSiteAccessFor($plan);
 
         $data = $request->validated();
+        $this->authorizeDestinationSite($data);
         $assetIds = $data['asset_ids'] ?? null;
         unset($data['asset_ids']);
 
         $checklistIds = $data['checklist_ids'] ?? null;
         unset($data['checklist_ids']);
 
+        $data = $this->ppmPlanService->withCheckedDepartment($plan, $data, $request->user());
+
+        // P1-33 (INT-02): after the update the plan still has a site, and the assets and
+        // checklists it keeps (sent now, or already linked) are at that site.
+        $siteId = array_key_exists('site_id', $data)
+            ? ($data['site_id'] !== null ? (int) $data['site_id'] : null)
+            : ($plan->site_id !== null ? (int) $plan->site_id : null);
+        PpmPlanSiteLinks::assert(
+            $siteId,
+            is_array($assetIds) && $assetIds !== []
+                ? $assetIds
+                : ($request->has('asset_ids') ? [] : $plan->assets()->pluck('assets.id')->all()),
+            is_array($checklistIds) ? $checklistIds : $plan->checklists()->pluck('ppm_checklists.id')->all(),
+        );
+
+        // P1-34 (INT-16): when the assets or checklists change, every asset the plan keeps
+        // needs a checklist that covers it. Edits that leave both alone are not blocked by
+        // older plans that break this rule.
+        if (is_array($assetIds) && $assetIds !== [] || is_array($checklistIds)) {
+            PpmPlanSiteLinks::assertAssetsCovered(
+                is_array($assetIds) && $assetIds !== []
+                    ? $assetIds
+                    : ($request->has('asset_ids') ? [] : $plan->assets()->pluck('assets.id')->all()),
+                is_array($checklistIds) ? $checklistIds : $plan->checklists()->pluck('ppm_checklists.id')->all(),
+            );
+        }
+
+        // Merge #12: a plan counted per machine holds Industrial assets only, after this edit.
+        $machineSchedule = (array_key_exists('hours_interval', $data) ? $data['hours_interval'] : $plan->hours_interval) !== null
+            || (array_key_exists('calendar_every', $data) ? $data['calendar_every'] : $plan->calendar_every) !== null;
+        if ($machineSchedule) {
+            if ($request->has('asset_ids') && is_array($assetIds)) {
+                $sourceChecklistIds = is_array($checklistIds) ? $checklistIds : $plan->checklists()->pluck('ppm_checklists.id')->all();
+                $finalAssetIds = $assetIds !== []
+                    ? $assetIds
+                    : ($sourceChecklistIds === [] || $siteId === null ? [] : $this->getAssetIdsFromChecklistCategories($sourceChecklistIds, $siteId));
+            } else {
+                $finalAssetIds = $plan->assets()->pluck('assets.id')->all();
+            }
+            \App\Services\Industrial\RunningHoursSchedule::assertIndustrialOnly(true, $finalAssetIds);
+
+            // Owner decision (Dec 22): a plan counted per machine needs a checklist. Checked when the
+            // checklists or the schedule change, so an older plan's other edits aren't blocked.
+            if (is_array($checklistIds) || array_key_exists('hours_interval', $data) || array_key_exists('calendar_every', $data)) {
+                \App\Services\Industrial\RunningHoursSchedule::assertHasChecklist(
+                    true,
+                    is_array($checklistIds) ? $checklistIds : $plan->checklists()->pluck('ppm_checklists.id')->all(),
+                );
+            }
+        }
+
         $plan = $this->ppmPlanService->update($plan, $data);
 
+        // P1-28 (DB-09): a list that was sent replaces the old one, even when it is empty.
         if (is_array($checklistIds)) {
-            $this->ppmPlanService->syncRelations($plan, 'checklists', $checklistIds);
+            $this->ppmPlanService->replaceRelations($plan, 'checklists', $checklistIds);
         }
 
         // Update assets based on request:
         // - if asset_ids provided and non-empty => use them directly
         // - if asset_ids provided and empty array => derive from categories of checklists
+        //   (no checklists, or none matching an asset, leaves the plan with no assets)
         if ($request->has('asset_ids') && is_array($assetIds)) {
             if (! empty($assetIds)) {
-                $this->ppmPlanService->syncRelations($plan, 'assets', $assetIds);
+                $this->ppmPlanService->replaceRelations($plan, 'assets', $assetIds);
             } else {
-                $sourceChecklistIds = [];
-                if (is_array($checklistIds) && ! empty($checklistIds)) {
-                    $sourceChecklistIds = $checklistIds;
-                } else {
-                    $sourceChecklistIds = $plan->checklists()->pluck('ppm_checklists.id')->all();
-                }
+                $sourceChecklistIds = is_array($checklistIds)
+                    ? $checklistIds
+                    : $plan->checklists()->pluck('ppm_checklists.id')->all();
 
-                if (! empty($sourceChecklistIds)) {
-                    $derivedAssetIds = $this->getAssetIdsFromChecklistCategories($sourceChecklistIds, $plan->site_id);
-                    $this->ppmPlanService->syncRelations($plan, 'assets', $derivedAssetIds);
-                }
+                $derivedAssetIds = $sourceChecklistIds === []
+                    ? []
+                    : $this->getAssetIdsFromChecklistCategories($sourceChecklistIds, $plan->site_id);
+                $this->ppmPlanService->replaceRelations($plan, 'assets', $derivedAssetIds);
             }
         }
 
         return $this->responseResource(
-            PpmPlanResource::make($plan->load(['assets', 'site'])),
+            PpmPlanResource::make($plan->load(['assets', 'site', 'creator', 'editor', 'department', 'departmentCategory'])),
             ['message' => 'PPM plan updated successfully']
         );
     }
@@ -329,7 +428,7 @@ class PpmPlanController extends Controller
         ]);
 
         return $this->responseResource(
-            PpmPlanResource::make($plan->load(['assets', 'site'])),
+            PpmPlanResource::make($plan->load(['assets', 'site', 'creator', 'editor', 'department', 'departmentCategory'])),
             ['message' => 'PPM plan renewed successfully']
         );
     }
@@ -355,7 +454,7 @@ class PpmPlanController extends Controller
     public function import(ImportPpmPlansRequest $request)
     {
         $options = [
-            'site_id' => $request->validated('site_id'),
+            'site_id' => $this->resolveAuthorizedSiteId($request->validated('site_id')),
         ];
 
         $batch = $this->queuedImportService->queue(
@@ -385,11 +484,14 @@ class PpmPlanController extends Controller
             return $this->showMessage('PPM plan not found', 404);
         }
 
+        $this->authorizeSiteAccessFor($plan);
+
         if (! $plan->site_id) {
             return $this->showMessage('PPM plan has no site assigned', 400);
         }
 
-        $departmentId = $request->input('department_id');
+        // P1-32 (B7): a plan with a department only offers that department's technicians.
+        $departmentId = $plan->department_id ?? $request->input('department_id');
 
         // Get all users assigned to this site via site_memberships
         // and filter by Technician role
@@ -422,67 +524,18 @@ class PpmPlanController extends Controller
     }
 
     /**
-     * Get statistics for PPM plans.
-     *
-     * GET /api/v1/ppm-plans/stats
-     *
-     * Cards:
-     * - total: total number of plans
-     * - active: plans with status = ACTIVE
-     * - overdue: active plans where next_due < today
-     * - due_this_week: active plans where next_due is within the current week
-     *
-     * Admin:
-     * - Optional query param: site_id to filter by site
-     *
-     * Non-admin:
-     * - Automatically scoped to current_site_id.
+     * Get PPM plan statistics using the same site scope as the list.
      */
-    public function stats(Request $request)
+    public function stats()
     {
-        $user = $request->user();
+        $user = request()->user();
+        $siteScope = $this->getSiteScopeCallback();
 
-        $baseQuery = PpmPlan::query();
-
-        if ($user->isSuperAdminOrCompanyAdmin()) {
-            if ($request->has('site_id')) {
-                $baseQuery->where('site_id', $request->input('site_id'));
-            }
-        } else {
-            if ($user->current_site_id !== null) {
-                $baseQuery->where('site_id', $user->current_site_id);
-            } else {
-                // No current site assigned, return zeros.
-                return $this->responseData([
-                    'total' => 0,
-                    'active' => 0,
-                    'overdue' => 0,
-                    'due_this_week' => 0,
-                ]);
-            }
-        }
-
-        $today = now()->toDateString();
-        $startOfWeek = now()->copy()->startOfWeek()->toDateString();
-        $endOfWeek = now()->copy()->endOfWeek()->toDateString();
-
-        $total = (clone $baseQuery)->count();
-        $active = (clone $baseQuery)->where('status', PpmPlanStatusEnum::ACTIVE)->count();
-        $overdue = (clone $baseQuery)
-            ->where('status', PpmPlanStatusEnum::ACTIVE)
-            ->whereDate('next_due', '<', $today)
-            ->count();
-        $dueThisWeek = (clone $baseQuery)
-            ->where('status', PpmPlanStatusEnum::ACTIVE)
-            ->whereBetween('next_due', [$startOfWeek, $endOfWeek])
-            ->count();
-
-        return $this->responseData([
-            'total' => $total,
-            'active' => $active,
-            'overdue' => $overdue,
-            'due_this_week' => $dueThisWeek,
-        ]);
+        // P1-32 (D4): the same department scope as the list.
+        return $this->responseData($this->ppmPlanService->stats(function ($query) use ($siteScope, $user) {
+            $siteScope($query);
+            WorkOrderVisibility::scopeDepartment($query, $user);
+        }));
     }
 
     /**
@@ -502,13 +555,7 @@ class PpmPlanController extends Controller
 
     private function nextDueByFrequency(\Carbon\Carbon $from, int $frequency): \Carbon\Carbon
     {
-        return match ($frequency) {
-            FrequencyEnum::DAILY => $from->copy()->addDay(),
-            FrequencyEnum::WEEKLY => $from->copy()->addWeek(),
-            FrequencyEnum::MONTHLY => $from->copy()->addMonth(),
-            FrequencyEnum::QUARTERLY => $from->copy()->addMonths(3),
-            FrequencyEnum::YEARLY => $from->copy()->addYear(),
-            default => $from->copy()->addMonth(),
-        };
+        // P1-28 (DB-08): one period later, without month overflow (31 Jan -> 28/29 Feb).
+        return \App\Support\PpmSchedule::step($from, $frequency, 1);
     }
 }

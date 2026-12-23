@@ -1,3 +1,4 @@
+import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 import { useTranslation } from "react-i18next";
 import { LuBuilding } from "react-icons/lu";
 
@@ -26,14 +27,16 @@ export default function Buildings_Floors() {
         </Text>
       </Heading>
 
-      <HStack flexWrap="wrap">
-        <HStack gap={2} flexWrap="wrap">
-          <AddBuildungs />
-          <AddFloors />
-          <AddUnits />
+      <PermissionGuard permission="sites.edit">
+        <HStack flexWrap="wrap">
+          <HStack gap={2} flexWrap="wrap">
+            <AddBuildungs />
+            <AddFloors />
+            <AddUnits />
+          </HStack>
+          <ImportAndExportButtons />
         </HStack>
-        <ImportAndExportButtons />
-      </HStack>
+      </PermissionGuard>
 
       <SiteHierarchy />
     </Box>

@@ -23,8 +23,13 @@ class Handler extends ExceptionHandler
      */
     public function register(): void
     {
+        // P1-37 (plan 1.I, observability): send reported errors to error tracking. The package
+        // (sentry/sentry-laravel) comes with Track B's branch and sends nothing without a DSN;
+        // until it is installed this does nothing.
         $this->reportable(function (Throwable $e) {
-            //
+            if (class_exists(\Sentry\Laravel\Integration::class)) {
+                \Sentry\Laravel\Integration::captureUnhandledException($e);
+            }
         });
     }
 }

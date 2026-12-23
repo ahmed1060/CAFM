@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard\Incidents;
 
 use App\Enums\ContributingFactorEnum;
+use App\Enums\ExportBatchType;
 use App\Enums\ImportBatchType;
 use App\Enums\IncidentClassificationEnum;
 use App\Enums\IncidentSeverityEnum;
@@ -17,18 +18,18 @@ use App\Http\Requests\Dashboard\Incidents\UpdateIncidentRequest;
 use App\Http\Requests\Mobile\Incidents\StoreMobileIncidentRequest;
 use App\Http\Resources\Dashboard\IncidentResource;
 use App\Models\Incident;
+use App\Services\IncidentMediaService;
 use App\Services\IncidentService;
-use App\Services\MediaService;
 use App\Services\QueuedImportService;
+use App\Support\QueuedListExport;
+use App\Support\WritesListExport;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-class IncidentController extends Controller
+class IncidentController extends Controller implements WritesListExport
 {
     use HandlesSiteScoping;
 
@@ -42,7 +43,8 @@ class IncidentController extends Controller
         private IncidentService $incidentService,
         private IncidentTemplateExport $incidentTemplateExport,
         private IncidentDataExport $incidentDataExport,
-        private QueuedImportService $queuedImportService
+        private QueuedImportService $queuedImportService,
+        private IncidentMediaService $incidentMediaService
     ) {
         $this->middleware('permission:'.PermissionEnum::INCIDENTS_VIEW_LIST)->only(['index', 'contributingFactors', 'stats', 'export']);
         $this->middleware('permission:'.PermissionEnum::INCIDENTS_VIEW_DETAILS)->only(['show']);
@@ -72,7 +74,24 @@ class IncidentController extends Controller
     /**
      * Export incidents to Excel (same query-string filters/scope as index). Pagination params are ignored.
      */
-    public function export(Request $request): BinaryFileResponse
+    public function export(Request $request): BinaryFileResponse|JsonResponse
+    {
+        // P1-39 (PERF-09): ?async=1 builds the file on the exports queue; poll the returned status_url.
+        if (QueuedListExport::wanted($request)) {
+            return QueuedListExport::queue($request, ExportBatchType::INCIDENTS);
+        }
+
+        $export = $this->writeExportFile($request);
+
+        return response()->download($export['path'], $export['filename'], [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * @return array{path: string, rows: int, filename: string}
+     */
+    public function writeExportFile(Request $request): array
     {
         $request->query->remove('page');
         $request->query->remove('per_page');
@@ -81,21 +100,17 @@ class IncidentController extends Controller
             withRelations: ['reportedBy', 'site', 'media'],
             orderBy: 'created_at',
             orderType: 'desc',
-            callback: $this->getSiteScopeCallback()
+            callback: $this->getSiteScopeCallback(),
+            paginate: false
         );
 
-        if ($incidents instanceof LengthAwarePaginator) {
-            $incidents = $incidents->getCollection();
-        } else {
-            $incidents = collect($incidents);
-        }
-
         $path = $this->incidentDataExport->build($incidents);
-        $filename = 'incidents_export_' . date('Y-m-d') . '.xlsx';
 
-        return response()->download($path, $filename, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ])->deleteFileAfterSend(true);
+        return [
+            'path' => $path,
+            'rows' => $this->incidentDataExport->rowsWritten,
+            'filename' => 'incidents_export_' . date('Y-m-d') . '.xlsx',
+        ];
     }
 
     /**
@@ -107,14 +122,13 @@ class IncidentController extends Controller
         $mediaPayload = $data['media'] ?? [];
         unset($data['media']);
 
-        if (empty($data['reported_by_id']) && $request->user()) {
-            $data['reported_by_id'] = $request->user()->id;
-        }
+        $data['site_id'] = $this->requireIncidentSite($data['site_id'] ?? null);
+        $data['reported_by_id'] = $request->user()->id;
 
         $incident = $this->incidentService->create($data);
 
         if (! empty($mediaPayload)) {
-            $this->attachIncidentMedia($incident, $mediaPayload, $request->user()?->id);
+            $this->incidentMediaService->attach($incident, $mediaPayload, $request->user()?->id);
         }
 
         return $this->responseResource(
@@ -156,9 +170,7 @@ class IncidentController extends Controller
             'occurred_at' => $validated['occurred_at'] ?? null,
         ];
 
-        if (! empty($data['site_id'])) {
-            $this->authorizeSiteAccessFor(\App\Models\Site::findOrFail((int) $data['site_id']));
-        }
+        $data['site_id'] = $this->requireIncidentSite($data['site_id']);
 
         $incident = $this->incidentService->create($data);
 
@@ -201,6 +213,8 @@ class IncidentController extends Controller
             return $this->showMessage('Incident not found', 404);
         }
 
+        $this->authorizeSiteAccessFor($incident);
+
         $this->incidentService->loadRelations($incident, ['reportedBy', 'site', 'media']);
 
         return IncidentResource::make($incident);
@@ -217,14 +231,20 @@ class IncidentController extends Controller
             return $this->showMessage('Incident not found', 404);
         }
 
+        $this->authorizeSiteAccessFor($incident);
+
         $data = $request->validated();
         $mediaPayload = $data['media'] ?? [];
-        unset($data['media']);
+        $removedMediaIds = $data['removed_media_ids'] ?? [];
+        unset($data['media'], $data['removed_media_ids']);
 
+        $this->authorizeDestinationSite($data);
         $incident = $this->incidentService->update($incident, $data);
 
+        // FRM-05: photos removed in the form are deleted; photos sent back are not duplicated.
+        $this->incidentMediaService->remove($incident, $removedMediaIds);
         if (! empty($mediaPayload)) {
-            $this->attachIncidentMedia($incident, $mediaPayload, $request->user()?->id);
+            $this->incidentMediaService->attach($incident, $mediaPayload, $request->user()?->id);
         }
 
         return $this->responseResource(
@@ -243,6 +263,8 @@ class IncidentController extends Controller
         if (! $incident) {
             return $this->showMessage('Incident not found', 404);
         }
+
+        $this->authorizeSiteAccessFor($incident);
 
         $this->incidentService->delete($incident);
 
@@ -280,7 +302,7 @@ class IncidentController extends Controller
     public function import(ImportIncidentsRequest $request)
     {
         $options = [
-            'site_id' => $request->validated('site_id'),
+            'site_id' => $this->requireIncidentSite($request->validated('site_id')),
             'reported_by_id' => $request->user()?->id,
         ];
 
@@ -346,64 +368,15 @@ class IncidentController extends Controller
     }
 
     /**
-     * Move uploaded tmp files to permanent public storage and attach them as incident media rows.
-     *
-     * Expects tmp paths returned by POST /api/v1/media/upload-multiple.
-     * Already-persisted full URLs (https://...) are also accepted and stored as-is
-     * (they skip the tmp-move step).
-     *
-     * @param  Incident  $incident
-     * @param  string[]  $paths    Raw values from the media[] request field
-     * @param  int|null  $uploadedBy
+     * INT-04: every incident belongs to a site, so the site's people see it and are told about it.
      */
-    private function attachIncidentMedia(Incident $incident, array $paths, ?int $uploadedBy): void
+    private function requireIncidentSite(?int $siteId): int
     {
-        $folder = 'incidents/' . $incident->id;
-        Storage::disk('public')->makeDirectory($folder);
-
-        foreach ($paths as $raw) {
-            if (! is_string($raw) || trim($raw) === '') {
-                continue;
-            }
-
-            $raw = trim($raw);
-
-            // Already a public URL — persist as-is without touching tmp disk
-            if (preg_match('#^https?://#i', $raw)) {
-                $incident->media()->create([
-                    'file_url' => $raw,
-                    'uploaded_by' => $uploadedBy,
-                    'uploaded_at' => now(),
-                ]);
-
-                continue;
-            }
-
-            // Normalize tmp path: strip leading "storage/" or "tmp/" prefixes
-            $normalized = ltrim(str_replace('\\', '/', $raw), '/');
-            if (str_starts_with($normalized, 'storage/')) {
-                $normalized = substr($normalized, strlen('storage/'));
-            }
-            if (str_starts_with($normalized, 'tmp/')) {
-                $normalized = substr($normalized, strlen('tmp/'));
-            }
-
-            if (! MediaService::checkFileExistence('tmp', $normalized)) {
-                throw ValidationException::withMessages([
-                    'media' => [
-                        "Temporary file not found or expired: {$raw}. "
-                        . 'Upload your files first via POST /api/v1/media/upload-multiple and pass the returned paths in the media array.',
-                    ],
-                ]);
-            }
-
-            $movedPath = MediaService::move('tmp', 'public', $normalized, $folder);
-
-            $incident->media()->create([
-                'file_url' => asset('storage/' . $movedPath),
-                'uploaded_by' => $uploadedBy,
-                'uploaded_at' => now(),
-            ]);
+        $resolved = $this->resolveAuthorizedSiteId($siteId);
+        if ($resolved === null) {
+            throw ValidationException::withMessages(['site_id' => 'Select a site.']);
         }
+
+        return $resolved;
     }
 }

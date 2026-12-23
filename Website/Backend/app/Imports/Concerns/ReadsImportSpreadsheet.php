@@ -19,8 +19,7 @@ trait ReadsImportSpreadsheet
         $reader->setLoadSheetsOnly([$resolvedSheet]);
 
         if ($startRow !== null && $endRow !== null) {
-            $reader->setReadFilter(new class($resolvedSheet, $startRow, $endRow) implements \PhpOffice\PhpSpreadsheet\Reader\IReadFilter
-            {
+            $reader->setReadFilter(new class ($resolvedSheet, $startRow, $endRow) implements \PhpOffice\PhpSpreadsheet\Reader\IReadFilter {
                 public function __construct(
                     private string $sheetName,
                     private int $startRow,

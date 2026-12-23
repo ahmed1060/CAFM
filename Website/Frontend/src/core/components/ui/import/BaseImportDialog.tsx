@@ -71,7 +71,7 @@ export default function BaseImportDialog({
   children,
   file,
   onFileChange,
-  accept = ".xlsx,.xls,.csv",
+  accept = ".xlsx,.xls",
   maxFiles = 1,
   uploadLabel,
   onImport,

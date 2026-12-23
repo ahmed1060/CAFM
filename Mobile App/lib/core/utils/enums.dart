@@ -1,24 +1,11 @@
 import 'package:flutter/cupertino.dart';
 import 'package:tameer_client/core/utils/app_constants.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
-
-enum CompanyTypeEnum {
-  corporation(id: 1, name: 'CORPORATION'),
-  llc(id: 2, name: 'LLC'),
-  partnership(id: 3, name: 'PARTNERSHIP'),
-  soleProprietorship(id: 4, name: 'SOLE_PROPRIETORSHIP'),
-  nonProfit(id: 5, name: 'NON_PROFIT'),
-  government(id: 6, name: 'GOVERNMENT');
-
-  final int id;
-  final String name;
-
-  const CompanyTypeEnum({required this.id, required this.name});
-}
+import '../../l10n/enum_labels.dart';
 
 enum AssetStatusEnum with LocalizedEnumMixin {
   operational(id: 1, name: 'operational', nameAr: "تشغيلي"),
-  underMaintenance(id: 2, name: 'underMaintenance', nameAr: "تحت الصيانة"),
+  underMaintenance(id: 2, name: 'under_maintenance', nameAr: "تحت الصيانة"),
   offline(id: 3, name: 'offline', nameAr: "خارج الخدمة"),
   critical(id: 4, name: 'critical', nameAr: "حالة حرجة");
 
@@ -45,17 +32,6 @@ enum AssetStatusEnum with LocalizedEnumMixin {
       return null;
     }
   }
-}
-
-enum AssetCategoryLevelEnum {
-  category(id: 1, name: 'CATEGORY'),
-  subCategory(id: 2, name: 'SUB_CATEGORY'),
-  type(id: 3, name: 'TYPE');
-
-  final int id;
-  final String name;
-
-  const AssetCategoryLevelEnum({required this.id, required this.name});
 }
 
 enum PpmPlanStatusEnum with LocalizedEnumMixin{
@@ -91,34 +67,9 @@ enum PpmPlanStatusEnum with LocalizedEnumMixin{
   }
 }
 
-enum OpenPpmStatusEnum {
-  pendingAssignment(id: 1, name: 'PENDING_ASSIGNMENT'),
-  assigned(id: 2, name: 'ASSIGNED'),
-  inProgress(id: 3, name: 'IN_PROGRESS'),
-  completed(id: 4, name: 'COMPLETED'),
-  overdue(id: 5, name: 'OVERDUE');
-
-  final int id;
-  final String name;
-
-  const OpenPpmStatusEnum({required this.id, required this.name});
-}
-
-enum IncidentStatusEnum {
-  reported(id: 1, name: 'REPORTED'),
-  investigating(id: 2, name: 'INVESTIGATING'),
-  resolved(id: 3, name: 'RESOLVED'),
-  closed(id: 4, name: 'CLOSED');
-
-  final int id;
-  final String name;
-
-  const IncidentStatusEnum({required this.id, required this.name});
-}
-
 enum IncidentSeverityEnum with LocalizedEnumMixin {
   minor(id: 1, name: 'Minor', nameAr: "طفيف"),
-  moderate(id: 2, name: 'Major', nameAr: "متوسط"),
+  moderate(id: 2, name: 'Moderate', nameAr: "متوسط"),
   serious(id: 3, name: 'Serious', nameAr: "خطير"),
   critical(id: 4, name: 'Critical', nameAr: "حرج");
 
@@ -189,27 +140,17 @@ enum IncidentClassificationEnum with LocalizedEnumMixin {
   }
 }
 
-enum SafetyCategoryEnum {
-  preWork(id: 1, name: 'PRE_WORK'),
-  activeWork(id: 2, name: 'ACTIVE_WORK'),
-  postWork(id: 3, name: 'POST_WORK'),
-  equipmentTools(id: 4, name: 'EQUIPMENT_TOOLS'),
-  safetyIsolation(id: 5, name: 'SAFETY_ISOLATION'),
-  emergency(id: 6, name: 'EMERGENCY');
-
-  final int id;
-  final String name;
-
-  const SafetyCategoryEnum({required this.id, required this.name});
-}
-
 mixin LocalizedEnumMixin {
   String get name;
 
   String get nameAr;
 
   String getName(BuildContext context) {
-    if (AppLocalizations.of(context)!.localeName == AppConstants.ARABIC) {
+    final l10n = AppLocalizations.of(context)!;
+    // The ARB files hold every label (CLS-11, P1-42); name and nameAr are the fallback.
+    final label = enumLabel(l10n, this);
+    if (label != null) return label;
+    if (l10n.localeName == AppConstants.ARABIC) {
       return nameAr;
     }
     return toNormalCase(name.replaceAll("_", " "));
@@ -235,6 +176,7 @@ mixin LocalizedEnumMixin {
 //
 
 enum UserRoleEnum with LocalizedEnumMixin {
+  superAdmin(id: 'super_admin', name: 'Super Admin', nameAr: 'مدير المنصة'),
   admin(id: 'admin', name: 'Admin', nameAr: 'مدير النظام'),
   siteManager(id: 'site_manager', name: 'Site Manager', nameAr: 'مدير الموقع'),
   supervisor(id: 'supervisor', name: 'Supervisor', nameAr: 'مشرف'),
@@ -252,8 +194,6 @@ enum UserRoleEnum with LocalizedEnumMixin {
     required this.name,
     required this.nameAr,
   });
-
-  static List<UserRoleEnum> signupRoles = [technician, clientUser];
 
   /// Convert id from API to enum
   static UserRoleEnum fromId(String id) {
@@ -307,85 +247,9 @@ enum UserStatusEnum with LocalizedEnumMixin {
 // ================= SITE =================
 //
 
-enum SiteTypeEnum with LocalizedEnumMixin {
-  mall(id: 1, name: 'MALL', nameAr: 'مول تجاري'),
-  hospital(id: 2, name: 'HOSPITAL', nameAr: 'مستشفى'),
-  residential(id: 3, name: 'RESIDENTIAL', nameAr: 'سكني'),
-  commercial(id: 4, name: 'COMMERCIAL', nameAr: 'تجاري'),
-  industrial(id: 5, name: 'INDUSTRIAL', nameAr: 'صناعي'),
-  educational(id: 6, name: 'EDUCATIONAL', nameAr: 'تعليمي'),
-  office(id: 7, name: 'OFFICE', nameAr: 'مكاتب');
-
-  final int id;
-  @override
-  final String name;
-  @override
-  final String nameAr;
-
-  const SiteTypeEnum({
-    required this.id,
-    required this.name,
-    required this.nameAr,
-  });
-}
-
-enum SiteStatusEnum with LocalizedEnumMixin {
-  active(id: 1, name: 'ACTIVE', nameAr: 'نشط'),
-  inactive(id: 2, name: 'INACTIVE', nameAr: 'غير نشط'),
-  underMaintenance(id: 3, name: 'UNDER_MAINTENANCE', nameAr: 'تحت الصيانة');
-
-  final int id;
-  @override
-  final String name;
-  @override
-  final String nameAr;
-
-  const SiteStatusEnum({
-    required this.id,
-    required this.name,
-    required this.nameAr,
-  });
-}
-
 //
 // ================= CONTRACT =================
 //
-
-enum ContractTypeEnum with LocalizedEnumMixin {
-  standardSupport(id: 1, name: 'STANDARD_SUPPORT', nameAr: 'دعم قياسي'),
-  premiumSupport(id: 2, name: 'PREMIUM_SUPPORT', nameAr: 'دعم مميز'),
-  basicSupport(id: 3, name: 'BASIC_SUPPORT', nameAr: 'دعم أساسي'),
-  custom(id: 4, name: 'CUSTOM', nameAr: 'مخصص');
-
-  final int id;
-  @override
-  final String name;
-  @override
-  final String nameAr;
-
-  const ContractTypeEnum({
-    required this.id,
-    required this.name,
-    required this.nameAr,
-  });
-}
-
-enum WorkingHoursTypeEnum with LocalizedEnumMixin {
-  hours24(id: 1, name: 'HOURS_24', nameAr: '24 ساعة'),
-  shiftBased(id: 2, name: 'SHIFT_BASED', nameAr: 'بنظام الورديات');
-
-  final int id;
-  @override
-  final String name;
-  @override
-  final String nameAr;
-
-  const WorkingHoursTypeEnum({
-    required this.id,
-    required this.name,
-    required this.nameAr,
-  });
-}
 
 //
 // ================= WORK ORDER =================
@@ -468,44 +332,6 @@ enum WorkOrderTypeEnum with LocalizedEnumMixin {
 //
 // ================= REMAINING ENUMS =================
 //
-
-enum FrequencyEnum with LocalizedEnumMixin {
-  daily(id: 1, name: 'DAILY', nameAr: 'يومي'),
-  weekly(id: 2, name: 'WEEKLY', nameAr: 'أسبوعي'),
-  monthly(id: 3, name: 'MONTHLY', nameAr: 'شهري'),
-  quarterly(id: 4, name: 'QUARTERLY', nameAr: 'ربع سنوي'),
-  yearly(id: 5, name: 'YEARLY', nameAr: 'سنوي');
-
-  final int id;
-  @override
-  final String name;
-  @override
-  final String nameAr;
-
-  const FrequencyEnum({
-    required this.id,
-    required this.name,
-    required this.nameAr,
-  });
-}
-
-enum MediaTypeEnum with LocalizedEnumMixin {
-  image(id: 1, name: 'IMAGE', nameAr: 'صورة'),
-  document(id: 2, name: 'DOCUMENT', nameAr: 'مستند'),
-  video(id: 3, name: 'VIDEO', nameAr: 'فيديو');
-
-  final int id;
-  @override
-  final String name;
-  @override
-  final String nameAr;
-
-  const MediaTypeEnum({
-    required this.id,
-    required this.name,
-    required this.nameAr,
-  });
-}
 
 enum ServiceTypeEnum with LocalizedEnumMixin {
   maintenance(id: 1, name: 'MAINTENANCE', nameAr: 'صيانة'),

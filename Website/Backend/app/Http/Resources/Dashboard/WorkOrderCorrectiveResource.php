@@ -25,6 +25,12 @@ class WorkOrderCorrectiveResource extends JsonResource
             'work_order_type' => $this->work_order_type,
             'service_type' => $this->service_type,
             'maintenance_category' => $this->maintenance_category,
+            // P1-31 (D1): the category of the request's department.
+            'department_category_id' => $this->department_category_id,
+            'department_category' => $this->whenLoaded('departmentCategory', fn () => $this->departmentCategory ? [
+                'id' => $this->departmentCategory->id,
+                'name' => $this->departmentCategory->getTranslations('name'),
+            ] : null),
             'priority' => $this->priority,
             'description' => $this->description,
             'asset_id' => $this->asset_id,
@@ -32,7 +38,7 @@ class WorkOrderCorrectiveResource extends JsonResource
             'external_source' => $this->external_source,
             'photos' => $this->whenLoaded('media', fn () => $this->media->map(fn ($m) => [
                 'id' => $m->id,
-                'file_url' => MediaService::publicUrl($m->file_url),
+                'file_url' => MediaService::fileUrl($m->file_url),
                 'uploaded_by' => $m->uploaded_by,
             ])),
         ];

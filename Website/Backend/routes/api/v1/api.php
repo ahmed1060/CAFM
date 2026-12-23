@@ -1,7 +1,5 @@
 <?php
 
-use App\Events\NotificationEvent;
-use App\Events\TestReverbEvent;
 use App\Http\Controllers\Dashboard\Assets\AssetCategoryController;
 use App\Http\Controllers\Dashboard\Assets\AssetController;
 use App\Http\Controllers\Dashboard\Assets\AssetMediaController;
@@ -10,12 +8,13 @@ use App\Http\Controllers\Dashboard\Buildings\BuildingController;
 use App\Http\Controllers\Dashboard\Checklists\ChecklistController;
 use App\Http\Controllers\Dashboard\ChecklistTaskGroups\ChecklistTaskGroupController;
 use App\Http\Controllers\Dashboard\Companies\CompanyController;
+use App\Http\Controllers\Dashboard\Companies\CompanyDefaultSlaController;
 use App\Http\Controllers\Dashboard\Departments\DepartmentController;
+use App\Http\Controllers\Dashboard\Exports\ExportBatchController;
 use App\Http\Controllers\Dashboard\Floors\FloorController;
 use App\Http\Controllers\Dashboard\Home\DashboardCardDetailsController;
 use App\Http\Controllers\Dashboard\Home\HomeDashboardController;
 use App\Http\Controllers\Dashboard\Imports\ImportBatchController;
-use App\Http\Controllers\Dashboard\Exports\ExportBatchController;
 use App\Http\Controllers\Dashboard\Incidents\IncidentController;
 use App\Http\Controllers\Dashboard\Incidents\IncidentMediaController;
 use App\Http\Controllers\Dashboard\Logs\SystemLogController;
@@ -29,7 +28,9 @@ use App\Http\Controllers\Dashboard\ReferenceData\ServiceTypeController;
 use App\Http\Controllers\Dashboard\Reports\AnalyticsController;
 use App\Http\Controllers\Dashboard\Roles\RolePermissionController;
 use App\Http\Controllers\Dashboard\Settings\SettingsController;
+use App\Http\Controllers\Dashboard\Sites\SiteArchiveController;
 use App\Http\Controllers\Dashboard\Sites\SiteController;
+use App\Http\Controllers\Dashboard\Sites\SiteDepartmentController;
 use App\Http\Controllers\Dashboard\Sites\SiteServiceSlaController;
 use App\Http\Controllers\Dashboard\Supervisor\SupervisorHomeController;
 use App\Http\Controllers\Dashboard\Units\UnitController;
@@ -44,67 +45,41 @@ use App\Http\Controllers\Mobile\Dashboard\MobileDashboardController;
 use App\Http\Controllers\Mobile\Reports\MobileReportsController;
 use App\Http\Controllers\Website\Auth\AuthController;
 use App\Http\Controllers\Website\General\Media\MediaController;
-use App\Models\User;
+use App\Http\Controllers\Website\General\Media\MediaFileController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('auth')->group(function () {
-    Route::get('/sites', [AuthController::class, 'sitesForRegistration']);
+// SEC-15 (owner decision 15 Dec 2026): no self-registration. Accounts are created by admins,
+// so the public sign-up and its site list are gone.
+Route::prefix('auth')->middleware('throttle:auth')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('license');
-    Route::post('/register', [AuthController::class, 'register']);
     Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
     Route::post('/verify-reset-otp', [AuthController::class, 'verifyForgotPasswordOtp']);
     Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 });
 
 
-Route::get('/test-notification-mail', function () {
-    /** @var \App\Models\User|null $user */
-    $user = User::first();
-
-    if (! $user) {
-        return 'No users found in database.';
-    }
-
-    if (! $user->email) {
-        return 'User has no email.';
-    }
-
-    event(new NotificationEvent(
-        receiver: $user,
-        sender: $user,
-        title: 'Test notification mail',
-        content: 'This is a test notification sent via NotificationEvent and NotificationEmail.',
-        reference: $user,
-        sendEmail: true
-    ));
-
-    return 'NotificationEvent dispatched. Check queue worker and your inbox/logs.';
-});
-
-
-Route::get('test-reverb', function () {
-    $user = User::firstOrFail();
-
-    event(new TestReverbEvent($user->id, 'Hello from Reverb (API test)!'));
-
-    return response()->json(['status' => 'sent']);
-});
-
-
-
-
+// Private attachments (P1-13). Image tags can't send a token, so access rests on the
+// signed, short-lived link, which is only issued inside responses the user may read.
+// Not rate-limited: one page can show many images.
+Route::get('media/file', [MediaFileController::class, 'show'])
+    ->middleware('signed:relative')
+    ->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class.':api')
+    ->name('media.file');
 
 // Routes that require auth but NOT a selected/authorized current site (e.g., set current site, upload temp media).
-Route::middleware(['auth:sanctum', 'license'])->group(function () {
+Route::middleware(['auth:sanctum', 'license'])->prefix('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::post('/2fa/send', [AuthController::class, 'sendTwoFactorCode']);
+    Route::post('/2fa/verify', [AuthController::class, 'verifyTwoFactorCode'])->middleware('mobile.access');
+});
+
+Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'mobile.access'])->group(function () {
 
     // Auth routes
     Route::prefix('auth')->group(function () {
         Route::get('/profile', [AuthController::class, 'profile']);
         Route::put('/profile', [AuthController::class, 'updateProfile']);
-        Route::post('/logout', [AuthController::class, 'logout']);
         Route::delete('/delete-account', [AuthController::class, 'deleteAccount']);
-        Route::post('/2fa/send', [AuthController::class, 'sendTwoFactorCode']);
-        Route::post('/2fa/verify', [AuthController::class, 'verifyTwoFactorCode']);
         Route::post('/change-password', [AuthController::class, 'changePassword']);
         Route::get('/security-overview', [AuthController::class, 'securityOverview']);
         Route::delete('/sessions', [AuthController::class, 'revokeSession']);
@@ -121,7 +96,7 @@ Route::middleware(['auth:sanctum', 'license'])->group(function () {
 });
 
 // Main dashboard API routes require auth + current site access.
-Route::middleware(['auth:sanctum', 'license', 'current.site'])->group(function () {
+Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'mobile.access', 'current.site'])->group(function () {
 
     Route::get('reports/dashboard', HomeDashboardController::class);
     Route::get('reports/dashboard/cards/{card_key}/details', DashboardCardDetailsController::class);
@@ -140,6 +115,9 @@ Route::middleware(['auth:sanctum', 'license', 'current.site'])->group(function (
     // Companies routes
     Route::get('companies/stats', [CompanyController::class, 'stats']);
     Route::get('companies/export', [CompanyController::class, 'export']);
+    // P1-29: company-wide default SLA per priority (used when a site has no SLA of its own).
+    Route::get('companies/{company}/default-slas', [CompanyDefaultSlaController::class, 'index']);
+    Route::put('companies/{company}/default-slas', [CompanyDefaultSlaController::class, 'update']);
     Route::apiResource('companies', CompanyController::class);
 
     // Settings routes (admin-only sections: client info, notifications, security)
@@ -154,9 +132,17 @@ Route::middleware(['auth:sanctum', 'license', 'current.site'])->group(function (
     Route::post('sites/import', [SiteController::class, 'import']);
     Route::get('sites/export-full', [SiteController::class, 'exportFull']);
     Route::get('sites/export', [SiteController::class, 'export']);
+    // P1-27: archive of deleted sites (super admin only). Registered before the resource so 'archived' is not read as a site id.
+    Route::get('sites/archived', [SiteArchiveController::class, 'index']);
+    Route::get('sites/archived/{id}', [SiteArchiveController::class, 'show']);
+    Route::post('sites/archived/{id}/restore', [SiteArchiveController::class, 'restore']);
+    Route::delete('sites/archived/{id}', [SiteArchiveController::class, 'destroy']);
     Route::apiResource('sites', SiteController::class);
     // V7 / CAFM Industrial (S2, decision M2): per-site "Require machine scan"
     Route::put('sites/{id}/industrial-settings', [\App\Http\Controllers\Dashboard\Sites\SiteIndustrialSettingsController::class, 'update']);
+    // P1-31 (D1): the departments a site offers.
+    Route::get('sites/{id}/departments', [SiteDepartmentController::class, 'index']);
+    Route::put('sites/{id}/departments', [SiteDepartmentController::class, 'update']);
     Route::patch('sites/{id}/deactivate', [SiteController::class, 'deactivate']);
     Route::post('sites/{id}/assign-manager', [SiteController::class, 'assignManager']);
     Route::apiResource('site-service-slas', SiteServiceSlaController::class);
@@ -179,7 +165,13 @@ Route::middleware(['auth:sanctum', 'license', 'current.site'])->group(function (
     Route::apiResource('units', UnitController::class);
 
     // Departments routes
+    Route::get('departments/options', [DepartmentController::class, 'options']);
     Route::apiResource('departments', DepartmentController::class);
+    // P1-31 (D1): a department's categories.
+    Route::get('departments/{id}/categories', [DepartmentController::class, 'categories']);
+    Route::post('departments/{id}/categories', [DepartmentController::class, 'storeCategory']);
+    Route::put('departments/{id}/categories/{categoryId}', [DepartmentController::class, 'updateCategory']);
+    Route::delete('departments/{id}/categories/{categoryId}', [DepartmentController::class, 'destroyCategory']);
 
     // Users routes
     Route::get('users/stats', [UserController::class, 'stats']);
@@ -215,6 +207,9 @@ Route::middleware(['auth:sanctum', 'license', 'current.site'])->group(function (
     Route::get('notifications/unread-count', [DashboardNotificationController::class, 'unreadNotificationsCount']);
     Route::get('notifications/{notification}', [DashboardNotificationController::class, 'show']);
     Route::put('notifications/mark', [DashboardNotificationController::class, 'markMyNotificationsAsRead']);
+    // Marks one notification read, on purpose (FE-11). GET /notifications/{id} still marks it read
+    // too, for the mobile builds already installed that still open it with a GET.
+    Route::patch('notifications/{notification}/read', [DashboardNotificationController::class, 'markAsRead']);
 
     Route::get('system-logs', [SystemLogController::class, 'index']);
     Route::get('system-logs/{system_log}', [SystemLogController::class, 'show']);

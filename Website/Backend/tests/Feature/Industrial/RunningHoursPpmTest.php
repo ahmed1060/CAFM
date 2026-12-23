@@ -6,6 +6,7 @@ use App\Enums\FrequencyEnum;
 use App\Enums\IndustrialLevelEnum;
 use App\Enums\MeterReadingSourceEnum;
 use App\Enums\PpmPlanStatusEnum;
+use App\Enums\SiteStatusEnum;
 use App\Enums\SystemLogAction;
 use App\Enums\UserRoleEnum;
 use App\Enums\WorkOrderStatusEnum;
@@ -14,6 +15,7 @@ use App\Models\Asset;
 use App\Models\AssetPpmSchedule;
 use App\Models\PpmPlan;
 use App\Models\Site;
+use App\Models\User;
 use App\Models\WorkOrder;
 use Carbon\Carbon;
 use Database\Seeders\RolePermissionSeeder;
@@ -45,7 +47,8 @@ class RunningHoursPpmTest extends TestCase
         parent::tearDown();
     }
 
-    private function plan(Site $site, array $assets, array $attrs = []): PpmPlan
+    /** A plan counted per machine gets a checklist covering each machine, unless $withChecklist is false. */
+    private function plan(Site $site, array $assets, array $attrs = [], bool $withChecklist = true): PpmPlan
     {
         $this->planSerial++;
         $plan = PpmPlan::query()->create(array_merge([
@@ -56,6 +59,12 @@ class RunningHoursPpmTest extends TestCase
             'site_id' => $site->id,
         ], $attrs));
         $plan->assets()->attach(collect($assets)->pluck('id')->all());
+        $machineSchedule = ($attrs['hours_interval'] ?? null) !== null || ($attrs['calendar_every'] ?? null) !== null;
+        if ($withChecklist && $machineSchedule) {
+            foreach ($assets as $asset) {
+                $plan->checklists()->attach($this->makeChecklist($site, $asset, 'Checks '.$this->planSerial.'-'.$asset->id)->id);
+            }
+        }
 
         return $plan;
     }
@@ -112,6 +121,25 @@ class RunningHoursPpmTest extends TestCase
         $this->assertTrue(json_decode($log->metadata, true)['reading_given_at_finish']);
     }
 
+    public function test_a_number_already_taken_is_skipped_and_the_ppm_is_still_created(): void
+    {
+        // Cleanup of Dec 23 (P1-26): a number set by hand or imported clashes with the counter's
+        // next one. As the classic generator, the machine PPM takes a fresh number and is created.
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $plan = $this->plan($site, [$machine], ['hours_interval' => 500]);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::TECHNICIAN, $site));
+        $this->read($machine, 1000)->assertCreated();
+
+        WorkOrder::factory()->create(['site_id' => $site->id, 'wo_number' => 'WO-2026-001']);
+        DB::table('number_sequences')->updateOrInsert(['key' => 'work_orders:2026'], ['last_value' => 0, 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->read($machine, 1500)->assertCreated();
+        $ppm = $this->ppmsOf($plan)->sole();
+        $this->assertSame('WO-2026-002', $ppm->wo_number);
+        $this->assertSame(1, WorkOrder::query()->where('wo_number', 'WO-2026-001')->count());
+    }
+
     public function test_whichever_comes_first_the_calendar_limit_creates_it_in_the_daily_run(): void
     {
         $site = $this->makeSite();
@@ -138,6 +166,21 @@ class RunningHoursPpmTest extends TestCase
         $sixMonths = $this->plan($site, [$machine], ['calendar_every' => 6, 'frequency' => FrequencyEnum::MONTHLY, 'start_date' => '2026-12-01']);
         $threeDays = $this->plan($site, [$machine], ['calendar_every' => 3, 'frequency' => FrequencyEnum::DAILY, 'start_date' => '2026-12-01']);
         $classic = $this->plan($site, [$machine], ['frequency' => FrequencyEnum::MONTHLY, 'next_due' => '2026-12-13']);
+        // Phase 1 (P1-34, CLS-08): the classic generator skips an asset with no checklist tasks.
+        $checklist = \App\Models\Checklist::query()->create([
+            'site_id' => $site->id,
+            'asset_id' => $machine->id,
+            'name' => ['en' => 'Seamer checks', 'ar' => 'Seamer checks'],
+            'frequency' => FrequencyEnum::MONTHLY,
+        ]);
+        $checklist->sites()->syncWithoutDetaching([$site->id]);
+        \App\Models\MaintenanceTask::query()->create([
+            'checklist_id' => $checklist->id,
+            'name' => ['en' => 'Check the seaming roll'],
+            'required' => true,
+            'order' => 1,
+        ]);
+        $classic->checklists()->attach($checklist->id);
         $this->makeUser(UserRoleEnum::SUPERVISOR, $site); // work orders need a creator
 
         $this->artisan('ppm:generate-running-hours')->assertSuccessful();
@@ -236,8 +279,19 @@ class RunningHoursPpmTest extends TestCase
         $site = $this->makeSite();
         $machine = $this->makeMachine($site);
         Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN, $site));
+        // Phase 1: a plan has a department (P1-32) and a checklist that covers its asset (P1-34).
+        $department = $this->makeDepartment($site);
+        $checklist = \App\Models\Checklist::query()->create([
+            'site_id' => $site->id,
+            'asset_id' => $machine->id,
+            'name' => ['en' => 'Seamer checks', 'ar' => 'Seamer checks'],
+            'frequency' => FrequencyEnum::MONTHLY,
+        ]);
+        $checklist->sites()->syncWithoutDetaching([$site->id]);
 
         $id = $this->postJson('/api/v1/ppm-plans', [
+            'department_id' => $department->id,
+            'checklist_ids' => [$checklist->id],
             'name' => ['en' => 'Seamer 3000 h', 'ar' => 'Seamer 3000 h'],
             'frequency' => FrequencyEnum::MONTHLY,
             'status' => PpmPlanStatusEnum::ACTIVE,
@@ -259,5 +313,173 @@ class RunningHoursPpmTest extends TestCase
         $this->putJson("/api/v1/ppm-plans/{$id}", ['hours_interval' => null, 'calendar_every' => null])->assertSuccessful();
         $plan = PpmPlan::query()->findOrFail($id);
         $this->assertNull(\App\Services\Industrial\RunningHoursSchedule::triggerLabel($plan));
+    }
+
+    public function test_a_running_hours_schedule_needs_every_asset_to_be_industrial(): void
+    {
+        // Merge decision #12 (owner, Dec 22): running hours only when all the plan's assets are Industrial.
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $pump = $this->makeAsset($site, ['asset_domain' => \App\Enums\AssetDomainEnum::FACILITY]);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN, $site));
+        $department = $this->makeDepartment($site);
+        $checklistIds = [];
+        foreach ([$machine, $pump] as $asset) {
+            $checklist = \App\Models\Checklist::query()->create([
+                'site_id' => $site->id,
+                'asset_id' => $asset->id,
+                'name' => ['en' => 'Checks '.$asset->id, 'ar' => 'Checks '.$asset->id],
+                'frequency' => FrequencyEnum::MONTHLY,
+            ]);
+            $checklist->sites()->syncWithoutDetaching([$site->id]);
+            $checklistIds[] = $checklist->id;
+        }
+        $body = [
+            'name' => ['en' => 'Mixed 500 h', 'ar' => 'Mixed 500 h'],
+            'frequency' => FrequencyEnum::MONTHLY,
+            'status' => PpmPlanStatusEnum::ACTIVE,
+            'site_id' => $site->id,
+            'start_date' => '2026-12-01',
+            'department_id' => $department->id,
+            'checklist_ids' => $checklistIds,
+            'hours_interval' => 500,
+            'asset_ids' => [$machine->id, $pump->id],
+        ];
+
+        $this->postJson('/api/v1/ppm-plans', $body)->assertStatus(422)->assertJsonValidationErrors('hours_interval');
+
+        // The same plan on dates alone is fine.
+        unset($body['hours_interval']);
+        $this->postJson('/api/v1/ppm-plans', $body)->assertSuccessful();
+    }
+
+    public function test_a_machine_schedule_plan_needs_a_checklist(): void
+    {
+        // Owner decision (Dec 22, "لازم التشيك ليست يبقى اجباري").
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN, $site));
+        $department = $this->makeDepartment($site);
+        $body = [
+            'department_id' => $department->id,
+            'name' => ['en' => 'Seamer 500 h', 'ar' => 'Seamer 500 h'],
+            'frequency' => FrequencyEnum::MONTHLY,
+            'status' => PpmPlanStatusEnum::ACTIVE,
+            'site_id' => $site->id,
+            'start_date' => '2026-12-01',
+            'hours_interval' => 500,
+        ];
+
+        $this->postJson('/api/v1/ppm-plans', $body)->assertStatus(422)->assertJsonValidationErrors('checklist_ids');
+        $this->postJson('/api/v1/ppm-plans', array_merge($body, ['calendar_every' => 1, 'hours_interval' => null, 'checklist_ids' => []]))
+            ->assertStatus(422)->assertJsonValidationErrors('checklist_ids');
+
+        // A classic plan keeps Phase 1's rules: no checklist and no asset is still allowed.
+        unset($body['hours_interval']);
+        $this->postJson('/api/v1/ppm-plans', $body)->assertSuccessful();
+
+        $checklist = $this->makeChecklist($site, $machine);
+        $id = $this->postJson('/api/v1/ppm-plans', array_merge($body, [
+            'hours_interval' => 500, 'checklist_ids' => [$checklist->id], 'asset_ids' => [$machine->id],
+        ]))->assertSuccessful()->json('data.id');
+
+        // Taking the checklist off is refused (Phase 1's asset rule says so first here); other edits go through.
+        $this->putJson("/api/v1/ppm-plans/{$id}", ['checklist_ids' => []])->assertStatus(422);
+        $noAssets = $this->postJson('/api/v1/ppm-plans', array_merge($body, [
+            'hours_interval' => 500, 'checklist_ids' => [$checklist->id],
+        ]))->assertSuccessful()->json('data.id');
+        $this->putJson("/api/v1/ppm-plans/{$noAssets}", ['checklist_ids' => []])->assertStatus(422)->assertJsonValidationErrors('checklist_ids');
+        $this->putJson("/api/v1/ppm-plans/{$id}", ['name' => ['en' => 'Seamer 600 h', 'ar' => 'Seamer 600 h']])->assertSuccessful();
+        $this->assertSame([$checklist->id], PpmPlan::query()->findOrFail($id)->checklists()->pluck('ppm_checklists.id')->all());
+    }
+
+    public function test_turning_a_classic_plan_into_a_machine_schedule_needs_a_checklist(): void
+    {
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $plan = $this->plan($site, [$machine]);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN, $site));
+
+        $this->putJson("/api/v1/ppm-plans/{$plan->id}", ['hours_interval' => 500])->assertStatus(422)->assertJsonValidationErrors('checklist_ids');
+        $this->assertNull($plan->fresh()->hours_interval);
+
+        $checklist = $this->makeChecklist($site, $machine);
+        $this->putJson("/api/v1/ppm-plans/{$plan->id}", ['hours_interval' => 500, 'checklist_ids' => [$checklist->id]])->assertSuccessful();
+        $this->assertSame(500, $plan->fresh()->hours_interval);
+    }
+
+    public function test_a_machine_that_no_checklist_covers_gets_no_work_order(): void
+    {
+        // Older plans saved before the rule: no work order without steps, as the classic generator.
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $covered = $this->makeMachine($site);
+        $plan = $this->plan($site, [$machine, $covered], ['calendar_every' => 3, 'frequency' => FrequencyEnum::DAILY, 'start_date' => '2026-12-01'], false);
+        $plan->checklists()->attach($this->makeChecklist($site, $covered)->id);
+        $this->makeUser(UserRoleEnum::SUPERVISOR, $site);
+        \Illuminate\Support\Facades\Log::spy();
+
+        $this->artisan('ppm:generate-running-hours')->assertSuccessful();
+
+        $this->assertSame([$covered->id], $this->ppmsOf($plan)->pluck('asset_id')->map(fn ($id) => (int) $id)->all());
+        $this->assertSame(1, $this->ppmsOf($plan)->sole()->maintenanceTasks()->count());
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->withArgs(
+            fn ($message, $context = []) => $message === 'ppm.running_hours.skipped'
+                && $context['asset_id'] === $machine->id && $context['reason'] === 'no_checklist_tasks'
+        )->once();
+    }
+
+    public function test_a_site_that_is_not_working_gets_no_machine_ppm_until_it_is(): void
+    {
+        // The classic generator's rule (P1-27, DB-04): only Active and Under maintenance sites get
+        // PPM work orders. The count goes on meanwhile, so what is due comes with the first run after.
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $hours = $this->plan($site, [$machine], ['hours_interval' => 500]);
+        $calendar = $this->plan($site, [$machine], ['calendar_every' => 3, 'frequency' => FrequencyEnum::DAILY, 'start_date' => '2026-12-01']);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN, $site));
+
+        foreach ([SiteStatusEnum::PENDING_ONBOARDING, SiteStatusEnum::INACTIVE] as $i => $status) {
+            $site->update(['status' => $status]);
+            $this->read($machine, 1000 + $i * 600)->assertCreated();
+            $this->artisan('ppm:generate-running-hours')->assertSuccessful();
+            $this->assertCount(0, $this->ppmsOf($hours));
+            $this->assertCount(0, $this->ppmsOf($calendar));
+        }
+        $this->assertSame(1500.0, $this->schedule($hours, $machine)->due_hours);
+
+        $site->update(['status' => SiteStatusEnum::UNDER_MAINTENANCE]);
+        $this->artisan('ppm:generate-running-hours')->assertSuccessful();
+        $this->assertCount(1, $this->ppmsOf($hours));
+        $this->assertCount(1, $this->ppmsOf($calendar));
+    }
+
+    public function test_an_archived_site_gets_no_machine_ppm(): void
+    {
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $plan = $this->plan($site, [$machine], ['calendar_every' => 3, 'frequency' => FrequencyEnum::DAILY, 'start_date' => '2026-12-01']);
+        $site->forceFill(['archived_at' => now()])->save();
+
+        $this->artisan('ppm:generate-running-hours')->assertSuccessful();
+
+        $this->assertCount(0, $this->ppmsOf($plan));
+    }
+
+    public function test_a_machine_ppm_starts_its_history_and_the_system_log_as_a_classic_one(): void
+    {
+        // Question b of the hand-off of Dec 23.
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $plan = $this->plan($site, [$machine], ['calendar_every' => 3, 'frequency' => FrequencyEnum::DAILY, 'start_date' => '2026-12-01']);
+
+        $this->artisan('ppm:generate-running-hours')->assertSuccessful();
+
+        $ppm = $this->ppmsOf($plan)->sole();
+        $row = $ppm->statusHistory()->sole();
+        $this->assertSame([WorkOrderStatusEnum::SUBMITTED, User::systemAccountId()], [(int) $row->status, (int) $row->changed_by]);
+        $this->assertSame('Scheduled PPM work order created', $row->comments);
+        $log = DB::table('system_logs')->where('action', SystemLogAction::WORK_ORDER_CREATED)->sole();
+        $this->assertSame([$ppm->id, 'ppm', $plan->id], [(int) $log->subject_id, json_decode($log->metadata, true)['stream'], json_decode($log->metadata, true)['ppm_plan_id']]);
     }
 }

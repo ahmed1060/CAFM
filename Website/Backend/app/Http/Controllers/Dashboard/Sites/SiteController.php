@@ -15,28 +15,31 @@ use App\Exports\SiteScopedFullDataExport;
 use App\Exports\SiteTemplateExport;
 use App\Exports\StreamingXlsxXml;
 use App\Http\Controllers\Controller;
-use App\Jobs\GenerateSiteFullExportJob;
-use App\Models\ExportBatch;
 use App\Http\Requests\Dashboard\Sites\AssignSiteManagerRequest;
 use App\Http\Requests\Dashboard\Sites\ImportSitesRequest;
 use App\Http\Requests\Dashboard\Sites\StoreSiteRequest;
 use App\Http\Requests\Dashboard\Sites\UpdateSiteRequest;
 use App\Http\Resources\Dashboard\SiteResource;
+use App\Jobs\GenerateSiteFullExportJob;
+use App\Models\ExportBatch;
 use App\Models\Site;
 use App\Models\User;
+use App\Services\Industrial\SiteDomainGuard;
 use App\Services\QueuedImportService;
 use App\Services\SiteService;
+use App\Support\PublicErrorMessage;
+use App\Support\QueuedListExport;
 use App\Support\SiteExportScope;
 use App\Support\TranslatableSearch;
+use App\Support\WritesListExport;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-class SiteController extends Controller
+class SiteController extends Controller implements WritesListExport
 {
     use HandlesSiteScoping;
 
@@ -74,8 +77,11 @@ class SiteController extends Controller
         $searchKey = $this->pullSitesSearchKey($request);
 
         $sites = $this->siteService->list(
-            withRelations: ['company', 'zones', 'users', 'manager'],
+            // P1-39 (PERF-02e): counted in SQL instead of loading every zone and user of every site.
+            withRelations: ['company', 'manager'],
             withCountRelations: [
+                'zones as zones_count',
+                'users as users_count',
                 'assets as assets_count',
                 'assets as active_assets_count' => fn ($query) => $query->where('status', AssetStatusEnum::OPERATIONAL),
                 'employees as employees_count',
@@ -94,7 +100,24 @@ class SiteController extends Controller
      * Export sites to Excel with the same filters as index (company_id, status, site_type, search_key, etc.).
      * Pagination query params are ignored.
      */
-    public function export(Request $request): BinaryFileResponse
+    public function export(Request $request): BinaryFileResponse|JsonResponse
+    {
+        // P1-39 (PERF-09): ?async=1 builds the file on the exports queue; poll the returned status_url.
+        if (QueuedListExport::wanted($request)) {
+            return QueuedListExport::queue($request, ExportBatchType::SITES);
+        }
+
+        $export = $this->writeExportFile($request);
+
+        return response()->download($export['path'], $export['filename'], [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * @return array{path: string, rows: int, filename: string}
+     */
+    public function writeExportFile(Request $request): array
     {
         $request->query->remove('page');
         $request->query->remove('per_page');
@@ -112,21 +135,17 @@ class SiteController extends Controller
             ],
             orderBy: 'created_at',
             orderType: 'desc',
-            callback: $this->sitesIndexScopeCallback($request->user(), $searchKey)
+            callback: $this->sitesIndexScopeCallback($request->user(), $searchKey),
+            paginate: false
         );
 
-        if ($sites instanceof LengthAwarePaginator) {
-            $sites = $sites->getCollection();
-        } else {
-            $sites = collect($sites);
-        }
-
         $path = $this->siteDataExport->build($sites);
-        $filename = 'sites_export_' . date('Y-m-d') . '.xlsx';
 
-        return response()->download($path, $filename, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ])->deleteFileAfterSend(true);
+        return [
+            'path' => $path,
+            'rows' => $this->siteDataExport->rowsWritten,
+            'filename' => 'sites_export_' . date('Y-m-d') . '.xlsx',
+        ];
     }
 
     /**
@@ -159,9 +178,7 @@ class SiteController extends Controller
             $result = $this->siteScopedFullDataExport->build($siteIds);
             StreamingXlsxXml::assertValidXlsxFile($result['path']);
         } catch (\Throwable $e) {
-            report($e);
-
-            return $this->showMessage('Export failed: ' . $e->getMessage(), 500);
+            return $this->showMessage(PublicErrorMessage::for($e, 'Export failed.'), 500);
         }
 
         $filename = 'sites_export_full_' . date('Y-m-d_His') . '.xlsx';
@@ -214,11 +231,8 @@ class SiteController extends Controller
                 'options' => $options,
             ]);
 
-            // Force the default queue name — workers typically only listen to "default".
-            // Jobs on "exports" stay pending forever unless --queue=exports is set.
-            GenerateSiteFullExportJob::dispatch($batch->id)
-                ->onConnection(config('queue.default'))
-                ->onQueue('default');
+            // P1-37: the job puts itself on the exports queue (Horizon's supervisor-exports).
+            GenerateSiteFullExportJob::dispatch($batch->id);
         }
 
         return response()->json([
@@ -373,12 +387,7 @@ class SiteController extends Controller
     {
         $user = $request->user();
 
-        $companyId = $request->validated('company_id');
-        if ($companyId === null && $user && ! $user->isSuperAdminOrCompanyAdmin()) {
-            $companyId = Site::query()->find($user->current_site_id)?->company_id;
-        } elseif ($companyId === null && $user?->current_site_id) {
-            $companyId = Site::query()->find($user->current_site_id)?->company_id;
-        }
+        $companyId = $request->validated('company_id') ?? $user->company_id ?? $user->resolveCompanyIdFromContext();
 
         if ($companyId === null) {
             return $this->showMessage(
@@ -386,6 +395,8 @@ class SiteController extends Controller
                 422
             );
         }
+
+        $this->authorizeCompanyDestination($user, (int) $companyId);
 
         $batch = $this->queuedImportService->queue(
             $request->file('file'),
@@ -405,7 +416,10 @@ class SiteController extends Controller
      */
     public function store(StoreSiteRequest $request)
     {
-        $site = $this->siteService->create($request->validated());
+        $data = $request->validated();
+        $this->authorizeCompanyDestination($request->user(), (int) $data['company_id']);
+        app(SiteDomainGuard::class)->prepareCreate($data);
+        $site = $this->siteService->create($data);
 
         return $this->responseResource(
             SiteResource::make($site),
@@ -468,12 +482,22 @@ class SiteController extends Controller
 
         $this->authorizeSiteAccessFor($site);
 
-        $site = $this->siteService->update($site, $request->validated());
+        $data = $request->validated();
+        if (isset($data['company_id'])) {
+            $this->authorizeCompanyDestination($request->user(), (int) $data['company_id']);
+        }
+        app(SiteDomainGuard::class)->prepareUpdate($site, $data);
+        $site = $this->siteService->update($site, $data);
 
         return $this->responseResource(
             SiteResource::make($site),
             ['message' => __('messages.site.updated_successfully')]
         );
+    }
+
+    private function authorizeCompanyDestination(User $user, int $companyId): void
+    {
+        abort_unless($user->isSuperAdmin() || ($user->company_id ?? $user->resolveCompanyIdFromContext()) === $companyId, 403);
     }
 
     /**

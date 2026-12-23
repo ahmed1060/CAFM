@@ -21,6 +21,7 @@ class SiteServiceSla extends Model
      */
     protected $fillable = [
         'site_id',
+        'department_id',
         'service_type',
         'priority',
         'response_time_during_minutes',
@@ -36,6 +37,7 @@ class SiteServiceSla extends Model
      */
     public $filterable = [
         'site_id',
+        'department_id',
         'service_type',
         'priority',
     ];
@@ -46,6 +48,7 @@ class SiteServiceSla extends Model
      * @var array<string, string>
      */
     protected $casts = [
+        'department_id' => 'integer',
         'service_type' => 'integer',
         'priority' => 'integer',
     ];
@@ -56,5 +59,13 @@ class SiteServiceSla extends Model
     public function site(): BelongsTo
     {
         return $this->belongsTo(Site::class);
+    }
+
+    /**
+     * P1-31 (D1): the SLA is set per department (service_type is kept for history).
+     */
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
     }
 }

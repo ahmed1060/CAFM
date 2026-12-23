@@ -5,7 +5,6 @@ import 'package:tameer_client/features/Roles/technician/home/technician_home_pag
 import 'package:tameer_client/features/profile/profile_page.dart';
 
 import '../../domain/entities/auth/login_response.dart';
-import '../../domain/entities/auth/signup_dto.dart';
 import '../../domain/entities/orders/scan_qrcode_response.dart';
 import '../../features/Roles/admin/analytics/admin_analytics_page.dart';
 import '../../features/Roles/admin/home/admin_home_page.dart';
@@ -36,8 +35,6 @@ import '../../features/auth/login/login_page.dart';
 import '../../features/auth/change_password/change_password_page.dart';
 import '../../features/auth/request_approval/approval_page.dart';
 import '../../features/auth/security_settings/security_settings_page.dart';
-import '../../features/auth/sign_up/signup_page.dart';
-import '../../features/auth/sign_up/site_page.dart';
 import '../../features/dashboard/dashboard_page.dart';
 import '../../features/main/main_page.dart';
 import '../../features/notifications/notifications_page.dart';
@@ -45,7 +42,6 @@ import '../../features/onboarding/client/onboarding_screen.dart';
 import '../../features/onboarding/staff/onboarding_screen.dart' show OnboardingStaffPage;
 import '../../features/profile/technician_profile_page.dart';
 import '../../features/requests/add/add_request_page.dart';
-import '../../features/requests/category_page.dart';
 import '../../features/requests/details/request_details_page.dart';
 import '../../features/requests/requests_page.dart';
 import '../../features/splash/pages/splash_page.dart';
@@ -54,7 +50,8 @@ import '../../features/support/support_page.dart';
 part 'app_router.gr.dart';
 
 @AutoRouterConfig(replaceInRouteName: 'Screen|Page,Route')
-@injectable
+// One router for the app, so a notification tap can navigate (P1-21, MOB-09).
+@lazySingleton
 class AppRouter extends RootStackRouter {
   @override
   RouteType get defaultRouteType => const RouteType.adaptive();
@@ -68,8 +65,6 @@ class AppRouter extends RootStackRouter {
     AutoRoute(page: TermsAndConditionsRoute.page, path: '/terms_conditions'),
     AutoRoute(page: SecuritySettingsRoute.page, path: '/security_settings'),
     AutoRoute(page: ScanResultRoute.page, path: '/scan_results'),
-    AutoRoute(page: SignupRoute.page, path: '/signup'),
-    AutoRoute(page: SiteRoute.page, path: '/site'),
     AutoRoute(page: ApprovalRoute.page, path: '/approval'),
     AutoRoute(
       page: MainRoute.page,
@@ -118,7 +113,6 @@ class AppRouter extends RootStackRouter {
     AutoRoute(path: '/ppm_plans', page: PpmPlansRoute.page),
 
     AutoRoute(path: '/requests', page: RequestsRoute.page),
-    AutoRoute(path: '/category', page: CategoryRoute.page),
     AutoRoute(path: '/notifications', page: NotificationsRoute.page),
     AutoRoute(path: '/support', page: SupportRoute.page),
     AutoRoute(path: '/addRequest', page: AddRequestRoute.page),

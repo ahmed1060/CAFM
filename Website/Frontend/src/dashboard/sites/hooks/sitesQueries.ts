@@ -4,6 +4,7 @@ import type { AxiosRequestConfig, AxiosResponse } from "axios";
 import type { GeneralResponseType, MetaType } from "@/core/types/types";
 import type { SiteType, FloorType, UnitType } from "../types/sites.types";
 import { buildingsApi, floorsApi } from "@/dashboard/requests/api/requests.api";
+import { fetchAllPages, type PageResponse } from "@/core/api/allPages";
 
 export const useGetSites = (params: AxiosRequestConfig["params"] , options = {}) => {
   return useQuery<GeneralResponseType<{ data: SiteType[]; meta: MetaType }>>({
@@ -56,3 +57,15 @@ export function useGetUnitsByBuilding(
     enabled: !!buildingId,
   });
 }
+
+/** Every compound the user can see, for a picker or a filter (all pages, not the first 100). */
+export const useGetAllSites = (params: AxiosRequestConfig["params"], options = {}) => {
+  return useQuery<GeneralResponseType<{ data: SiteType[]; meta: MetaType }>>({
+    queryKey: ["sites", "all", params],
+    queryFn: () =>
+      fetchAllPages<SiteType>((page) => sitesApi.get<PageResponse<SiteType>>("", page), params) as Promise<
+        GeneralResponseType<{ data: SiteType[]; meta: MetaType }>
+      >,
+    ...options,
+  });
+};

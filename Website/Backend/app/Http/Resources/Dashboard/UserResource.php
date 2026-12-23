@@ -17,6 +17,8 @@ class UserResource extends JsonResource
     {
         /** @var User $user */
         $user = $this->resource;
+        // P1-39 (PERF-02): loaded once and reused when the caller eager-loaded them already.
+        $user->loadMissing(['roles.permissions', 'permissions']);
 
         $currentSite = $this->relationLoaded('currentSiteById') ? $this->currentSiteById : null;
 

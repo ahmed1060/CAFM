@@ -7,6 +7,8 @@ use App\Events\ImportBatchStatusUpdated;
 use App\Models\ImportBatch;
 use App\Services\ChunkedImportDispatcher;
 use App\Services\ImportBatchCompletionService;
+use App\Support\LongJobQueue;
+use App\Support\PublicErrorMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -31,6 +33,9 @@ class ProcessImportBatchJob implements ShouldQueue
     ) {
         // Planning + pushing many chunk jobs to Redis can exceed the old 120s limit on large files.
         $this->timeout = max(120, (int) config('imports.batch_dispatch_timeout', 600));
+
+        // P1-37 (PERF-12): imports run on the exports queue, away from notifications.
+        $this->onConnection(LongJobQueue::connection())->onQueue(LongJobQueue::queue());
     }
 
     public function handle(
@@ -56,7 +61,7 @@ class ProcessImportBatchJob implements ShouldQueue
         try {
             $chunkedImportDispatcher->dispatch($batch);
         } catch (Throwable $e) {
-            $completionService->fail($batch->fresh(), $e->getMessage());
+            $completionService->fail($batch->fresh(), PublicErrorMessage::for($e, 'Import failed.'));
         }
     }
 
@@ -71,12 +76,12 @@ class ProcessImportBatchJob implements ShouldQueue
         if ($batch->status === ImportBatchStatus::PROCESSING || $batch->status === ImportBatchStatus::PENDING) {
             app(ImportBatchCompletionService::class)->fail(
                 $batch,
-                $exception?->getMessage() ?? 'Import job failed.'
+                $exception ? PublicErrorMessage::for($exception, 'Import job failed.') : 'Import job failed.'
             );
 
             return;
         }
 
-        broadcast(new ImportBatchStatusUpdated($batch->fresh()));
+        ImportBatchStatusUpdated::broadcastSafely($batch->fresh());
     }
 }

@@ -6,6 +6,7 @@ use App\Enums\ContributingFactorEnum;
 use App\Enums\IncidentClassificationEnum;
 use App\Enums\IncidentSeverityEnum;
 use App\Enums\IncidentStatusEnum;
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -41,8 +42,7 @@ class UpdateIncidentRequest extends FormRequest
             'classification' => ['sometimes', 'required', 'integer', Rule::in(IncidentClassificationEnum::all())],
             'severity' => ['sometimes', 'required', 'integer', Rule::in(IncidentSeverityEnum::all())],
             'status' => ['sometimes', 'required', 'integer', Rule::in(IncidentStatusEnum::all())],
-            'site_id' => ['nullable', 'integer', 'exists:sites,id'],
-            'reported_by_id' => ['nullable', 'integer', 'exists:users,id'],
+            'site_id' => ['sometimes', 'required', 'integer', ActiveExists::live('sites')],
             'description' => ['nullable', 'string'],
             'specific_location' => ['nullable', 'string', 'max:500'],
             'injured_affected_persons' => ['nullable', 'array'],
@@ -58,6 +58,8 @@ class UpdateIncidentRequest extends FormRequest
             'occurred_at' => ['nullable', 'date'],
             'media' => ['sometimes', 'nullable', 'array'],
             'media.*' => ['string', 'max:2048'],
+            'removed_media_ids' => ['sometimes', 'array'],
+            'removed_media_ids.*' => ['integer'],
         ];
     }
 }

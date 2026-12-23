@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Website\Auth;
 
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
@@ -28,7 +29,7 @@ class UpdateCurrentSiteRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'current_site_id' => ['nullable', 'integer', 'exists:sites,id'],
+            'current_site_id' => ['nullable', 'integer', ActiveExists::live('sites')],
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dashboard\Home;
 
+use App\Enums\PermissionEnum;
 use App\Enums\UserStatusEnum;
 use App\Enums\WorkOrderPriorityEnum;
 use App\Enums\WorkOrderStatusEnum;
@@ -23,6 +24,9 @@ class HomeDashboardController extends Controller
     public function __construct(
         private DashboardCardService $dashboardCardService
     ) {
+        // Owner decision (Dec 22): the home dashboard needs its permission; the web page already
+        // asked for it, the API didn't, so a role without it could read the site's dashboard.
+        $this->middleware('permission:'.PermissionEnum::DASHBOARD_HOME_VIEW);
     }
 
     public function __invoke(Request $request)
@@ -65,7 +69,7 @@ class HomeDashboardController extends Controller
         $monthStart = now()->startOfMonth()->startOfDay();
         $monthEnd = now()->endOfMonth()->endOfDay();
 
-        $baseWorkOrders = WorkOrder::query()->whereIn('site_id', $siteIds);
+        $baseWorkOrders = WorkOrder::query()->departmentVisibleTo()->whereIn('site_id', $siteIds);
 
         $cardCounts = $this->dashboardCardService->summary($siteIds, $dateRange);
 
@@ -271,7 +275,7 @@ class HomeDashboardController extends Controller
             $start = $cursor->copy()->startOfMonth()->startOfDay();
             $end = $cursor->copy()->endOfMonth()->endOfDay();
 
-            $closed = WorkOrder::query()
+            $closed = WorkOrder::query()->departmentVisibleTo()
                 ->whereIn('site_id', $siteIds)
                 ->whereNotNull('completed_at')
                 ->whereBetween('completed_at', [$start, $end])
@@ -302,7 +306,7 @@ class HomeDashboardController extends Controller
         $start = now()->copy()->subDays(30)->startOfDay();
         $end = now()->copy()->endOfDay();
 
-        $base = WorkOrder::query()
+        $base = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->whereBetween('created_at', [$start, $end]);
 
@@ -329,7 +333,7 @@ class HomeDashboardController extends Controller
      */
     private function urgencyDistribution(array $siteIds): array
     {
-        $base = WorkOrder::query()
+        $base = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->where('status', '!=', WorkOrderStatusEnum::CLOSED);
 

@@ -6,15 +6,16 @@ use App\Enums\MediaTypeEnum;
 use App\Models\Asset;
 use App\Models\AssetMedia;
 use App\Models\User;
-use Illuminate\Database\Seeder;
 
-class AssetMediaSeeder extends Seeder
+class AssetMediaSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $pump = Asset::where('serial_number', 'PUMP-4101')->first();
         $elevator = Asset::where('serial_number', 'ELV-2202')->first();
         $extinguisher = Asset::where('serial_number', 'FIR-3305')->first();

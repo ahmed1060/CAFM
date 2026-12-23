@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard\OpenPpms;
 
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -25,7 +26,7 @@ class BulkOpenPpmRequest extends FormRequest
                 Rule::requiredIf(fn () => $this->input('action') === 'assign'),
                 'nullable',
                 'integer',
-                'exists:users,id',
+                ActiveExists::live('users'),
             ],
         ];
     }

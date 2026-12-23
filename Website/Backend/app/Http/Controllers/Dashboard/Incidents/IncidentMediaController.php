@@ -8,10 +8,13 @@ use App\Http\Requests\Dashboard\Incidents\StoreIncidentMediaForIncidentRequest;
 use App\Http\Resources\Dashboard\IncidentMediaResource;
 use App\Services\IncidentMediaService;
 use App\Services\IncidentService;
+use App\Traits\AuthorizesSiteAccess;
 use Illuminate\Support\Facades\Auth;
 
 class IncidentMediaController extends Controller
 {
+    use AuthorizesSiteAccess;
+
     public function __construct(
         private IncidentMediaService $incidentMediaService,
         private IncidentService $incidentService
@@ -30,16 +33,9 @@ class IncidentMediaController extends Controller
             return $this->showMessage('Incident not found', 404);
         }
 
-        $created = [];
+        $this->authorizeSiteAccessFor($incidentModel);
 
-        foreach ($request->validated()['media'] as $fileUrl) {
-            $created[] = $this->incidentMediaService->create([
-                'incident_id' => $incidentModel->id,
-                'file_url' => $fileUrl,
-                'uploaded_by' => Auth::id(),
-                'uploaded_at' => now(),
-            ]);
-        }
+        $created = $this->incidentMediaService->attach($incidentModel, $request->validated()['media'], Auth::id());
 
         return $this->responseResource(
             IncidentMediaResource::collection($created),

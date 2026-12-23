@@ -7,20 +7,22 @@ use App\Enums\IndustrialLevelEnum;
 use App\Enums\MeterReadingSourceEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Enums\ServiceTypeEnum;
+use App\Enums\SiteStatusEnum;
 use App\Enums\SystemLogAction;
 use App\Enums\UserRoleEnum;
 use App\Enums\WorkOrderPriorityEnum;
 use App\Enums\WorkOrderStatusEnum;
-use App\Enums\WorkOrderTypeEnum;
 use App\Models\Asset;
 use App\Models\AssetMeterReading;
 use App\Models\AssetPpmSchedule;
 use App\Models\Building;
 use App\Models\Floor;
 use App\Models\PpmPlan;
+use App\Models\Site;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\SystemLogService;
+use App\Services\WorkOrderService;
 use App\Support\AssetCategoryHierarchy;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -35,20 +37,79 @@ use Illuminate\Validation\ValidationException;
  * on it. Lives beside ppm:generate-work-orders and never touches it: a machine-schedule plan has no
  * next_due, so the classic generator skips it (docs/v2/BRANCHING.md).
  *
- * V7-TEMP(P1-26): work orders are numbered and created the way the classic generator does today.
- * V7-TEMP(P1-32): the work order gets no department, as the classic generator does today.
+ * A work order is numbered as Phase 1's classic generator does (P1-26): the locked per-year
+ * counter, and a fresh number when the insert clashes on wo_number. It takes the
+ * plan's department and is created by the System account (P1-32, merge decision #15).
+ * WorkOrderService::createPpm() does it, with the first history row and the system log entry.
  */
 class RunningHoursSchedule
 {
     private const STAFF = [UserRoleEnum::SUPER_ADMIN, UserRoleEnum::ADMIN, UserRoleEnum::SITE_MANAGER, UserRoleEnum::SUPERVISOR];
 
-    public function __construct(private SystemLogService $systemLog)
+    public function __construct(private SystemLogService $systemLog, private WorkOrderService $workOrders)
     {
     }
 
     public static function isMachineSchedule(PpmPlan $plan): bool
     {
         return $plan->hours_interval !== null || $plan->calendar_every !== null;
+    }
+
+    /**
+     * Merge decision #12 (owner, Dec 22): a plan counted per machine (running hours or a calendar
+     * limit) may hold Industrial assets only. Facility assets keep classic plans.
+     *
+     * @param  array<int, int|string>  $assetIds  the assets the plan will hold
+     * @return string|null  the problem, or null when the plan is fine
+     */
+    public static function facilityAssetProblem(bool $machineSchedule, array $assetIds): ?string
+    {
+        if (! $machineSchedule || $assetIds === []) {
+            return null;
+        }
+
+        $facility = Asset::query()
+            ->whereIn('id', array_map('intval', $assetIds))
+            ->where('asset_domain', '!=', \App\Enums\AssetDomainEnum::INDUSTRIAL)
+            ->orderBy('serial_number')
+            ->pluck('serial_number')
+            ->all();
+
+        return $facility === []
+            ? null
+            : 'A running-hours or calendar-limit schedule is for Industrial assets only; these assets are Facility: '.implode(', ', $facility).'.';
+    }
+
+    /** @throws \Illuminate\Validation\ValidationException */
+    public static function assertIndustrialOnly(bool $machineSchedule, array $assetIds): void
+    {
+        $problem = self::facilityAssetProblem($machineSchedule, $assetIds);
+        if ($problem !== null) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['hours_interval' => $problem]);
+        }
+    }
+
+    /**
+     * Owner decision (Dec 22, "لازم التشيك ليست يبقى اجباري"): a plan counted per machine needs a
+     * checklist, so every work order it makes gives the technician steps. Classic plans keep
+     * Phase 1's rules.
+     *
+     * @param  array<int, int|string>  $checklistIds  the checklists the plan will hold
+     */
+    public static function checklistProblem(bool $machineSchedule, array $checklistIds): ?string
+    {
+        return $machineSchedule && array_filter($checklistIds) === []
+            ? 'A running-hours or calendar-limit schedule needs a checklist, so its work orders have steps for the technician.'
+            : null;
+    }
+
+    /** @throws \Illuminate\Validation\ValidationException */
+    public static function assertHasChecklist(bool $machineSchedule, array $checklistIds): void
+    {
+        $problem = self::checklistProblem($machineSchedule, $checklistIds);
+        if ($problem !== null) {
+            throw ValidationException::withMessages(['checklist_ids' => $problem]);
+        }
     }
 
     /** Running hours / Calendar / Whichever first, or null for a classic plan. */
@@ -463,6 +524,9 @@ class RunningHoursSchedule
         if ($reason === null || $this->openWorkOrder($schedule)) {
             return false; // Q3: one open work order per plan and machine
         }
+        if (! $this->siteTakesPpms((int) $schedule->asset->site_id)) {
+            return false; // the count goes on; what is due is created once the site works again
+        }
 
         $dueDate = $today->toDateString();
         if (WorkOrder::withTrashed()->where('ppm_plan_id', $schedule->ppm_plan_id)
@@ -473,7 +537,13 @@ class RunningHoursSchedule
         $plan = $schedule->plan;
         $asset = $schedule->asset;
         $siteId = (int) $asset->site_id;
-        $createdBy = User::query()->value('id'); // V7-TEMP(P1-26): as the classic generator does
+        // Merge #15 (owner, Dec 22): as Phase 1's classic generator, the hidden System account creates
+        // the order and the order takes the plan's department (an old plan with none: Maintenance, P1-29).
+        $createdBy = User::systemAccountId();
+        $companyId = $plan->department_id === null ? \App\Models\Site::query()->whereKey($siteId)->value('company_id') : null;
+        $departmentId = $plan->department_id !== null
+            ? (int) $plan->department_id
+            : ($companyId !== null ? \App\Support\MaintenanceDepartment::id((int) $companyId) : null);
         if ($siteId <= 0 || ! $createdBy) {
             Log::warning('ppm.running_hours.skipped', ['schedule_id' => $schedule->id, 'site_id' => $siteId]);
 
@@ -491,33 +561,43 @@ class RunningHoursSchedule
             ? sprintf('due at %s h', rtrim(rtrim(number_format((float) $schedule->due_hours, 1, '.', ''), '0'), '.'))
             : 'due '.Carbon::parse($schedule->due_date)->toDateString();
 
-        $workOrder = WorkOrder::query()->create([
-            'ppm_plan_id' => $plan->id,
-            'ppm_due_date' => $dueDate,
-            'work_order_type' => WorkOrderTypeEnum::PPM,
-            'site_id' => $siteId,
-            'building_id' => $buildingId,
-            'floor_id' => $floorId,
-            'service_type' => ServiceTypeEnum::MAINTENANCE,
-            'priority' => WorkOrderPriorityEnum::MEDIUM,
-            'description' => "PPM: {$plan->plan_number} – {$name} ({$why})",
-            'status' => WorkOrderStatusEnum::SUBMITTED,
-            'created_by' => $createdBy,
-            'asset_id' => $asset->id,
-            'wo_number' => WorkOrder::generateNextWoNumber(),
-            'target_resolution_at' => $assignExpires ?? $dueAt->copy()->addMinute(),
-            'assignment_expires_at' => $assignExpires,
-        ]);
-
+        // Owner decision (Dec 22): as the classic generator (P1-34, CLS-08), a machine that none of
+        // the plan's checklists covers gets no work order, since it would have no steps. Logged.
         $taskIds = $plan->checklists()->with('maintenanceTasks:id,checklist_id')->get()
             ->filter(fn ($checklist) => AssetCategoryHierarchy::checklistAppliesToAsset($checklist, $asset))
             ->flatMap(fn ($checklist) => $checklist->maintenanceTasks->pluck('id'))
             ->unique()->values()->all();
-        if ($taskIds !== []) {
-            $workOrder->maintenanceTasks()->attach(array_fill_keys($taskIds, [
-                'completed' => false, 'completed_at' => null, 'completed_by' => null, 'notes' => null,
-            ]));
+        if ($taskIds === []) {
+            Log::warning('ppm.running_hours.skipped', [
+                'schedule_id' => $schedule->id,
+                'plan_id' => $plan->id,
+                'asset_id' => $asset->id,
+                'reason' => 'no_checklist_tasks',
+            ]);
+
+            return false;
         }
+
+        $data = [
+            'ppm_plan_id' => $plan->id,
+            'ppm_due_date' => $dueDate,
+            'site_id' => $siteId,
+            'building_id' => $buildingId,
+            'floor_id' => $floorId,
+            'service_type' => ServiceTypeEnum::MAINTENANCE,
+            'department_id' => $departmentId,
+            'department_category_id' => $plan->department_category_id,
+            'priority' => WorkOrderPriorityEnum::MEDIUM,
+            'description' => "PPM: {$plan->plan_number} – {$name} ({$why})",
+            'created_by' => $createdBy,
+            'asset_id' => $asset->id,
+            'target_resolution_at' => $assignExpires ?? $dueAt->copy()->addMinute(),
+            'assignment_expires_at' => $assignExpires,
+        ];
+
+        $workOrder = $this->workOrders->createPpm($data, array_fill_keys($taskIds, [
+            'completed' => false, 'completed_at' => null, 'completed_by' => null, 'notes' => null,
+        ]));
 
         Log::info('ppm.running_hours.created', [
             'plan_id' => $plan->id, 'asset_id' => $asset->id, 'work_order_id' => $workOrder->id,
@@ -526,6 +606,18 @@ class RunningHoursSchedule
         ]);
 
         return true;
+    }
+
+    /**
+     * The classic generator's rule (P1-27, DB-04, owner decision 15 Dec): only Active and Under
+     * maintenance sites get PPM work orders; archived or deleted sites never do.
+     */
+    private function siteTakesPpms(int $siteId): bool
+    {
+        return Site::query()->whereKey($siteId)
+            ->whereNull('archived_at')
+            ->whereIn('status', [SiteStatusEnum::ACTIVE, SiteStatusEnum::UNDER_MAINTENANCE])
+            ->exists();
     }
 
     private function clean(?string $text): ?string

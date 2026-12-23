@@ -4,6 +4,10 @@ namespace App\Models;
 
 use App\Enums\SystemLogAction;
 use App\Enums\WorkOrderTypeEnum;
+use App\Events\WorkOrderChanged;
+use App\Models\Scopes\HideArchivedSites;
+use App\Support\NumberSequence;
+use App\Traits\OnlyNewAtOpenSites;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +22,7 @@ use Illuminate\Support\Carbon;
 class WorkOrder extends Model
 {
     use HasFactory;
+    use OnlyNewAtOpenSites;
     use UseBaseQueryBuilder;
     use SoftDeletes;
 
@@ -33,6 +38,7 @@ class WorkOrder extends Model
         'work_order_type',
         'site_id',
         'department_id',
+        'department_category_id',
         'building_id',
         'floor_id',
         'unit_id',
@@ -48,12 +54,16 @@ class WorkOrder extends Model
         'asset_id',
         // V7 / CAFM Industrial (S2): 1 scanned, 2 picked; note when picked on a scan-only site
         'machine_source',
+        // Owner decision #11 (Dec 22): AssetDomainEnum, from the asset, else the site.
+        'request_domain',
         'machine_note',
         'external_request_id',
         'external_source',
         'wo_number',
         'target_response_at',
         'target_resolution_at',
+        'sla_response_breach_notified_at',
+        'sla_resolution_breach_notified_at',
         'responded_at',
         'started_at',
         'completed_at',
@@ -74,6 +84,7 @@ class WorkOrder extends Model
         'work_order_type',
         'site_id',
         'department_id',
+        'department_category_id',
         'building_id',
         'floor_id',
         'unit_id',
@@ -109,6 +120,8 @@ class WorkOrder extends Model
         'assignment_expires_at' => 'datetime',
         'target_response_at' => 'datetime',
         'target_resolution_at' => 'datetime',
+        'sla_response_breach_notified_at' => 'datetime',
+        'sla_resolution_breach_notified_at' => 'datetime',
         'responded_at' => 'datetime',
         'started_at' => 'datetime',
         'completed_at' => 'datetime',
@@ -116,14 +129,83 @@ class WorkOrder extends Model
         'on_hold_started_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        // P1-32 (D3): a PPM work order always does its plan's department's work, whichever code
+        // path creates it.
+        static::creating(function (WorkOrder $workOrder): void {
+            if ((int) $workOrder->work_order_type !== WorkOrderTypeEnum::PPM
+                || $workOrder->department_id !== null
+                || $workOrder->ppm_plan_id === null) {
+                return;
+            }
+
+            $plan = PpmPlan::withTrashed()->find($workOrder->ppm_plan_id);
+            if ($plan?->department_id !== null) {
+                $workOrder->department_id = $plan->department_id;
+                $workOrder->department_category_id ??= $plan->department_category_id;
+            }
+        });
+
+        // P1-35 (FRM-19): a moved deadline is a new deadline, so it can be alerted on again.
+        static::updating(function (WorkOrder $workOrder): void {
+            if ($workOrder->isDirty('target_response_at') && ! $workOrder->isDirty('sla_response_breach_notified_at')) {
+                $workOrder->sla_response_breach_notified_at = null;
+            }
+            if ($workOrder->isDirty('target_resolution_at') && ! $workOrder->isDirty('sla_resolution_breach_notified_at')) {
+                $workOrder->sla_resolution_breach_notified_at = null;
+            }
+        });
+
+        // P1-34 (INT-23): spare parts follow the work order's asset when the asset is corrected.
+        static::updated(function (WorkOrder $workOrder): void {
+            if ($workOrder->wasChanged('asset_id')) {
+                WorkOrderSparePart::query()
+                    ->where('work_order_id', $workOrder->id)
+                    ->update(['asset_id' => $workOrder->asset_id]);
+            }
+        });
+
+        // PERF-FE-06: tell the users who can see the work order, so open pages refresh. A restore
+        // saves the model, so it is announced as an update.
+        static::created(fn (WorkOrder $workOrder) => WorkOrderChanged::broadcastSafely($workOrder, WorkOrderChanged::CREATED));
+        static::updated(function (WorkOrder $workOrder): void {
+            $changed = array_diff(array_keys($workOrder->getChanges()), self::CHANGES_NOT_ANNOUNCED);
+            if ($changed !== []) {
+                WorkOrderChanged::broadcastSafely($workOrder, WorkOrderChanged::UPDATED);
+            }
+        });
+        static::deleted(fn (WorkOrder $workOrder) => WorkOrderChanged::broadcastSafely($workOrder, WorkOrderChanged::DELETED));
+    }
+
+    /**
+     * PERF-FE-06: bookkeeping columns whose change alone does not change what anyone sees.
+     *
+     * @var list<string>
+     */
+    private const CHANGES_NOT_ANNOUNCED = [
+        'updated_at',
+        'sla_response_breach_notified_at',
+        'sla_resolution_breach_notified_at',
+    ];
+
     public function site(): BelongsTo
     {
-        return $this->belongsTo(Site::class);
+        // P1-27: history keeps pointing at its site after the site is archived.
+        return $this->belongsTo(Site::class)->withoutGlobalScope(HideArchivedSites::class);
     }
 
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);
+    }
+
+    /**
+     * P1-31 (D1): the department's category (replaces maintenance_category).
+     */
+    public function departmentCategory(): BelongsTo
+    {
+        return $this->belongsTo(DepartmentCategory::class);
     }
 
     public function building(): BelongsTo
@@ -202,6 +284,16 @@ class WorkOrder extends Model
     }
 
     /**
+     * P1-32 (CLS-04): only work orders in the departments the user may see
+     * ({@see \App\Support\WorkOrderVisibility}). Defaults to the signed-in user;
+     * with no user (console, queue) nothing is filtered.
+     */
+    public function scopeDepartmentVisibleTo($query, ?User $user = null)
+    {
+        return \App\Support\WorkOrderVisibility::scopeDepartment($query, $user ?? auth()->user());
+    }
+
+    /**
      * Scope: Open PPM work orders (work_order_type = PPM, ppm_plan_id set, not completed, status open).
      */
     public function scopeOpenPpmWorkOrders($query)
@@ -228,20 +320,28 @@ class WorkOrder extends Model
 
     /**
      * Generate next WO number: WO-{year}-{sequence}, e.g. WO-2026-001.
-     * Includes soft-deleted rows so numbers are never reused while the unique index still applies.
+     *
+     * P1-26 (PERF-04): the sequence comes from a per-year counter row taken under a lock,
+     * so two orders created at the same moment never get the same number. The counter
+     * starts from the highest number in use (soft-deleted rows included, since the unique
+     * index still covers them). Pass $catchUp after a clash so it skips past numbers that
+     * were set by hand or imported.
      */
-    public static function generateNextWoNumber(): string
+    public static function generateNextWoNumber(bool $catchUp = false): string
     {
         $year = now()->format('Y');
         $prefix = "WO-{$year}-";
 
-        // Avoid loading every WO number into memory (OOM during bulk PPM generation).
-        $maxSequence = (int) static::withTrashed()
-            ->where('wo_number', 'like', $prefix . '%')
-            ->selectRaw('MAX(CAST(SUBSTRING_INDEX(wo_number, "-", -1) AS UNSIGNED)) as max_seq')
-            ->value('max_seq');
+        $sequence = NumberSequence::next(
+            "work_orders:{$year}",
+            fn (): int => (int) static::withTrashed()
+                ->where('wo_number', 'like', $prefix . '%')
+                ->selectRaw('MAX(CAST(SUBSTRING_INDEX(wo_number, "-", -1) AS UNSIGNED)) as max_seq')
+                ->value('max_seq'),
+            $catchUp
+        );
 
-        return $prefix . str_pad((string) ($maxSequence + 1), 3, '0', STR_PAD_LEFT);
+        return $prefix . str_pad((string) $sequence, 3, '0', STR_PAD_LEFT);
     }
 
     public static function isDuplicateWoNumberQueryException(\Illuminate\Database\QueryException $exception): bool
@@ -250,9 +350,9 @@ class WorkOrder extends Model
             return false;
         }
 
-        return str_contains($exception->getMessage(), 'wo_number')
-            || str_contains($exception->getMessage(), 'work_orders_wo_number_unique')
-            || str_contains($exception->getMessage(), 'Duplicate entry');
+        // P1-26 (BE-05): only the wo_number index counts. A clash on the PPM cycle index
+        // (uq_work_orders_ppm_asset_cycle) is a real duplicate, not a number to retry.
+        return str_contains($exception->getMessage(), 'work_orders_wo_number_unique');
     }
 
     public function assignment(): HasOne
@@ -275,9 +375,13 @@ class WorkOrder extends Model
      */
     public function maintenanceTasks(): BelongsToMany
     {
+        // P1-28 (DB-07): the task list is fixed when the order is made. Tasks later removed from
+        // their checklist stay on it, and the copied name/description/required/order/group are shown.
         return $this->belongsToMany(MaintenanceTask::class, 'work_order_maintenance_tasks')
-            ->withPivot('completed', 'completed_at', 'completed_by', 'notes')
-            ->withTimestamps();
+            ->using(WorkOrderMaintenanceTask::class)
+            ->withPivot(array_merge(['id', 'completed', 'completed_at', 'completed_by', 'notes'], WorkOrderMaintenanceTask::SNAPSHOT_COLUMNS))
+            ->withTimestamps()
+            ->withTrashed();
     }
 
     /**
@@ -325,7 +429,7 @@ class WorkOrder extends Model
             return $this->systemLogs;
         }
 
-        return $this->systemLogs()->with('actor')->get();
+        return $this->systemLogs()->with('actor.roles')->get();
     }
 
     /**
@@ -341,12 +445,22 @@ class WorkOrder extends Model
      */
     public function notificationLogsForApiResponse()
     {
+        // P1-39 (PERF-07b): find the notifications through their indexed reference columns,
+        // then read their logs through the indexed subject columns. No JSON-path scan.
+        $notificationIds = Notification::withTrashed()
+            ->where('reference_type', self::class)
+            ->where('reference_id', (int) $this->id)
+            ->pluck('id');
+
+        if ($notificationIds->isEmpty()) {
+            return new \Illuminate\Database\Eloquent\Collection();
+        }
+
         return SystemLog::query()
-            ->where('action', SystemLogAction::NOTIFICATION_CREATED)
             ->where('subject_type', Notification::class)
-            ->where('new_values->reference->type', self::class)
-            ->where('new_values->reference->id', (int) $this->id)
-            ->with('actor')
+            ->whereIn('subject_id', $notificationIds)
+            ->where('action', SystemLogAction::NOTIFICATION_CREATED)
+            ->with('actor.roles')
             ->orderByDesc('id')
             ->get();
     }
@@ -390,6 +504,8 @@ class WorkOrder extends Model
             'priority' => $this->priority,
             'service_type' => $this->service_type,
             'maintenance_category' => $this->maintenance_category,
+            'department_id' => $this->department_id,
+            'department_category_id' => $this->department_category_id,
             'assigned_to' => $this->assigned_to,
             'created_by' => $this->created_by,
             'reported_by' => $this->reported_by,

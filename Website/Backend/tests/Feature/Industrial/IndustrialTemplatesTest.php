@@ -109,8 +109,10 @@ class IndustrialTemplatesTest extends TestCase
         $this->assertSame(AssetDomainEnum::FACILITY, (int) Asset::query()->where('serial_number', 'F1')->value('asset_domain'));
 
         $reading = AssetMeterReading::query()->sole();
-        $this->assertSame([$machine->id, 15230.0, MeterReadingSourceEnum::IMPORTED, '2026-12-10'],
-            [(int) $reading->asset_id, $reading->reading, $reading->source, $reading->read_at->toDateString()]);
+        $this->assertSame(
+            [$machine->id, 15230.0, MeterReadingSourceEnum::IMPORTED, '2026-12-10'],
+            [(int) $reading->asset_id, $reading->reading, $reading->source, $reading->read_at->toDateString()]
+        );
     }
 
     public function test_chunks_run_out_of_order_make_each_asset_once(): void
@@ -145,10 +147,20 @@ class IndustrialTemplatesTest extends TestCase
         $site = $this->makeSite();
         $machine = $this->makeMachine($site);
         $this->makeUser(UserRoleEnum::SUPERVISOR, $site);
+        $this->makeDepartment($site);
+        // Phase 1 (P1-34): an asset in column G needs a checklist in the row that covers it.
+        $checklist = \App\Models\Checklist::query()->create([
+            'site_id' => $site->id,
+            'asset_id' => $machine->id,
+            'name' => ['en' => 'Seamer checks', 'ar' => 'Seamer checks'],
+            'frequency' => \App\Enums\FrequencyEnum::MONTHLY,
+        ]);
+        $checklist->sites()->syncWithoutDetaching([$site->id]);
         $file = $this->sheet('PPM Plans', [
-            ['B' => 'Seamer 500 h or 1 month', 'C' => 'Seamer 500 h', 'D' => 'Monthly', 'E' => 'Active', 'F' => '2026-12-01',
-                'G' => $machine->serial_number, 'K' => 500, 'L' => 1, 'M' => '2026-11-20', 'N' => 14900],
-            ['B' => 'Classic', 'C' => 'Classic', 'D' => 'Monthly', 'E' => 'Active', 'F' => '2026-12-20'],
+            ['B' => 'Seamer 500 h or 1 month', 'C' => 'Seamer 500 h', 'D' => 'Monthly', 'E' => 'Active', 'F' => '2026-12-01', 'K' => 'Maintenance',
+                // Merge decision #9: K is Phase 1's Department, the machine columns are L-O.
+                'G' => $machine->serial_number, 'H' => $checklist->id, 'L' => 500, 'M' => 1, 'N' => '2026-11-20', 'O' => 14900],
+            ['B' => 'Classic', 'C' => 'Classic', 'D' => 'Monthly', 'E' => 'Active', 'F' => '2026-12-20', 'K' => 'Maintenance'],
         ]);
 
         $result = app(PpmPlanTemplateImport::class)->import($file, ['site_id' => $site->id]);
@@ -157,9 +169,30 @@ class IndustrialTemplatesTest extends TestCase
         $plan = PpmPlan::query()->where('name->en', 'Seamer 500 h or 1 month')->sole();
         $this->assertSame([500, 1, null, '2026-12-01'], [$plan->hours_interval, $plan->calendar_every, $plan->next_due, $plan->start_date->toDateString()]);
         $row = AssetPpmSchedule::query()->where('ppm_plan_id', $plan->id)->sole();
-        $this->assertSame(['2026-11-20', 14900.0, 15400.0, '2026-12-20'],
-            [$row->last_done_at->toDateString(), $row->last_done_hours, $row->due_hours, $row->due_date->toDateString()]);
+        $this->assertSame(
+            ['2026-11-20', 14900.0, 15400.0, '2026-12-20'],
+            [$row->last_done_at->toDateString(), $row->last_done_hours, $row->due_hours, $row->due_date->toDateString()]
+        );
         $this->assertNotNull(PpmPlan::query()->where('name->en', 'Classic')->value('next_due'));
+    }
+
+    public function test_a_machine_schedule_row_without_a_checklist_is_refused(): void
+    {
+        // Owner decision (Dec 22): a plan counted per machine needs a checklist (column H).
+        $site = $this->makeSite();
+        $this->makeUser(UserRoleEnum::SUPERVISOR, $site);
+        $this->makeDepartment($site);
+        $file = $this->sheet('PPM Plans', [
+            ['B' => 'Seamer 500 h', 'C' => 'Seamer 500 h', 'D' => 'Monthly', 'E' => 'Active', 'F' => '2026-12-01', 'K' => 'Maintenance', 'L' => 500],
+            ['B' => 'Classic', 'C' => 'Classic', 'D' => 'Monthly', 'E' => 'Active', 'F' => '2026-12-20', 'K' => 'Maintenance'],
+        ]);
+
+        $result = app(PpmPlanTemplateImport::class)->import($file, ['site_id' => $site->id]);
+
+        $this->assertCount(1, $result['errors']);
+        $this->assertStringContainsString('needs a checklist', $result['errors'][0]['message']);
+        $this->assertFalse(PpmPlan::query()->where('name->en', 'Seamer 500 h')->exists());
+        $this->assertTrue(PpmPlan::query()->where('name->en', 'Classic')->exists());
     }
 
     public function test_the_templates_have_the_new_columns(): void
@@ -169,7 +202,7 @@ class IndustrialTemplatesTest extends TestCase
 
         $this->assertStringStartsWith('Asset Domain', (string) $assets->getCell('N1')->getValue());
         $this->assertStringStartsWith('Counter Reading Date', (string) $assets->getCell('V1')->getValue());
-        $this->assertStringStartsWith('Every (running hours', (string) $plans->getCell('K1')->getValue());
-        $this->assertStringStartsWith('Last done hours', (string) $plans->getCell('N1')->getValue());
+        $this->assertStringStartsWith('Every (running hours', (string) $plans->getCell('L1')->getValue());
+        $this->assertStringStartsWith('Last done hours', (string) $plans->getCell('O1')->getValue());
     }
 }

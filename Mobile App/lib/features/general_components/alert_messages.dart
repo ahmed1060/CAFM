@@ -15,6 +15,20 @@ class AlertMessages {
   AlertMessages(this._context);
 
   showError(Exception exception) {
+    // The role may no longer use the app: show why, then sign out.
+    if (exception is MobileAccessDeniedException) {
+      _showExpiredSessionAlert(
+        exception.message ?? AppLocalizations.of(_context)!.forbidden_exception,
+        _context,
+      );
+      return;
+    }
+    // The server's own message when it gave one (P1-20, MOB-03).
+    final serverText = exception is ServerMessageException ? exception.message : null;
+    if (serverText != null && serverText.trim().isNotEmpty) {
+      _showAlert(serverText);
+      return;
+    }
     switch (exception.runtimeType) {
       case ForbiddenException:
         _showAlert(AppLocalizations.of(_context)!.forbidden_exception);
@@ -34,6 +48,9 @@ class AlertMessages {
       case UnauthorizedException:
         _showAlert(AppLocalizations.of(_context)!.unauthorized_exception);
         _context.router.replaceAll([LoginRoute()]);
+        break;
+      case ValidationException:
+        _showAlert(AppLocalizations.of(_context)!.unknown_exception);
         break;
       case LimitException:
         _showAlert(AppLocalizations.of(_context)!.limit_exception);

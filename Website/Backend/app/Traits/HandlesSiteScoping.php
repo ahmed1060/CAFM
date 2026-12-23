@@ -2,7 +2,9 @@
 
 namespace App\Traits;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 trait HandlesSiteScoping
 {
@@ -14,20 +16,12 @@ trait HandlesSiteScoping
      * Without site_id: super admin = no filter; others = allowed/assigned sites (or current site).
      * Use as the first callback (or merge with others) in service list().
      */
-    protected function getSiteScopeCallback(): callable
+    protected function getSiteScopeCallback(?string $parentRelation = null): callable
     {
         $user = request()->user();
         $requestSiteId = request('site_id');
 
-        return function ($query) use ($user, $requestSiteId) {
-            if ($user->isSuperAdmin()) {
-                if ($requestSiteId !== null && $requestSiteId !== '') {
-                    $query->where('site_id', (int) $requestSiteId);
-                }
-
-                return;
-            }
-
+        $scope = function (Builder $query) use ($user, $requestSiteId) {
             if ($requestSiteId !== null && $requestSiteId !== '') {
                 Gate::authorize('access-site', (int) $requestSiteId);
                 $query->where('site_id', (int) $requestSiteId);
@@ -35,31 +29,73 @@ trait HandlesSiteScoping
                 return;
             }
 
-            if ($user->isCompanyAdmin()) {
-                // Company admin: if no site_id filter provided, scope to all sites within the company context.
-                $allowedSiteIds = $user->getAllowedSiteIds();
-                if (is_array($allowedSiteIds) && $allowedSiteIds !== []) {
-                    $query->whereIn('site_id', $allowedSiteIds);
-                } elseif ($user->current_site_id !== null) {
-                    // Fallback (should be rare): current-site-only.
-                    $query->where('site_id', $user->current_site_id);
-                }
+            if (! $user->isSuperAdmin()) {
+                $query->whereIn('site_id', $user->getAllowedSiteIds() ?? []);
+            }
+        };
+
+        return $parentRelation === null
+            ? $scope
+            : fn (Builder $query) => $query->whereHas($parentRelation, $scope);
+    }
+
+    /**
+     * P1-33: the same scope for checklists, which are offered at one or more sites
+     * (checklist_site). A checklist with no site shows to the super admin only.
+     */
+    protected function getChecklistSiteScopeCallback(?string $parentRelation = null): callable
+    {
+        $user = request()->user();
+        $requestSiteId = request('site_id');
+
+        $scope = function (Builder $query) use ($user, $requestSiteId) {
+            if ($requestSiteId !== null && $requestSiteId !== '') {
+                Gate::authorize('access-site', (int) $requestSiteId);
+                $query->whereHas('sites', fn (Builder $sites) => $sites->where('sites.id', (int) $requestSiteId));
 
                 return;
             }
 
-            // Non-admin: scope to all assigned sites if multi-site; otherwise current site.
-            $allowedSiteIds = $user->getAllowedSiteIds() ?? [];
-            if (is_array($allowedSiteIds) && count($allowedSiteIds) > 1) {
-                $query->whereIn('site_id', $allowedSiteIds);
-            } else {
-                $query->where('site_id', $user->current_site_id);
+            if (! $user->isSuperAdmin()) {
+                $allowed = $user->getAllowedSiteIds() ?? [];
+                $query->whereHas('sites', fn (Builder $sites) => $sites->whereIn('sites.id', $allowed));
             }
         };
+
+        return $parentRelation === null
+            ? $scope
+            : fn (Builder $query) => $query->whereHas($parentRelation, $scope);
+    }
+
+    protected function resolveAuthorizedSiteId(?int $requestedSiteId): ?int
+    {
+        $user = request()->user();
+        $siteId = $requestedSiteId ?? $user->current_site_id;
+
+        if ($siteId !== null) {
+            Gate::authorize('access-site', (int) $siteId);
+
+            return (int) $siteId;
+        }
+
+        if (! $user->isSuperAdmin()) {
+            throw ValidationException::withMessages(['site_id' => 'Select a site.']);
+        }
+
+        return null;
+    }
+
+    protected function authorizeDestinationSite(array $data): void
+    {
+        if (array_key_exists('site_id', $data)) {
+            Gate::authorize('access-site', (int) $data['site_id']);
+        }
     }
 
     /**
-     * Set site_id for create. Non-admin: from current_site_id. Admin: authorize body site_id (call after validate).
+     * Set site_id for create (call after validate). The site the user picked on screen is
+     * used when they may access it (403 otherwise); with no site sent, their current site
+     * is used (FRM-10). Super admins keep what they sent.
      */
     protected function setSiteIdForCreate(array &$data): void
     {
@@ -68,19 +104,8 @@ trait HandlesSiteScoping
             return;
         }
 
-        if ($user->isCompanyAdmin()) {
-            if (! empty($data['site_id'])) {
-                Gate::authorize('access-site', (int) $data['site_id']);
-            } else {
-                $data['site_id'] = $user->current_site_id;
-            }
-
-            return;
-        }
-
-        if (! $user->isCompanyAdmin()) {
-            $data['site_id'] = $user->current_site_id;
-        }
+        $requestedSiteId = isset($data['site_id']) && $data['site_id'] !== '' ? (int) $data['site_id'] : null;
+        $data['site_id'] = $this->resolveAuthorizedSiteId($requestedSiteId);
     }
 
     /**

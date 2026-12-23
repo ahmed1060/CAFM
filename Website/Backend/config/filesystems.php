@@ -56,15 +56,37 @@ return [
             'throw' => false,
         ],
 
+        // P1-37 (OPS-14): uploads waiting to be attached. Private and with no URL: nothing ever
+        // linked to it (its old /storage URL pointed at a folder it does not live in).
         'tmp' => [
             'driver' => 'local',
             'root' => storage_path('app/tmp'),
-            'url' => env('APP_URL').'/storage',
-            'visibility' => 'public',
+            'visibility' => 'private',
+            'throw' => false,
+        ],
+
+        // Asset, incident and work-order attachments (P1-13). Not under the
+        // web root: files are served only through short-lived signed links.
+        'private' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private'),
+            'visibility' => 'private',
             'throw' => false,
         ],
 
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Signed media links
+    |--------------------------------------------------------------------------
+    |
+    | Minutes a link to a private attachment stays valid. Links are issued
+    | only inside responses the user is already allowed to read.
+    |
+    */
+
+    'signed_url_minutes' => (int) env('MEDIA_SIGNED_URL_MINUTES', 30),
 
     /*
     |--------------------------------------------------------------------------

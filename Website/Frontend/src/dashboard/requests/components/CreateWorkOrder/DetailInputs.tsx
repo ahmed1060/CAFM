@@ -5,6 +5,7 @@ import {
   assetOptionLabel,
   useGetAssetOptions,
 } from "@/dashboard/assets/industrial/assetOptions.hooks";
+import { ASSET_DOMAIN } from "@/dashboard/assets/industrial/industrial.types";
 import {
   useGetBuildings,
   useGetFloors,
@@ -14,6 +15,11 @@ import {
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import BaseField from "@/core/components/ui/form/BaseField";
+import BaseAlert from "@/core/components/ui/Alerts/BaseAlert";
+import {
+  BaseRadioCard,
+  BaseRadioCardRoot,
+} from "@/core/components/ui/cards/BaseRadioCard";
 import {
   Button,
   HStack,
@@ -23,14 +29,15 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import { LuRotateCcw } from "react-icons/lu";
-import {
-  maintenanceCategories,
-  workOrderTypes,
-} from "../../utils/requests.constants";
 import type { CreateWorkOrderInputs } from "../../types/requests.types";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
-import { useGetDepartments } from "@/dashboard/users/hooks/departmentsQueries";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { localizedName, useGetDepartmentOptions, worksOnAssetsFor } from "../../hooks/departmentOptionsQuery";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { validateCategory } from "../../utils/categoryRequired";
+
+// Site domain values (Dec 22), as on the server's SiteDomainEnum.
+const SITE_DOMAIN_INDUSTRIAL = 2;
+const SITE_DOMAIN_BOTH = 3;
 
 export default function DetailInputs() {
   const { t, i18n } = useTranslation(["requests", "assets"]);
@@ -42,33 +49,13 @@ export default function DetailInputs() {
   >(null);
 
   const { data: departments, isLoading: loadingDepartments } =
-    useGetDepartments();
+    useGetDepartmentOptions();
 
   const departmentOptions =
     departments?.map((dep) => ({
-      label:
-        typeof dep.name === "string"
-          ? dep.name
-          : (dep.name as Record<"ar" | "en", string>)[
-              i18n.language as "ar" | "en"
-            ] || dep.name?.en,
+      label: localizedName(dep.name, i18n.language),
       value: String(dep.id),
     })) || [];
-
-  const translatedWorkOrderTypes = workOrderTypes.map((type) => ({
-    ...type,
-    label: t(
-      `corrective.create.types.${type.label.toLowerCase().replace(" ", "_")}`,
-    ),
-  }));
-  const translatedMaintenanceCategories = maintenanceCategories.map(
-    (category) => ({
-      ...category,
-      label: t(
-        `corrective.create.categories.${category.label.toLowerCase().replace(" ", "_")}`,
-      ),
-    }),
-  );
 
   const {
     register,
@@ -90,10 +77,24 @@ export default function DetailInputs() {
     control,
     name: "unit_id",
   });
-  const workOrderType = useWatch({
+  const departmentId = useWatch({
     control,
-    name: "service_type",
+    name: "department_id",
   });
+  const selectedAssetId = useWatch({
+    control,
+    name: "asset_id",
+  });
+  const selectedDepartment = departments?.find((dep) => dep.id === departmentId);
+  const categoryOptions =
+    selectedDepartment?.categories?.map((category) => ({
+      label: localizedName(category.name, i18n.language),
+      value: String(category.id),
+    })) || [];
+  // Hard-service departments (maintenance) work on an asset; soft ones don't (contract C3).
+  // The API sends service_class as a number; a department with no class set still may pick an
+  // asset, since the asset is optional.
+  const worksOnAssets = worksOnAssetsFor(selectedDepartment);
 
   const hasLocationSelection = Boolean(building_id || floor_id || unit_id);
 
@@ -117,7 +118,7 @@ export default function DetailInputs() {
     !!machineSite,
   );
 
-  const { data: sitesData, isFetching: isFetchingSites } = useGetSites(
+  const { data: sitesData, isFetching: isFetchingSites } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),
@@ -177,25 +178,49 @@ export default function DetailInputs() {
       value: String(u.id) as string,
     })) || [];
 
-  // Decision M2: on a scan-only site a Maintenance (Hard-service) request picked on the web
-  // needs a note. V7-TEMP(P1-31): Hard-service = Maintenance until Department carries it.
+  // Decision M2: on a scan-only site a Hard-service request picked on the web needs a note.
+  // Decision #14 (Dec 22): only for a Hard department and an Industrial machine, as on the server.
   const scanOnlySite = !!assets?.data?.meta?.require_machine_scan;
-  const scanRequired = scanOnlySite && Number(workOrderType) === 1;
+  const selectedAsset = (assets?.data?.data ?? []).find((a) => a.id === Number(selectedAssetId));
+  const scanRequired =
+    scanOnlySite &&
+    selectedDepartment?.service_class === 2 &&
+    selectedAsset?.asset_domain === ASSET_DOMAIN.INDUSTRIAL;
+  // Decision #11 (Dec 22): the request's domain comes from its asset, else from the site's
+  // domain. Only a Both site with no asset asks; an Industrial request on a Hard department
+  // needs its machine. Facility requests stay as in v2. The server applies the same rules.
+  const siteDomain = assets?.data?.meta?.site_domain;
+  const chosenDomain = useWatch({ control, name: "request_domain" });
+  const askDomain = siteDomain === SITE_DOMAIN_BOTH && !selectedAssetId;
+  const industrialRequest = selectedAsset
+    ? selectedAsset.asset_domain === ASSET_DOMAIN.INDUSTRIAL
+    : siteDomain === SITE_DOMAIN_INDUSTRIAL ||
+      (siteDomain === SITE_DOMAIN_BOTH && Number(chosenDomain) === ASSET_DOMAIN.INDUSTRIAL);
+  const machineRequired = industrialRequest && selectedDepartment?.service_class === 2;
   const assetsOptions = (assets?.data?.data ?? []).map((asset) => ({
     label: assetOptionLabel(asset, i18n.language as "en" | "ar"),
     value: String(asset.id),
   }));
 
   useEffect(() => {
-    if (workOrderType !== 1) {
-      setValue("maintenance_category", 0);
-      unregister("maintenance_category");
-      // V7 / CAFM Industrial (S2): the machine stays for every request type.
+    // A new department: its own categories, so the old choice goes.
+    setValue("department_category_id", null);
+    if (!worksOnAssets) {
+      setValue("asset_id", 0);
+      unregister("asset_id");
       if (current_site_id && !isSuperAdmin) {
         setValue("site_id", current_site_id);
       }
     }
-  }, [workOrderType, unregister, current_site_id, isSuperAdmin]);
+  }, [departmentId, worksOnAssets, unregister, current_site_id, isSuperAdmin]);
+
+  useEffect(() => {
+    // The asset decides the domain, so a choice made before it is dropped.
+    if (!askDomain) {
+      setValue("request_domain", undefined);
+      unregister("request_domain");
+    }
+  }, [askDomain, setValue, unregister]);
 
   useEffect(() => {
     setValue("building_id", undefined, {
@@ -224,32 +249,11 @@ export default function DetailInputs() {
         />
       )}
 
-      {/* work order type */}
-      <Controller
-        control={control}
-        name="service_type"
-        rules={{ required: t("corrective.create.validation.type_required") }}
-        render={({ field }) => (
-          <BaseField
-            label={t("corrective.create.form.work_order_type")}
-            error={errors.service_type?.message}>
-            <BaseSelect
-              placeholder={t("corrective.create.form.placeholders.select_type")}
-              options={translatedWorkOrderTypes || []}
-              value={field.value ? [String(field.value)] : []}
-              onValueChange={(e) =>
-                field.onChange(e.value[0] ? Number(e.value[0]) : undefined)
-              }
-            />
-          </BaseField>
-        )}
-      />
-
-      {/* department */}
+      {/* department: the request's type (P1-31, contract C3) */}
       <Controller
         control={control}
         name="department_id"
-        // rules={{ required: t("corrective.create.validation.department_required") }}
+        rules={{ required: t("corrective.create.validation.department_required") }}
         render={({ field }) => (
           <BaseField
             label={t("corrective.create.form.department")}
@@ -269,26 +273,60 @@ export default function DetailInputs() {
         )}
       />
 
-      {/*  Maintenance category ( Asset and Serial number ) */}
-      {workOrderType === 1 && (
+      {/* category of the chosen department: required when the department has categories,
+          like the server's rule (contract C3) */}
+      {categoryOptions.length > 0 && (
+        <Controller
+          control={control}
+          name="department_category_id"
+          rules={{
+            validate: (value) =>
+              validateCategory(
+                categoryOptions.length,
+                value,
+                t("corrective.create.validation.category_required"),
+              ),
+          }}
+          render={({ field }) => (
+            <BaseField
+              label={t("corrective.create.form.category")}
+              error={errors.department_category_id?.message}>
+              <BaseSelect
+                placeholder={t("corrective.create.form.placeholders.select_category")}
+                options={categoryOptions}
+                value={field.value ? [String(field.value)] : []}
+                onValueChange={(e) =>
+                  field.onChange(e.value[0] ? Number(e.value[0]) : null)
+                }
+              />
+            </BaseField>
+          )}
+        />
+      )}
+
+      {/*  Asset and serial number, for departments that work on assets */}
+      {worksOnAssets && (
         <HStack w="full" alignItems="start">
+          {/*  Asset itemsand & serial number */}
           <BaseField
-            label={t("corrective.create.form.maintenance_category")}
-            error={errors.maintenance_category?.message}>
+            label={t("corrective.create.form.asset")}
+            error={errors.asset_id?.message}>
             <Controller
               control={control}
-              name="maintenance_category"
+              name="asset_id"
               rules={{
-                required: t(
-                  "corrective.create.validation.maintenance_category_required",
-                ),
+                validate: (value) =>
+                  !machineRequired ||
+                  !!value ||
+                  t("assets:industrial.machine_required"),
               }}
               render={({ field }) => (
                 <BaseSelect
                   placeholder={t(
-                    "corrective.create.form.placeholders.select_maintenance_category",
+                    "corrective.create.form.placeholders.select_asset",
                   )}
-                  options={translatedMaintenanceCategories || []}
+                  loading={loadingAssets}
+                  options={assetsOptions || []}
                   value={field.value ? [String(field.value)] : []}
                   onValueChange={(e) =>
                     field.onChange(e.value[0] ? Number(e.value[0]) : undefined)
@@ -297,31 +335,58 @@ export default function DetailInputs() {
               )}
             />
           </BaseField>
-
         </HStack>
       )}
 
-      {/* V7 / CAFM Industrial (S2): the machine, optional, for every request type (decision M1).
-          V7-TEMP(P1-31): after the Department merge, show it by department (Hard-service). */}
-      <BaseField
-        label={t("corrective.create.form.asset")}
-        error={errors.asset_id?.message}>
+      {/* Site domain (Dec 22): a Both site with no asset asks which kind of work this is */}
+      {askDomain && (
         <Controller
           control={control}
-          name="asset_id"
+          name="request_domain"
+          rules={{ required: t("assets:industrial.request_domain_required") }}
           render={({ field }) => (
-            <BaseSelect
-              placeholder={t("corrective.create.form.placeholders.select_asset")}
-              loading={loadingAssets}
-              options={assetsOptions}
-              value={field.value ? [String(field.value)] : []}
-              onValueChange={(e) =>
-                field.onChange(e.value[0] ? Number(e.value[0]) : undefined)
-              }
-            />
+            <BaseField
+              label={t("assets:industrial.request_domain")}
+              error={errors.request_domain?.message}>
+              <BaseRadioCardRoot
+                value={field.value ? String(field.value) : null}
+                onValueChange={(e) => field.onChange(e.value ? Number(e.value) : undefined)}
+                w="full">
+                <HStack w="full" gap={3}>
+                  <BaseRadioCard
+                    flex="1"
+                    value={String(ASSET_DOMAIN.FACILITY)}
+                    label={t("assets:industrial.facility")}
+                    description={t("assets:industrial.facility_desc")}
+                  />
+                  <BaseRadioCard
+                    flex="1"
+                    value={String(ASSET_DOMAIN.INDUSTRIAL)}
+                    label={t("assets:industrial.industrial")}
+                    description={t("assets:industrial.industrial_desc")}
+                  />
+                </HStack>
+              </BaseRadioCardRoot>
+            </BaseField>
           )}
         />
-      </BaseField>
+      )}
+
+      {/* Merge decision (Dec 22): an Industrial machine with work In progress or On hold gets a
+          warning; the user may still send the request or pick another machine. */}
+      {worksOnAssets && selectedAsset?.open_work_order && (
+        <BaseAlert status="warning">
+          {t("assets:industrial.open_work_warning", {
+            number:
+              selectedAsset.open_work_order.wo_number ??
+              `#${selectedAsset.open_work_order.id}`,
+            status: t(
+              `assets:industrial.open_work_status.${selectedAsset.open_work_order.status}`,
+            ),
+          })}
+        </BaseAlert>
+      )}
+
       {scanRequired && (
         <BaseField
           label={t("assets:industrial.machine_note")}

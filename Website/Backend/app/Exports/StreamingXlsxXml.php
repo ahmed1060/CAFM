@@ -187,6 +187,7 @@ final class StreamingXlsxXml
         foreach (['[Content_Types].xml', 'xl/workbook.xml', 'xl/styles.xml', 'xl/_rels/workbook.xml.rels'] as $required) {
             if ($zip->locateName($required) === false) {
                 $zip->close();
+
                 throw new \RuntimeException('Generated XLSX is missing required part: ' . $required);
             }
         }
@@ -202,6 +203,7 @@ final class StreamingXlsxXml
             $size = is_array($stat) ? (int) ($stat['size'] ?? 0) : 0;
             if ($size < 64) {
                 $zip->close();
+
                 throw new \RuntimeException('Generated XLSX worksheet is empty or truncated: ' . $name);
             }
 
@@ -209,6 +211,7 @@ final class StreamingXlsxXml
             $stream = $zip->getStream($name);
             if ($stream === false) {
                 $zip->close();
+
                 throw new \RuntimeException('Unable to read generated XLSX worksheet: ' . $name);
             }
 
@@ -234,6 +237,7 @@ final class StreamingXlsxXml
 
             if (! str_contains($tail, '</worksheet>')) {
                 $zip->close();
+
                 throw new \RuntimeException('Generated XLSX worksheet is truncated: ' . $name);
             }
 

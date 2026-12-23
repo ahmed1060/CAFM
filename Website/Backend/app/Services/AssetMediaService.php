@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Repositories\AssetMediaRepository;
+use App\Support\Uploads\UploadKind;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class AssetMediaService extends BaseService
@@ -19,7 +21,7 @@ class AssetMediaService extends BaseService
     }
 
     /**
-     * Normalize incoming file_url and move tmp files into public storage.
+     * Normalize incoming file_url and move tmp files onto the private disk.
      *
      * @param  array<string, mixed>  $data
      */
@@ -56,13 +58,29 @@ class AssetMediaService extends BaseService
             ]);
         }
 
+        // A file already on the private disk (e.g. an edit form sending back the signed
+        // link it was given) is kept as its path, so the stored value never expires.
+        $privatePath = MediaService::privatePath($incoming);
+        if ($privatePath !== null) {
+            if (! str_starts_with($privatePath, 'assets/')) {
+                throw ValidationException::withMessages([
+                    'file_url' => ['file_url must be an uploaded file or one of this asset\'s files.'],
+                ]);
+            }
+
+            return $privatePath;
+        }
+
         $normalized = $this->normalizeToStorageRelativePath($incoming);
 
         if (MediaService::checkFileExistence('tmp', $normalized)) {
             $folder = 'assets/' . ($assetId ?: 'general');
-            $movedPath = MediaService::move('tmp', 'public', $normalized, $folder);
 
-            return $movedPath;
+            // P1-25 (BE-21): copy now; the temporary file is deleted once the save commits.
+            $moved = MediaService::move('tmp', MediaService::PRIVATE_DISK, $normalized, $folder, UploadKind::MEDIA, keepSource: true);
+            DB::afterCommit(fn () => MediaService::deleteFile('tmp', $normalized));
+
+            return $moved;
         }
 
         return $normalized;

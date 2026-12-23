@@ -2,8 +2,8 @@
 
 namespace App\Imports;
 
-use App\Imports\Concerns\ImportsRowRange;
 use App\Enums\WorkPermitWorkTypeEnum;
+use App\Imports\Concerns\ImportsRowRange;
 use App\Models\WorkPermitTask;
 use App\Services\WorkPermitTaskService;
 use Illuminate\Support\Facades\Validator;
@@ -45,7 +45,7 @@ class WorkPermitTaskTemplateImport
 
             $mapped = $this->mapRowToData($rowData);
 
-            $validator = Validator::make($mapped, $this->validationRules());
+            $validator = Validator::make($mapped, $this->validationRules($options['allowed_site_ids'] ?? null));
             if ($validator->fails()) {
                 $errors[] = [
                     'row' => $rowNumber,
@@ -169,10 +169,15 @@ class WorkPermitTaskTemplateImport
         return null;
     }
 
-    private function validationRules(): array
+    private function validationRules(?array $allowedSiteIds): array
     {
+        $parentRule = Rule::exists('work_permits', 'id')->whereNull('deleted_at');
+        if ($allowedSiteIds !== null) {
+            $parentRule->whereIn('site_id', $allowedSiteIds);
+        }
+
         return [
-            'work_permit_id' => ['required', 'integer', 'exists:work_permits,id'],
+            'work_permit_id' => ['required', 'integer', $parentRule],
             'work_type' => ['nullable', 'integer', Rule::in(WorkPermitWorkTypeEnum::all())],
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],

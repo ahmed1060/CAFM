@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Dashboard\Supervisor;
 
+use App\Enums\PermissionEnum;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Enums\WorkOrderStatusEnum;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Dashboard\DepartmentSummaryResource;
 use App\Http\Resources\Dashboard\SupervisorAvailableTechnicianResource;
 use App\Http\Resources\Dashboard\SupervisorTaskDetailWorkOrderResource;
 use App\Http\Resources\Dashboard\SupervisorTeamMemberResource;
@@ -20,6 +22,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class SupervisorHomeController extends Controller
@@ -31,7 +34,7 @@ class SupervisorHomeController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+        if (! $this->canUseSupervisorHome($user)) {
             return $this->showMessage('Forbidden.', 403);
         }
 
@@ -39,7 +42,7 @@ class SupervisorHomeController extends Controller
 
         $teamMembersCount = $this->techniciansOnSiteQuery($siteId)->count();
 
-        $baseWorkOrders = WorkOrder::query()->where('site_id', $siteId);
+        $baseWorkOrders = WorkOrder::query()->departmentVisibleTo()->where('site_id', $siteId);
 
         $openTasksCount = (clone $baseWorkOrders)
             ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
@@ -53,7 +56,7 @@ class SupervisorHomeController extends Controller
             ->where('status', WorkOrderStatusEnum::CLOSED)
             ->count();
 
-        $unassignedTasks = WorkOrder::query()
+        $unassignedTasks = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->whereNull('assigned_to')
             ->with('site')
@@ -79,7 +82,7 @@ class SupervisorHomeController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+        if (! $this->canUseSupervisorHome($user)) {
             return $this->showMessage('Forbidden.', Response::HTTP_FORBIDDEN);
         }
 
@@ -88,13 +91,13 @@ class SupervisorHomeController extends Controller
 
         $teamMembersCount = $this->techniciansOnSiteQuery($siteId)->count();
 
-        $tasksAssignedCount = WorkOrder::query()
+        $tasksAssignedCount = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->whereNotNull('assigned_to')
             ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
             ->count();
 
-        $tasksCompletedTotal = WorkOrder::query()
+        $tasksCompletedTotal = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->where('status', WorkOrderStatusEnum::CLOSED)
             ->count();
@@ -102,7 +105,7 @@ class SupervisorHomeController extends Controller
         $monthStart = now()->copy()->startOfMonth()->startOfDay();
         $monthEnd = now()->copy()->endOfMonth()->endOfDay();
 
-        $tasksCompletedThisMonth = WorkOrder::query()
+        $tasksCompletedThisMonth = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->where('status', WorkOrderStatusEnum::CLOSED)
             ->whereNotNull('completed_at')
@@ -111,7 +114,9 @@ class SupervisorHomeController extends Controller
 
         return $this->responseData([
             'name' => $user->full_name,
-            'role' => 'Supervisor',
+            'role' => $user->hasRole(UserRoleEnum::SUPERVISOR)
+                ? 'Supervisor'
+                : Str::headline((string) $user->getRoleNames()->first()),
             'avatar_url' => $user->avatar_url,
             'contact_info' => [
                 'email' => $user->email,
@@ -135,7 +140,7 @@ class SupervisorHomeController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+        if (! $this->canUseSupervisorHome($user)) {
             return $this->showMessage('Forbidden.', Response::HTTP_FORBIDDEN);
         }
 
@@ -146,7 +151,7 @@ class SupervisorHomeController extends Controller
             ->where('status', UserStatusEnum::ACTIVE)
             ->count();
 
-        $activeTasks = WorkOrder::query()
+        $activeTasks = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
             ->count();
@@ -196,7 +201,7 @@ class SupervisorHomeController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+        if (! $this->canUseSupervisorHome($user)) {
             return $this->showMessage('Forbidden.', 403);
         }
 
@@ -208,7 +213,7 @@ class SupervisorHomeController extends Controller
             return $this->showMessage('Invalid filter. Allowed: all, unassigned, pending, done.', 422);
         }
 
-        $query = WorkOrder::query()
+        $query = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->with(['site', 'assignedTo'])
             ->orderByDesc('updated_at')
@@ -248,7 +253,7 @@ class SupervisorHomeController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+        if (! $this->canUseSupervisorHome($user)) {
             return $this->showMessage('Forbidden.', 403);
         }
 
@@ -260,7 +265,7 @@ class SupervisorHomeController extends Controller
         }
 
         $query = $this->techniciansOnSiteQuery($siteId)
-            ->with('department')
+            ->with(['department', 'assignedDepartments'])
             ->withCount([
                 'assignedWorkOrders as active_tasks_count' => function ($q) use ($siteId) {
                     $q->where('site_id', $siteId)
@@ -297,11 +302,11 @@ class SupervisorHomeController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+        if (! $this->canUseSupervisorHome($user)) {
             return $this->showMessage('Forbidden.', Response::HTTP_FORBIDDEN);
         }
 
-        $workOrder = WorkOrder::query()
+        $workOrder = WorkOrder::query()->departmentVisibleTo()
             ->with(['site', 'assignedTo'])
             ->find($id);
 
@@ -323,7 +328,7 @@ class SupervisorHomeController extends Controller
             $siteId,
             $forcedDepartmentIds
         )
-            ->with('department')
+            ->with(['department', 'assignedDepartments'])
             ->withCount([
                 'assignedWorkOrders as active_tasks_count' => function ($q) use ($siteId) {
                     $q->where('site_id', $siteId)
@@ -349,7 +354,7 @@ class SupervisorHomeController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+        if (! $this->canUseSupervisorHome($user) || ! $user->can(PermissionEnum::ANALYTICS_VIEW)) {
             return $this->showMessage('Forbidden.', Response::HTTP_FORBIDDEN);
         }
 
@@ -375,7 +380,7 @@ class SupervisorHomeController extends Controller
         }
         $end = (clone $start)->endOfMonth()->endOfDay();
 
-        $createdThisMonthBase = WorkOrder::query()
+        $createdThisMonthBase = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->whereBetween('created_at', [$start, $end]);
 
@@ -390,7 +395,7 @@ class SupervisorHomeController extends Controller
             ? round(100 * $completedTasks / $totalTasks, 1)
             : 0.0;
 
-        $completedForAvg = WorkOrder::query()
+        $completedForAvg = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->whereBetween('created_at', [$start, $end])
             ->where('status', WorkOrderStatusEnum::CLOSED)
@@ -418,8 +423,9 @@ class SupervisorHomeController extends Controller
             ->groupBy('assigned_to')
             ->select('assigned_to')
             ->selectRaw('COUNT(*) as total_tasks')
-            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NULL OR completed_at <= target_resolution_at THEN 1 ELSE 0 END) as on_time_count')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL AND completed_at <= target_resolution_at THEN 1 ELSE 0 END) as on_time_count')
             ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL AND completed_at > target_resolution_at THEN 1 ELSE 0 END) as delayed_count')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NULL THEN 1 ELSE 0 END) as no_sla_count')
             ->get()
             ->keyBy(fn ($row) => (int) $row->assigned_to);
 
@@ -431,7 +437,7 @@ class SupervisorHomeController extends Controller
             ->whereHas('assignedSites', function ($q) use ($siteId) {
                 $q->where('sites.id', $siteId);
             })
-            ->with('department')
+            ->with(['department', 'assignedDepartments'])
             ->orderBy('first_name')
             ->orderBy('last_name')
             ->get();
@@ -448,9 +454,12 @@ class SupervisorHomeController extends Controller
                         'en' => 'Technician',
                         'ar' => 'فني',
                     ],
+                // P1-42 (WO-10): every department of the technician; the single-department field stays for older apps.
+                'departments' => DepartmentSummaryResource::collection($tech->allDepartments())->resolve(),
                 'total_tasks' => (int) ($row->total_tasks ?? 0),
                 'on_time_count' => (int) ($row->on_time_count ?? 0),
                 'delayed_count' => (int) ($row->delayed_count ?? 0),
+                'no_sla_count' => (int) ($row->no_sla_count ?? 0),
             ];
         })->values()->all();
 
@@ -469,6 +478,17 @@ class SupervisorHomeController extends Controller
             ],
             'team' => $team,
         ]);
+    }
+
+    /**
+     * The supervisor home goes by permission, not role name (mobile access, Dec 22). It needs its own
+     * switch, mobile.supervisor_home ("صلاحية لكل هوم"), and, since it shows the site's team and its
+     * unassigned work, the right to assign work orders too.
+     */
+    private function canUseSupervisorHome(User $user): bool
+    {
+        return $user->can(PermissionEnum::MOBILE_SUPERVISOR_HOME)
+            && $user->can(PermissionEnum::WORK_ORDERS_ASSIGN);
     }
 
     private function resolveSiteId(Request $request, User $user): int
@@ -510,14 +530,14 @@ class SupervisorHomeController extends Controller
         $dayStart = $day->copy()->startOfDay();
         $dayEnd = $day->copy()->endOfDay();
 
-        $completed = WorkOrder::query()
+        $completed = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->where('status', WorkOrderStatusEnum::CLOSED)
             ->whereNotNull('completed_at')
             ->whereBetween('completed_at', [$dayStart, $dayEnd])
             ->count();
 
-        $total = WorkOrder::query()
+        $total = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->where(function ($q) use ($dayStart, $dayEnd) {
                 $q->whereBetween('target_resolution_at', [$dayStart, $dayEnd])
@@ -555,13 +575,15 @@ class SupervisorHomeController extends Controller
             ->groupBy('assigned_to')
             ->select('assigned_to')
             ->selectRaw('COUNT(*) as total_tasks')
-            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NULL OR completed_at <= target_resolution_at THEN 1 ELSE 0 END) as on_time_count')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL AND completed_at <= target_resolution_at THEN 1 ELSE 0 END) as on_time_count')
+            ->selectRaw('SUM(CASE WHEN target_resolution_at IS NOT NULL THEN 1 ELSE 0 END) as sla_measured')
             ->get();
 
         $ranked = $rows->map(function ($row) {
             $total = (int) $row->total_tasks;
             $onTime = (int) $row->on_time_count;
-            $pct = $total > 0 ? round(100 * $onTime / $total, 1) : 0.0;
+            $measured = (int) ($row->sla_measured ?? 0);
+            $pct = $measured > 0 ? round(100 * $onTime / $measured, 1) : 0.0;
 
             return [
                 'user_id' => (int) $row->assigned_to,
@@ -593,7 +615,7 @@ class SupervisorHomeController extends Controller
 
         $users = User::query()
             ->whereIn('id', $userIds)
-            ->with('department')
+            ->with(['department', 'assignedDepartments'])
             ->get()
             ->keyBy('id');
 
@@ -613,6 +635,8 @@ class SupervisorHomeController extends Controller
                         'en' => 'Technician',
                         'ar' => 'فني',
                     ],
+                // P1-42 (WO-10): every department of the technician; the single-department field stays for older apps.
+                'departments' => DepartmentSummaryResource::collection($tech->allDepartments())->resolve(),
                 'performance_percent' => $row['performance_percent'],
             ];
         }

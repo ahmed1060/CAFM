@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dashboard\Home;
 
+use App\Enums\PermissionEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Dashboard\AssetResource;
 use App\Http\Resources\Dashboard\CorrectiveWorkOrderListResource;
@@ -11,6 +12,7 @@ use App\Services\DashboardCardService;
 use App\Support\DashboardDateRange;
 use App\Support\HomeDashboardScope;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 
 class DashboardCardDetailsController extends Controller
@@ -18,6 +20,9 @@ class DashboardCardDetailsController extends Controller
     public function __construct(
         private DashboardCardService $dashboardCardService
     ) {
+        // Owner decision (Dec 22): the home dashboard needs its permission; the web page already
+        // asked for it, the API didn't, so a role without it could read the site's dashboard.
+        $this->middleware('permission:'.PermissionEnum::DASHBOARD_HOME_VIEW);
     }
 
     public function __invoke(Request $request, string $card_key)
@@ -57,7 +62,10 @@ class DashboardCardDetailsController extends Controller
 
         return $this->responseData([
             'card_key' => $card_key,
-            'details' => $resource,
+            // P1-36: with ?page= the list is paginated; keep its data, links and meta.
+            'details' => $items instanceof LengthAwarePaginator
+                ? $resource->response()->getData(true)
+                : $resource,
             'filters' => [
                 'applied' => [
                     'company_id' => $scope['company_id'],

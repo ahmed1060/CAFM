@@ -2,10 +2,15 @@
 
 namespace App\Http\Requests\Dashboard\Sites;
 
+use App\Models\Site;
+use App\Support\ActiveExists;
+use App\Traits\AuthorizesSiteAccess;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AssignSiteManagerRequest extends FormRequest
 {
+    use AuthorizesSiteAccess;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -21,14 +26,14 @@ class AssignSiteManagerRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'site_manager_id' => [
-                'required',
-                'integer',
-                'exists:users,id',
-                // Ensure the user exists and optionally check if they have Site Manager role
-            ],
-        ];
+        $site = Site::query()->find($this->route('id'));
+        $rules = ['required', 'integer'];
+        if ($site !== null) {
+            $this->authorizeSiteAccessFor($site);
+            $rules[] = ActiveExists::siteManager($site->company_id);
+        }
+
+        return ['site_manager_id' => $rules];
     }
 
     /**
@@ -40,7 +45,7 @@ class AssignSiteManagerRequest extends FormRequest
     {
         return [
             'site_manager_id.required' => 'Site manager is required.',
-            'site_manager_id.exists' => 'The selected user does not exist.',
+            'site_manager_id.exists' => 'Select an active site manager from this company.',
         ];
     }
 }

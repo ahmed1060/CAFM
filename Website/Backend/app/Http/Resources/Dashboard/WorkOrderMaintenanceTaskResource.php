@@ -27,26 +27,30 @@ class WorkOrderMaintenanceTaskResource extends JsonResource
             'id' => $this->id,
             'checklist_id' => $this->checklist_id,
             'task_group_id' => $this->task_group_id,
+            // P1-28 (DB-07): name, description, required, order and group as they were when the
+            // task was put on this work order.
             'task_group' => $this->whenLoaded('taskGroup', function () {
-                if (! $this->taskGroup) {
+                $groupName = $this->onWorkOrder('group_name');
+                if (! $this->task_group_id || $groupName === null) {
                     return null;
                 }
 
                 return [
-                    'id' => $this->taskGroup->id,
-                    'name' => $this->taskGroup->getTranslations('name'),
-                    'order' => $this->taskGroup->order,
+                    'id' => $this->task_group_id,
+                    'name' => $groupName,
+                    'order' => $this->onWorkOrder('group_order'),
                 ];
             }),
-            'name' => $this->getTranslations('name'),
-            'description' => $this->description,
-            'required' => $this->required,
-            'order' => $this->order,
+            'name' => $this->onWorkOrder('name'),
+            'description' => $this->onWorkOrder('description'),
+            'required' => (bool) $this->onWorkOrder('required'),
+            'order' => $this->onWorkOrder('order'),
             'completed' => $this->pivot->completed ?? false,
             'completed_at' => $completedAt,
             'completed_by' => $this->pivot->completed_by ?? null,
             'completed_by_user' => $this->when($this->pivot && $this->pivot->completed_by, function () {
-                return UserResource::make(\App\Models\User::find($this->pivot->completed_by));
+                // P1-39 (PERF-02c): each user read once per request, not once per task.
+                return UserResource::make(app(\App\Support\RequestUserLookup::class)->find((int) $this->pivot->completed_by));
             }),
             'notes' => $this->pivot->notes ?? null,
             'created_at' => $this->created_at?->toDateTimeString(),

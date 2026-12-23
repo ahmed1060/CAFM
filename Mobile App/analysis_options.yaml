@@ -9,6 +9,16 @@
 # packages, and plugins designed to encourage good coding practices.
 include: package:flutter_lints/flutter.yaml
 
+analyzer:
+  # The sign-up screens are being removed with registration (Arafa, 2026-12-15): not
+  # touched, not analysed, so the blocking CI job judges the code that stays (P1-36).
+  exclude:
+    - lib/features/auth/sign_up/**
+  errors:
+    # P1-16 (MOB-10): print() reaches the device log in release builds. Log through AppLogger
+    # (debug builds only) or debugPrint inside `if (kDebugMode)`.
+    avoid_print: error
+
 linter:
   # The lint rules applied to this project can be customized in the
   # section below to disable rules from the `package:flutter_lints/flutter.yaml`

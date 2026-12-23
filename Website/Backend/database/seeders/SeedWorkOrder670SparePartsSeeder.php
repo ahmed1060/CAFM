@@ -9,9 +9,8 @@ use App\Models\WorkOrder;
 use App\Models\WorkOrderSparePart;
 use App\Models\WorkOrderSparePartsRequest;
 use Carbon\Carbon;
-use Illuminate\Database\Seeder;
 
-class SeedWorkOrder670SparePartsSeeder extends Seeder
+class SeedWorkOrder670SparePartsSeeder extends DemoSeeder
 {
     private const WORK_ORDER_ID = 670;
 
@@ -22,6 +21,8 @@ class SeedWorkOrder670SparePartsSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $workOrder = WorkOrder::find(self::WORK_ORDER_ID);
         if (! $workOrder) {
             $this->command->warn('Work order '.self::WORK_ORDER_ID.' not found. Skipping spare parts seed.');

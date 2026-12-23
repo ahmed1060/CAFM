@@ -22,8 +22,7 @@ return new class () extends Migration {
      */
     public function down(): void
     {
-        Schema::table('work_orders', function (Blueprint $table) {
-            $table->boolean('subscription_enabled')->default(false)->after('on_hold_reason');
-        });
+        // P1-28 (DB-11): no migration in this repo creates work_orders.subscription_enabled, so
+        // up() drops nothing on a fresh install and there is nothing to put back.
     }
 };

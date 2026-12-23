@@ -18,7 +18,7 @@ return new class () extends Migration {
             $table->foreignId('asset_id')->nullable()->constrained('assets')->nullOnDelete();
             $table->string('part_name');
             $table->unsignedInteger('quantity');
-            $table->string('po_number')->nullable(); 
+            $table->string('po_number')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });

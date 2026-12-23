@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard\Buildings;
 
 use App\Enums\ImportBatchType;
+use App\Enums\PermissionEnum;
 use App\Exports\BuildingTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\Buildings\ImportBuildingsRequest;
@@ -29,6 +30,9 @@ class BuildingController extends Controller
         private BuildingTemplateExport $buildingTemplateExport,
         private QueuedImportService $queuedImportService
     ) {
+        $this->middleware('permission:'.PermissionEnum::SITES_VIEW_LIST.'|'.PermissionEnum::CORRECTIVE_VIEW_LIST)->only(['index', 'floors', 'units']);
+        $this->middleware('permission:'.PermissionEnum::SITES_VIEW_LIST)->only('show');
+        $this->middleware('permission:'.PermissionEnum::SITES_EDIT)->except(['index', 'show', 'floors', 'units']);
         $this->middleware('current.site')->only(['index', 'store', 'downloadTemplate', 'import']);
     }
 
@@ -51,7 +55,7 @@ class BuildingController extends Controller
     public function import(ImportBuildingsRequest $request)
     {
         $user = $request->user();
-        $siteId = $request->validated('site_id') ?? $user?->current_site_id;
+        $siteId = $this->resolveAuthorizedSiteId($request->validated('site_id'));
 
         if ($siteId === null) {
             return $this->showMessage('site_id is required when it cannot be derived from your current site.', 422);
@@ -182,6 +186,7 @@ class BuildingController extends Controller
         if (! request()->user()->isSuperAdminOrCompanyAdmin()) {
             unset($data['site_id']);
         }
+        $this->authorizeDestinationSite($data);
         $building = $this->buildingService->update($building, $data);
 
         return $this->responseResource(

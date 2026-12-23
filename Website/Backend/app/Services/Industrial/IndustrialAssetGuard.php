@@ -56,6 +56,11 @@ class IndustrialAssetGuard
             ? $this->checkIndustrial($data, $existing, $siteId)
             : $this->checkFacility($data, $existing);
 
+        // Owner decision (Dec 22): no Industrial asset on a Facility-only site.
+        if ($domain === AssetDomainEnum::INDUSTRIAL) {
+            $errors = app(SiteDomainGuard::class)->assetErrors($domain, $siteId) + $errors;
+        }
+
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
@@ -225,6 +230,7 @@ class IndustrialAssetGuard
         foreach ($childLevels as $childLevel) {
             if (! in_array($newLevel, IndustrialLevelEnum::allowedParentLevels()[$childLevel] ?? [], true)) {
                 $errors['industrial_level'] = 'This asset has units or components that need it to stay at its level.';
+
                 break;
             }
         }

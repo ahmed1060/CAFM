@@ -5,15 +5,16 @@ namespace Database\Seeders;
 use App\Enums\SafetyCategoryEnum;
 use App\Models\Site;
 use App\Models\WorkPermit;
-use Illuminate\Database\Seeder;
 
-class WorkPermitSeeder extends Seeder
+class WorkPermitSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $siteId = Site::query()->value('id');
 
         $permits = [

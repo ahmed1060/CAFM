@@ -23,6 +23,13 @@ class ChecklistResource extends JsonResource
             'sub_category_id' => $categoryHierarchyIds['sub_category_id'],
             'asset_type_id' => $categoryHierarchyIds['asset_type_id'],
             'asset_id' => $this->asset_id,
+            // P1-33: the sites the checklist is offered at (site_id is the first of them).
+            'site_id' => $this->site_id,
+            'site_ids' => $this->whenLoaded('sites', fn () => $this->sites->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()),
+            'sites' => $this->whenLoaded('sites', fn () => $this->sites->map(fn ($site) => [
+                'id' => $site->id,
+                'name' => $site->getTranslations('name'),
+            ])->values()),
             'name' => $this->getTranslations('name'),
             'frequency' => $this->frequency,
             'duration' => $this->duration,

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard\Companies;
 
+use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateCompanyRequest extends FormRequest
@@ -23,7 +24,7 @@ class UpdateCompanyRequest extends FormRequest
     {
         return [
             'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'admin_id' => ['nullable', 'integer', 'exists:users,id'],
+            'admin_id' => ['nullable', 'integer', ActiveExists::live('users')],
             'two_factor_required' => ['sometimes', 'boolean'],
             'type' => ['sometimes', 'required', 'integer', 'in:' . implode(',', \App\Enums\CompanyTypeEnum::all())],
             'industry' => ['nullable', 'integer', 'in:' . implode(',', \App\Enums\CompanyIndustryEnum::all())],

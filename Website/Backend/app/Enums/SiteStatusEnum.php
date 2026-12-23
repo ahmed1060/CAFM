@@ -24,4 +24,3 @@ class SiteStatusEnum
         return self::all();
     }
 }
-

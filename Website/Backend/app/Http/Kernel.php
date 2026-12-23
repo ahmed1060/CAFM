@@ -39,7 +39,7 @@ class Kernel extends HttpKernel
         ],
 
         'api' => [
-            \App\Http\Middleware\Cors::class,
+            // P1-37 (OPS-14): CORS is handled once, by the global HandleCors (config/cors.php).
             // \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
             \Illuminate\Routing\Middleware\ThrottleRequests::class.':api',
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
@@ -67,6 +67,8 @@ class Kernel extends HttpKernel
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'locale' => \App\Http\Middleware\ApiLanguage::class,
         'current.site' => \App\Http\Middleware\EnsureCurrentSiteSet::class,
+        '2fa.verified' => \App\Http\Middleware\EnsureTwoFactorVerified::class,
+        'mobile.access' => \App\Http\Middleware\EnsureMobileAccess::class,
         'license' => \App\Http\Middleware\ValidateLicenseKey::class,
         'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
         'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,

@@ -24,6 +24,8 @@ final class OpenPpmExportQuery
             ->whereNotNull('ppm_plan_id');
 
         self::applySiteScope($query, $user, $options);
+        // P1-32 (CLS-04): the same department rule as the Open PPM list.
+        WorkOrderVisibility::scopeDepartment($query, $user);
 
         $status = $options['status'] ?? null;
         if ($status !== null && $status !== '' && (int) $status === WorkOrderStatusEnum::OVERDUE) {

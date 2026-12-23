@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\HideArchivedSites;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Translatable\HasTranslations;
@@ -35,6 +37,8 @@ class Site extends Model
         'site_code',
         'client_name',
         'site_type',
+        // Owner decision (Dec 22): Facility / Industrial / Both (SiteDomainEnum).
+        'site_domain',
         'status',
 
         // Location
@@ -65,10 +69,12 @@ class Site extends Model
         'working_hours_start' => 'string',
         'working_hours_end' => 'string',
         'site_type' => 'integer',
+        'site_domain' => 'integer',
         'status' => 'integer',
         'contract_type' => 'integer',
         'working_hours_type' => 'integer',
         'notification_settings' => 'array',
+        'archived_at' => 'datetime',
     ];
 
     /**
@@ -143,11 +149,11 @@ class Site extends Model
     }
 
     /**
-     * Get the PPM checklists created/imported for the site.
+     * P1-33: the PPM checklists offered at this site (a checklist can be offered at several).
      */
-    public function checklists(): HasMany
+    public function checklists(): BelongsToMany
     {
-        return $this->hasMany(Checklist::class);
+        return $this->belongsToMany(Checklist::class, 'checklist_site')->withTimestamps();
     }
 
     /**
@@ -200,6 +206,32 @@ class Site extends Model
      */
     protected static function booted(): void
     {
+        static::addGlobalScope(new HideArchivedSites());
+
+        // P1-31 (D1a): a new site offers every department of its company (all by default).
+        static::created(function (Site $site) {
+            if ($site->company_id === null) {
+                return;
+            }
+            $departmentIds = Department::query()->where('company_id', $site->company_id)->pluck('id');
+            $site->departments()->syncWithoutDetaching($departmentIds->all());
+        });
+
+        // P1-35 (FRM-06): the site manager is a member of the site, so they can open it and
+        // get its notifications. Set on create, update, assign-manager or import alike.
+        static::saved(function (Site $site) {
+            if ($site->site_manager_id === null) {
+                return;
+            }
+            if (! $site->wasRecentlyCreated && ! $site->wasChanged('site_manager_id')) {
+                return;
+            }
+            $manager = User::query()->find($site->site_manager_id);
+            $manager?->assignedSites()->syncWithoutDetaching([
+                $site->id => ['joined_at' => now()],
+            ]);
+        });
+
         static::creating(function (Site $site) {
             if ($site->site_code) {
                 return;
@@ -226,7 +258,8 @@ class Site extends Model
             // Check for uniqueness and append suffix if duplicate exists
             $siteCode = $baseCode;
             $counter = 1;
-            while (self::where('site_code', $siteCode)->exists()) {
+            // P1-28 (DB-05): codes of deleted and archived sites stay taken; a unique index backs this.
+            while (self::withTrashed()->withoutGlobalScope(HideArchivedSites::class)->where('site_code', $siteCode)->exists()) {
                 // Append counter to ensure uniqueness (e.g., SITE1, SITE2)
                 $suffix = (string) $counter;
                 $siteCode = substr($baseCode, 0, 5 - strlen($suffix)) . $suffix;
@@ -235,5 +268,13 @@ class Site extends Model
 
             $site->site_code = $siteCode;
         });
+    }
+
+    /**
+     * P1-31 (D1a): the departments this site offers.
+     */
+    public function departments(): BelongsToMany
+    {
+        return $this->belongsToMany(Department::class, 'department_site')->withTimestamps();
     }
 }

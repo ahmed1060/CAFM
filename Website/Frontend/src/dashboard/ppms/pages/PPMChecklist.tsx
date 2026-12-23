@@ -142,7 +142,7 @@ export default function PPMChecklist() {
                   </Button>
                 )}
               </HStack>
-              <ImportMaintenanceTasksModal />
+              {checkPermission("ppm.create_plan") && <ImportMaintenanceTasksModal />}
             </Stack>
           }
           onPageChange={handlePageChange}

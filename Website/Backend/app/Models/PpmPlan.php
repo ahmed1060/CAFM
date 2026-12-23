@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\HideArchivedSites;
+use App\Support\MaintenanceDepartment;
+use App\Traits\OnlyNewAtOpenSites;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +17,7 @@ use Spatie\Translatable\HasTranslations;
 class PpmPlan extends Model
 {
     use HasFactory;
+    use OnlyNewAtOpenSites;
     use HasTranslations;
     use UseBaseQueryBuilder;
     use SoftDeletes;
@@ -47,7 +51,11 @@ class PpmPlan extends Model
         'estimated_duration',
         'assign_due_days',
         'site_id',
+        'department_id',
+        'department_category_id',
         'service_class',
+        'created_by',
+        'updated_by',
     ];
 
     /**
@@ -59,6 +67,7 @@ class PpmPlan extends Model
         'frequency',
         'status',
         'site_id',
+        'department_id',
         'service_class',
     ];
 
@@ -88,10 +97,25 @@ class PpmPlan extends Model
         'calendar_every' => 'integer',
         'status' => 'integer',
         'service_class' => 'integer',
+        'department_id' => 'integer',
+        'department_category_id' => 'integer',
     ];
 
     protected static function booted(): void
     {
+        // P1-32 (D3, D5): every plan with a site has a department. The forms and the import ask
+        // for one; anything that creates a plan without one gets the company's Maintenance.
+        static::creating(function (PpmPlan $plan): void {
+            if ($plan->department_id !== null || $plan->site_id === null) {
+                return;
+            }
+
+            $companyId = Site::withoutGlobalScopes()->whereKey($plan->site_id)->value('company_id');
+            if ($companyId !== null) {
+                $plan->department_id = MaintenanceDepartment::id((int) $companyId);
+            }
+        });
+
         // SoftDeletes only updates deleted_at; the unique index still holds plan_number.
         // Rename on soft delete so re-import can auto-generate the same optional numbers.
         static::deleting(function (PpmPlan $plan) {
@@ -121,7 +145,24 @@ class PpmPlan extends Model
      */
     public function site(): BelongsTo
     {
-        return $this->belongsTo(Site::class, 'site_id');
+        // P1-27: a paused plan keeps pointing at its archived site.
+        return $this->belongsTo(Site::class, 'site_id')->withoutGlobalScope(HideArchivedSites::class);
+    }
+
+    /**
+     * P1-32 (D3): the department that does this plan's work. Its PPM work orders copy it.
+     */
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class)->withTrashed();
+    }
+
+    /**
+     * P1-32: optional category inside the department, copied onto the work orders too.
+     */
+    public function departmentCategory(): BelongsTo
+    {
+        return $this->belongsTo(DepartmentCategory::class)->withTrashed();
     }
 
     /**
@@ -147,5 +188,21 @@ class PpmPlan extends Model
     public function workOrders(): HasMany
     {
         return $this->hasMany(WorkOrder::class, 'ppm_plan_id');
+    }
+
+    /**
+     * P1-26: the user who created the plan (empty for plans made before this was recorded).
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by')->withTrashed();
+    }
+
+    /**
+     * P1-26: the user who last edited the plan (empty for plans made before this was recorded).
+     */
+    public function editor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by')->withTrashed();
     }
 }

@@ -1,10 +1,12 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:io' hide HttpException;
 import 'dart:math';
 
 import 'package:hive/hive.dart';
 import 'package:injectable/injectable.dart' hide Order;
+import 'package:tameer_client/core/di/injection_container.dart';
 import 'package:tameer_client/core/network/network_info.dart';
+import 'package:tameer_client/core/utils/response_extension.dart';
 import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/domain/entities/general_response.dart';
 import 'package:tameer_client/domain/entities/orders/complete_order_dto.dart';
@@ -18,6 +20,7 @@ import 'package:tameer_client/domain/entities/orders/scan_qrcode_response.dart';
 import 'package:tameer_client/domain/entities/orders/technician_performance.dart';
 import 'package:tameer_client/domain/entities/orders/technician_stats.dart';
 import 'package:tameer_client/domain/gateways/local/technician_offline_constants.dart';
+import 'package:tameer_client/domain/gateways/local/local_gateway.dart';
 import 'package:tameer_client/domain/gateways/local/technician_offline_store.dart';
 import 'package:tameer_client/domain/respositories/request_repo.dart';
 
@@ -83,12 +86,16 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
   TechnicianWorkOrdersRepositoryImpl(
     this._remote,
     this._offlineStore,
-    this._networkInfo,
-  );
+    this._networkInfo, {
+    int? Function()? currentUserId,
+  }) : _currentUserId =
+            currentUserId ?? (() => getIt<LocalGateway>().getUser()?.id);
 
   final RequestRepository _remote;
   final TechnicianOfflineStore _offlineStore;
   final NetworkInfo _networkInfo;
+  // Queued changes belong to the user who made them (P1-21, MOB-06).
+  final int? Function() _currentUserId;
   final Random _rand = Random();
   Future<int>? _flushInFlight;
 
@@ -246,26 +253,41 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
   Future<int> _runFlushInternal() async {
     if (!(await _online())) return 0;
 
-    var remaining = [..._offlineStore.readPendingOperations()];
-    if (remaining.isEmpty) return 0;
+    final userId = _currentUserId();
+    if (userId == null) return 0;
+
+    // Only this user's changes (older ones, queued before changes carried a user, count as
+    // theirs). Each one is removed by id once it went through, so changes queued meanwhile
+    // stay (P1-21, MOB-06).
+    final mine = _offlineStore
+        .readPendingOperations()
+        .where((op) => op['userId'] == null || op['userId'] == userId)
+        .toList();
+    if (mine.isEmpty) return 0;
 
     var synced = 0;
-    final next = <Map<String, dynamic>>[];
-
-    for (final op in remaining) {
-      final ok = await _replayOneMutation(op);
-      if (ok) {
-        synced++;
-      } else {
-        next.add(op);
+    for (final op in mine) {
+      final outcome = await _replayOneMutation(op);
+      final id = op['id'];
+      switch (outcome.result) {
+        case ReplayResult.synced:
+          synced++;
+          if (id is String) await _offlineStore.removePendingOperation(id);
+          break;
+        case ReplayResult.refused:
+          await _offlineStore.markOperationFailed(op, outcome.reason ?? '');
+          break;
+        case ReplayResult.retryLater:
+          break;
+        case ReplayResult.signedOut:
+          // The session ended: keep everything for when this user signs in again.
+          return synced;
       }
     }
-
-    await _offlineStore.overwritePendingOperations(next);
     return synced;
   }
 
-  Future<bool> _replayOneMutation(Map<String, dynamic> op) async {
+  Future<ReplayOutcome> _replayOneMutation(Map<String, dynamic> op) async {
     final type = op['type'] as String?;
 
     Map<String, dynamic>? payload;
@@ -281,7 +303,7 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
             payload!['taskId'] as int,
             payload['orderId'] as int,
           );
-          return true;
+          return const ReplayOutcome.synced();
         case TechnicianPendingMutationTypes.completeCorrective:
           final urls =
               await _materializePhotoUrls(
@@ -295,7 +317,7 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
             payload['orderId'] as int,
             dto,
           );
-          return true;
+          return const ReplayOutcome.synced();
         case TechnicianPendingMutationTypes.completePpm:
           final urls =
               await _materializePhotoUrls(
@@ -306,42 +328,42 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
             photos: urls,
           );
           await _remote.completePpmOrder(payload['orderId'] as int, dto);
-          return true;
+          return const ReplayOutcome.synced();
         case TechnicianPendingMutationTypes.holdCorrective:
           await _remote.holdCorrectiveOrder(
             payload!['orderId'] as int,
             payload['reason'] as String,
             payload['remark'] as String,
           );
-          return true;
+          return const ReplayOutcome.synced();
         case TechnicianPendingMutationTypes.holdPpm:
           await _remote.holdPpmOrder(
             payload!['orderId'] as int,
             payload['reason'] as String,
             payload['remark'] as String,
           );
-          return true;
+          return const ReplayOutcome.synced();
         case TechnicianPendingMutationTypes.progressCorrective:
           await _remote.progressCorrectiveOrder(payload!['orderId'] as int);
-          return true;
+          return const ReplayOutcome.synced();
         case TechnicianPendingMutationTypes.progressPpm:
           await _remote.progressPpmOrder(payload!['orderId'] as int);
-          return true;
+          return const ReplayOutcome.synced();
         case TechnicianPendingMutationTypes.createIncident:
           await _remote.createIncident(
             IncidentDto.fromJson(
               Map<String, dynamic>.from(payload ?? {}),
             ),
           );
-          return true;
+          return const ReplayOutcome.synced();
         case TechnicianPendingMutationTypes.scanQr:
           await _remote.scanQrcode(payload!['assetId'] as String);
-          return true;
+          return const ReplayOutcome.synced();
         default:
-          return true;
+          return const ReplayOutcome.synced();
       }
-    } catch (_) {
-      return false;
+    } catch (error) {
+      return classifyReplayError(error);
     }
   }
 
@@ -350,6 +372,7 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
       'id': _opId(),
       'type': type,
       'payload': payload,
+      'userId': _currentUserId(),
       'queuedAtMs': DateTime.now().millisecondsSinceEpoch,
     });
   }
@@ -671,4 +694,54 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
       ),
     );
   }
+}
+
+/// What happened when one queued offline change was sent (P1-21, MOB-06).
+enum ReplayResult { synced, retryLater, refused, signedOut }
+
+class ReplayOutcome {
+  final ReplayResult result;
+
+  /// For [ReplayResult.refused]: the server's message, or what was wrong locally.
+  final String? reason;
+
+  const ReplayOutcome(this.result, [this.reason]);
+
+  const ReplayOutcome.synced() : this(ReplayResult.synced);
+}
+
+/// Sorts a replay error: no network, a timeout or a server fault is tried again later; a
+/// refusal by the server (validation, forbidden, not found, conflict, a bad request) or a
+/// missing photo file never succeeds, so it moves to the failed list shown to the technician
+/// instead of being retried forever; a 401 means the session ended.
+ReplayOutcome classifyReplayError(Object error) {
+  if (error is UnauthorizedException || error is MobileAccessDeniedException) {
+    return const ReplayOutcome(ReplayResult.signedOut);
+  }
+  if (error is CantReachServerException ||
+      error is ConnectionTimeOut ||
+      error is InternalServerErrorException ||
+      error is LimitException) {
+    return const ReplayOutcome(ReplayResult.retryLater);
+  }
+  if (error is HttpException) {
+    final status = error.statusCode ?? 0;
+    if (status >= 500 || status == 0 || status == 408) {
+      return const ReplayOutcome(ReplayResult.retryLater);
+    }
+    return ReplayOutcome(ReplayResult.refused, serverMessage(error.body) ?? 'HTTP $status');
+  }
+  if (error is ServerMessageException) {
+    return ReplayOutcome(ReplayResult.refused, error.message ?? error.runtimeType.toString());
+  }
+  if (error is ForbiddenException ||
+      error is NotFoundedException ||
+      error is ConflictException ||
+      error is RecordExpiredException) {
+    return ReplayOutcome(ReplayResult.refused, error.runtimeType.toString());
+  }
+  if (error is StateError) {
+    return ReplayOutcome(ReplayResult.refused, error.message);
+  }
+  return const ReplayOutcome(ReplayResult.retryLater);
 }

@@ -8,15 +8,16 @@ use App\Enums\SiteTypeEnum;
 use App\Enums\WorkingHoursTypeEnum;
 use App\Models\Company;
 use App\Models\Site;
-use Illuminate\Database\Seeder;
 
-class SiteSeeder extends Seeder
+class SiteSeeder extends DemoSeeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
+        $this->ensureNotProduction();
+
         $primaryCompany = Company::first();
         $secondaryCompany = Company::skip(1)->first() ?? $primaryCompany;
 

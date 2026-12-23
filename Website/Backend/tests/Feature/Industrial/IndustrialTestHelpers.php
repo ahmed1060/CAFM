@@ -5,10 +5,13 @@ namespace Tests\Feature\Industrial;
 use App\Enums\AssetDomainEnum;
 use App\Enums\CompanyTypeEnum;
 use App\Enums\IndustrialLevelEnum;
+use App\Enums\ServiceClassEnum;
+use App\Enums\SiteDomainEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\UserStatusEnum;
 use App\Models\Asset;
 use App\Models\Company;
+use App\Models\Department;
 use App\Models\ProductionLine;
 use App\Models\Site;
 use App\Models\User;
@@ -20,7 +23,8 @@ trait IndustrialTestHelpers
 {
     private int $serial = 0;
 
-    protected function makeSite(string $name = 'Plant A'): Site
+    /** A plant: an Industrial site by default (owner decision Dec 22, site domain). */
+    protected function makeSite(string $name = 'Plant A', int $domain = SiteDomainEnum::INDUSTRIAL): Site
     {
         $company = Company::query()->create([
             'name' => $name.' Co',
@@ -31,6 +35,7 @@ trait IndustrialTestHelpers
             'company_id' => $company->id,
             'name' => ['en' => $name, 'ar' => $name],
             'status' => SiteStatusEnum::ACTIVE,
+            'site_domain' => $domain,
         ]);
     }
 
@@ -46,6 +51,24 @@ trait IndustrialTestHelpers
         ]);
 
         return $user;
+    }
+
+    /**
+     * A department the site offers (Phase 1: plans and requests carry a department). Hard by
+     * default, as machine work is.
+     */
+    protected function makeDepartment(Site $site, string $name = 'Maintenance', int $serviceClass = ServiceClassEnum::HARD): Department
+    {
+        $department = Department::query()->create([
+            'company_id' => $site->company_id,
+            'name' => ['en' => $name, 'ar' => $name],
+            'code' => strtoupper(substr($name, 0, 3)).$site->id,
+            'service_class' => $serviceClass,
+            'active' => true,
+        ]);
+        $department->sites()->syncWithoutDetaching([$site->id]);
+
+        return $department;
     }
 
     protected function makeLine(Site $site, string $code = 'L1', int $order = 1): ProductionLine
@@ -70,6 +93,29 @@ trait IndustrialTestHelpers
             'name' => ['en' => 'Asset '.$this->serial, 'ar' => 'Asset '.$this->serial],
             'site_id' => $site->id,
         ], $attrs));
+    }
+
+    /**
+     * A checklist with one step that covers $asset at $site. A plan counted per machine needs one
+     * (owner decision Dec 22), and the generator makes no work order without its steps.
+     */
+    protected function makeChecklist(Site $site, Asset $asset, string $name = 'Machine checks'): \App\Models\Checklist
+    {
+        $checklist = \App\Models\Checklist::query()->create([
+            'site_id' => $site->id,
+            'asset_id' => $asset->id,
+            'name' => ['en' => $name, 'ar' => $name],
+            'frequency' => \App\Enums\FrequencyEnum::MONTHLY,
+        ]);
+        $checklist->sites()->syncWithoutDetaching([$site->id]);
+        \App\Models\MaintenanceTask::query()->create([
+            'checklist_id' => $checklist->id,
+            'name' => ['en' => 'Check the machine'],
+            'required' => true,
+            'order' => 1,
+        ]);
+
+        return $checklist;
     }
 
     protected function makeMachine(Site $site, ?ProductionLine $line = null): Asset

@@ -87,6 +87,8 @@ Order of work: **1.A first**, because it unblocks core workflows. Then 1.B and 1
 | 12 | **Excel only (owner, 2026-11-30):** exports are already `.xlsx`; imports accept Excel only. Change the default `accept` in `BaseImportDialog.tsx` and the 6 import forms that pass `.csv` to `".xlsx,.xls"`, and keep the backend's `mimes:xlsx,xls`. | FRM-21 | S |
 | 13 | Field-by-field rules: the backend FormRequest is the source of truth and both clients mirror it, including max lengths and ranges. Derive `reported_by` on the server. | FRM-24, FRM-25 | M |
 
+*Server side done in P1-23 (15 Dec 2026): steps 3, 4, 5, 7 (create), 8, 9, 10 and the server half of 13; steps 1 and 2 needed no server change and now have saved-value tests; step 11 was done by SEC-17. Client steps open (Track B).*
+
 **Done when:** each field in the comparison tables in `11-sweep-forms-notifications.md` has the same rule on web, mobile and backend, and there's a test per renamed field that checks the value is actually saved.
 
 ### 1.C Corrective type and department integrity, about 16–22 days
@@ -405,12 +407,12 @@ No addendum finding belongs to Phase 3. Its prerequisites from this plan:
 
 | Workstream | Findings |
 |---|---|
-| 1.A | [~] Seeded roles aligned with production (owner request; lists done for all 5 roles; non-destructive seeder still to do) · [ ] CLS-01 · [ ] FRM-01 · [ ] WO-03 · [ ] FRM-02 · [ ] INT-01 |
+| 1.A | [~] Seeded roles aligned with production (owner request; lists done for all 5 roles; non-destructive seeder still to do) · [~] CLS-01 (server done in P1-18; Roles screen in Track B) · [~] FRM-01 (server done in P1-18) · [~] WO-03 (server done in P1-19; forms in Track B) · [~] FRM-02 (server done in P1-19) · [x] INT-01 |
 | 1.B | [ ] FRM-03 · [ ] FRM-04 · [ ] FRM-05 · [ ] FRM-07 · [ ] FRM-08 · [ ] FRM-09 · [ ] FRM-10 · [ ] FRM-11 · [ ] FRM-12 · [ ] FRM-13 · [ ] FRM-20 · [ ] FRM-21 · [ ] FRM-24 · [ ] FRM-25 |
-| 1.C | [ ] WO-02 · [ ] WO-04 · [ ] FRM-26 · [ ] WO-05 · [ ] INT-10 · [ ] WO-07 · [ ] WO-09 · [ ] INT-08 · [ ] WO-06 · [ ] WO-01 · [ ] CLS-03 |
+| 1.C | [ ] WO-02 · [ ] WO-04 · [ ] FRM-26 · [ ] WO-05 · [ ] INT-10 · [x] WO-07 · [x] WO-09 · [ ] INT-08 · [ ] WO-06 · [ ] WO-01 · [ ] CLS-03 |
 | 1.D | [ ] PPM department (new) · [ ] CLS-02 · [ ] CLS-04 · [ ] INT-06 · [ ] FRM-14 · [ ] WO-08 · [ ] FRM-16 |
-| 1.E | [ ] INT-17 · [ ] INT-02 · [ ] INT-03 · [ ] INT-25 · [ ] INT-13 · [ ] INT-14 · [ ] INT-15 · [ ] INT-21 |
-| 1.F | [ ] INT-04 · [ ] INT-05 · [ ] INT-07 · [ ] INT-09 · [ ] INT-11 · [ ] INT-12 · [ ] INT-16 · [ ] CLS-08 · [ ] INT-18 · [ ] INT-19 · [ ] INT-22 · [ ] INT-23 · [ ] INT-24 |
+| 1.E | [x] INT-17 (P1-07 foundation) · [ ] INT-02 · [ ] INT-03 · [ ] INT-25 · [ ] INT-13 · [ ] INT-14 · [ ] INT-15 · [ ] INT-21 |
+| 1.F | [ ] INT-04 · [ ] INT-05 · [ ] INT-07 · [ ] INT-09 · [ ] INT-11 · [ ] INT-12 · [ ] INT-16 · [ ] CLS-08 · [ ] INT-18 · [ ] INT-19 · [ ] INT-22 · [ ] INT-23 · [x] INT-24 |
 | 1.G | [ ] FRM-06 · [ ] FRM-15 · [ ] FRM-17 · [ ] FRM-18 · [ ] FRM-19 · [ ] FRM-22 · [ ] FRM-23 |
 | 1.H | [ ] CLS-11 · [ ] CLS-13 · [ ] WO-10 |
 | 1.I | [ ] PROD-08 own repo, pipeline and accounts · [ ] PROD-02 PHP only via index.php · [ ] PROD-01 no public phpMyAdmin · [ ] PROD-05 real client IPs · [ ] PROD-06 TLS and Cloudflare-only access · [ ] PROD-09 backups · [ ] PROD-07 one queue consumer |
@@ -434,7 +436,8 @@ V2 replaces V1 when Phases 1–3 are done (owner, 2026-11-30). This checklist is
 
 ### 7.2 Accounts and seed data
 
-- [ ] No demo seeders run in production (SEC-09). The first super admin is created by a one-time command with a random password, changed at first login.
+- [x] Demo and debug seeders, `demo:seed-correctives` and `seed:super-admin` refuse to run in production (P1-06, SEC-09, DB-02, BE-22 and the V2 seed tooling for PROD-03).
+- [ ] During V2 production provisioning, create the first super admin with a one-time provisioning command and a random password. Change the password at first sign-in.
 - [ ] The roles match `13-roles-and-permissions.md` plus the D6 permissions (`work_orders.execute`, `work_orders.act_on_behalf`), applied by migration.
 
 ### 7.3 Infrastructure re-check

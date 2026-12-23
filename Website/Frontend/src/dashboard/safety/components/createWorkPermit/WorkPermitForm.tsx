@@ -32,8 +32,8 @@ import type {
   WorkPermitFormProps,
   WorkPermitFormValues,
 } from "../../types/safety.types";
-import { workTypeOptions } from "../../utils/saftey.constants";
-import { useGetSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { safetyCategoryOptions } from "../../utils/saftey.constants";
+import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { usePermissions } from "@/core/hooks/usePermissions";
 
 export default function WorkPermitForm({
@@ -55,7 +55,7 @@ export default function WorkPermitForm({
   const { data: categoriesData, isLoading: isLoadingCategories } =
     useGetAssetCategories({});
 
-  const { data: sitesData, isLoading: isLoadingSites } = useGetSites(
+  const { data: sitesData, isLoading: isLoadingSites } = useGetAllSites(
     {},
     {
       enabled: checkPermission("sites.view_list"),
@@ -115,6 +115,8 @@ export default function WorkPermitForm({
             description: t.description || "",
             required: t.required,
             order: t.order,
+            task_id: t.id,
+            work_type: t.work_type,
           })) || [],
       });
     }
@@ -134,6 +136,12 @@ export default function WorkPermitForm({
       ...data,
       category: Number(data.category),
       site_id: data.site ? Number(data.site) : null,
+      // Existing tasks keep their id and work type; new ones have neither (P1-23, FRM-12).
+      tasks: data.tasks.map(({ task_id, work_type, ...task }) => ({
+        ...task,
+        ...(task_id != null ? { id: task_id } : {}),
+        ...(work_type != null ? { work_type } : {}),
+      })),
     };
 
     if (id) {
@@ -261,7 +269,7 @@ export default function WorkPermitForm({
                     error={errors.category?.message}>
                     <BaseSelect
                       placeholder={t("work_permit.filters.category")}
-                      options={workTypeOptions.map((option) => ({
+                      options={safetyCategoryOptions.map((option) => ({
                         ...option,
                         label: t(
                           `work_permit.filters.categories.${option.label}`,

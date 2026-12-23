@@ -12,6 +12,8 @@ export interface SiteType {
     en: string;
   };
   site_type: number;
+  // Site domain (Dec 22): 1 Facility, 2 Industrial, 3 Both
+  site_domain?: number;
   status: number;
   address: {
     ar: string;
@@ -75,6 +77,8 @@ interface Building {
 export interface FloorType {
   id: number;
   building_id: number;
+  /** From the floor list once the backend counts it (PERF-FE-03, asked of Track A). */
+  units_count?: number;
   name: Translation;
 
   description: Translation;

@@ -1,9 +1,8 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:injectable/injectable.dart';
 import 'package:tameer_client/core/utils/response_extension.dart';
-import 'package:tameer_client/domain/entities/auth/signup_dto.dart';
-import 'package:tameer_client/domain/entities/auth/sites_response.dart';
 import 'package:tameer_client/domain/entities/general_response.dart';
 import 'package:tameer_client/domain/entities/notification/notification_count_response.dart';
 import 'package:tameer_client/domain/entities/notification/notification_list_response.dart';
@@ -15,17 +14,19 @@ import '../gateways/local/technician_offline_store.dart';
 import '../gateways/remote/remote_gateway.dart';
 
 abstract class AuthRepository {
-  Future<LoginResponse> loginUser(String key, String value);
+  Future<LoginResponse> loginUser(String key, String value, {bool remember = false});
+
+  Future<LoginResponse> verifyLoginCode(String pendingToken, String code);
+
+  Future<void> resendLoginCode(String pendingToken);
+
+  Future<void> cancelLoginChallenge(String pendingToken);
 
   Future<GeneralResponse> logoutUser();
 
   Future<GeneralResponse> deleteAccount();
 
   Future<ProfileResponse> getMyProfile();
-
-  Future<SitesResponse> getSites(int page);
-
-  Future<LoginResponse> register(SignupDto dto);
 
   FutureOr storeToken(String token);
 
@@ -40,6 +41,11 @@ abstract class AuthRepository {
   String getToken();
 
   FutureOr saveFCMToken(String fcmToken);
+
+  /// Registers this device's push token for the signed-in user (best effort).
+  Future<void> registerDeviceToken();
+
+  /// Removes this device's push token at sign-out (best effort).
 
   Future<GeneralResponse> changePassword(
       String currentPassword, String newPassword, String confirmPassword);
@@ -64,11 +70,31 @@ class AuthRepositoryImpl extends AuthRepository {
   );
 
   @override
-  Future<LoginResponse> loginUser(String key, String value) async {
+  Future<LoginResponse> loginUser(String key, String value, {bool remember = false}) async {
     return await _remoteGateway.loginUser({
       "email": key,
       "password": value,
+      "remember": remember,
     }).getDateOrThrowException();
+  }
+
+  @override
+  Future<LoginResponse> verifyLoginCode(String pendingToken, String code) async {
+    final response = await _remoteGateway.verifyLoginCode(
+      'Bearer $pendingToken',
+      {'code': code},
+    );
+    return response.data;
+  }
+
+  @override
+  Future<void> resendLoginCode(String pendingToken) async {
+    await _remoteGateway.resendLoginCode('Bearer $pendingToken');
+  }
+
+  @override
+  Future<void> cancelLoginChallenge(String pendingToken) async {
+    await _remoteGateway.cancelLoginChallenge('Bearer $pendingToken');
   }
 
   @override
@@ -83,7 +109,9 @@ class AuthRepositoryImpl extends AuthRepository {
 
   @override
   FutureOr clearCache() async {
-    await _technicianOfflineStore.clearAll();
+    // Cached lists go; changes made offline and not yet sent stay, tagged with their user
+    // (P1-21, MOB-06).
+    await _technicianOfflineStore.clearCachedData();
     await _localGateway.clearCache();
   }
 
@@ -104,7 +132,10 @@ class AuthRepositoryImpl extends AuthRepository {
 
   @override
   Future<GeneralResponse> logoutUser() async {
-    return _remoteGateway.logoutUser().getDateOrThrowException();
+    final token = _localGateway.getFCMToken();
+    return _remoteGateway
+        .logoutUser({if (token.isNotEmpty) 'device_token': token})
+        .getDateOrThrowException();
   }
 
   @override
@@ -113,18 +144,24 @@ class AuthRepositoryImpl extends AuthRepository {
   }
 
   @override
-  Future<SitesResponse> getSites(int page) async {
-    return _remoteGateway.getSites().getDateOrThrowException();
-  }
-
-  @override
-  Future<LoginResponse> register(SignupDto dto) async {
-    return _remoteGateway.register(dto.toJson()).getDateOrThrowException();
-  }
-
-  @override
   FutureOr saveFCMToken(String fcmToken) {
     return _localGateway.saveFCMToken(fcmToken);
+  }
+
+  Map<String, dynamic>? _deviceTokenBody() {
+    final token = _localGateway.getFCMToken();
+    if (token.isEmpty) return null;
+    return {
+      'token': token,
+      'platform': Platform.isIOS ? 'ios' : 'android',
+    };
+  }
+
+  @override
+  Future<void> registerDeviceToken() async {
+    final body = _deviceTokenBody();
+    if (body == null || _localGateway.getToken().isEmpty) return;
+    await _remoteGateway.registerDeviceToken(body).getDateOrThrowException();
   }
 
   @override

@@ -16,14 +16,13 @@ class ApiLanguage
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $language = $request->header('Accept-Language', 'en');
+        // The best of the supported languages for the Accept-Language header, as browsers and the
+        // apps send it ("ar", "en-US", "en-US,en;q=0.9"). English when the header is missing or
+        // names neither (P1-24, BE-06; the owner chose English as the default on 2026-12-15).
+        $supported = ['en', 'ar'];
+        $language = $request->getPreferredLanguage($supported);
 
-        // Validate language: only allow 'ar' or 'en'
-        if (! in_array($language, ['ar', 'en'])) {
-            $language = config('app.fallback_locale', 'ar');
-        }
-
-        App::setLocale($language);
+        App::setLocale(in_array($language, $supported, true) ? $language : 'en');
 
         return $next($request);
     }

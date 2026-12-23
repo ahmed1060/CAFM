@@ -81,7 +81,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get email_error_msg => 'Enter a valid email';
 
   @override
-  String get password_error_msg => 'Password must be at least 6 characters';
+  String get password_error_msg => 'Password must be at least 8 characters';
 
   @override
   String get forbidden_exception => 'Forbidden exception';
@@ -686,7 +686,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enter_confirm_password => 'Confirm your password';
 
   @override
-  String get password_min_length => 'Password must be at least 6 characters';
+  String get password_min_length => 'Password must be at least 8 characters';
 
   @override
   String get password_not_match => 'Passwords do not match';
@@ -726,6 +726,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get select_department_message => 'Please select a department';
+
+  @override
+  String get select_category_message => 'Please select a category';
 
   @override
   String get contact_information => 'Contact Information';
@@ -1082,4 +1085,296 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get forget_password_email_sent => 'Please check your email. A password reset link has been sent successfully.';
+
+  @override
+  String get loginCodeInstructions => 'Enter the six-digit code sent to your email address.';
+
+  @override
+  String get loginCodeLabel => 'Verification code';
+
+  @override
+  String get loginCodeLength => 'Enter all six digits.';
+
+  @override
+  String get loginCodeVerify => 'Verify';
+
+  @override
+  String get loginCodeResend => 'Send a new code';
+
+  @override
+  String get loginCodeBack => 'Back to sign-in';
+
+  @override
+  String get loginCodeInvalid => 'The code is incorrect or expired. Try again or request a new code.';
+
+  @override
+  String get loginCodeLimited => 'Too many requests. Wait before trying again.';
+
+  @override
+  String get loginCodeSent => 'A new code was sent to your email address.';
+
+  @override
+  String get loginCodeExpired => 'This sign-in request has expired. Sign in again.';
+
+  @override
+  String get rememberMe => 'Remember me for 30 days';
+
+  @override
+  String get offlineChangesFailed => 'Changes made offline that couldn\'t be sent';
+
+  @override
+  String get offlineChangesFailedHint => 'The server refused them. Tap to see why, then redo them online.';
+
+  @override
+  String get offlineChangesDismiss => 'Dismiss';
+
+  @override
+  String get fieldRequired => 'This field is required';
+
+  @override
+  String get departmentCategory => 'Category (optional)';
+
+  @override
+  String get enumAssetStatusOperational => 'Operational';
+
+  @override
+  String get enumAssetStatusUnderMaintenance => 'Under Maintenance';
+
+  @override
+  String get enumAssetStatusOffline => 'Offline';
+
+  @override
+  String get enumAssetStatusCritical => 'Critical';
+
+  @override
+  String get enumPpmPlanStatusActive => 'Active';
+
+  @override
+  String get enumPpmPlanStatusPaused => 'Paused';
+
+  @override
+  String get enumPpmPlanStatusCompleted => 'Completed';
+
+  @override
+  String get enumPpmPlanStatusDraft => 'Draft';
+
+  @override
+  String get enumIncidentSeverityMinor => 'Minor';
+
+  @override
+  String get enumIncidentSeverityModerate => 'Moderate';
+
+  @override
+  String get enumIncidentSeveritySerious => 'Serious';
+
+  @override
+  String get enumIncidentSeverityCritical => 'Critical';
+
+  @override
+  String get enumIncidentClassificationPersonnel => 'Personnel';
+
+  @override
+  String get enumIncidentClassificationEquipmentAsset => 'Equipment Asset';
+
+  @override
+  String get enumIncidentClassificationEnvironment => 'Environment';
+
+  @override
+  String get enumIncidentClassificationProcessDeviation => 'Process Deviation';
+
+  @override
+  String get enumIncidentClassificationPropertyDamage => 'Property Damage';
+
+  @override
+  String get enumIncidentClassificationSecurity => 'Security';
+
+  @override
+  String get enumIncidentClassificationNearMiss => 'Near Miss';
+
+  @override
+  String get enumUserRoleSuperAdmin => 'Super Admin';
+
+  @override
+  String get enumUserRoleAdmin => 'Admin';
+
+  @override
+  String get enumUserRoleSiteManager => 'Site Manager';
+
+  @override
+  String get enumUserRoleSupervisor => 'Supervisor';
+
+  @override
+  String get enumUserRoleTechnician => 'Technician';
+
+  @override
+  String get enumUserRoleClientUser => 'Client User';
+
+  @override
+  String get enumUserStatusActive => 'Active';
+
+  @override
+  String get enumUserStatusInactive => 'Inactive';
+
+  @override
+  String get enumUserStatusSuspended => 'Suspended';
+
+  @override
+  String get enumWorkOrderStatusSubmitted => 'Submitted';
+
+  @override
+  String get enumWorkOrderStatusAssigned => 'Assigned';
+
+  @override
+  String get enumWorkOrderStatusResponding => 'Responding';
+
+  @override
+  String get enumWorkOrderStatusInProgress => 'In Progress';
+
+  @override
+  String get enumWorkOrderStatusOnHold => 'On Hold';
+
+  @override
+  String get enumWorkOrderStatusPendingReview => 'Pending Review';
+
+  @override
+  String get enumWorkOrderStatusReassigned => 'Reassigned';
+
+  @override
+  String get enumWorkOrderStatusClosed => 'Closed';
+
+  @override
+  String get enumWorkOrderPriorityEmergency => 'Emergency';
+
+  @override
+  String get enumWorkOrderPriorityHigh => 'High';
+
+  @override
+  String get enumWorkOrderPriorityMedium => 'Medium';
+
+  @override
+  String get enumWorkOrderPriorityLow => 'Low';
+
+  @override
+  String get enumWorkOrderTypePpm => 'PPM';
+
+  @override
+  String get enumWorkOrderTypeCorrective => 'Corrective';
+
+  @override
+  String get enumServiceTypeMaintenance => 'Maintenance';
+
+  @override
+  String get enumServiceTypeCleaning => 'Cleaning';
+
+  @override
+  String get enumServiceTypePestControl => 'Pest Control';
+
+  @override
+  String get enumServiceTypeLandscape => 'Landscape';
+
+  @override
+  String get enumServiceTypeSecurity => 'Security';
+
+  @override
+  String get enumServiceTypeTransportation => 'Transportation';
+
+  @override
+  String get enumMaintenanceCategoryCivil => 'Civil';
+
+  @override
+  String get enumMaintenanceCategoryElectrical => 'Electrical';
+
+  @override
+  String get enumMaintenanceCategoryMechanical => 'Mechanical';
+
+  @override
+  String get enumMaintenanceCategoryPlumbing => 'Plumbing';
+
+  @override
+  String get enumMaintenanceCategoryFireFighting => 'Fire Fighting';
+
+  @override
+  String get enumMaintenanceCategoryFireAlarm => 'Fire Alarm';
+
+  @override
+  String get enumMaintenanceCategoryHvac => 'HVAC';
+
+  @override
+  String get machineOptional => 'Machine (optional)';
+
+  @override
+  String get selectMachine => 'Pick from list';
+
+  @override
+  String get changeMachine => 'Change machine';
+
+  @override
+  String get scanMachine => 'Scan';
+
+  @override
+  String get searchMachine => 'Search by serial or name';
+
+  @override
+  String get noMachinesFound => 'No machines found';
+
+  @override
+  String get removeMachine => 'Remove machine';
+
+  @override
+  String get machineScanned => 'Scanned';
+
+  @override
+  String partOfMachine(String machine) {
+    return 'Part of $machine';
+  }
+
+  @override
+  String get machineNotAtSite => 'No such machine at your site.';
+
+  @override
+  String get invalidMachineQr => 'This QR code is not a machine sticker.';
+
+  @override
+  String openWorkWarning(String number, String status) {
+    return 'This machine has work order $number, which is $status. You can still send this request, or pick another machine.';
+  }
+
+  @override
+  String get openWorkStatusInProgress => 'in progress';
+
+  @override
+  String get openWorkStatusOnHold => 'on hold';
+
+  @override
+  String get openWorkStatusOpen => 'open';
+
+  @override
+  String get machineNote => 'Why wasn\'t the machine scanned?';
+
+  @override
+  String get machineNoteHelp => 'This site requires scanning the machine\'s QR sticker. If you picked it from the list, say why (for example a damaged sticker).';
+
+  @override
+  String get machineNotePlaceholder => 'e.g. sticker damaged';
+
+  @override
+  String get machineNoteRequired => 'A note is required when the machine is picked from the list on this site.';
+
+  @override
+  String get requestDomain => 'Kind of work';
+
+  @override
+  String get requestDomainFacility => 'Facility';
+
+  @override
+  String get requestDomainIndustrial => 'Industrial';
+
+  @override
+  String get requestDomainRequired => 'Choose Facility or Industrial for this request.';
+
+  @override
+  String get machineRequiredIndustrial => 'An Industrial request on this department needs its machine. Pick it from the list or scan it.';
+
+  @override
+  String get machineScanRequired => 'This site requires scanning the machine\'s QR sticker. Tap Scan to choose it.';
 }

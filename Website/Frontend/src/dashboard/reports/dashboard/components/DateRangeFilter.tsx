@@ -19,6 +19,7 @@ import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import { useSearchParams } from "react-router";
 import moment from "moment";
 import { useTranslation } from "react-i18next";
+import { isRangeTooLong } from "@/core/utils/dateRange";
 
 interface DateRangeFilterProps {
   onApply?: (data: {
@@ -72,7 +73,10 @@ export default function DateRangeFilter({
   }, [searchParams]);
 
   const hasBothDates = startDate !== "" && endDate !== "";
-  const isRangeValid = hasBothDates && new Date(endDate) >= new Date(startDate);
+  const isOrderValid = hasBothDates && new Date(endDate) >= new Date(startDate);
+  // P1-39: the server refuses a custom range longer than 24 months, so say it here first.
+  const isTooLong = isOrderValid && isRangeTooLong(startDate, endDate);
+  const isRangeValid = isOrderValid && !isTooLong;
 
   const handleReset = () => {
     setStartDate("");
@@ -217,9 +221,14 @@ export default function DateRangeFilter({
             </Field.Root>
           </Flex>
 
-          {hasBothDates && !isRangeValid && (
+          {hasBothDates && !isOrderValid && (
             <Text color="red.400" fontSize="xs">
               {t("date_range_filter.invalid_range")}
+            </Text>
+          )}
+          {isTooLong && (
+            <Text color="red.400" fontSize="xs">
+              {t("date_range_filter.too_long_range")}
             </Text>
           )}
 

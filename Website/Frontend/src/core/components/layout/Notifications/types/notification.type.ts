@@ -5,6 +5,8 @@ export interface NotificationType {
   content: { en: string; ar: string };
   reference_id: number;
   reference_type: string;
+  /** What the notification is about, so it can open it (P1-35, contract C5). */
+  reference_kind?: string | null;
   status: number;
   is_global: boolean;
   read_at: string | null;

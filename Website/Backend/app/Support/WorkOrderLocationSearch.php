@@ -17,13 +17,17 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class WorkOrderLocationSearch
 {
+    public const MIN_TERM_LENGTH = 2;
+
     /**
      * Apply search_key constraints to a work-order query (OR across match strategies).
      */
     public static function apply(Builder $query, ?string $searchKey): void
     {
         $searchKey = self::normalize($searchKey);
-        if ($searchKey === '') {
+        // P1-39 (PERF-08): one character matches almost every row and costs a full scan with
+        // six subqueries per row, so a search needs at least MIN_TERM_LENGTH characters.
+        if (mb_strlen($searchKey) < self::MIN_TERM_LENGTH) {
             return;
         }
 

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { LuPencil, LuTrash2 } from "react-icons/lu";
 import type { ChecklistType } from "@/dashboard/ppms/types/ppms.types";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { a11yLabel } from "@/core/utils/a11y";
 
 interface OnboardingChecklistsTableProps {
   items: ChecklistType[];
@@ -81,7 +82,7 @@ export default function OnboardingChecklistsTable({
       render: (item) => (
         <HStack justify="end">
           {checkPermission("ppm.create_plan") && (
-            <Button
+            <Button aria-label={a11yLabel("edit")}
               size="sm"
               variant="outline"
               colorPalette="blue"
@@ -91,7 +92,7 @@ export default function OnboardingChecklistsTable({
             </Button>
           )}
           {checkPermission("ppm.create_plan") && (
-            <Button
+            <Button aria-label={a11yLabel("delete")}
               size="sm"
               variant="outline"
               colorPalette="red"

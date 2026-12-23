@@ -5,6 +5,7 @@ namespace App\Imports;
 use App\Imports\Concerns\ImportsRowRange;
 use App\Imports\Concerns\ReadsImportSpreadsheet;
 use App\Services\BuildingService;
+use App\Support\ActiveExists;
 use Illuminate\Support\Facades\Validator;
 
 class BuildingTemplateImport
@@ -114,7 +115,7 @@ class BuildingTemplateImport
     private function validationRules(): array
     {
         return [
-            'site_id' => ['required', 'integer', 'exists:sites,id'],
+            'site_id' => ['required', 'integer', ActiveExists::live('sites')],
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
             'name.ar' => ['required', 'string', 'max:255'],

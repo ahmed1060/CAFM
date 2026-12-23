@@ -13,7 +13,7 @@ import {
   LuBuilding2,
   LuKeyRound,
 } from "react-icons/lu";
-import type { NavItem } from "../components/layout/sidebar/Sidebar";
+import type { NavItem } from "../components/layout/Sidebar/Sidebar";
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
 import { useMemo } from "react";
 

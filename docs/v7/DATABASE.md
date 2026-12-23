@@ -19,8 +19,12 @@ The schema itself lives in the migration files (`Website/Backend/database/migrat
 | 9 | `2026_12_13_120100_add_machine_schedule_to_asset_ppm_plan_table.php` | S4 | `asset_ppm_plan.last_done_at`, `last_done_hours`, `due_hours`, `due_date` | Drops the 4 columns |
 | 10 | `2026_12_13_120200_create_asset_meter_readings_table.php` | S4 | New table `asset_meter_readings` | Drops the table |
 | 11 | `2026_12_13_120300_add_asset_meters_record_permission.php` | S4 | New permission `asset_meters.record`, given to super admin, admin, site manager, supervisor, technician (adds only) | Deletes the permission |
+| 12 | `2026_12_22_100000_grant_mobile_access_permission.php` | 2026-12-22, mobile access | Gives the permission `mobile.access` to every role (adds only, through `RolePermissions::grant()`). Without it the server refuses a mobile login | Takes `mobile.access` away from every role |
+| 13 | `2026_12_22_110000_grant_mobile_home_permissions.php` | 2026-12-22, mobile homes | Gives `mobile.supervisor_home` to the supervisor and `mobile.site_manager_home` to the site manager (adds only). Admin and other roles get neither | Takes the two permissions away from those roles |
+| 14 | `2026_12_22_120000_add_site_domain_to_sites_table.php` | 2026-12-22, site domain | `sites.site_domain`, default Facility. Then sets Both on every site that holds an Industrial asset that is not deleted (data) | Drops the column |
+| 15 | `2026_12_22_120100_add_request_domain_to_work_orders_table.php` | 2026-12-22, site domain | `work_orders.request_domain` (empty on work orders made before it) | Drops the column |
 
-All are additive: no existing column is changed or removed, no existing row is rewritten or deleted (the two old spare-parts tables stay, unread, until the V2 release). Every existing asset becomes **facility** through the column default.
+All are additive: no existing column is changed or removed, no existing row is rewritten or deleted (the two old spare-parts tables stay, unread, until the V2 release). Every existing asset becomes **facility** through the column default. Migration 14 is the one exception that writes existing rows: it sets `site_domain` to Both on sites that already hold an Industrial asset (owner, 2026-12-22, "ممكن تعمله بوث"), so nothing already there is refused. Every other existing site becomes Facility through the column default.
 
 ## New table: `production_lines`
 
@@ -50,18 +54,20 @@ Indexes: unique (`site_id`, `code`); index (`site_id`, `sort_order`).
 | `line_position` | smallint unsigned | yes | NULL | Machines only: order in the line |
 | `criticality` | char(1) | yes | NULL | Industrial only: A, B or C (`AssetCriticalityEnum`) |
 
-## Changed table: `sites` (1 new column)
+## Changed table: `sites` (2 new columns)
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | `require_machine_scan` | boolean | no | **false** | Decision M2: Hard-service requests at this site need the machine's QR scanned (staff may pick with a note). Set through `PUT /sites/{id}/industrial-settings` |
+| `site_domain` | tinyint unsigned | no | **1** (Facility) | 2026-12-22: 1 Facility, 2 Industrial, 3 Both (`SiteDomainEnum`). Set when the site is made and on the site forms |
 
-## Changed table: `work_orders` (2 new columns)
+## Changed table: `work_orders` (3 new columns)
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | `machine_source` | tinyint unsigned | yes | NULL | How the machine got onto the request: 1 scanned, 2 picked from the list; NULL when there is no machine |
 | `machine_note` | varchar(255) | yes | NULL | Why a machine was picked instead of scanned (for example a damaged sticker) |
+| `request_domain` | tinyint unsigned | yes | NULL | 2026-12-22, decision #11: the request's domain, 1 Facility or 2 Industrial (`AssetDomainEnum`). From the asset, otherwise the site; chosen by the user only on a Both site with no asset. NULL on older work orders |
 
 ## New table: `work_order_parts`
 
@@ -156,6 +162,8 @@ These are checked in `App\Services\Industrial\IndustrialAssetGuard` on every cre
 Spare parts (`App\Services\Industrial\WorkOrderPartService`): a part moves only requested → approved → issued → used, or requested → rejected / cancelled; nothing moves back; a closed work order's parts don't change; the part's asset is the work order's machine or below it.
 
 Running hours (`App\Services\Industrial\RunningHoursSchedule`): a reading never goes below the machine's last one and is never dated before it, except a "meter replaced" reading by staff, which keeps the hours still to run on every plan; one open PPM per plan and machine; a PPM is created when the counter reaches `due_hours` or the day reaches `due_date`, whichever first.
+
+Site domain (`App\Services\Industrial\SiteDomainGuard`, 2026-12-22): an Industrial asset is refused on a Facility-only site; a site that holds Industrial assets can't be made Facility; a request on a Both site with no asset needs `request_domain`; an Industrial request on a Hard department needs its machine. Facility assets are allowed on an Industrial-only site.
 
 Data written straight into the database (SQL, a seeder) skips these rules: load data through the API or the system's templates.
 

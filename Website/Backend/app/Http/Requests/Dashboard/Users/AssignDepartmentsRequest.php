@@ -2,6 +2,10 @@
 
 namespace App\Http\Requests\Dashboard\Users;
 
+use App\Models\User;
+use App\Support\ActiveExists;
+use App\Support\StaffDepartments;
+use App\Support\UserCompanies;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AssignDepartmentsRequest extends FormRequest
@@ -21,9 +25,28 @@ class AssignDepartmentsRequest extends FormRequest
      */
     public function rules(): array
     {
+        // P1-30 (D2): only departments of the user's own company.
+        $target = User::query()->find($this->route('id'));
+        $companyIds = $target !== null ? UserCompanies::idsFor($target) : [];
+
         return [
-            'department_ids' => ['required', 'array'],
-            'department_ids.*' => ['required', 'integer', 'exists:departments,id'],
+            // P1-29: an empty list clears the departments (only allowed for roles that don't need one).
+            'department_ids' => ['present', 'array'],
+            'department_ids.*' => ['required', 'integer', ActiveExists::department($companyIds)],
         ];
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            // P1-29 (INT-08): admins, supervisors and technicians keep at least one department.
+            if ((array) $this->input('department_ids', []) !== []) {
+                return;
+            }
+            $target = User::query()->find($this->route('id'));
+            if ($target && StaffDepartments::needsDepartment($target->getRoleNames()->first())) {
+                $validator->errors()->add('department_ids', StaffDepartments::MESSAGE);
+            }
+        });
     }
 }

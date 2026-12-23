@@ -21,8 +21,7 @@ use Illuminate\Http\Request;
  *   POST /work-orders/{id}/parts                 request a part, or record one already fitted ("used": true)
  *   POST /work-order-parts/{id}/approve|reject|issue|use|cancel
  *
- * Request, use and cancel need work_orders.edit.
- * V7-TEMP(P1-18): they move to work_orders.execute once P1-18 is merged in (docs/v2/BRANCHING.md).
+ * Request, use and cancel need work_orders.execute (P1-18; merge #16).
  */
 class WorkOrderPartController extends Controller
 {
@@ -33,7 +32,8 @@ class WorkOrderPartController extends Controller
     public function __construct(private WorkOrderPartService $service)
     {
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_VIEW.'|'.PermissionEnum::CORRECTIVE_VIEW_DETAILS)->only('index');
-        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EDIT)->only(['store', 'use', 'cancel']);
+        // Merge #16 (owner, Dec 22): P1-18 is in, so adding, using and cancelling parts needs execute.
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['store', 'use', 'cancel']);
         $this->middleware('permission:'.PermissionEnum::WORK_ORDER_PARTS_APPROVE)->only(['approve', 'reject', 'issue']);
     }
 

@@ -17,8 +17,8 @@ class UpdateWorkOrderTaskRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // 'completed' => ['sometimes', 'required', 'boolean'],
-            // 'notes' => ['nullable', 'string', 'max:1000'],
+            // FRM-13: notes are kept unless the client sends the key.
+            'notes' => ['sometimes', 'nullable', 'string', 'max:1000'],
         ];
     }
 }

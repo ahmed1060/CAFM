@@ -1,0 +1,212 @@
+<?php
+
+namespace Tests\Feature\Cleanup;
+
+use App\Enums\CompanyTypeEnum;
+use App\Enums\MaintenanceCategoryEnum;
+use App\Enums\ServiceTypeEnum;
+use App\Enums\SiteStatusEnum;
+use App\Enums\UserRoleEnum;
+use App\Enums\UserStatusEnum;
+use App\Enums\WorkOrderPriorityEnum;
+use App\Enums\WorkOrderStatusEnum;
+use App\Enums\WorkOrderTypeEnum;
+use App\Models\Company;
+use App\Models\Department;
+use App\Models\Site;
+use App\Models\User;
+use App\Models\WorkOrder;
+use Carbon\Carbon;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+/**
+ * P1-42 (WO-10): a technician can work in more than one department, so the supervisor
+ * screens send `departments: [{id, name}]` beside the old single `specialty` / `title`.
+ * Also checks that the dead leftovers (HYG-02) are gone.
+ */
+class TechnicianDepartmentsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Site $site;
+
+    private Department $maintenance;
+
+    private Department $cleaning;
+
+    private Department $plumbing;
+
+    private User $supervisor;
+
+    private User $technician;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RolePermissionSeeder::class);
+        Carbon::setTestNow('2026-12-16 10:00:00');
+        $this->withHeader('Accept-Language', 'en');
+
+        $company = Company::query()->create(['name' => 'Hemaiah', 'type' => CompanyTypeEnum::CORPORATION]);
+        $this->site = Site::query()->create([
+            'company_id' => $company->id,
+            'name' => ['en' => 'Gardenia', 'ar' => 'جاردينيا'],
+            'status' => SiteStatusEnum::ACTIVE,
+        ]);
+        $this->maintenance = Department::query()->create(['name' => ['en' => 'Maintenance', 'ar' => 'الصيانة'], 'active' => true, 'company_id' => $company->id]);
+        $this->cleaning = Department::query()->create(['name' => ['en' => 'Cleaning', 'ar' => 'نظافة'], 'active' => true, 'company_id' => $company->id]);
+        $this->plumbing = Department::query()->create(['name' => ['en' => 'Plumbing', 'ar' => 'سباكة'], 'active' => true, 'company_id' => $company->id]);
+
+        $this->supervisor = $this->makeUser(UserRoleEnum::SUPERVISOR, [$this->maintenance->id]);
+        // Two departments on the pivot, and an older single department on users.department_id.
+        $this->technician = $this->makeUser(UserRoleEnum::TECHNICIAN, [$this->maintenance->id, $this->cleaning->id]);
+        DB::table('users')->where('id', $this->technician->id)->update(['department_id' => $this->plumbing->id]);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    public function test_task_details_lists_every_department_of_each_available_technician(): void
+    {
+        Sanctum::actingAs($this->supervisor);
+        $order = $this->makeOrder();
+
+        $technician = collect($this->getJson("/api/v1/supervisor/task-details/{$order->id}")
+            ->assertOk()
+            ->json('available_technicians'))
+            ->firstWhere('id', $this->technician->id);
+
+        $this->assertNotNull($technician);
+        $this->assertSame($this->expectedDepartments(), $technician['departments']);
+        $this->assertArrayHasKey('specialty', $technician);
+    }
+
+    public function test_members_list_every_department_of_each_technician(): void
+    {
+        Sanctum::actingAs($this->supervisor);
+
+        $member = collect($this->getJson('/api/v1/supervisor/members')->assertOk()->json('data'))
+            ->firstWhere('id', $this->technician->id);
+
+        $this->assertNotNull($member);
+        $this->assertSame($this->expectedDepartments(), $member['departments']);
+    }
+
+    public function test_analytics_team_lists_every_department_of_each_technician(): void
+    {
+        Sanctum::actingAs($this->supervisor);
+
+        $row = collect($this->getJson('/api/v1/supervisor/analytics')->assertOk()->json('team'))
+            ->firstWhere('user_id', $this->technician->id);
+
+        $this->assertNotNull($row);
+        $this->assertSame($this->expectedDepartments(), $row['departments']);
+        $this->assertArrayHasKey('specialty', $row);
+    }
+
+    public function test_top_performers_list_every_department_of_each_technician(): void
+    {
+        Sanctum::actingAs($this->supervisor);
+        $this->makeOrder([
+            'status' => WorkOrderStatusEnum::CLOSED,
+            'assigned_to' => $this->technician->id,
+            'completed_at' => now(),
+            'target_resolution_at' => now()->addHour(),
+        ]);
+
+        $row = collect($this->getJson('/api/v1/supervisor/dashboard')->assertOk()->json('top_performers'))
+            ->firstWhere('user_id', $this->technician->id);
+
+        $this->assertNotNull($row);
+        $this->assertSame($this->expectedDepartments(), $row['departments']);
+    }
+
+    public function test_the_old_department_is_not_listed_twice(): void
+    {
+        DB::table('users')->where('id', $this->technician->id)->update(['department_id' => $this->cleaning->id]);
+        Sanctum::actingAs($this->supervisor);
+
+        $member = collect($this->getJson('/api/v1/supervisor/members')->assertOk()->json('data'))
+            ->firstWhere('id', $this->technician->id);
+
+        $this->assertSame(
+            [['id' => $this->maintenance->id, 'name' => 'Maintenance'], ['id' => $this->cleaning->id, 'name' => 'Cleaning']],
+            $this->sortById($member['departments'])
+        );
+    }
+
+    public function test_the_dead_leftovers_are_gone(): void
+    {
+        $this->assertFalse(class_exists('App\\Enums\\OpenPpmStatusEnum'));
+        $this->assertFalse(class_exists('App\\Models\\SiteSlaConfig'));
+        $this->assertFalse(class_exists('Database\\Seeders\\SiteSlaConfigSeeder'));
+    }
+
+    /**
+     * @return list<array{id: int, name: string}>
+     */
+    private function expectedDepartments(): array
+    {
+        return [
+            ['id' => $this->maintenance->id, 'name' => 'Maintenance'],
+            ['id' => $this->cleaning->id, 'name' => 'Cleaning'],
+            ['id' => $this->plumbing->id, 'name' => 'Plumbing'],
+        ];
+    }
+
+    /**
+     * @param  list<array{id: int, name: string}>  $departments
+     * @return list<array{id: int, name: string}>
+     */
+    private function sortById(array $departments): array
+    {
+        usort($departments, fn ($a, $b) => $a['id'] <=> $b['id']);
+
+        return $departments;
+    }
+
+    private function makeOrder(array $overrides = []): WorkOrder
+    {
+        $id = DB::table('work_orders')->insertGetId(array_merge([
+            'wo_number' => 'CWO-'.random_int(100000, 999999),
+            'work_order_type' => WorkOrderTypeEnum::CORRECTIVE,
+            'site_id' => $this->site->id,
+            'department_id' => $this->maintenance->id,
+            'service_type' => ServiceTypeEnum::MAINTENANCE,
+            'maintenance_category' => MaintenanceCategoryEnum::CIVIL,
+            'priority' => WorkOrderPriorityEnum::MEDIUM,
+            'status' => WorkOrderStatusEnum::SUBMITTED,
+            'description' => 'Leak',
+            'created_by' => $this->supervisor->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], $overrides));
+
+        return WorkOrder::query()->findOrFail($id);
+    }
+
+    /**
+     * @param  int[]  $departmentIds
+     */
+    private function makeUser(string $role, array $departmentIds = []): User
+    {
+        $user = User::factory()->create([
+            'current_site_id' => $this->site->id,
+            'status' => UserStatusEnum::ACTIVE,
+        ]);
+        $user->assignRole($role);
+        $user->assignedSites()->syncWithoutDetaching([
+            $this->site->id => ['is_primary' => true, 'joined_at' => now()],
+        ]);
+        $user->assignedDepartments()->sync($departmentIds);
+
+        return $user;
+    }
+}

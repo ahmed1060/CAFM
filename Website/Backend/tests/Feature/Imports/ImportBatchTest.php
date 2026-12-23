@@ -63,6 +63,9 @@ class ImportBatchTest extends TestCase
         Queue::assertPushed(ProcessImportBatchJob::class, function (ProcessImportBatchJob $job) use ($response) {
             return $job->importBatchId === (int) $response->json('import_batch.id');
         });
+
+        // P1-37 (PERF-12): imports run on the exports queue, away from notifications.
+        Queue::assertPushedOn('exports', ProcessImportBatchJob::class);
     }
 
     public function test_import_batch_show_allowed_for_owner(): void
@@ -118,10 +121,10 @@ class ImportBatchTest extends TestCase
         $other = User::factory()->create([
             'current_site_id' => $site->id,
         ]);
-        $other->assignedSites()->attach($site->id, [
+        $other->assignedSites()->syncWithoutDetaching([$site->id => [
             'is_primary' => true,
             'joined_at' => now(),
-        ]);
+        ]]);
         $other->assignRole(UserRoleEnum::SITE_MANAGER);
 
         $batch = ImportBatch::query()->create([

@@ -2,8 +2,6 @@
 
 namespace Tests\Feature\Industrial;
 
-use App\Enums\MaintenanceCategoryEnum;
-use App\Enums\ServiceTypeEnum;
 use App\Enums\UserRoleEnum;
 use App\Enums\WorkOrderPriorityEnum;
 use App\Models\Site;
@@ -16,7 +14,9 @@ use Tests\TestCase;
 
 /**
  * V7 / CAFM Industrial, S2 part 3 (decision M2): per-site "Require machine scan".
- * Hard-service is the Maintenance request type until P1-31 (V7-TEMP).
+ * Merge decision #14 (owner, Dec 22): it applies to a Hard department and an Industrial asset only;
+ * Phase 1's department replaces the old request type (P1-31). With no asset chosen, the site
+ * domain (owner, Dec 22) makes an Industrial request on a Hard department ask for its machine.
  */
 class MachineScanRuleTest extends TestCase
 {
@@ -38,14 +38,21 @@ class MachineScanRuleTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private function maintenance(array $extra = []): array
+    private function maintenance(Site $site, array $extra = []): array
     {
         return array_merge([
-            'service_type' => ServiceTypeEnum::MAINTENANCE,
-            'maintenance_category' => MaintenanceCategoryEnum::all()[0],
+            'department_id' => $this->hardDepartment($site)->id,
             'priority' => WorkOrderPriorityEnum::MEDIUM,
             'description' => 'Seamer leaking',
         ], $extra);
+    }
+
+    /** @var array<int, \App\Models\Department> */
+    private array $hard = [];
+
+    private function hardDepartment(Site $site): \App\Models\Department
+    {
+        return $this->hard[$site->id] ??= $this->makeDepartment($site, 'Maintenance');
     }
 
     public function test_a_client_must_scan_the_machine_on_a_scan_only_site(): void
@@ -55,19 +62,20 @@ class MachineScanRuleTest extends TestCase
         $other = $this->makeMachine($site);
         Sanctum::actingAs($this->makeUser(UserRoleEnum::CLIENT_USER, $site));
 
-        $this->postJson('/api/v1/corrective-work-orders', $this->maintenance())
+        // No machine chosen on an Industrial site: the machine is needed (see the class note).
+        $this->postJson('/api/v1/corrective-work-orders', $this->maintenance($site))
             ->assertStatus(422)->assertJsonValidationErrors('asset_id');
 
-        $this->postJson('/api/v1/corrective-work-orders', $this->maintenance(['asset_id' => $machine->id]))
+        $this->postJson('/api/v1/corrective-work-orders', $this->maintenance($site, ['asset_id' => $machine->id]))
             ->assertStatus(422)->assertJsonValidationErrors('scan_token');
 
         // A token for another machine doesn't count.
         $otherToken = $this->getJson('/api/v1/assets/lookup?id='.$other->id)->json('data.scan_token');
-        $this->postJson('/api/v1/corrective-work-orders', $this->maintenance(['asset_id' => $machine->id, 'scan_token' => $otherToken]))
+        $this->postJson('/api/v1/corrective-work-orders', $this->maintenance($site, ['asset_id' => $machine->id, 'scan_token' => $otherToken]))
             ->assertStatus(422)->assertJsonValidationErrors('scan_token');
 
         $token = $this->getJson('/api/v1/assets/lookup?id='.$machine->id)->json('data.scan_token');
-        $this->postJson('/api/v1/corrective-work-orders', $this->maintenance(['asset_id' => $machine->id, 'scan_token' => $token]))
+        $this->postJson('/api/v1/corrective-work-orders', $this->maintenance($site, ['asset_id' => $machine->id, 'scan_token' => $token]))
             ->assertSuccessful();
 
         $wo = WorkOrder::query()->latest('id')->first();
@@ -81,10 +89,10 @@ class MachineScanRuleTest extends TestCase
         $machine = $this->makeMachine($site);
         Sanctum::actingAs($this->makeUser(UserRoleEnum::SITE_MANAGER, $site));
 
-        $this->postJson('/api/v1/corrective-work-orders', $this->maintenance(['asset_id' => $machine->id]))
+        $this->postJson('/api/v1/corrective-work-orders', $this->maintenance($site, ['asset_id' => $machine->id]))
             ->assertStatus(422)->assertJsonValidationErrors('machine_note');
 
-        $this->postJson('/api/v1/corrective-work-orders', $this->maintenance([
+        $this->postJson('/api/v1/corrective-work-orders', $this->maintenance($site, [
             'asset_id' => $machine->id,
             'machine_note' => 'Sticker torn',
         ]))->assertSuccessful();
@@ -100,18 +108,26 @@ class MachineScanRuleTest extends TestCase
         $client = $this->makeUser(UserRoleEnum::CLIENT_USER, $scanOnly);
         Sanctum::actingAs($client);
 
-        // Cleaning is a soft service: no machine needed.
+        // A Soft department needs no scan, even with a machine picked.
+        $soft = $this->makeDepartment($scanOnly, 'Cleaning', \App\Enums\ServiceClassEnum::SOFT);
+        $softMachine = $this->makeMachine($scanOnly);
         $this->postJson('/api/v1/corrective-work-orders', [
-            'service_type' => ServiceTypeEnum::CLEANING,
+            'department_id' => $soft->id,
+            'asset_id' => $softMachine->id,
             'priority' => WorkOrderPriorityEnum::MEDIUM,
             'description' => 'Spill',
         ])->assertSuccessful();
+
+        // A Facility asset needs no scan, even in a Hard department.
+        $facility = $this->makeAsset($scanOnly, ['asset_domain' => \App\Enums\AssetDomainEnum::FACILITY, 'status' => \App\Enums\AssetStatusEnum::OPERATIONAL]);
+        $this->postJson('/api/v1/corrective-work-orders', $this->maintenance($scanOnly, ['asset_id' => $facility->id]))
+            ->assertSuccessful();
 
         // A site without the setting: picking from the list is fine and recorded as picked.
         $plain = $this->makeSite('Plain');
         $machine = $this->makeMachine($plain);
         Sanctum::actingAs($this->makeUser(UserRoleEnum::CLIENT_USER, $plain));
-        $this->postJson('/api/v1/corrective-work-orders', $this->maintenance(['asset_id' => $machine->id]))
+        $this->postJson('/api/v1/corrective-work-orders', $this->maintenance($plain, ['asset_id' => $machine->id]))
             ->assertSuccessful();
         $this->assertSame(MachineOnRequestGuard::SOURCE_PICKED, (int) WorkOrder::query()->latest('id')->value('machine_source'));
     }

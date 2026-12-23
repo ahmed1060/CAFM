@@ -2,13 +2,14 @@
 
 namespace App\Imports;
 
-use App\Imports\Concerns\ImportsRowRange;
 use App\Enums\ContributingFactorEnum;
 use App\Enums\IncidentClassificationEnum;
 use App\Enums\IncidentSeverityEnum;
 use App\Enums\IncidentStatusEnum;
 use App\Enums\IncidentTypeEnum;
+use App\Imports\Concerns\ImportsRowRange;
 use App\Services\IncidentService;
+use App\Support\ActiveExists;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -78,7 +79,7 @@ class IncidentTemplateImport
             }
 
             try {
-                $incident = $this->incidentService->create($validator->validated());
+                $incident = $this->incidentService->create($validator->validated(), notify: false);
                 $created[] = [
                     'id' => $incident->id,
                     'incident_number' => $incident->incident_number,
@@ -355,8 +356,8 @@ class IncidentTemplateImport
             'violation' => ['nullable', 'boolean'],
             'escalation_required' => ['nullable', 'boolean'],
             'occurred_at' => ['nullable', 'date'],
-            'site_id' => ['nullable', 'integer', 'exists:sites,id'],
-            'reported_by_id' => ['nullable', 'integer', 'exists:users,id'],
+            'site_id' => ['required', 'integer', ActiveExists::live('sites')],
+            'reported_by_id' => ['nullable', 'integer', ActiveExists::live('users')],
         ];
     }
 }

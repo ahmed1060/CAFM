@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+import { lazyWithReload as lazy } from "@/core/routes/lazyWithReload";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 
 const Assets = lazy(() => import("@/dashboard/assets/pages/Assets"));
@@ -15,13 +16,24 @@ const SiteSettings = lazy(() => import("../pages/siteDetails/SiteSettings"));
 const SLAPage = lazy(() => import("../pages/siteDetails/SLAPage"));
 const EditSite = lazy(() => import("../pages/EditSite"));
 import { onboardingRoutes } from "../onboarding/routes/onboarding_routes";
-import Buildings_Floors from "../pages/Buildings_Floors";
+const Buildings_Floors = lazy(() => import("../pages/Buildings_Floors"));
+const ArchivedSites = lazy(() => import("../pages/ArchivedSites"));
 
 export const sitesRoutes = [
   {
     path: "sites",
     children: [
       ...onboardingRoutes,
+      {
+        // Deleted (archived) sites, super admin only (P1-27); the page checks the role too.
+        path: "archived",
+        element: (
+          <Suspense fallback={<BaseLoader h="100vh" size="lg" />}>
+            <ArchivedSites />
+          </Suspense>
+        ),
+        permission: "sites.delete",
+      },
       {
         path: ":id/edit",
         element: (
@@ -119,7 +131,7 @@ export const sitesRoutes = [
                 <WorkPermit />
               </Suspense>
             ),
-            permission: "work_permits.view",
+            permission: "work_permits.view_list",
           },
           {
             path: "incidents",
@@ -128,7 +140,7 @@ export const sitesRoutes = [
                 <Incidents />
               </Suspense>
             ),
-            permission: "incidents.view",
+            permission: "incidents.view_list",
           },
           {
             path: "settings",

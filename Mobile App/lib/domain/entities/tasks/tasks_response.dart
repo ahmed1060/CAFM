@@ -3,6 +3,7 @@ import 'package:json_annotation/json_annotation.dart';
 
 import '../../../core/utils/app_constants.dart';
 import '../../../l10n/app_localizations.dart';
+import '../orders/order.dart' show WorkOrderDepartment;
 
 part 'tasks_response.g.dart';
 
@@ -41,6 +42,7 @@ class Task {
   final String? statusLabel;
   @JsonKey(name: 'assigned_to_name')
   final String? assignToName;
+  final WorkOrderDepartment? department;
 
   const Task({
     this.id,
@@ -53,6 +55,7 @@ class Task {
     this.status,
     this.statusLabel,
     this.assignToName,
+    this.department,
   });
 
   factory Task.fromJson(Map<String, dynamic> json) =>

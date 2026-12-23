@@ -13,10 +13,11 @@ use App\Http\Requests\Dashboard\WorkOrders\UpdateWorkOrderTaskRequest;
 use App\Http\Resources\Dashboard\AssignedWorkOrderResource;
 use App\Http\Resources\Dashboard\OpenPpmFromWorkOrderResource;
 use App\Http\Resources\Dashboard\WorkOrderMaintenanceTaskResource;
-use App\Models\MaintenanceTask;
 use App\Models\WorkOrder;
 use App\Services\SystemLogService;
 use App\Services\WorkOrderService;
+use App\Support\WorkOrderExecution;
+use App\Support\WorkOrderTaskEdits;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,7 +35,7 @@ class WorkOrderController extends Controller
         private SystemLogService $systemLogService,
     ) {
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_VIEW)->only(['myAssigned', 'myAssignedStats', 'myAssignedPerformance']);
-        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EDIT)->only(['getTasks', 'completeTasks', 'updateTask', 'uncompleteTask']);
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['getTasks', 'completeTasks', 'updateTask', 'uncompleteTask']);
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_ASSIGN)->only(['assign']);
     }
 
@@ -49,7 +50,7 @@ class WorkOrderController extends Controller
         $workOrderType = $request->input('work_order_type');
 
         $workOrders = $this->workOrderService->list(
-            withRelations: ['site', 'building', 'asset', 'assignedTo', 'ppmPlan', 'systemLogs.actor'],
+            withRelations: ['site', 'building', 'asset', 'assignedTo', 'ppmPlan', 'systemLogs.actor.roles'],
             orderBy: 'created_at',
             orderType: 'desc',
             callback: $this->mergeWithSiteScopeCallback(function ($query) use ($userId, $status, $workOrderType) {
@@ -113,7 +114,7 @@ class WorkOrderController extends Controller
             ->count();
 
         $recentQuery = WorkOrder::query()
-            ->with(['site', 'building', 'asset', 'assignedTo', 'ppmPlan', 'systemLogs.actor'])
+            ->with(['site', 'building', 'asset', 'assignedTo', 'ppmPlan', 'systemLogs.actor.roles'])
             ->where('assigned_to', $userId)
             ->where('status', '<>', WorkOrderStatusEnum::CLOSED)
             ->orderByDesc('updated_at')
@@ -260,9 +261,13 @@ class WorkOrderController extends Controller
         }
 
         $this->authorizeSiteAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $userId = $request->user()->id;
         $tasksData = $request->validated()['tasks'];
+
+        WorkOrderTaskEdits::assertEditable($workOrder);
+        WorkOrderTaskEdits::assertAttached($workOrder, array_column($tasksData, 'maintenance_task_id'));
 
         $syncData = [];
         foreach ($tasksData as $taskData) {
@@ -274,8 +279,10 @@ class WorkOrderController extends Controller
             ];
         }
 
-        // Sync tasks (false = don't detach tasks not in the array)
-        $workOrder->maintenanceTasks()->sync($syncData, false);
+        // P1-33 (INT-14): only the tasks already on the order are updated; none are added.
+        foreach ($syncData as $taskId => $pivotData) {
+            $workOrder->maintenanceTasks()->updateExistingPivot($taskId, $pivotData);
+        }
 
         $this->systemLogService->recordForSubject(
             SystemLogAction::WORK_ORDER_TASKS_UPDATED,
@@ -311,11 +318,15 @@ class WorkOrderController extends Controller
         }
 
         $this->authorizeSiteAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
-        $task = MaintenanceTask::find($taskId);
-        if (! $task) {
-            return $this->showMessage('Maintenance task not found', 404);
+        // P1-28 (DB-07) and P1-33 (INT-14): only a task already on the order can be ticked or
+        // unticked; tasks are never added here, and closed or in-review orders don't change.
+        if (! $workOrder->maintenanceTasks()->whereKey((int) $taskId)->exists()) {
+            return $this->showMessage('Maintenance task not found on this work order', 404);
         }
+
+        WorkOrderTaskEdits::assertEditable($workOrder);
 
         $data = $request->validated();
         $userId = $request->user()->id;
@@ -324,15 +335,13 @@ class WorkOrderController extends Controller
             'completed' => true,
             'completed_at' => now(),
             'completed_by' => $userId,
-            'notes' => $data['notes'] ?? null,
         ];
-
-        // Update the existing pivot row; if it doesn't exist yet, attach it.
-        // (More explicit than syncWithoutDetaching; avoids cases where the pivot isn't updated as expected.)
-        $updated = $workOrder->maintenanceTasks()->updateExistingPivot($taskId, $pivotData);
-        if ($updated === 0) {
-            $workOrder->maintenanceTasks()->attach($taskId, $pivotData);
+        // FRM-13: ticking a task keeps the notes already saved on it unless new notes are sent.
+        if (array_key_exists('notes', $data)) {
+            $pivotData['notes'] = $data['notes'];
         }
+
+        $workOrder->maintenanceTasks()->updateExistingPivot((int) $taskId, $pivotData);
 
         $this->systemLogService->recordForSubject(
             SystemLogAction::WORK_ORDER_TASK_COMPLETED,
@@ -366,20 +375,21 @@ class WorkOrderController extends Controller
         }
 
         $this->authorizeSiteAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
-        $task = MaintenanceTask::find($taskId);
-        if (! $task) {
-            return $this->showMessage('Maintenance task not found', 404);
+        // P1-28 (DB-07) and P1-33 (INT-14): only a task already on the order can be ticked or
+        // unticked; tasks are never added here, and closed or in-review orders don't change.
+        if (! $workOrder->maintenanceTasks()->whereKey((int) $taskId)->exists()) {
+            return $this->showMessage('Maintenance task not found on this work order', 404);
         }
 
-        // Update pivot to uncomplete
-        $workOrder->maintenanceTasks()->syncWithoutDetaching([
-            $taskId => [
-                'completed' => false,
-                'completed_at' => null,
-                'completed_by' => null,
-                'notes' => null,
-            ],
+        WorkOrderTaskEdits::assertEditable($workOrder);
+
+        $workOrder->maintenanceTasks()->updateExistingPivot((int) $taskId, [
+            'completed' => false,
+            'completed_at' => null,
+            'completed_by' => null,
+            'notes' => null,
         ]);
 
         $this->systemLogService->recordForSubject(
@@ -436,7 +446,7 @@ class WorkOrderController extends Controller
             'assignment.assignedToUser',
             'assignment.assignedByUser',
             'ppmPlan',
-            'systemLogs.actor',
+            'systemLogs.actor.roles',
         ]);
 
         return $this->responseResource(

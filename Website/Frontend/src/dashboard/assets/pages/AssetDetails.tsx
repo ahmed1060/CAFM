@@ -44,8 +44,8 @@ export default function AssetDetails() {
       <PageHeader
         backButtonLabel={t("details.back_to_assets")}
         backButtonTo="/assets"
-        title={asset?.name?.[currentLang] || asset?.name?.en!}
-        description={asset?.serial_number!}
+        title={asset?.name?.[currentLang] || asset?.name?.en || ""}
+        description={asset?.serial_number ?? ""}
         rightSlot={
           <HStack>
             {checkPermission("assets.edit") && (
@@ -82,11 +82,11 @@ export default function AssetDetails() {
               items={[
                 {
                   label: t("details.last_maintenance"),
-                  date: asset?.last_maintenance_date!,
+                  date: asset?.last_maintenance_date ?? "",
                 },
                 {
                   label: t("details.next_maintenance"),
-                  date: asset?.next_maintenance_date!,
+                  date: asset?.next_maintenance_date ?? "",
                 },
               ]}
             />
@@ -99,11 +99,11 @@ export default function AssetDetails() {
               items={[
                 {
                   label: t("details.installation_date"),
-                  date: asset?.installation_date!,
+                  date: asset?.installation_date ?? "",
                 },
                 {
                   label: t("details.warranty_expiry"),
-                  date: asset?.warranty_expiry!,
+                  date: asset?.warranty_expiry ?? "",
                 },
               ]}
             />
@@ -114,7 +114,7 @@ export default function AssetDetails() {
         <GridItem>
           <VStack alignItems="stretch" gap="4">
             <AssetHealth health={asset?.asset_health} />
-            <RelatedPPMPlans ppmPlans={asset?.ppm_plans!} />
+            <RelatedPPMPlans ppmPlans={asset?.ppm_plans ?? []} />
           </VStack>
         </GridItem>
       </SimpleGrid>

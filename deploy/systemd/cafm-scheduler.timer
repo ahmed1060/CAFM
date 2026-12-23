@@ -1,0 +1,11 @@
+# Install in /etc/systemd/system/, then: systemctl enable --now cafm-scheduler.timer
+[Unit]
+Description=CAFM Laravel scheduler, every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

@@ -20,7 +20,12 @@ class QueuedImportService
     {
         $uuid = (string) Str::uuid();
 
-        $ext = strtolower($file->getClientOriginalExtension() ?: 'xlsx');
+        // The request's `mimes:xlsx,xls` rule checks the content. Prefer the detected type for the
+        // stored extension, so a client's file name never chooses it (SEC-04).
+        $ext = strtolower((string) $file->guessExtension());
+        if (! in_array($ext, ['xlsx', 'xls'], true)) {
+            $ext = strtolower($file->getClientOriginalExtension());
+        }
         if (! in_array($ext, ['xlsx', 'xls'], true)) {
             $ext = 'xlsx';
         }
@@ -51,8 +56,8 @@ class QueuedImportService
         } else {
             // Push during the HTTP request (not after-commit) so a Redis failure
             // surfaces as 500 instead of leaving the batch stuck in pending forever.
-            ProcessImportBatchJob::dispatch($batch->id, $storedPath)
-                ->onConnection(config('queue.default'));
+            // P1-37: the job puts itself on the exports queue (Horizon's supervisor-exports).
+            ProcessImportBatchJob::dispatch($batch->id, $storedPath);
         }
 
         Log::info('Import batch queued', [

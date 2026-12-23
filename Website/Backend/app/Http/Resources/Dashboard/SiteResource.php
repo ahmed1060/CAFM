@@ -24,6 +24,7 @@ class SiteResource extends JsonResource
             'name' => $this->getTranslations('name'),
             'client_name' => $this->getTranslations('client_name'),
             'site_type' => $this->site_type,
+            'site_domain' => (int) ($this->site_domain ?? \App\Enums\SiteDomainEnum::DEFAULT),
             'status' => $this->status,
 
             // Location
@@ -54,8 +55,8 @@ class SiteResource extends JsonResource
             'working_hours_end' => $this->working_hours_end ? (is_string($this->working_hours_end) ? $this->working_hours_end : $this->working_hours_end->format('H:i')) : null,
 
             // Computed counts
-            'zones_count' => $this->whenLoaded('zones', fn () => $this->zones->count()),
-            'users_count' => $this->whenLoaded('users', fn () => $this->users->count()),
+            'zones_count' => $this->when(isset($this->zones_count) || $this->relationLoaded('zones'), fn () => $this->zones_count ?? $this->zones->count()),
+            'users_count' => $this->when(isset($this->users_count) || $this->relationLoaded('users'), fn () => $this->users_count ?? $this->users->count()),
             'assets_count' => $this->when(isset($this->assets_count), fn () => $this->assets_count),
             'building_count' => $this->when(isset($this->building_count), fn () => $this->building_count),
             'active_assets_count' => $this->when(isset($this->active_assets_count), fn () => $this->active_assets_count),
@@ -63,6 +64,9 @@ class SiteResource extends JsonResource
             'open_requests_count' => $this->when(isset($this->open_requests_count), fn () => $this->open_requests_count),
             'overdue_ppm_count' => $this->when(isset($this->overdue_ppm_count), fn () => $this->overdue_ppm_count),
 
+            // P1-27: set only on archived sites (super admin archive list).
+            'archived_at' => $this->archived_at?->toDateTimeString(),
+            'archived_by' => $this->archived_by,
             'created_at' => $this->created_at?->toDateTimeString(),
             'updated_at' => $this->updated_at?->toDateTimeString(),
         ];

@@ -21,7 +21,7 @@ import {
   siteStatusOptions,
   siteTypeOptions,
 } from "../../utils/sites.constants";
-import { useGetUsersList } from "../../../users/hooks/usersQueries";
+import { useCompanySiteManagerOptions } from "../../hooks/companySiteManagers";
 import {
   LuBuilding2,
   LuMapPin,
@@ -44,7 +44,9 @@ import {
 import BaseConfirm from "@/core/components/ui/dialogs/BaseConfirm";
 import type { SiteType } from "../../types/sites.types";
 import * as z from "zod";
-import { useGetCompanies } from "@/dashboard/companies/hooks/companiesQueries";
+import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
+import SiteDepartmentsCard from "../../components/SiteDepartments/SiteDepartmentsCard";
+import SiteDomainField from "../../components/SiteDomainField";
 
 const siteSchema = z.object({
   name: z.object({
@@ -52,6 +54,7 @@ const siteSchema = z.object({
     ar: z.string().min(1, "Arabic Name is required"),
   }),
   site_type: z.coerce.number().min(1, "Site Type is required"),
+  site_domain: z.coerce.number().min(1, "Site domain is required"),
   status: z.coerce.number().min(1, "Status is required"),
   address: z.object({
     en: z.string().min(1, "English Address is required"),
@@ -80,6 +83,7 @@ function siteToFormValues(site: SiteType): SiteSettingsValues {
   return {
     name: { en: site.name?.en || "", ar: site.name?.ar || "" },
     site_type: site.site_type,
+    site_domain: site.site_domain ?? 1,
     status: site.status,
     address: { en: site.address?.en || "", ar: site.address?.ar || "" },
     city: site.city || "",
@@ -90,7 +94,7 @@ function siteToFormValues(site: SiteType): SiteSettingsValues {
     longitude: site.longitude ?? 0,
     qr_scan_radius_meters: site.qr_scan_radius_meters ?? 100,
     site_manager_id: site.site_manager_id ?? null,
-    company_id: site.company_id || 1,
+    company_id: site.company_id ?? 0,
   };
 }
 
@@ -106,14 +110,11 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
   const { mutate: deactivateSite, isPending: isDeactivating } =
     useDeactivateSite(id!);
 
-  const { data: usersData } = useGetUsersList({ role: "site_manager" });
-  const siteManagers =
-    usersData?.data?.data?.map((u) => ({
-      label: u.full_name,
-      value: String(u.id),
-    })) || [];
+  // The company is read-only here, so the site manager list is the site's company's.
+  const { options: siteManagers, isLoading: isLoadingManagers } =
+    useCompanySiteManagerOptions(site.company_id);
 
-  const { data: _companys, isLoading: companysLoading } = useGetCompanies({});
+  const { data: _companys, isLoading: companysLoading } = useGetAllCompanies({});
   const companys = _companys?.data?.data || [];
 
   const companyOptions = companys?.map((c) => ({
@@ -134,8 +135,11 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
   });
 
   const onSubmit = (values: SiteSettingsValues) => {
-    const { site_manager_id, ...rest } = values;
-    updateSite(site_manager_id == null ? rest : values);
+    // Zones and buildings are counts the backend works out; it ignores them on update, so they
+    // aren't sent (P1-23, FRM-09).
+    const { zones, building, ...withoutCounts } = values;
+    const { site_manager_id, ...rest } = withoutCounts;
+    updateSite(site_manager_id == null ? rest : withoutCounts);
   };
 
   const handleDeactivate = () => {
@@ -266,6 +270,11 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
                     )}
                   />
                 </SimpleGrid>
+                <SiteDomainField
+                  control={control}
+                  name="site_domain"
+                  error={errors.site_domain?.message}
+                />
                 <SimpleGrid columns={2} gap="4">
                   {/* site manager */}
                   <Controller
@@ -277,6 +286,7 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
                         error={errors.site_manager_id?.message}>
                         <BaseSelect
                           options={siteManagers}
+                          loading={isLoadingManagers}
                           value={field.value ? [String(field.value)] : []}
                           onValueChange={(e) =>
                             field.onChange(
@@ -296,10 +306,12 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
                     render={({ field }) => (
                       <BaseField
                         label={t("form.company")}
+                        helperText={t("form.company_locked")}
                         error={errors.company_id?.message}>
                         <BaseSelect
                           loading={companysLoading}
                           options={companyOptions}
+                          disabled
                           value={field.value ? [String(field.value)] : []}
                           onValueChange={(e) =>
                             field.onChange(parseInt(e.value[0]))
@@ -399,6 +411,7 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
                   error={errors.zones?.message}>
                   <Input
                     type="number"
+                    readOnly
                     {...register("zones", { valueAsNumber: true })}
                     placeholder="0"
                   />
@@ -408,6 +421,7 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
                   error={errors.building?.message}>
                   <Input
                     type="number"
+                    readOnly
                     {...register("building", { valueAsNumber: true })}
                     placeholder="0"
                   />
@@ -569,6 +583,10 @@ export default function SiteSettings() {
   return (
     <Container maxW="container.xl" py="8">
       <SiteSettingsForm site={site} />
+      {/* Outside the site form: it saves on its own. */}
+      <Box mt="8">
+        <SiteDepartmentsCard siteId={site.id} />
+      </Box>
     </Container>
   );
 }

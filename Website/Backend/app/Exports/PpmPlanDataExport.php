@@ -28,6 +28,7 @@ class PpmPlanDataExport
             'Site ID',
             'Site Name EN',
             'Site Name AR',
+            'Department',
             'Frequency (ID)',
             'Frequency',
             'Status (ID)',
@@ -57,6 +58,7 @@ class PpmPlanDataExport
             'plan_number',
             'name',
             'site_id',
+            'department_id',
             'frequency',
             'status',
             'service_class',
@@ -70,7 +72,7 @@ class PpmPlanDataExport
         ]);
 
         $exportQuery
-            ->with(['site:id,name,site_code'])
+            ->with(['site:id,name,site_code', 'department' => fn ($q) => $q->select('departments.id', 'departments.name')])
             ->withCount(['assets', 'checklists'])
             ->orderBy('id')
             ->chunkById($chunkSize, function ($plans) use (
@@ -138,6 +140,7 @@ class PpmPlanDataExport
             $plan->site_id,
             $siteName['en'],
             $siteName['ar'],
+            $plan->department?->getTranslation('name', 'en') ?? '',
             $frequency ?: null,
             $frequencyLabels[$frequency] ?? '',
             $status ?: null,

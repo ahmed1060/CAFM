@@ -50,8 +50,7 @@ extension GetItInjectableX on _i174.GetIt {
       () => registerModule.prefs,
       preResolve: true,
     );
-    gh.factory<_i629.AppRouter>(() => _i629.AppRouter());
-    gh.factory<_i744.AppBloc>(() => _i744.AppBloc());
+    gh.lazySingleton<_i629.AppRouter>(() => _i629.AppRouter());
     gh.singleton<_i758.RemoteGateway>(() => registerModule.wissixGateway);
     gh.lazySingleton<_i895.Connectivity>(() => registerModule.connectivity);
     gh.lazySingleton<_i361.Dio>(() => registerModule.dio);
@@ -60,6 +59,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.singleton<_i579.LocalGateway>(
       () => _i579.LocalGatewayImpl(gh<_i460.SharedPreferences>()),
+    );
+    gh.lazySingleton<_i744.AppBloc>(
+      () => _i744.AppBloc(gh<_i579.LocalGateway>()),
     );
     gh.singleton<_i923.AuthRepository>(
       () => _i923.AuthRepositoryImpl(

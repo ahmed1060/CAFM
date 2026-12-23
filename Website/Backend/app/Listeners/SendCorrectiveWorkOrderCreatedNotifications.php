@@ -14,6 +14,14 @@ class SendCorrectiveWorkOrderCreatedNotifications implements ShouldQueue
 {
     use InteractsWithQueue;
 
+    /** P1-25 (DB-06): queue the job only once the change that raised the event has committed. */
+    public bool $afterCommit = true;
+
+    /** P1-37 (BE-13): one try, so a retry never notifies the same people twice. */
+    public int $tries = 1;
+
+    public int $timeout = 120;
+
     public function handle(CorrectiveWorkOrderCreated $event): void
     {
         $workOrder = $event->workOrder;
@@ -23,10 +31,16 @@ class SendCorrectiveWorkOrderCreatedNotifications implements ShouldQueue
 
         $creator = $event->creator ?: User::find($workOrder->created_by);
 
-        $receivers = SiteNotificationRecipients::queryForSite((int) $workOrder->site_id)
+        // P1-32 (FRM-16): site managers, plus the supervisors and company admins of the
+        // request's department.
+        $receivers = SiteNotificationRecipients::queryForSiteAndDepartment(
+            (int) $workOrder->site_id,
+            $workOrder->department_id !== null ? (int) $workOrder->department_id : null,
+        )
             ->whereHas('roles', fn ($q) => $q->whereIn('name', [
                 UserRoleEnum::SUPERVISOR,
                 UserRoleEnum::SITE_MANAGER,
+                UserRoleEnum::ADMIN,
             ]))
             ->get();
 

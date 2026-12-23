@@ -3,16 +3,18 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:injectable/injectable.dart';
+import 'package:injectable/injectable.dart' hide Order;
 import 'package:tameer_client/core/utils/response_extension.dart';
 import 'package:tameer_client/domain/entities/general_response.dart';
 import 'package:tameer_client/domain/entities/orders/complete_order_dto.dart';
 import 'package:tameer_client/domain/entities/orders/complete_order_response.dart';
 import 'package:tameer_client/domain/entities/orders/incident_dto.dart';
+import 'package:tameer_client/domain/entities/orders/order.dart' show Order;
 import 'package:tameer_client/domain/entities/orders/technician_performance.dart';
 import 'package:tameer_client/domain/entities/orders/technician_stats.dart';
 import 'package:tameer_client/domain/entities/requests/building_response.dart';
 import 'package:tameer_client/domain/entities/requests/department_response.dart';
+import 'package:tameer_client/domain/entities/requests/asset_option.dart';
 import 'package:tameer_client/domain/entities/requests/category_response.dart';
 import 'package:tameer_client/domain/entities/requests/create_request_response.dart';
 import 'package:tameer_client/domain/entities/requests/floors_response.dart';
@@ -88,6 +90,10 @@ abstract class RequestRepository {
   Future<FloorResponse> getFloors(int buildingId);
 
   Future<DepartmentResponse> getDepartments();
+
+  Future<AssetOptionsResponse> getAssetOptions({String? search, int? limit});
+
+  Future<AssetLookupResponse> lookupAsset(int id);
 }
 
 @Singleton(as: RequestRepository)
@@ -129,18 +135,12 @@ class RequestRepositoryImpl extends RequestRepository {
   @override
   Future<UploadResponse> uploadFiles(List<File> files) async {
     List<MultipartFile> multipartFiles = [];
+    // Streamed from disk, not read whole into memory on the UI isolate (MOB-20).
     for (var file in files) {
-      final fileBytes = await file.readAsBytes();
-      final multipartFile = MultipartFile.fromBytes(
-        fileBytes,
-        filename: file.path.split('/').last,
-        // contentType: MediaTyp('application', 'octet-stream'),
+      multipartFiles.add(
+        await MultipartFile.fromFile(file.path, filename: file.path.split('/').last),
       );
-      multipartFiles.add(multipartFile);
     }
-
-    print("HHHHHHHHHH ${multipartFiles.first.filename}");
-    print("HHHHHHHHHH ${multipartFiles.first.contentType?.type}");
 
     return await _remoteGateway
         .uploadFiles(multipartFiles)
@@ -149,15 +149,10 @@ class RequestRepositoryImpl extends RequestRepository {
 
   @override
   Future<UploadResponse> uploadFile(File file) async {
-    final fileBytes = await file.readAsBytes();
-    final multipartFile = MultipartFile.fromBytes(
-      fileBytes,
+    final multipartFile = await MultipartFile.fromFile(
+      file.path,
       filename: file.path.split('/').last,
-      // contentType: MediaTyp('application', 'octet-stream'),
     );
-    print("HHHHHHHHHH ${multipartFile.filename}");
-    print("HHHHHHHHHH ${multipartFile.contentType?.type}");
-
     return await _remoteGateway
         .uploadFile(multipartFile)
         .getDateOrThrowException();
@@ -165,9 +160,25 @@ class RequestRepositoryImpl extends RequestRepository {
 
   @override
   Future<OrdersResponse> getTechnicianOrders(int? workOrderType) async {
-    return await _remoteGateway
-        .getTechnicianOrders(workOrderType)
-        .getDateOrThrowException();
+    // The server sends at most 100 orders a page (P1-39), so read every page,
+    // up to 50 pages (5,000 orders), like the web pickers.
+    const perPage = 100;
+    const maxPages = 50;
+    final orders = <Order>[];
+    OrdersResponse? last;
+    for (var page = 1; page <= maxPages; page++) {
+      last = await _remoteGateway
+          .getTechnicianOrders(workOrderType, page, perPage)
+          .getDateOrThrowException();
+      orders.addAll(last.requests ?? const <Order>[]);
+      final lastPage = last.metaData?.lastPage ?? page;
+      if (page >= lastPage) break;
+    }
+    return OrdersResponse(
+      requests: orders,
+      metaData: last?.metaData,
+      message: last?.message,
+    );
   }
 
   @override
@@ -261,7 +272,8 @@ class RequestRepositoryImpl extends RequestRepository {
   ) async {
     return await _remoteGateway.holdPpmOrder(id, {
       "reason": reason,
-      "on_hold_comments": remark,
+      // The backend reads `remarks`; `on_hold_comments` was dropped (P1-23, FRM-04).
+      "remarks": remark,
     }).getDateOrThrowException();
   }
 
@@ -290,5 +302,15 @@ class RequestRepositoryImpl extends RequestRepository {
   @override
   Future<DepartmentResponse> getDepartments() async {
     return await _remoteGateway.getDepartments().getDateOrThrowException();
+  }
+
+  @override
+  Future<AssetOptionsResponse> getAssetOptions({String? search, int? limit}) async {
+    return await _remoteGateway.getAssetOptions(search, limit).getDateOrThrowException();
+  }
+
+  @override
+  Future<AssetLookupResponse> lookupAsset(int id) async {
+    return await _remoteGateway.lookupAsset(id).getDateOrThrowException();
   }
 }

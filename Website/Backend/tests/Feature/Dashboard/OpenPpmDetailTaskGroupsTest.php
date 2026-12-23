@@ -24,10 +24,12 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\UsesMaintenanceDepartment;
 use Tests\TestCase;
 
 class OpenPpmDetailTaskGroupsTest extends TestCase
 {
+    use UsesMaintenanceDepartment;
     use RefreshDatabase;
 
     public function test_open_ppm_show_returns_task_groups_like_checklist_view(): void
@@ -49,6 +51,7 @@ class OpenPpmDetailTaskGroupsTest extends TestCase
             'status' => UserStatusEnum::ACTIVE,
         ]);
         $admin->assignRole(UserRoleEnum::ADMIN);
+        $this->putInMaintenance($site, $admin);
         $admin->assignedSites()->syncWithoutDetaching([
             $site->id => ['is_primary' => true, 'joined_at' => now()],
         ]);

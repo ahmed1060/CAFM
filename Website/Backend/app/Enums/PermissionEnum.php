@@ -119,6 +119,12 @@ class PermissionEnum
 
     public const WORK_ORDERS_CLOSE_INCIDENT = 'work_orders.close_incident';
 
+    /** P1-18 (D6): respond, start, hold, resume, complete, tick tasks, log parts, on correctives and PPMs. */
+    public const WORK_ORDERS_EXECUTE = 'work_orders.execute';
+
+    /** P1-18 (D6b): act for the assignee; a reason is required and logged. */
+    public const WORK_ORDERS_ACT_ON_BEHALF = 'work_orders.act_on_behalf';
+
     public const INCIDENTS_VIEW_LIST = 'incidents.view_list';
 
     public const INCIDENTS_VIEW_DETAILS = 'incidents.view_details';
@@ -207,12 +213,35 @@ class PermissionEnum
 
     public const SETTINGS_SECURITY = 'settings.security';
 
+    /** Frontend card: Settings → General → Default SLA (a company's SLA for sites with none of their own). */
+    public const DEFAULT_SLA_VIEW = 'default_sla.view';
+
+    public const DEFAULT_SLA_EDIT = 'default_sla.edit';
+
+    /**
+     * Owner decision (Dec 22): may this role sign in to and use the mobile app? A switch on the
+     * Roles screen; every role has it unless an admin turns it off (EnsureMobileAccess).
+     */
+    public const MOBILE_ACCESS = 'mobile.access';
+
+    /**
+     * Owner decision (Dec 22, "صلاحية لكل هوم"): one switch per mobile home, so a role calls only
+     * the home it was given. Supervisor home (and its team, tasks and analytics screens).
+     */
+    public const MOBILE_SUPERVISOR_HOME = 'mobile.supervisor_home';
+
+    /** Site manager home and its analytics screen on the mobile app. */
+    public const MOBILE_SITE_MANAGER_HOME = 'mobile.site_manager_home';
+
     /**
      * @return list<string>
      */
     public static function all(): array
     {
         return [
+            self::MOBILE_ACCESS,
+            self::MOBILE_SUPERVISOR_HOME,
+            self::MOBILE_SITE_MANAGER_HOME,
             self::DASHBOARD_HOME_VIEW,
             self::DASHBOARD_HOME_FILTER_COMPANY,
             self::DASHBOARD_HOME_FILTER_SITE,
@@ -270,6 +299,8 @@ class PermissionEnum
             self::WORK_ORDERS_DELETE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
+            self::WORK_ORDERS_EXECUTE,
+            self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
@@ -313,6 +344,8 @@ class PermissionEnum
             self::SETTINGS_CLIENT_INFO,
             self::SETTINGS_NOTIFICATION,
             self::SETTINGS_SECURITY,
+            self::DEFAULT_SLA_VIEW,
+            self::DEFAULT_SLA_EDIT,
         ];
     }
 
@@ -326,6 +359,7 @@ class PermissionEnum
     public static function forAdminRole(): array
     {
         return [
+            self::MOBILE_ACCESS,
             self::DASHBOARD_HOME_VIEW,
             self::ANALYTICS_VIEW,
             self::SITES_VIEW_LIST,
@@ -353,6 +387,8 @@ class PermissionEnum
             self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
+            self::WORK_ORDERS_EXECUTE,
+            self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
@@ -371,11 +407,18 @@ class PermissionEnum
             self::WORK_PERMIT_TASKS_EDIT,
             self::WORK_PERMIT_TASKS_IMPORT_BULK,
             self::DEPARTMENTS_VIEW_LIST,
+            // P1-30 (D2): company admins manage their own company's departments.
+            self::DEPARTMENTS_VIEW_DETAILS,
+            self::DEPARTMENTS_CREATE,
+            self::DEPARTMENTS_EDIT,
+            self::DEPARTMENTS_DELETE,
             self::SETTINGS_VIEW,
             self::SETTINGS_GENERAL,
             self::SETTINGS_CLIENT_INFO,
             self::SETTINGS_NOTIFICATION,
             self::SETTINGS_SECURITY,
+            self::DEFAULT_SLA_VIEW,
+            self::DEFAULT_SLA_EDIT,
         ];
     }
 
@@ -387,6 +430,8 @@ class PermissionEnum
     public static function forSiteManagerRole(): array
     {
         return [
+            self::MOBILE_ACCESS,
+            self::MOBILE_SITE_MANAGER_HOME,
             self::DASHBOARD_HOME_VIEW,
             self::ANALYTICS_VIEW,
             self::ASSETS_VIEW_LIST,
@@ -416,6 +461,8 @@ class PermissionEnum
             self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
+            self::WORK_ORDERS_EXECUTE,
+            self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
@@ -440,6 +487,7 @@ class PermissionEnum
             self::SETTINGS_GENERAL,
             self::SETTINGS_NOTIFICATION,
             self::SETTINGS_SECURITY,
+            self::DEFAULT_SLA_VIEW,
         ];
     }
 
@@ -453,6 +501,7 @@ class PermissionEnum
     public static function forClientUserRole(): array
     {
         return [
+            self::MOBILE_ACCESS,
             self::DASHBOARD_HOME_VIEW,
             self::ANALYTICS_VIEW,
             self::CORRECTIVE_VIEW_LIST,
@@ -489,6 +538,7 @@ class PermissionEnum
     public static function forTechnicianRole(): array
     {
         return [
+            self::MOBILE_ACCESS,
             self::ANALYTICS_VIEW,
             self::COMPANIES_VIEW_LIST,
             self::COMPANIES_VIEW_DETAILS,
@@ -507,6 +557,7 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_EDIT,
             self::ASSET_METERS_RECORD,
+            self::WORK_ORDERS_EXECUTE,
             self::WORK_PERMITS_VIEW_LIST,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMIT_TASKS_VIEW_LIST,
@@ -526,6 +577,8 @@ class PermissionEnum
     public static function forSupervisorRole(): array
     {
         return [
+            self::MOBILE_ACCESS,
+            self::MOBILE_SUPERVISOR_HOME,
             self::DASHBOARD_HOME_VIEW,
             self::DASHBOARD_HOME_FILTER_SITE,
             self::ANALYTICS_VIEW,
@@ -561,6 +614,8 @@ class PermissionEnum
             self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
+            self::WORK_ORDERS_EXECUTE,
+            self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,

@@ -23,11 +23,14 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\CorrectiveWorkOrderService;
 use App\Services\Industrial\MachineOnRequestGuard;
+use App\Services\Industrial\SiteDomainGuard;
 use App\Support\AssignableTechnicianList;
 use App\Support\CorrectiveAssignableTechnicians;
 use App\Support\CorrectiveWorkOrderDepartmentScope;
 use App\Support\DashboardDateRange;
 use App\Support\LocationHierarchy;
+use App\Support\PublicErrorMessage;
+use App\Support\WorkOrderExecution;
 use App\Support\WorkOrderLocationSearch;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\JsonResponse;
@@ -47,12 +50,12 @@ class CorrectiveWorkOrderController extends Controller
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_VIEW_DETAILS)->only(['show']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_EDIT)->only(['update']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_DELETE)->only(['destroy']);
-        $this->middleware('permission:'.PermissionEnum::CORRECTIVE_ASSIGN)->only(['assign', 'technicians', 'techniciansForWorkOrder']);
-        $this->middleware('permission:'.PermissionEnum::CORRECTIVE_CHANGE_STATUS)->only(['responding', 'start', 'complete', 'setOnHold', 'reassignSameTechnician']);
-        $this->middleware('permission:'.PermissionEnum::CORRECTIVE_SET_ON_PROGRESS)->only(['setOnProgress']);
+        // P1-18 (D6): one assign and one execute permission for correctives and PPMs.
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_ASSIGN)->only(['assign', 'technicians', 'techniciansForWorkOrder']);
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['responding', 'start', 'complete', 'setOnHold', 'setOnProgress', 'createSparePartsRequest']);
+        $this->middleware('permission:'.PermissionEnum::CORRECTIVE_CHANGE_STATUS)->only(['reassignSameTechnician']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_CLOSE)->only(['close']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_VIEW_DETAILS)->only(['getSparePartsRequests']);
-        $this->middleware('permission:'.PermissionEnum::CORRECTIVE_UPLOAD_ATTACHMENT)->only(['createSparePartsRequest']);
     }
 
     /**
@@ -124,7 +127,7 @@ class CorrectiveWorkOrderController extends Controller
         }
 
         $workOrders = $this->correctiveWorkOrderService->list(
-            withRelations: ['site', 'department', 'building', 'floor', 'unit', 'reportedBy', 'assignedTo', 'systemLogs.actor'],
+            withRelations: ['site', 'department', 'departmentCategory', 'building', 'floor', 'unit', 'reportedBy', 'assignedTo', 'systemLogs.actor.roles'],
             orderBy: 'created_at',
             orderType: 'desc',
             callback: $callback
@@ -144,12 +147,11 @@ class CorrectiveWorkOrderController extends Controller
 
         $data['work_order_type'] = WorkOrderTypeEnum::CORRECTIVE;
 
-        $this->setSiteIdForCreate($data);
-
-        // V7 / CAFM Industrial (S2). V7-TEMP(P1-10): the machine must be at the request's site.
-        app(MachineOnRequestGuard::class)->assertAtSite($data['asset_id'] ?? null, isset($data['site_id']) ? (int) $data['site_id'] : null);
         // V7 / CAFM Industrial (S2, decision M2): scan-only sites; records how the machine was given.
+        // Merge #10: the request sets site_id and ActiveExists::asset($siteId) checks the machine's site (Phase 1).
         app(MachineOnRequestGuard::class)->applyScanRule($data, $request->user(), $request->input('scan_token'), $request->input('machine_note'));
+        // Owner decision #11 (Dec 22): the request's domain; an Industrial one on a Hard department needs its asset.
+        app(SiteDomainGuard::class)->applyToRequest($data, $request->input('request_domain'));
 
         $user = $request->user();
         if (empty($data['created_by'])) {
@@ -163,7 +165,7 @@ class CorrectiveWorkOrderController extends Controller
         $workOrder = $this->correctiveWorkOrderService->create($data);
 
         return $this->responseResource(
-            CorrectiveWorkOrderResource::make($workOrder->load(['site', 'department', 'building', 'floor', 'unit', 'createdBy', 'reportedBy', 'systemLogs.actor'])),
+            CorrectiveWorkOrderResource::make($workOrder->load(['site', 'department', 'departmentCategory', 'building', 'floor', 'unit', 'createdBy', 'reportedBy', 'systemLogs.actor.roles'])),
             ['message' => 'Corrective work order created successfully'],
             201
         );
@@ -186,6 +188,7 @@ class CorrectiveWorkOrderController extends Controller
         $this->correctiveWorkOrderService->loadRelations($workOrder, [
             'site',
             'department',
+            'departmentCategory',
             'building',
             'floor',
             'unit',
@@ -198,7 +201,7 @@ class CorrectiveWorkOrderController extends Controller
             'statusHistory.changedByUser',
             'sparePartsRequests.requestedByUser',
             'media',
-            'systemLogs.actor',
+            'systemLogs.actor.roles',
         ]);
 
         return CorrectiveWorkOrderResource::make($workOrder);
@@ -227,24 +230,38 @@ class CorrectiveWorkOrderController extends Controller
             unset($data['site_id']);
         }
 
+        $this->authorizeDestinationSite($data);
+        $data['site_id'] ??= $workOrder->site_id;
         LocationHierarchy::normalizeWorkOrderLocation($data);
 
-        // V7 / CAFM Industrial (S2). V7-TEMP(P1-10): the machine must be at the request's site.
+        // Merge #10: the request checks the machine's site (ActiveExists::asset, Phase 1).
         if (array_key_exists('asset_id', $data)) {
-            app(MachineOnRequestGuard::class)->assertAtSite($data['asset_id'], (int) ($data['site_id'] ?? $workOrder->site_id));
             // V7 / CAFM Industrial (S2, decision M2)
             if ((int) ($data['asset_id'] ?? 0) !== (int) $workOrder->asset_id) {
-                $scanData = $data + ['site_id' => $workOrder->site_id, 'service_type' => $workOrder->service_type];
+                $scanData = $data + ['site_id' => $workOrder->site_id, 'department_id' => $workOrder->department_id];
                 app(MachineOnRequestGuard::class)->applyScanRule($scanData, $request->user(), $request->input('scan_token'), $request->input('machine_note'));
                 $data['machine_source'] = $scanData['machine_source'];
                 $data['machine_note'] = $scanData['machine_note'];
             }
         }
 
+        // Owner decision #11 (Dec 22): work out the domain again when what it rests on changes.
+        if (array_intersect(['asset_id', 'department_id', 'site_id', 'request_domain'], array_keys($request->validated())) !== []) {
+            $domainData = $data + [
+                'asset_id' => $workOrder->asset_id,
+                'department_id' => $workOrder->department_id,
+            ];
+            app(SiteDomainGuard::class)->applyToRequest(
+                $domainData,
+                $data['request_domain'] ?? $workOrder->request_domain
+            );
+            $data['request_domain'] = $domainData['request_domain'];
+        }
+
         $workOrder = $this->correctiveWorkOrderService->update($workOrder, $data);
 
         return $this->responseResource(
-            CorrectiveWorkOrderResource::make($workOrder->load(['site', 'building', 'floor', 'unit', 'createdBy', 'reportedBy', 'assignedTo', 'systemLogs.actor'])),
+            CorrectiveWorkOrderResource::make($workOrder->load(['site', 'building', 'floor', 'unit', 'createdBy', 'reportedBy', 'assignedTo', 'systemLogs.actor.roles'])),
             ['message' => 'Corrective work order updated successfully']
         );
     }
@@ -289,7 +306,7 @@ class CorrectiveWorkOrderController extends Controller
         $workOrder = $this->correctiveWorkOrderService->assign($workOrder, $assignedTo, $assignedBy);
 
         return $this->responseResource(
-            CorrectiveWorkOrderResource::make($workOrder->load(['site', 'building', 'floor', 'createdBy', 'reportedBy', 'assignedTo', 'assignment.assignedToUser', 'assignment.assignedByUser', 'statusHistory.changedByUser', 'systemLogs.actor'])),
+            CorrectiveWorkOrderResource::make($workOrder->load(['site', 'building', 'floor', 'createdBy', 'reportedBy', 'assignedTo', 'assignment.assignedToUser', 'assignment.assignedByUser', 'statusHistory.changedByUser', 'systemLogs.actor.roles'])),
             ['message' => 'Corrective work order assigned successfully']
         );
     }
@@ -308,6 +325,7 @@ class CorrectiveWorkOrderController extends Controller
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
         $this->authorizeDepartmentAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $workOrder = $this->correctiveWorkOrderService->setResponding($workOrder);
 
@@ -331,6 +349,7 @@ class CorrectiveWorkOrderController extends Controller
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
         $this->authorizeDepartmentAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $workOrder = $this->correctiveWorkOrderService->start($workOrder);
 
@@ -356,6 +375,7 @@ class CorrectiveWorkOrderController extends Controller
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
         $this->authorizeDepartmentAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         // Same Open PPM rules as POST open-ppms/{id}/complete → OpenPpmController::complete
         if ($this->isOpenPpmWorkOrder($workOrder)) {
@@ -399,6 +419,7 @@ class CorrectiveWorkOrderController extends Controller
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
         $this->authorizeDepartmentAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $workOrder = $this->correctiveWorkOrderService->setOnHold(
             $workOrder,
@@ -426,6 +447,7 @@ class CorrectiveWorkOrderController extends Controller
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
         $this->authorizeDepartmentAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $workOrder = $this->correctiveWorkOrderService->setOnProgress($workOrder);
 
@@ -449,6 +471,14 @@ class CorrectiveWorkOrderController extends Controller
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
         $this->authorizeDepartmentAccessFor($workOrder);
+
+        // P1-18 (D6c): a client user closes only requests they reported.
+        $user = request()->user();
+        if ($user->hasRole(UserRoleEnum::CLIENT_USER)
+            && (int) $workOrder->reported_by !== (int) $user->id
+            && (int) $workOrder->created_by !== (int) $user->id) {
+            abort(403, 'You can only close requests you reported.');
+        }
 
         $workOrder = $this->correctiveWorkOrderService->close($workOrder);
 
@@ -491,7 +521,7 @@ class CorrectiveWorkOrderController extends Controller
             'assignment.assignedByUser',
             'statusHistory.changedByUser',
             'media',
-            'systemLogs.actor',
+            'systemLogs.actor.roles',
         ]);
 
         return $this->responseResource(
@@ -529,7 +559,7 @@ class CorrectiveWorkOrderController extends Controller
         // Latest 5 corrective work orders (for UI list), shaped like index endpoint
         $latestWorkOrders = CorrectiveWorkOrderListResource::collection(
             (clone $baseQuery)
-                ->with(['site', 'department', 'building', 'floor', 'unit', 'reportedBy', 'assignedTo', 'systemLogs.actor'])
+                ->with(['site', 'department', 'departmentCategory', 'building', 'floor', 'unit', 'reportedBy', 'assignedTo', 'systemLogs.actor.roles'])
                 ->orderByDesc('created_at')
                 ->limit(5)
                 ->get()
@@ -651,6 +681,7 @@ class CorrectiveWorkOrderController extends Controller
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
         $this->authorizeDepartmentAccessFor($workOrder);
+        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         try {
             $sparePartsRequest = $this->correctiveWorkOrderService->createSparePartsRequest(
@@ -663,7 +694,7 @@ class CorrectiveWorkOrderController extends Controller
                 ['message' => 'Spare parts request created successfully']
             );
         } catch (\Exception $e) {
-            return $this->showMessage($e->getMessage(), 400);
+            return $this->showMessage(PublicErrorMessage::for($e, 'Could not create the spare parts request.'), 400);
         }
     }
 

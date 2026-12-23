@@ -8,6 +8,10 @@ import '../local/technician_offline_store.dart';
 class HeaderInterceptor extends Interceptor {
   static const String AUTH_HEADER = "Authorization";
   static const String BEARER = "Bearer ";
+  // Tells the server this call comes from the mobile app, so the role's mobile.access switch
+  // applies (EnsureMobileAccess on the backend). The web app sends no such header.
+  static const String clientHeader = "X-Client";
+  static const String clientMobile = "mobile";
   final Dio dio; // main dio
   final Dio refreshDio; // refresh-only dio
 
@@ -25,14 +29,13 @@ class HeaderInterceptor extends Interceptor {
     final token = localGateway.getToken();
     //final deviceId = await localGateway.getDeviceId();
     final headerList = {
-      AUTH_HEADER: BEARER + token,
+      if (token.isNotEmpty && options.extra['twoFactorChallenge'] != true)
+        AUTH_HEADER: BEARER + token,
       "Accept": "application/json",
+      clientHeader: clientMobile,
       "X-FCM-Token": localGateway.getFCMToken(),
       "Accept-Language": getIt<AppBloc>().state.locale.languageCode,
     };
-    if (token.isEmpty) {
-      headerList.remove(AUTH_HEADER);
-    }
 
     options.headers.addAll(headerList);
     return super.onRequest(options, handler);
@@ -41,13 +44,29 @@ class HeaderInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
-    if (err.response?.statusCode == 401) {
+    // The role's mobile.access switch was turned off while signed in: end the session here
+    // like a 401, keeping changes made offline. The screen shows the server's message.
+    final body = err.response?.data;
+    if (err.response?.statusCode == 403 &&
+        body is Map &&
+        body['code'] == 'mobile_access_denied' &&
+        _hasSession()) {
+      await getIt<TechnicianOfflineStore>().clearCachedData();
+      await getIt<LocalGateway>().clearCache();
+      return handler.next(err);
+    }
+
+    if (err.response?.statusCode == 401 &&
+        err.requestOptions.extra['twoFactorChallenge'] != true) {
       final localGateway = getIt<LocalGateway>();
       final refreshToken = localGateway.getRefreshToken();
       // final deviceId = await localGateway.getDeviceId();
 
+      // The backend has no refresh-token endpoint (sign-ins last 7 or 30 days, P1-14), so a
+      // 401 means the session ended: clear it, keep changes made offline for when the same
+      // user signs in again (P1-21, MOB-06).
       if (refreshToken.isEmpty) {
-        await getIt<TechnicianOfflineStore>().clearAll();
+        await getIt<TechnicianOfflineStore>().clearCachedData();
         await localGateway.clearCache();
         return handler.next(err);
       }
@@ -81,7 +100,7 @@ class HeaderInterceptor extends Interceptor {
       } catch (e) {
         _retryQueue.clear();
         _isRefreshing = false;
-        await getIt<TechnicianOfflineStore>().clearAll();
+        await getIt<TechnicianOfflineStore>().clearCachedData();
         await localGateway.clearCache();
         return handler.next(err);
       }
@@ -89,4 +108,6 @@ class HeaderInterceptor extends Interceptor {
 
     handler.next(err);
   }
+
+  bool _hasSession() => getIt<LocalGateway>().getToken().isNotEmpty;
 }

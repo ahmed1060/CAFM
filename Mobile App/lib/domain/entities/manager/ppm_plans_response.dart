@@ -39,6 +39,7 @@ class PpmPlan {
   final int? siteId;
   final Site? site;
   final List<Assets>? assets;
+  final WorkOrderDepartment? department;
 
   const PpmPlan({
     this.id,
@@ -53,6 +54,7 @@ class PpmPlan {
     this.siteId,
     this.site,
     this.assets,
+    this.department,
   });
 
   factory PpmPlan.fromJson(Map<String, dynamic> json) =>

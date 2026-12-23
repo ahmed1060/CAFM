@@ -16,13 +16,13 @@ class SiteServiceSlaService extends BaseService
     }
 
     /**
-     * Get SLA configuration for given site, service, and priority.
+     * Get SLA configuration for given site, department, and priority (P1-31: SLAs are per department).
      */
-    public function getForSiteAndServiceAndPriority(int $siteId, string $serviceType, string $priority)
+    public function getForSiteAndDepartmentAndPriority(int $siteId, int $departmentId, int $priority)
     {
         return $this->siteServiceSlaRepository->findFirst([
             'site_id' => $siteId,
-            'service_type' => $serviceType,
+            'department_id' => $departmentId,
             'priority' => $priority,
         ]);
     }
