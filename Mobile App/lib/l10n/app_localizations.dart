@@ -2668,6 +2668,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'HVAC'**
   String get enumMaintenanceCategoryHvac;
+
+  /// No description provided for @machineOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Machine (optional)'**
+  String get machineOptional;
+
+  /// No description provided for @selectMachine.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick from list'**
+  String get selectMachine;
+
+  /// No description provided for @changeMachine.
+  ///
+  /// In en, this message translates to:
+  /// **'Change machine'**
+  String get changeMachine;
+
+  /// No description provided for @scanMachine.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan'**
+  String get scanMachine;
+
+  /// No description provided for @searchMachine.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by serial or name'**
+  String get searchMachine;
+
+  /// No description provided for @noMachinesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No machines found'**
+  String get noMachinesFound;
+
+  /// No description provided for @removeMachine.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove machine'**
+  String get removeMachine;
+
+  /// No description provided for @machineScanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned'**
+  String get machineScanned;
+
+  /// No description provided for @partOfMachine.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of {machine}'**
+  String partOfMachine(String machine);
+
+  /// No description provided for @machineNotAtSite.
+  ///
+  /// In en, this message translates to:
+  /// **'No such machine at your site.'**
+  String get machineNotAtSite;
+
+  /// No description provided for @invalidMachineQr.
+  ///
+  /// In en, this message translates to:
+  /// **'This QR code is not a machine sticker.'**
+  String get invalidMachineQr;
+
+  /// No description provided for @openWorkWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This machine has work order {number}, which is {status}. You can still send this request, or pick another machine.'**
+  String openWorkWarning(String number, String status);
+
+  /// No description provided for @openWorkStatusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'in progress'**
+  String get openWorkStatusInProgress;
+
+  /// No description provided for @openWorkStatusOnHold.
+  ///
+  /// In en, this message translates to:
+  /// **'on hold'**
+  String get openWorkStatusOnHold;
+
+  /// No description provided for @openWorkStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'open'**
+  String get openWorkStatusOpen;
+
+  /// No description provided for @machineNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Why wasn\'t the machine scanned?'**
+  String get machineNote;
+
+  /// No description provided for @machineNoteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This site requires scanning the machine\'s QR sticker. If you picked it from the list, say why (for example a damaged sticker).'**
+  String get machineNoteHelp;
+
+  /// No description provided for @machineNotePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. sticker damaged'**
+  String get machineNotePlaceholder;
+
+  /// No description provided for @machineNoteRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A note is required when the machine is picked from the list on this site.'**
+  String get machineNoteRequired;
+
+  /// No description provided for @requestDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind of work'**
+  String get requestDomain;
+
+  /// No description provided for @requestDomainFacility.
+  ///
+  /// In en, this message translates to:
+  /// **'Facility'**
+  String get requestDomainFacility;
+
+  /// No description provided for @requestDomainIndustrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Industrial'**
+  String get requestDomainIndustrial;
+
+  /// No description provided for @requestDomainRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Facility or Industrial for this request.'**
+  String get requestDomainRequired;
+
+  /// No description provided for @machineRequiredIndustrial.
+  ///
+  /// In en, this message translates to:
+  /// **'An Industrial request on this department needs its machine. Pick it from the list or scan it.'**
+  String get machineRequiredIndustrial;
+
+  /// No description provided for @machineScanRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This site requires scanning the machine\'s QR sticker. Tap Scan to choose it.'**
+  String get machineScanRequired;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

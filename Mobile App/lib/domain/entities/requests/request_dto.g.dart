@@ -16,6 +16,10 @@ RequestDto _$RequestDtoFromJson(Map<String, dynamic> json) => RequestDto(
   priority: (json['priority'] as num?)?.toInt(),
   description: json['description'] as String?,
   photos: (json['photos'] as List<dynamic>?)?.map((e) => e as String).toList(),
+  assetId: (json['asset_id'] as num?)?.toInt(),
+  scanToken: json['scan_token'] as String?,
+  machineNote: json['machine_note'] as String?,
+  requestDomain: (json['request_domain'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$RequestDtoToJson(RequestDto instance) =>
@@ -29,4 +33,8 @@ Map<String, dynamic> _$RequestDtoToJson(RequestDto instance) =>
       'priority': instance.priority,
       'description': instance.description,
       'photos': instance.photos,
+      'asset_id': ?instance.assetId,
+      'scan_token': ?instance.scanToken,
+      'machine_note': ?instance.machineNote,
+      'request_domain': ?instance.requestDomain,
     };
