@@ -40,9 +40,12 @@ export default function RelatedPPMPlans({
                   <Text fontSize="sm" fontWeight="medium" color="blue.700">
                     {plan.name?.[currentLang] || plan.name?.en}
                   </Text>
-                  <Text fontSize="xs" color="blue.500">
-                    {t("details.due")}: {plan.next_due || "N/A"}
-                  </Text>
+                  {/* V7: a plan by running hours is counted per machine, in the Running hours card. */}
+                  {(plan.next_due || !(plan.hours_interval || plan.calendar_every)) && (
+                    <Text fontSize="xs" color="blue.500">
+                      {t("details.due")}: {plan.next_due || "N/A"}
+                    </Text>
+                  )}
                 </VStack>
                 <Badge colorPalette={status?.color}>{status?.label}</Badge>
               </HStack>

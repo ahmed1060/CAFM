@@ -87,19 +87,19 @@ export default function FinshOpenPPM() {
       <BaseDialog
         open={open}
         onOpenChange={(details) => setOpen(details.open)}
-        title="Compelete Order">
+        title={t("view.finish_ppm")}>
         <form onSubmit={handleSubmit(onSubmit)}>
           {/* Attach images */}
           <Controller
             name="photos"
             control={control}
-            rules={{ required: "Please add at least one photo" }}
+            rules={{ required: t("view.finish.photo_required") }}
             render={({ field }) => (
               <BaseMultipleImageUpload
                 value={field.value}
                 onChange={field.onChange}
-                label="Add Photos"
-                uploadingText="Images uploading..."></BaseMultipleImageUpload>
+                label={t("view.finish.photos")}
+                uploadingText={t("view.finish.uploading")}></BaseMultipleImageUpload>
             )}
           />
 
@@ -120,12 +120,12 @@ export default function FinshOpenPPM() {
           )}
 
           {/* Attach notes */}
-          <BaseField label="Add notes" error={errors.notes?.message} pt="6">
+          <BaseField label={t("view.finish.notes")} error={errors.notes?.message} pt="6">
             <Textarea
-              {...register("notes", { required: "notes is required" })}
+              {...register("notes", { required: t("view.finish.notes_required") })}
               rows={4}
               bg={errors.notes ? "red.50" : "green.50"}
-              placeholder="Add your notes here..."
+              placeholder={t("view.finish.notes_placeholder")}
             />
           </BaseField>
           {/* Form Actions */}
@@ -134,10 +134,10 @@ export default function FinshOpenPPM() {
               variant="outline"
               colorPalette="gray"
               onClick={() => setOpen(false)}>
-              Cancel
+              {t("view.finish.cancel")}
             </Button>
             <Button type="submit" loading={isFinishing || recordReading.isPending}>
-              Submit
+              {t("view.finish.submit")}
             </Button>
           </HStack>
         </form>

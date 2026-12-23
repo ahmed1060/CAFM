@@ -12,6 +12,10 @@ export default function PPMTaskItem({ task, lang, order }: Props) {
   const { t } = useTranslation("ppms");
 
   const isCompleted = Boolean(task.completed_at || task.completed);
+  // Who ticked it and when, on this order. updated_at is the checklist task's own date.
+  const doneBy = [task.completed_by_user?.first_name, task.completed_by_user?.last_name]
+    .filter(Boolean)
+    .join(" ");
   const kind = task.required ? "required" : "optional";
   const variant = listBoxVariant.find(
     (v) => v.status === (isCompleted ? "completed" : kind),
@@ -61,14 +65,16 @@ export default function PPMTaskItem({ task, lang, order }: Props) {
                       size="xs"
                       as={RiCheckboxCircleLine}
                     />
-                    <Text>{t("view.completed_by_current_user")}</Text>
-                  </HStack>
-                  <HStack gap={1}>
-                    <Icon as={FiClock} />
                     <Text>
-                      {task.updated_at || task.completed_at || "----"}
+                      {doneBy ? t("view.completed_by", { name: doneBy }) : t("open_ppms_stats.completed")}
                     </Text>
                   </HStack>
+                  {task.completed_at && (
+                    <HStack gap={1}>
+                      <Icon as={FiClock} />
+                      <Text>{task.completed_at}</Text>
+                    </HStack>
+                  )}
                 </HStack>
               )}
             </VStack>

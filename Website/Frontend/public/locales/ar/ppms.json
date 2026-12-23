@@ -22,6 +22,16 @@
     "overdue": "متأخر"
   },
   "view": {
+    "finish": {
+      "photos": "إضافة صور",
+      "uploading": "جارٍ رفع الصور...",
+      "photo_required": "أضف صورة واحدة على الأقل",
+      "notes": "ملاحظات",
+      "notes_required": "اكتب ملاحظة",
+      "notes_placeholder": "ما الذي تم؟",
+      "cancel": "إلغاء",
+      "submit": "إرسال"
+    },
     "back_to_open_ppms": "العودة إلى أوامر الصيانة المفتوحة",
     "complete_tasks": "إكمال المهام",
     "save_progress": "حفظ التقدم",
@@ -44,7 +54,7 @@
     "required_items": "مطلوب {{count}}/{{total}}",
     "all_required_items_must_be_completed": "يجب إكمال جميع العناصر المطلوبة قبل الإرسال",
     "ppm_checklist": "قائمة المهام ({{count}} عناصر)",
-    "completed_by_current_user": "أكملت بواسطة المستخدم الحالي",
+    "completed_by": "أكملها {{name}}",
     "assign_button": "تعيين فني",
     "assign_success": "تم تعيين الفني بنجاح",
     "empty_technicians_title": "لم يتم العثور على فنيين",

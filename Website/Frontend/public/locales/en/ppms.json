@@ -22,6 +22,16 @@
     "overdue": "Overdue"
   },
   "view": {
+    "finish": {
+      "photos": "Add photos",
+      "uploading": "Uploading photos...",
+      "photo_required": "Add at least one photo",
+      "notes": "Notes",
+      "notes_required": "Write a note",
+      "notes_placeholder": "What was done?",
+      "cancel": "Cancel",
+      "submit": "Submit"
+    },
     "back_to_open_ppms": "Back to Open PPMS",
     "complete_tasks": "Complete Tasks",
     "save_progress": "Save Progress",
@@ -44,7 +54,7 @@
     "required_items": "Required {{count}}/{{total}}",
     "all_required_items_must_be_completed": "All required items must be completed before submitting",
     "ppm_checklist": "PPM Checklist ({{count}} Items)",
-    "completed_by_current_user": "Completed by Current User",
+    "completed_by": "Completed by {{name}}",
     "assign_button": "Assign Technician",
     "assign_success": "Technician Assigned Successfully",
     "empty_technicians_title": "No Technicians Found",

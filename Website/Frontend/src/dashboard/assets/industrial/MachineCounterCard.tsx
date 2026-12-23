@@ -131,24 +131,28 @@ export default function MachineCounterCard({ assetId, isIndustrial }: { assetId:
                     <Table.ColumnHeader>{t("industrial.counter.every")}</Table.ColumnHeader>
                     <Table.ColumnHeader>{t("industrial.counter.last_done")}</Table.ColumnHeader>
                     <Table.ColumnHeader minW="160px">{t("industrial.counter.next_due")}</Table.ColumnHeader>
-                    <Table.ColumnHeader>{t("industrial.counter.open_ppm")}</Table.ColumnHeader>
                   </Table.Row>
                 </Table.Header>
                 <Table.Body>
                   {info.plans.map((p) => (
                     <Table.Row key={p.schedule_id}>
-                      <Table.Cell>
+                      <Table.Cell whiteSpace="normal" minW="150px">
                         <Link to={`/ppms/${p.plan.id}`}><Text fontWeight="medium" color="brand.600">{p.plan.plan_number}</Text></Link>
                         <Text fontSize="xs" color="gray.500">
                           {nameOf(p.plan.name, lang)}{p.asset.id !== info.machine.id ? ` · ${nameOf(p.asset.name, lang)}` : ""}
                         </Text>
+                        {p.open_work_order && (
+                          <Link to={`/open-ppms/${p.open_work_order.id}`}>
+                            <Text fontSize="xs" color="brand.600">{t("industrial.counter.open_ppm")}: {p.open_work_order.wo_number}</Text>
+                          </Link>
+                        )}
                       </Table.Cell>
-                      <Table.Cell fontSize="sm">{intervalText(t, p)}</Table.Cell>
+                      <Table.Cell fontSize="sm" whiteSpace="normal">{intervalText(t, p)}</Table.Cell>
                       <Table.Cell fontSize="sm">
                         {formatDate(p.last_done_at)}
                         {p.last_done_hours !== null && <Text fontSize="xs" color="gray.500">{formatHours(p.last_done_hours)} h</Text>}
                       </Table.Cell>
-                      <Table.Cell>
+                      <Table.Cell whiteSpace="normal">
                         <VStack alignItems="stretch" gap={1}>
                           <HStack justify="space-between" gap={2}>
                             <Text fontSize="sm">
@@ -165,13 +169,6 @@ export default function MachineCounterCard({ assetId, isIndustrial }: { assetId:
                             </Text>
                           )}
                         </VStack>
-                      </Table.Cell>
-                      <Table.Cell>
-                        {p.open_work_order ? (
-                          <Link to={`/open-ppms/${p.open_work_order.id}`}>
-                            <Text fontSize="sm" color="brand.600">{p.open_work_order.wo_number}</Text>
-                          </Link>
-                        ) : "—"}
                       </Table.Cell>
                     </Table.Row>
                   ))}

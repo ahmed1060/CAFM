@@ -15,6 +15,9 @@ export interface PPMPlanType {
   };
   frequency: number;
   status: number;
+  /** V7: counted per machine, by running hours or every N x the frequency. */
+  hours_interval?: number | null;
+  calendar_every?: number | null;
   next_due: string;
   last_completed: string;
   assign_due_days?: number | null;
@@ -355,6 +358,8 @@ export interface WorkOrderTasksType {
   completed?: number | boolean;
   completed_at?: string | null;
   completed_by?: number | null;
+  /** The person who ticked the task; empty on tasks ticked before that was kept. */
+  completed_by_user?: { first_name?: string | null; last_name?: string | null } | null;
   notes?: string | null;
   task_group_id?: number | null;
   task_group?: {
