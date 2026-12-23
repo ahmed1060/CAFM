@@ -12,6 +12,7 @@ import {
   LuSettings,
   LuBuilding2,
   LuKeyRound,
+  LuPackage,
 } from "react-icons/lu";
 import type { NavItem } from "../components/layout/Sidebar/Sidebar";
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
@@ -59,6 +60,13 @@ export default function useSidebarItems() {
         label: t("assets"),
         icon: <LuWrench />,
         permission: "assets.view_list",
+      },
+      {
+        id: "parts-catalog",
+        path: "parts-catalog",
+        label: t("parts_catalog"),
+        icon: <LuPackage />,
+        permission: "spare_parts.manage",
       },
       {
         id: "open-ppms",

@@ -48,8 +48,10 @@ export interface WorkOrderPart {
 
 export interface NewPartPayload {
   used?: boolean;
+  /** Industrial work orders: the row of the machine's parts list (the server takes number and description from it). */
+  asset_spare_part_id?: number | null;
   part_number?: string | null;
-  description: string;
+  description?: string | null;
   quantity: number;
   unit?: string;
   reason?: string | null;

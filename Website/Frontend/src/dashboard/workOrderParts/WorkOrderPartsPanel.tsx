@@ -2,6 +2,8 @@
 // PPM details. Each part goes requested -> approved -> issued -> used (or rejected / cancelled);
 // the buttons a user sees come from the backend's `can` on each part. A part fitted without a
 // request is recorded straight as used. Success and error messages come from the API client.
+// V7 parts catalog (Dec 23): on an Industrial work order the part is picked from its machine's
+// parts list only (part-options); a Facility work order keeps the free-text form.
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { usePermissions } from "@/core/hooks/usePermissions";
@@ -17,6 +19,7 @@ import {
   useGetWorkOrderParts,
   useMoveWorkOrderPart,
 } from "./workOrderParts.hooks";
+import { partLabel, useGetWorkOrderPartOptions } from "@/dashboard/spareParts/spareParts.hooks";
 
 const CLOSED = 8; // WorkOrderStatusEnum::CLOSED
 const UNITS = ["pcs", "set", "m", "l", "kg"];
@@ -31,8 +34,8 @@ const STATUS_COLOR: Record<number, string> = {
 };
 
 type Mode = "request" | "used" | null;
-type Draft = { part_number: string; description: string; quantity: string; unit: string; reason: string; po_number: string };
-const emptyDraft: Draft = { part_number: "", description: "", quantity: "1", unit: "pcs", reason: "", po_number: "" };
+type Draft = { place_id: string; part_number: string; description: string; quantity: string; unit: string; reason: string; po_number: string };
+const emptyDraft: Draft = { place_id: "", part_number: "", description: "", quantity: "1", unit: "pcs", reason: "", po_number: "" };
 
 /** An action that asks for one value first (a note, a PO number, the quantity used). */
 type Pending = { id: number; action: PartAction; value: string } | null;
@@ -58,13 +61,17 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
   const parts = data?.data?.data ?? [];
   const addPart = useAddWorkOrderPart(workOrderId);
   const movePart = useMoveWorkOrderPart(workOrderId);
+  const { data: optionsData } = useGetWorkOrderPartOptions(workOrderId);
+  const industrial = !!optionsData?.data?.meta?.industrial;
+  const hasMachine = !!optionsData?.data?.meta?.has_machine;
+  const machineParts = optionsData?.data?.data ?? [];
 
   const [mode, setMode] = useState<Mode>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [pending, setPending] = useState<Pending>(null);
 
   const quantity = Number(draft.quantity);
-  const valid = draft.description.trim() !== "" && quantity > 0;
+  const valid = quantity > 0 && (industrial ? draft.place_id !== "" : draft.description.trim() !== "");
 
   const closeForm = () => {
     setMode(null);
@@ -75,8 +82,9 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
     addPart.mutate(
       {
         used: mode === "used",
-        part_number: draft.part_number.trim() || null,
-        description: draft.description.trim(),
+        ...(industrial
+          ? { asset_spare_part_id: Number(draft.place_id) }
+          : { part_number: draft.part_number.trim() || null, description: draft.description.trim() }),
         quantity,
         unit: draft.unit,
         reason: mode === "request" ? draft.reason.trim() || null : null,
@@ -121,7 +129,7 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
       <VStack alignItems="stretch" gap={4}>
         <HStack justify="space-between" flexWrap="wrap" gap={2}>
           <Heading size="md">{t("industrial.parts.title", { count: parts.length })}</Heading>
-          {canAdd && !mode && (
+          {canAdd && !mode && (!industrial || machineParts.length > 0) && (
             <HStack gap={2}>
               <Button size="sm" colorPalette="brand" onClick={() => setMode("request")}>
                 <LuPackage /> {t("industrial.parts.request")}
@@ -133,16 +141,35 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
           )}
         </HStack>
 
+        {canAdd && industrial && machineParts.length === 0 && (
+          <Text fontSize="sm" color="gray.600">
+            {hasMachine ? t("spare_parts.machine_has_no_list") : t("spare_parts.pick_machine_first")}
+          </Text>
+        )}
+
         {mode && (
           <VStack alignItems="stretch" gap={2} p={3} borderWidth="1px" rounded="md">
             <Text fontWeight="semibold" fontSize="sm">
               {mode === "request" ? t("industrial.parts.request") : t("industrial.parts.record_used")}
             </Text>
             <HStack gap={2} flexWrap="wrap">
-              <Input size="sm" maxW="180px" placeholder={t("industrial.parts.part_number")} value={draft.part_number}
-                onChange={(e) => setDraft({ ...draft, part_number: e.target.value })} />
-              <Input size="sm" flex="1" minW="200px" placeholder={t("industrial.parts.description")} value={draft.description}
-                onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+              {industrial ? (
+                <BaseSelect size="sm" flex="1" minW="280px" placeholder={t("spare_parts.pick_from_machine")}
+                  options={machineParts.map((p) => ({ label: partLabel(p), value: String(p.id) }))}
+                  value={draft.place_id ? [draft.place_id] : []}
+                  onValueChange={(e) => {
+                    const id = String(e.value[0] ?? "");
+                    const picked = machineParts.find((p) => String(p.id) === id);
+                    setDraft({ ...draft, place_id: id, unit: picked?.unit && UNITS.includes(picked.unit) ? picked.unit : draft.unit });
+                  }} />
+              ) : (
+                <>
+                  <Input size="sm" maxW="180px" placeholder={t("industrial.parts.part_number")} value={draft.part_number}
+                    onChange={(e) => setDraft({ ...draft, part_number: e.target.value })} />
+                  <Input size="sm" flex="1" minW="200px" placeholder={t("industrial.parts.description")} value={draft.description}
+                    onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+                </>
+              )}
               <Input size="sm" maxW="90px" type="number" min={0} step="any" placeholder={t("industrial.parts.quantity")}
                 value={draft.quantity} onChange={(e) => setDraft({ ...draft, quantity: e.target.value })} />
               <BaseSelect size="sm" w="110px" options={UNITS.map((u) => ({ label: t(`industrial.parts.units.${u}`), value: u }))}

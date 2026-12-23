@@ -6,6 +6,7 @@ const AssetDetails = lazy(() => import("../pages/AssetDetails"));
 const Assets = lazy(() => import("../pages/Assets"));
 const EditAsset = lazy(() => import("../pages/EditAsset"));
 const LineDashboard = lazy(() => import("../industrial/LineDashboard"));
+const PartsCatalogPage = lazy(() => import("@/dashboard/spareParts/PartsCatalogPage"));
 
 export const assetsRoutes = [
   {
@@ -54,5 +55,15 @@ export const assetsRoutes = [
       </Suspense>
     ),
     permission: "assets.view_list",
+  },
+  // V7 parts catalog: the company's spare parts, stock per site and suppliers
+  {
+    path: "parts-catalog",
+    element: (
+      <Suspense fallback={<BaseLoader h="100vh" size="lg" />}>
+        <PartsCatalogPage />
+      </Suspense>
+    ),
+    permission: "spare_parts.manage",
   },
 ];
