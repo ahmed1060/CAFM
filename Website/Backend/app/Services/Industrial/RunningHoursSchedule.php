@@ -85,6 +85,29 @@ class RunningHoursSchedule
         }
     }
 
+    /**
+     * Owner decision (Dec 22, "لازم التشيك ليست يبقى اجباري"): a plan counted per machine needs a
+     * checklist, so every work order it makes gives the technician steps. Classic plans keep
+     * Phase 1's rules.
+     *
+     * @param  array<int, int|string>  $checklistIds  the checklists the plan will hold
+     */
+    public static function checklistProblem(bool $machineSchedule, array $checklistIds): ?string
+    {
+        return $machineSchedule && array_filter($checklistIds) === []
+            ? 'A running-hours or calendar-limit schedule needs a checklist, so its work orders have steps for the technician.'
+            : null;
+    }
+
+    /** @throws \Illuminate\Validation\ValidationException */
+    public static function assertHasChecklist(bool $machineSchedule, array $checklistIds): void
+    {
+        $problem = self::checklistProblem($machineSchedule, $checklistIds);
+        if ($problem !== null) {
+            throw ValidationException::withMessages(['checklist_ids' => $problem]);
+        }
+    }
+
     /** Running hours / Calendar / Whichever first, or null for a classic plan. */
     public static function triggerLabel(PpmPlan $plan): ?string
     {
@@ -531,6 +554,23 @@ class RunningHoursSchedule
             ? sprintf('due at %s h', rtrim(rtrim(number_format((float) $schedule->due_hours, 1, '.', ''), '0'), '.'))
             : 'due '.Carbon::parse($schedule->due_date)->toDateString();
 
+        // Owner decision (Dec 22): as the classic generator (P1-34, CLS-08), a machine that none of
+        // the plan's checklists covers gets no work order, since it would have no steps. Logged.
+        $taskIds = $plan->checklists()->with('maintenanceTasks:id,checklist_id')->get()
+            ->filter(fn ($checklist) => AssetCategoryHierarchy::checklistAppliesToAsset($checklist, $asset))
+            ->flatMap(fn ($checklist) => $checklist->maintenanceTasks->pluck('id'))
+            ->unique()->values()->all();
+        if ($taskIds === []) {
+            Log::warning('ppm.running_hours.skipped', [
+                'schedule_id' => $schedule->id,
+                'plan_id' => $plan->id,
+                'asset_id' => $asset->id,
+                'reason' => 'no_checklist_tasks',
+            ]);
+
+            return false;
+        }
+
         $workOrder = WorkOrder::query()->create([
             'ppm_plan_id' => $plan->id,
             'ppm_due_date' => $dueDate,
@@ -551,15 +591,9 @@ class RunningHoursSchedule
             'assignment_expires_at' => $assignExpires,
         ]);
 
-        $taskIds = $plan->checklists()->with('maintenanceTasks:id,checklist_id')->get()
-            ->filter(fn ($checklist) => AssetCategoryHierarchy::checklistAppliesToAsset($checklist, $asset))
-            ->flatMap(fn ($checklist) => $checklist->maintenanceTasks->pluck('id'))
-            ->unique()->values()->all();
-        if ($taskIds !== []) {
-            $workOrder->maintenanceTasks()->attach(array_fill_keys($taskIds, [
-                'completed' => false, 'completed_at' => null, 'completed_by' => null, 'notes' => null,
-            ]));
-        }
+        $workOrder->maintenanceTasks()->attach(array_fill_keys($taskIds, [
+            'completed' => false, 'completed_at' => null, 'completed_by' => null, 'notes' => null,
+        ]));
 
         Log::info('ppm.running_hours.created', [
             'plan_id' => $plan->id, 'asset_id' => $asset->id, 'work_order_id' => $workOrder->id,

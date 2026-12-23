@@ -210,6 +210,12 @@ class PpmPlanController extends Controller
                     : []),
         );
 
+        // Owner decision (Dec 22): a plan counted per machine needs a checklist.
+        \App\Services\Industrial\RunningHoursSchedule::assertHasChecklist(
+            ($data['hours_interval'] ?? null) !== null || ($data['calendar_every'] ?? null) !== null,
+            is_array($checklistIds) ? $checklistIds : [],
+        );
+
         $plan = $this->ppmPlanService->create($data);
 
         if (! empty($checklistIds)) {
@@ -332,6 +338,15 @@ class PpmPlanController extends Controller
                 $finalAssetIds = $plan->assets()->pluck('assets.id')->all();
             }
             \App\Services\Industrial\RunningHoursSchedule::assertIndustrialOnly(true, $finalAssetIds);
+
+            // Owner decision (Dec 22): a plan counted per machine needs a checklist. Checked when the
+            // checklists or the schedule change, so an older plan's other edits aren't blocked.
+            if (is_array($checklistIds) || array_key_exists('hours_interval', $data) || array_key_exists('calendar_every', $data)) {
+                \App\Services\Industrial\RunningHoursSchedule::assertHasChecklist(
+                    true,
+                    is_array($checklistIds) ? $checklistIds : $plan->checklists()->pluck('ppm_checklists.id')->all(),
+                );
+            }
         }
 
         $plan = $this->ppmPlanService->update($plan, $data);

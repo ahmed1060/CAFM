@@ -95,6 +95,29 @@ trait IndustrialTestHelpers
         ], $attrs));
     }
 
+    /**
+     * A checklist with one step that covers $asset at $site. A plan counted per machine needs one
+     * (owner decision Dec 22), and the generator makes no work order without its steps.
+     */
+    protected function makeChecklist(Site $site, Asset $asset, string $name = 'Machine checks'): \App\Models\Checklist
+    {
+        $checklist = \App\Models\Checklist::query()->create([
+            'site_id' => $site->id,
+            'asset_id' => $asset->id,
+            'name' => ['en' => $name, 'ar' => $name],
+            'frequency' => \App\Enums\FrequencyEnum::MONTHLY,
+        ]);
+        $checklist->sites()->syncWithoutDetaching([$site->id]);
+        \App\Models\MaintenanceTask::query()->create([
+            'checklist_id' => $checklist->id,
+            'name' => ['en' => 'Check the machine'],
+            'required' => true,
+            'order' => 1,
+        ]);
+
+        return $checklist;
+    }
+
     protected function makeMachine(Site $site, ?ProductionLine $line = null): Asset
     {
         return $this->makeAsset($site, [

@@ -1,6 +1,6 @@
 import { isAxiosError } from "axios";
 
-export type PlanFormErrorField = "next_due" | "asset_ids" | "site_id";
+export type PlanFormErrorField = "next_due" | "asset_ids" | "site_id" | "checklist_ids";
 
 /**
  * P1-34: the server's 422 field errors for the PPM plan form, keyed by the form field
@@ -23,6 +23,8 @@ export function planFormFieldErrors(
     if (key === "start_date" || key === "next_due") field = "next_due";
     else if (key === "asset_ids" || key.startsWith("asset_ids.")) field = "asset_ids";
     else if (key === "site_id") field = "site_id";
+    // A running-hours or calendar-limit plan needs a checklist (owner decision, Dec 22).
+    else if (key === "checklist_ids" || key.startsWith("checklist_ids.")) field = "checklist_ids";
 
     if (field && !result[field]) result[field] = message;
   }

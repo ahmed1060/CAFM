@@ -46,6 +46,7 @@ class LineStatusTest extends TestCase
             'status' => PpmPlanStatusEnum::ACTIVE, 'site_id' => $site->id, 'hours_interval' => 100,
         ]);
         $plan->assets()->attach([$first->id]);
+        $plan->checklists()->attach($this->makeChecklist($site, $first)->id); // owner decision Dec 22
         Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPERVISOR, $site));
 
         $this->postJson("/api/v1/assets/{$first->id}/meter-readings", ['reading' => 1000, 'read_at' => '2026-12-03 10:00:00'])->assertCreated();

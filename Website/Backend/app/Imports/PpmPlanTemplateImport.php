@@ -214,6 +214,18 @@ class PpmPlanTemplateImport
                     continue;
                 }
 
+                // Owner decision (Dec 22): a plan counted per machine needs a checklist (column H).
+                $checklistProblem = \App\Services\Industrial\RunningHoursSchedule::checklistProblem(
+                    ($validated['hours_interval'] ?? null) !== null || ($validated['calendar_every'] ?? null) !== null,
+                    $validChecklistIds,
+                );
+                if ($checklistProblem !== null) {
+                    $errors[] = ['row' => $rowNumber, 'message' => $checklistProblem.' (column H)'];
+                    $rowNumber++;
+
+                    continue;
+                }
+
                 // P1-26: the person who ran the import is the plans' creator.
                 $plan = $this->ppmPlanService->create(array_merge($validator->validated(), [
                     'created_by' => isset($options['actor_id']) ? (int) $options['actor_id'] : null,
