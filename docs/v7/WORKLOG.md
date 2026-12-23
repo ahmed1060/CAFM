@@ -281,10 +281,37 @@ Same rule as above: **no client data in the repo**; results here as counts only.
 4. `php artisan spare-parts:fill-test-data --site=<plant site id>`, then look at a machine's parts in the web app (after `claude/parts-web`) or through `GET /api/v1/assets/{id}/spare-parts`.
 5. `php artisan spare-parts:clear-test-data`, and check that the counts of test rows are back to 0.
 
-### Results on the parts file (to fill in on the laptop)
+### Results on the parts file
 
 | Date | Branch and commit | Check | Result (counts and findings only) |
 |---|---|---|---|
+| 2026-12-23 | `claude/parts-mobile` 2f63349 | Migrations | All 6 ran on the local database that holds the plant (backed up first). None pending. |
+| 2026-12-23 | `claude/parts-mobile` 2f63349 | The file as it is | **Not read: 0 rows.** The workbook has several sheets, and the parts sheet's name differs from "Spare Parts" only in one capital letter. The import matches the name exactly, so it took the first sheet (a text page) and stopped at "needs an Asset ID column and a Part number column". Same result on the second workbook that holds these parts. For the rows below, the parts sheet was copied unchanged into a scratch file under the name "Spare Parts". |
+| 2026-12-23 | `claude/parts-mobile` 2f63349 | Asset ID = serial number | **Yes, for all 23 Asset IDs in the file.** 0 rows refused as "No asset with serial number". 18 are machines and 5 are units under a machine; the unit's parts show in its machine's list. It matches because our own asset template put this same ID in the serial number field (finding 2). |
+| 2026-12-23 | `claude/parts-mobile` 2f63349 | `spare-parts:import`, all parts | 41,236 rows: **41,181 saved, 55 refused** (41 "A new part needs a description", 14 "The part number is required"). 17,102 catalog parts and 40,819 places, on 22 assets (the 23rd has 14 rows, all without a part number). All equal to a separate count made from the file. 362 rows fell on a place already loaded and were merged. Part numbers stayed text: 11,210 still start with 0. 467 seconds. |
+| 2026-12-23 | `claude/parts-mobile` 2f63349 | `spare-parts:import --critical` | The file's second sheet holds critical parts only: 5,479 rows, 5,479 saved, 0 refused, **0 new parts and 0 new places**. 5,476 places (2,436 parts) are now critical. So loading rows again adds nothing. |
+| 2026-12-23 | `claude/parts-mobile` 2f63349 | `fill-test-data` | 17,102 parts: 13,681 test stock rows (1,711 below min), 3,421 left unknown, 22,802 supplier links, 3 test suppliers. 255 seconds. |
+| 2026-12-23 | `claude/parts-mobile` 2f63349 | Web: the machine's "Spare parts" card | Shows on an Industrial machine with 5,111 rows. Search, "Show more", Critical and "unknown" work. After the test fill it shows stock, min stock, suppliers and the "Test data" mark. A Facility asset has no such card. On a 1440-wide window the table is wider than its card (1,159 against 641 pixels), so stock and suppliers are out of sight until you scroll sideways. Through the API: add 201, change 200, remove 200; an emptied stock goes back to unknown; a Facility asset is refused (422). |
+| 2026-12-23 | `claude/parts-mobile` 2f63349 | Web: "Spare parts" catalog page | Opens with 17,102 parts. Picking the site, "Only below min stock" (69 pages, matches 1,711), changing stock and adding a supplier work. The "Machines" number is wrong for many parts (finding 3). |
+| 2026-12-23 | `claude/parts-mobile` 2f63349 | Web: Industrial work orders | The form offers only the machine's parts (5,111), with search, on a corrective and on a PPM. Saved on the corrective: the row is linked to the catalog part. Free text is refused (422) on both the new and the older endpoint. |
+| 2026-12-23 | `claude/parts-mobile` 2f63349 | Web: Facility work orders | Free-text form unchanged, on a corrective and on a PPM. Saved on the corrective, with no catalog link. |
+| 2026-12-23 | `claude/parts-mobile` 2f63349 | Permissions (technician) | Sees the machine's list and the picker's parts. Adding a part and opening the catalog give 403. |
+| 2026-12-23 | `claude/parts-mobile` 2f63349 | `clear-test-data` | Test rows back to **0** (13,680 stock, 22,802 links, 3 suppliers removed, 2 seconds). One stock and one supplier entered by hand in the web app before it stayed (then removed). All 17,102 parts and 40,819 places still there. |
+| 2026-12-23 | `claude/parts-mobile` 2f63349 | `fill-test-data` again | Same counts as the first time (13,681 stock, 22,802 links, 3 suppliers). The test data is **left in place** on the laptop for Moez to try the screens. |
+
+**Findings (2026-12-23, laptop). Nothing was fixed here.**
+
+1. **Sheet name.** The real file does not load until its parts sheet is named exactly "Spare Parts". Suggested: ignore capitals, and if no sheet has that name, take the first one whose header row has Asset ID and Part number. The web import uses the same lookup.
+2. **The Asset ID is our own ID, not the maker's serial number.** It matches only because the serial number field holds it now. If the real serial numbers are entered there later, the next parts file will be refused. Decide where this ID lives before that.
+3. **The catalog's "Machines" column counts places, not machines** (`withCount('places')`). It is too high for 3,629 of 17,102 parts; the highest is 382, while no part is on more than 13 assets.
+4. **The web import would be slow on this file.** One chunk of 200 rows took 16.6 seconds, most of it reading the file again (measured while the fill was running). The file makes 207 chunks, so close to an hour on one worker (an estimate, not run). `IMPORT_SPARE_PARTS_CHUNK_SIZE` can be raised; the command here used 10,500 rows a chunk.
+5. **Long lists come whole.** The largest machine has 9,619 rows: 7.6 MB in 2.8 seconds on the laptop itself, before suppliers were filled. The work order picker gets the same full list when the page opens, and the app asks for the same lists over a phone's connection. Suggested: search and pages on the server.
+6. **Units.** The work order form knows `pcs, set, m, l, kg`. The file writes them differently: 3 of the 2,174 places that have a unit match, and for the others the form keeps "pcs" without saying so. Needs a map from the file's units.
+7. **Merged rows are not reported.** The import counts the 362 merged rows as saved, so "Rows saved" and "New places" differ with no message.
+8. **Same label in the picker.** 547 places share their label with another (part number, description, assembly number and position), because the assembly group is not in it.
+9. **Quantity is empty for 37,632 of 40,819 places**, and the 41 refused rows have no description in any language. Both are gaps in the data, not in the import.
+
+Limits: PHP 8.2 (8.3 is not on the laptop), local database only. The test suites were not run again and the phone app was not tried. The web import itself (upload and queue) was not run, only one of its chunks.
 
 ## Plan (V7 track)
 
