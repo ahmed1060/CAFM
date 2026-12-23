@@ -405,6 +405,7 @@
   "enumIncidentClassificationPropertyDamage": "Property Damage",
   "enumIncidentClassificationSecurity": "Security",
   "enumIncidentClassificationNearMiss": "Near Miss",
+  "enumUserRoleSuperAdmin": "Super Admin",
   "enumUserRoleAdmin": "Admin",
   "enumUserRoleSiteManager": "Site Manager",
   "enumUserRoleSupervisor": "Supervisor",

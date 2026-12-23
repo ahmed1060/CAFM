@@ -214,7 +214,12 @@ class _LoginBodyState extends State<LoginBody> {
       // Wrong email or password comes back as a 422 on the email field: keep the app's own,
       // translated text for it. Any other refusal (account not active, site inactive or not
       // set) shows the server's message, as the backend sends it today (P1-20, API-05, MOB-19).
-      if (exception is UnauthorizedException ||
+      if (exception is MobileAccessDeniedException) {
+        // Not signed in yet, so just say why; there is no session to end.
+        AlertMessages(context).showErrorMessage(
+          exception.message ?? AppLocalizations.of(context)!.forbidden_exception,
+        );
+      } else if (exception is UnauthorizedException ||
           (exception is ValidationException &&
               exception.errors.containsKey('email'))) {
         AlertMessages(

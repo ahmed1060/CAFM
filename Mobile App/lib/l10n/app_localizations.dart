@@ -2453,6 +2453,12 @@ abstract class AppLocalizations {
   /// **'Near Miss'**
   String get enumIncidentClassificationNearMiss;
 
+  /// No description provided for @enumUserRoleSuperAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Super Admin'**
+  String get enumUserRoleSuperAdmin;
+
   /// No description provided for @enumUserRoleAdmin.
   ///
   /// In en, this message translates to:

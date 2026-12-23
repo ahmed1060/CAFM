@@ -715,7 +715,7 @@ class ReplayOutcome {
 /// missing photo file never succeeds, so it moves to the failed list shown to the technician
 /// instead of being retried forever; a 401 means the session ended.
 ReplayOutcome classifyReplayError(Object error) {
-  if (error is UnauthorizedException) {
+  if (error is UnauthorizedException || error is MobileAccessDeniedException) {
     return const ReplayOutcome(ReplayResult.signedOut);
   }
   if (error is CantReachServerException ||

@@ -43,6 +43,8 @@ String? enumLabel(AppLocalizations l10n, Object value) {
       return l10n.enumIncidentClassificationSecurity;
     case IncidentClassificationEnum.nearMiss:
       return l10n.enumIncidentClassificationNearMiss;
+    case UserRoleEnum.superAdmin:
+      return l10n.enumUserRoleSuperAdmin;
     case UserRoleEnum.admin:
       return l10n.enumUserRoleAdmin;
     case UserRoleEnum.siteManager:

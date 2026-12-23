@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dashboard\Home;
 
+use App\Enums\PermissionEnum;
 use App\Enums\UserStatusEnum;
 use App\Enums\WorkOrderPriorityEnum;
 use App\Enums\WorkOrderStatusEnum;
@@ -23,6 +24,9 @@ class HomeDashboardController extends Controller
     public function __construct(
         private DashboardCardService $dashboardCardService
     ) {
+        // Owner decision (Dec 22): the home dashboard needs its permission; the web page already
+        // asked for it, the API didn't, so a role without it could read the site's dashboard.
+        $this->middleware('permission:'.PermissionEnum::DASHBOARD_HOME_VIEW);
     }
 
     public function __invoke(Request $request)

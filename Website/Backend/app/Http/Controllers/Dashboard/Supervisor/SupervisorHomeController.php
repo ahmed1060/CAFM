@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dashboard\Supervisor;
 
+use App\Enums\PermissionEnum;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Enums\WorkOrderStatusEnum;
@@ -21,6 +22,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class SupervisorHomeController extends Controller
@@ -32,7 +34,7 @@ class SupervisorHomeController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+        if (! $this->canUseSupervisorHome($user)) {
             return $this->showMessage('Forbidden.', 403);
         }
 
@@ -80,7 +82,7 @@ class SupervisorHomeController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+        if (! $this->canUseSupervisorHome($user)) {
             return $this->showMessage('Forbidden.', Response::HTTP_FORBIDDEN);
         }
 
@@ -112,7 +114,9 @@ class SupervisorHomeController extends Controller
 
         return $this->responseData([
             'name' => $user->full_name,
-            'role' => 'Supervisor',
+            'role' => $user->hasRole(UserRoleEnum::SUPERVISOR)
+                ? 'Supervisor'
+                : Str::headline((string) $user->getRoleNames()->first()),
             'avatar_url' => $user->avatar_url,
             'contact_info' => [
                 'email' => $user->email,
@@ -136,7 +140,7 @@ class SupervisorHomeController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+        if (! $this->canUseSupervisorHome($user)) {
             return $this->showMessage('Forbidden.', Response::HTTP_FORBIDDEN);
         }
 
@@ -197,7 +201,7 @@ class SupervisorHomeController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+        if (! $this->canUseSupervisorHome($user)) {
             return $this->showMessage('Forbidden.', 403);
         }
 
@@ -249,7 +253,7 @@ class SupervisorHomeController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+        if (! $this->canUseSupervisorHome($user)) {
             return $this->showMessage('Forbidden.', 403);
         }
 
@@ -298,7 +302,7 @@ class SupervisorHomeController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+        if (! $this->canUseSupervisorHome($user)) {
             return $this->showMessage('Forbidden.', Response::HTTP_FORBIDDEN);
         }
 
@@ -350,7 +354,7 @@ class SupervisorHomeController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->hasRole(UserRoleEnum::SUPERVISOR)) {
+        if (! $this->canUseSupervisorHome($user) || ! $user->can(PermissionEnum::ANALYTICS_VIEW)) {
             return $this->showMessage('Forbidden.', Response::HTTP_FORBIDDEN);
         }
 
@@ -474,6 +478,17 @@ class SupervisorHomeController extends Controller
             ],
             'team' => $team,
         ]);
+    }
+
+    /**
+     * The supervisor home goes by permission, not role name (mobile access, Dec 22). It needs its own
+     * switch, mobile.supervisor_home ("صلاحية لكل هوم"), and, since it shows the site's team and its
+     * unassigned work, the right to assign work orders too.
+     */
+    private function canUseSupervisorHome(User $user): bool
+    {
+        return $user->can(PermissionEnum::MOBILE_SUPERVISOR_HOME)
+            && $user->can(PermissionEnum::WORK_ORDERS_ASSIGN);
     }
 
     private function resolveSiteId(Request $request, User $user): int

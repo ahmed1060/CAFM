@@ -405,6 +405,7 @@
   "enumIncidentClassificationPropertyDamage": "تلف الممتلكات",
   "enumIncidentClassificationSecurity": "الأمن",
   "enumIncidentClassificationNearMiss": "حادث كاد أن يقع",
+  "enumUserRoleSuperAdmin": "مدير المنصة",
   "enumUserRoleAdmin": "مدير النظام",
   "enumUserRoleSiteManager": "مدير الموقع",
   "enumUserRoleSupervisor": "مشرف",
