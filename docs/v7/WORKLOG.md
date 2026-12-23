@@ -298,8 +298,18 @@ Same rule as above: **no client data in the repo**; results here as counts only.
 | 2026-12-23 | `claude/parts-mobile` 2f63349 | Permissions (technician) | Sees the machine's list and the picker's parts. Adding a part and opening the catalog give 403. |
 | 2026-12-23 | `claude/parts-mobile` 2f63349 | `clear-test-data` | Test rows back to **0** (13,680 stock, 22,802 links, 3 suppliers removed, 2 seconds). One stock and one supplier entered by hand in the web app before it stayed (then removed). All 17,102 parts and 40,819 places still there. |
 | 2026-12-23 | `claude/parts-mobile` 2f63349 | `fill-test-data` again | Same counts as the first time (13,681 stock, 22,802 links, 3 suppliers). The test data is **left in place** on the laptop for Moez to try the screens. |
+| 2026-12-23 | `claude/parts-fixes` 9ff25a0 | Migration, Asset ID | Ran on the plant's local database (backed up first). All 314 Industrial assets have an Asset ID equal to their serial number, no two alike; the 5 Facility assets have none. |
+| 2026-12-23 | `claude/parts-fixes` 9ff25a0 | `spare-parts:import`, the original file as it is | **Read without renaming anything**: "Sheet read" is the parts sheet. On the database that already held the parts: 41,181 saved, 55 refused (the same 41 and 14), 41,181 reported as updating an existing place, **0 new parts, 0 new places**. The 5,476 critical places stayed critical. 306 seconds. |
+| 2026-12-23 | `claude/parts-fixes` 9ff25a0 | **Web import, first run ever** (upload and queue), the original file on a second database with the plant and no parts | Accepted in 3 seconds. 207 chunks on one worker, 0 failed jobs, **9 min 24 s** (the estimate before the fixes was close to an hour). 41,181 saved, 55 refused, 362 merged rows reported, 17,102 parts and 40,819 places on 22 assets. Every place, quantity and unit is the same as in the console import. Other test jobs ran at the same time for part of it. |
+| 2026-12-23 | `claude/parts-fixes` 9ff25a0 | Asset ID rules | A different serial number saved on a machine leaves its Asset ID as it was. An Asset ID already used at the site is refused (422), and so is one on a Facility asset (422). The Asset ID shows on the machine's page. |
+| 2026-12-23 | `claude/parts-fixes` 9ff25a0 | Machines column | 500 parts from five pages of the catalog: 0 wrong. The part that showed 382 now shows 13. |
+| 2026-12-23 | `claude/parts-fixes` 9ff25a0 | Machine's card | Pages, server search and the 25 rows a page work on machines with 749 and 5,111 rows. No sideways scroll in the card at 1,440 wide, none on the page at 390 wide. Largest machine (9,619 rows): 20 KB in 0.8 s, was 7.6 MB in 2.8 s. `per_page` over 100 is refused (422). |
+| 2026-12-23 | `claude/parts-fixes` 9ff25a0 | Work order picker | First page 20 KB in 0.5 s for 5,111 parts, search works, the unit is locked when the part has one. No two places on a machine share a label any more (547 before). A Facility work order still gets no list. Two faults: findings 1 and 2 below. |
+| 2026-12-23 | `claude/parts-fixes` 9ff25a0 | Units | 2,152 of the 2,174 places with a unit now match the form (3 before). Left as written: 20 "MT" and 2 "g" (finding 4). |
+| 2026-12-23 | `claude/parts-fixes` 9ff25a0 | Permissions | Technician and supervisor: the machine's list opens; the catalog, the import, and adding, changing or removing a part, stock or supplier give 403. Client: 403 on all of them. |
+| 2026-12-23 | `claude/parts-fixes` 9ff25a0 | `fill-test-data`, then `clear-test-data` | Filled with the same counts as before (13,681 stock, 1,711 below min, 3,421 unknown, 22,802 links, 3 suppliers) in 257 seconds, cleared in 3 seconds. Test rows are back to **0**; all parts and places and one supplier entered by hand stayed. |
 
-**Findings (2026-12-23, laptop). Nothing was fixed here.**
+**Findings on `claude/parts-mobile` (2026-12-23, laptop). Nothing was fixed here.**
 
 1. **Sheet name.** The real file does not load until its parts sheet is named exactly "Spare Parts". Suggested: ignore capitals, and if no sheet has that name, take the first one whose header row has Asset ID and Part number. The web import uses the same lookup.
 2. **The Asset ID is our own ID, not the maker's serial number.** It matches only because the serial number field holds it now. If the real serial numbers are entered there later, the next parts file will be refused. Decide where this ID lives before that.
@@ -312,6 +322,18 @@ Same rule as above: **no client data in the repo**; results here as counts only.
 9. **Quantity is empty for 37,632 of 40,819 places**, and the 41 refused rows have no description in any language. Both are gaps in the data, not in the import.
 
 Limits: PHP 8.2 (8.3 is not on the laptop), local database only. The test suites were not run again and the phone app was not tried. The web import itself (upload and queue) was not run, only one of its chunks.
+
+**Findings on `claude/parts-fixes` (2026-12-23, laptop). Nothing was fixed here.**
+
+1. **The unit of the last picked part stays on the next one.** In the work order picker, pick a part in metres, then a part with no unit: the form keeps "m", and Save sends the form's unit (read in the code, not pressed here). 38,645 of 40,819 places have no unit. In `WorkOrderPartsPanel.tsx`, `unit: part?.unit || draft.unit` should fall back to "pcs" when the part changes.
+2. **A search with no match says the machine has no parts list.** The message "This machine has no spare parts list yet" shows because the panel looks at the current matches, not at the machine's list. The user can think the list is missing. It needs its own "no match" message.
+3. **"Critical" on the original file marks the wrong parts.** The sheet with that name is always read, so the critical switch (web and `--critical`) on the full workbook marks every part critical, not the ones on the critical sheet. Tried on 200 rows: all 200 became critical. Until there is a way to choose the sheet, the critical parts need a file of their own. A normal import of the original file marks none as critical.
+4. **Unit "MT" is metres** in this file (hoses, cord, chain, with quantities like 0.33 and 4.54). It is not in the unit map, so 20 places keep "MT". "g" (2 places, grease and paste) is right as written.
+5. **The import needs about 2 GB of memory while it writes the cache file.** The process peaked at 1,950 MB in the worker and 1,960 MB when measured alone, for about a minute and a half. PHP counts only 170 MB of it, because the rest is used by the XML reader, so neither `IMPORT_MEMORY_LIMIT` nor the worker's memory setting stops it. The parts sheet is 47 MB of XML and is loaded again for each block of 5,000 rows. Check the server's free memory before importing this file there, or read the sheet row by row (XMLReader).
+6. **The audit trail shows `system_logs.actions.work_order_part_added`** instead of words: the text for this action is missing on the web. It is older than this branch.
+7. Small: the web import counts its 11 "merged rows" notes among the errors (66 in the result, 55 are refused rows). In the catalog at 1,440 wide, the suppliers column is cut at the right edge.
+
+Limits: as before, PHP 8.2 on Windows and a local database only; the test suites were not run again and the phone app was not tried.
 
 ## Parts fixes (branch `claude/parts-fixes`, off `claude/parts-mobile`, 2026-12-23, not merged)
 
@@ -360,6 +382,7 @@ Merge order (`docs/v2/BRANCHING.md`): `v2-phase1` → `main` first (Moez reviews
 
 | Date | Who | What | Commit | Left |
 |---|---|---|---|---|
+| 2026-12-23 | Moez / Claude | **The original parts file on the laptop** with `claude/parts-fixes` 9ff25a0: it loads as it is, from the console and through the web upload and queue, with the same result (17,102 parts, 40,819 places). The earlier findings are fixed. Seven new ones, the first three before the merge. Counts in "Results on the parts file". Test data cleared. | (this commit) | Fix findings 1 to 5; a try on a phone; Moez's yes to merge |
 | 2026-12-23 | Moez / Claude | **Parts fixes** (`claude/parts-fixes`, off `claude/parts-mobile`, not merged): Asset ID as its own Industrial field (`assets.asset_code`, unique per site, filled from the serial by the migration) and the parts file matched on it; findings 1 and 3 to 8 of the laptop run fixed; the planner's row count for a renamed sheet fixed too. Backend 662 pass on MySQL 8, web 77, app 102. Details in "Parts fixes". | (this commit) | The original file again on the laptop; Moez's yes to merge |
 | 2026-12-23 | Moez / Claude | **Parts catalog, app screens** (`claude/parts-mobile`, not merged): the machine's parts list after a scan, with Add for `spare_parts.manage`, and the parts section on Industrial work orders that picks from the machine's list. 100 app tests pass, analyzer unchanged. | (this commit) | A try on a phone; the real file on the laptop |
 | 2026-12-23 | Moez / Claude | **Parts catalog, web screens** (`claude/parts-web`, not merged): the machine's parts card with its form, the catalog page with stock, suppliers and the import, and the picker on Industrial work orders. Build, 77 web tests, lint 0 errors. | (this commit) | App screens; a try in the browser |
