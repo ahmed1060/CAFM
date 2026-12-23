@@ -2,8 +2,8 @@
 
 namespace App\Observers\Industrial;
 
-use App\Models\WorkOrder;
 use App\Enums\WorkOrderStatusEnum;
+use App\Models\WorkOrder;
 use App\Services\Industrial\AssetMaintenanceState;
 use App\Services\Industrial\RunningHoursSchedule;
 
@@ -11,9 +11,11 @@ use App\Services\Industrial\RunningHoursSchedule;
  * V7 / CAFM Industrial, S2 (CLS-09): keeps the asset's status and maintenance dates in step with
  * its work orders.
  *
- * V7-TEMP(P1-25): a model observer catches every status change wherever it happens today. When
- * Phase 1's work-order state machine (P1-25) is merged in, its transitions call
- * AssetMaintenanceState::refresh() and this observer goes.
+ * Kept as a model observer, permanently (cleanup of Dec 23). Phase 1's state machine
+ * (P1-25, WorkOrderTransitions) has many callers, and some changes that move an asset's status or
+ * dates happen outside it (a new order, a deleted order, the asset changed on an order). The observer
+ * catches every save in one place. AssetMaintenanceState acts on Industrial assets only, so
+ * Facility assets are not touched (merge decision, Dec 22).
  */
 class WorkOrderAssetObserver
 {

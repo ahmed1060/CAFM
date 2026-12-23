@@ -75,8 +75,9 @@ class MachineOnRequestGuard
     /**
      * The machine on a request must be at the request's site.
      *
-     * V7-TEMP(P1-10): Phase 1 resolves the site before validation and checks the asset against it
-     * for every endpoint (WO-09). When P1-10 is merged in, this check goes.
+     * Merge decision #10 (owner, Dec 22): Phase 1 (P1-10) now checks the asset against the site on
+     * corrective create and update, so those calls are gone. This check stays, permanently, for the
+     * staff machine correction (RequestMachineController), which Phase 1 does not cover.
      *
      * @throws ValidationException
      */
