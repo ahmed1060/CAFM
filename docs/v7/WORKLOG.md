@@ -132,7 +132,7 @@ None of these is merged. Each is on GitHub, made by Claude on Moez's side. Every
 6. The other branches are independent of each other.
 7. Done on 2026-12-23 at Moez's ask: `claude/integration-v7` holds all the branches together, with the full suites and the platform check run there. Only the conflicts of items 4 and 5 came up, and both were solved by keeping both sides.
 
-**Known gaps (2026-12-22)**
+**Known gaps (2026-12-22, checked 2026-12-23)**
 
 - The seeders make **no PPM work orders**: several seeded plans have assets that no checklist covers, so the generator skips them (P1-34 / CLS-08). On 2026-12-23 the platform check added its own plans with checklists on a local seed, so both generators were run on seeded data there (not in the seeders).
 - **No device testing** of any app change. The app was not run against a live server.
@@ -147,6 +147,84 @@ None of these is merged. Each is on GitHub, made by Claude on Moez's side. Every
 - A store keeper who issues parts, in the warehouse module (Phase 3).
 - An app parts screen for the technician (S3 note).
 - The supervisor's Change machine screen in the app (S2 mobile part).
+
+## Hand-off of 2026-12-23 (for a Claude session on Moez's laptop)
+
+Written so a session with none of the earlier context can carry on. Everything below is on GitHub (`ahmed1060/CAFM`). **Nothing is merged into `v7-industrial`, `v2` or `main`**: `v7-industrial` is still at 70101c6.
+
+### Where things stand
+
+| Branch | Latest commit | Checks (MySQL 8, local) |
+|---|---|---|
+| `claude/merge-v2-into-v7` | 6c5b82b | Backend 604 pass |
+| `claude/fix-user-seeder-membership` | e913d8a | 511 seeder tests pass |
+| `claude/mobile-access` | ac68e24 | Backend 620, app 84 |
+| `claude/mobile-industrial` | 59d2fc9 | App 86 |
+| `claude/site-domain` | 8096d17 | Backend 613, web 76 |
+| `claude/runtime-checklist` | 71f38ab | Backend 608, web 77 |
+| `claude/v7-temp-cleanup` | 87c82aa | Backend 605, web 76 |
+| **`claude/integration-v7`** | this commit (code last changed at 27c497c) | **All six branches above merged together off the merge branch. Backend 634 pass; web tsc, eslint 0 errors, vitest 77, build; app 95 tests, `flutter analyze` 401 issues and 0 errors (the baseline).** |
+
+Use `claude/integration-v7` for any test: it is the branch as v7 will be.
+
+**Platform check (58 of 58 passed, 2026-12-23).** A local script (not in the repo) on a fresh `migrate:fresh --seed` database, with dummy rows the script made itself. It covered:
+
+- Mapping: every plan's assets are at the plan's site; no plan link points to a missing asset; seeded sites start as Facility.
+- Classic PPM: a dummy plan with a checklist makes its work order on the plan's asset, with its department and tasks; a second run makes no duplicate.
+- Site domain: sites created as Industrial and as Both; no choice gives Facility; an Industrial asset is refused on a Facility-only site; a site holding machines can't be set to Facility-only; on an Industrial site a Hard request needs its machine; on a Both site with no asset the request must say Facility or Industrial, and with a machine it takes Industrial.
+- Runtime hours: a plan is refused on a Facility asset and without a checklist; at 500 h interval, 1000 h makes nothing, 1600 h makes one PPM with its 3 tasks and a unique number, and no duplicate after.
+- Scan rule (switch on): a client picking the machine from the list is refused and a scanned one is accepted; a supervisor picking from the list must give a reason; Facility sites are not affected.
+- Mobile by role: all 6 seeded roles sign in on mobile; 9 mobile screens give no server error for any role; each home opens only for its own role; with `mobile.access` off, the technician is refused on mobile, still signs in on the web, and an open mobile session is refused on its next call.
+
+It did **not** cover: V7's real plant data, any device, the parts catalog (not built), and the web screens by hand. Findings: a machine PPM gets no first status-history row (the classic one does; see b below); a machine PPM is made the moment the hours reading is saved, so the nightly run finds nothing left; the seeded technician role can't create requests and gets 403 on `departments/options` (not changed by these branches).
+
+### Waiting on Moez
+
+- **a.** His go-ahead to merge `claude/integration-v7` into `v7-industrial`. On hold since 2026-12-23 ("Et3al shwya lma 2a2olk").
+- **b.** Whether machine PPM work orders (Industrial only) get the "created" status-history row and system log entry that classic PPMs get. Recommended: add.
+- **c.** Whether he saw the supervisor and site manager app screens break himself, or meant admin only (see "Known gaps").
+- **d.** The parts file. The parts catalog and the per-machine parts list (decision #13) wait on it.
+- **e.** His Phase 1 smoke test on dev, and the merge of v2 into main. He does both himself.
+- **f.** Device testing of the app, on v7 once the branch is there.
+
+### Next step on the laptop: V7's data on `claude/integration-v7`
+
+Moez's words (2026-12-23): V7's data stays on the laptop; Claude there loads it, tests it on `claude/integration-v7` and writes the result here.
+
+**Rule, plainly:** no client data in the repo. No names of the client, its site, machines or people, no files from the plant, and no screenshots. The data loads into a local database only. Results go below as **counts and findings only**.
+
+Setup:
+
+1. `git fetch && git checkout claude/integration-v7`, then follow `LOCAL-SETUP.md` (PHP 8.2, MySQL 8.0, Horizon stubs, `.env`).
+2. Make a fresh local database for this run (not `tameer_test`), then `php artisan migrate:fresh` (add `--seed` for the demo users if wanted).
+3. In the web app: `npm ci`, `npm run dev`, sign in as the super admin.
+
+How the plant site gets its site domain:
+
+- **Loading through the templates (the S6 way):** the site template has **no site domain column**, so a site made by template, or by the form without a choice, is **Facility**, and the asset import then **refuses every Industrial row** ("This site is Facility only..."). Before importing assets, set the plant site to **Both** on the site form (Moez's decision of 2026-12-22 for that site: "ممكن تعمله بوث").
+- **Restoring a database copy made before 2026-12-22:** run `php artisan migrate`; the site-domain migration sets every site that already holds an Industrial asset to Both, others to Facility.
+
+Templates (download each from the system, never use an old copy as is), loaded in this order: categories → assets → checklists → maintenance tasks → PPM plans.
+
+- **PPM plan template changed on 2026-12-22 (decision #9):** column **K is now Department** (required: a department the site offers), and the running-hours columns moved one to the right: **L** every N running hours, **M** calendar limit every N, **N** last done date, **O** last done hours. The plant files filled on 2026-12-13 have these in K–N: insert an empty column at K, fill the department, and check that L–O hold what K–N held.
+- A machine plan (L or M filled) now **needs a checklist that covers each of its machines** (column H), or the row is refused (decision of 2026-12-22, "لازم التشيك ليست يبقى اجباري").
+- Asset template: same columns as in S6 (asset domain and level in N–O). Its import now accepts only live (not archived) sites and categories.
+
+What to check, and write below as counts:
+
+1. The plant site's site domain after loading (expect Both).
+2. Each template: rows loaded / rows refused, and the reasons for refusals (no names).
+3. Machine plans refused for a missing checklist (expect 0 per `S6-data-through-templates.md` Q3; not checked).
+4. Assets linked to PPM plans: every plan asset at the plan's site; machines with no plan; plans with no asset.
+5. Readings round: record a counter past one plan's interval and check one PPM appears with its tasks (then delete the local database or keep it local).
+6. Scan rule: turn it on for the plant site and check that a client request on a machine needs a scan and a supervisor's list pick needs a reason; turn it off again.
+7. Facility untouched: a Facility asset on the same site still takes requests and classic plans as before.
+
+### Results on V7's data (to fill in on the laptop)
+
+| Date | Branch and commit | Check | Result (counts and findings only) |
+|---|---|---|---|
+| | | | |
 
 ## Plan (V7 track)
 
@@ -173,6 +251,7 @@ Merge order (`docs/v2/BRANCHING.md`): `v2-phase1` → `main` first (Moez reviews
 |---|---|---|---|---|
 | 2026-12-22 | Moez / Claude | **v2 (Phase 1) merged into this branch, and five feature branches on top, none merged yet.** Decisions #9–#19 and the features decided that day are in "Decisions of 2026-12-22" above. Branches, checks, merge order and gaps are in "Branches waiting for v7". The V7-TEMP table has a state column from that day's review. The S2 mobile part moved to Moez's side. `test-baseline.md` updated (604, all pass). This entry is docs only. | 1794c3f, e913d8a, a09ed18, 477e537, bef87ce, 1c801ba, 59d2fc9, 3a4a0ea, 71f38ab, (this commit) | Moez's yes on each branch; integration branch and platform check; device tests; V7-TEMP cleanup; parts catalog |
 | 2026-12-23 | Moez / Claude | **V7-TEMP cleanup** on `claude/v7-temp-cleanup` (off `claude/merge-v2-into-v7`, not merged): labels done, asset observer permanent, retry on a taken work-order number for machine PPMs (see "Cleanup of 2026-12-23"). Backend 605 pass on MySQL 8 (604 + 1 new test), web 76 pass. No migration. | (this commit) | Moez's yes on history row and log entry for machine PPMs; integration branch |
+| 2026-12-23 | Moez / Claude | **Hand-off for the laptop session** (docs only, at Moez's ask: push all work and record what waits on him). Every local branch was already on GitHub; nothing was missing. Added "Hand-off of 2026-12-23": branches and checks, what waits on Moez (a–f), and the steps to load and check V7's data on the laptop on `claude/integration-v7`, with an empty results table. | (this commit) | Laptop run on V7's data; Moez's answers a–f |
 | 2026-12-23 | Moez / Claude | **Integration branch** `claude/integration-v7` (not merged): the six branches merged off the merge branch. Conflicts: `docs/v7/DATABASE.md` rows 12–15 (kept all four) and `RunningHoursSchedule::createIfDue()` (kept the checklist skip, then `createNumbered()`). Backend 634 pass on MySQL 8, web 77, app 95. Platform check on a fresh local seed with dummy rows only (script not in the repo): 58/58 — mapping, classic PPM, site domain Facility / Industrial / Both, runtime-hours PPM with checklist, scan rule, mobile sign-in and screens by role. Found: a machine PPM gets no first status-history row (the classic PPM gets one), the question already put to Moez. | (this commit) | Moez's yes on each branch for v7; device tests |
 | 2026-12-13 | Moez / Claude | **S7, local part.** `S7-qa-and-demo.md`: 27 test cases (S1–S6), each with its automated test and its local result (all pass; TC-13's export test fails here as in the baseline). Rehearsal on the plant's data on the local copy: a readings round opened a 500 h PPM live; assigned, 20 tasks done, a part requested → approved → issued → used, counter at finish, photo, finished; the next count started from the finishing reading. Found and fixed: the PPM plan form sent an empty description, which the API refuses, so a plan imported without one (every S6 plan) could not be edited from the form (`PPMPlanForm.tsx`, one field; old bug). ESLint: our files have no error (one unused directive removed in `MachineScheduleFields.tsx`); the 7 errors in `AssetDetails.tsx` are old lines. `vite build` passes; `tsc -b` stops at the 6 old casing errors on Windows (FE-02, fixed on Linux by P1-02). Checks rule above updated (CI decision: wait for `v2-phase1`). The demo script and the demo state scripts are with the owner's plant documents, not in the repo. | (this commit) | VM rehearsal when Moez says |
 | 2026-12-13 | Moez / Claude | **S6 done** (Q1–Q6 approved as recommended). Code: asset template columns N–V (domain, level, parent serial, line code, area, position, criticality, starting counter and date) with drop-downs and notes; `App\Imports\Support\IndustrialAssetRows` applies the S1 guard and the S2 manual-field guard per row, makes a parent listed in the same file from its own row first (chunks may run in any order), records the starting counter as an imported reading; PPM plan template columns K–N (running hours, calendar every N, last done date and hours of the row's asset; `RunningHoursSchedule::setLastDone()`); a machine plan's start date kept when the import also computes `next_due`. 5 tests in `IndustrialTemplatesTest.php`. Existing files changed: `AssetTemplateExport`, `AssetTemplateImport` (industrial rows routed to the helper; three methods made public for it), `PpmPlanTemplateExport`, `PpmPlanTemplateImport`, `PpmPlanScheduleObserver`. Data (local copy only, files on Moez's machine, not in the repo): the plant site emptied and loaded again through the four templates in order, every row with zero errors; the line dashboard shows each machine's next PPM. `LOCAL-SETUP.md`: `max_execution_time = 600` for local imports. Full suite: 180 tests, no new failure. | 6a2d964, (this commit) | S7 |
