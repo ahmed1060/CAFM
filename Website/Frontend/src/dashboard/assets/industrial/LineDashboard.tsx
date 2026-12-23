@@ -141,7 +141,7 @@ export default function LineDashboard() {
                         <Text fontSize="xs" color="gray.500">{formatDate(m.last_read_at)}</Text>
                       </Table.Cell>
                       {roundMode && (
-                        <Table.Cell>
+                        <Table.Cell whiteSpace="normal" minW="200px">
                           <VStack alignItems="stretch" gap={1}>
                             <Input size="sm" type="number" min={0} step="0.1"
                               placeholder={m.current_hours !== null ? String(m.current_hours) : ""}

@@ -20,7 +20,7 @@ Shared log for the V7 work on branch `v7-industrial`. Two people work on it: **M
 | Step | Who | Since |
 |---|---|---|
 | S2 mobile part (spec below) | **Moez / Claude** (owner, 2026-12-22: the mobile work moves from Arafa to Moez's side; Arafa knows). Built on `claude/mobile-industrial`, not tested on a device yet | 2026-12-22 |
-| Device testing of the 2026-12-22 branches | **Moez**, last, on `v7-industrial` after they are merged in | — |
+| Device testing of the 2026-12-22 branches, and every other test of the mobile app | **Postponed** (owner, 2026-12-23: the web comes first, for a possible second plant visit). One full test of the app is required before any user gets it. It does not hold up the web or a merge | — |
 | S7 rehearsal on the VM or demo server | waiting for Moez's go | — |
 
 ## Temporary until Phase 1 (V7-TEMP)
@@ -410,6 +410,39 @@ What is left, all small:
 
 Limits: PHP 8.2 on Windows, local databases only. The phone app was not tried (no phone at hand), and the test suites were not run again. `fill-test-data` was not used.
 
+## Web smoke test and the last small fixes (2026-12-23, laptop, `claude/parts-fixes`, not merged)
+
+On a disposable copy of the local plant database, with the production build of the web and the seeded role accounts. Counts and findings only.
+
+**Fixed on this branch**
+
+1. Parts catalog: the description and the supplier line wrap. The table fits its box at 1,440 wide (1,008 of 1,008 px) with a site picked and with the two longest descriptions. Not re-measured with a supplier on the part.
+2. The import form (English and Arabic) and the template's notes say the Asset ID is matched to the Asset ID saved on the machine.
+3. The import form shows "Reading the file…" until the sheet list is ready (9 to 11 s with the original file).
+4. Readings round: a refused reading's message was cut off at the edge of the table. It wraps now.
+5. Asset page: a machine with no category showed an empty green badge. It is hidden now.
+
+**Checked**
+
+| What | Result |
+|---|---|
+| Every web page as super admin: 64 pages in English, 64 in Arabic | All open, except one incident page (below). No page is wider than the screen, no missing translation keys |
+| Menus and key pages as admin, site manager, supervisor and client | Open as their permissions allow, except the menu links below |
+| Corrective through the API: client creates, admin assigns, technician starts, part requested / approved / issued / used, resume, complete with a photo, site manager closes | Pass. Refusals pass too: no photo, no permission, a part on a closed order. The hold step was not completed: the test sent it without its reason |
+| Machine PPM through the API: reading, PPM opens, assign, tasks, counter at finish, photo, finish | Pass; the next count starts from the finish reading |
+| Clicked in the browser: record a reading on the machine page (TC-20), readings round with one wrong row, clear the hours field in the plan form (TC-22), client's request on a machine with open work, Industrial fields in Register Asset, import form | Pass. The request needs the permission in finding 1 |
+| Tests | Spare parts 33 pass on MySQL, web 79 pass, type check, lint and build clean. The whole backend suite was not run |
+
+**Found, not fixed. The code is Phase 1's (v2), so these wait for the owner:**
+
+1. The seeded Client and Site Manager roles have no `sites.view_list`. The client's Site list is empty and the web request cannot be sent. With the permission added it goes through.
+2. Client menu: "Open PPMs" shows, then the server refuses it (the menu asks for `work_orders.view`, the server for `ppm.view_list`). Settings also shows the client and the company admin a permission error for the company details.
+3. Admin and supervisor menu: "Sites" leads to 404 (the menu asks for `sites.view_list`, the page for `companies.view_details`).
+4. The page of an incident with no site crashes (`IncidentDetails.tsx`, `incident.site.id`).
+5. A PPM reads "This PPM is overdue" from 00:01 on its due day (`WorkOrder::ppmEffectiveDueAt()`). A machine PPM is due the day it opens, so it reads overdue at once, and still does after it is finished the same day.
+6. Dashboard: "Open PPMs" adds only plans with a Soft or Hard service. The plant's 160 plans have no service, so the card says 0 while PPMs are open. Either fill the Service column with Hard or count plans with no service.
+7. A few words stay in English in Arabic: "Filters", "All Clients", "Assignment & Timeline", "Status", "Services", and the overdue line.
+
 ## Plan (V7 track)
 
 Goal: V7's site visit in **January 2027**: their machines and facility assets in the system, PPM by running hours on the machines, calendar PPM on the facility assets, and spare parts. No sensors yet.
@@ -433,6 +466,7 @@ Merge order (`docs/v2/BRANCHING.md`): `v2-phase1` → `main` first (Moez reviews
 
 | Date | Who | What | Commit | Left |
 |---|---|---|---|---|
+| 2026-12-23 | Moez / Claude | **Web smoke test and five small fixes** on `claude/parts-fixes` (not merged): the three left from the retest, the readings round's message and an empty badge. Every web page opened in English and Arabic, five roles, a corrective and a machine PPM end to end. Seven findings in Phase 1 code. Tests of the mobile app are postponed (owner). See "Web smoke test and the last small fixes". | (this commit) | The owner's answers on the seven findings; his yes on the merge |
 | 2026-12-23 | Moez / Claude | **Retest on the laptop** of `claude/parts-fixes` b595296 with the original parts file: findings 1 to 6 and the error count are fixed. Same counts, peak memory 161 MB instead of 1,950, console 215 s, web 6 min 41 s. Left: the suppliers column at 1,440, old text about the serial number, no message while the sheets are read. No code changed. | (this commit) | Those three small points; the parts screens on a phone; Moez's yes to merge |
 | 2026-12-23 | Moez / Claude | **Fixes for the laptop findings on `claude/parts-fixes`** (not merged): unit of the last part, the no-match message, a sheet to choose (required with critical when the file has more than one parts sheet), MT as metres, the .xlsx read row by row instead of whole, the audit words for the parts actions, merged-rows notes out of the error count (one line in `ImportBatchCompletionService.php`, Phase 1). Suppliers column at 1,440 not fixed. Backend 673 pass on MySQL 8, web 79, app 102. Details and retest steps in "Fixes for the laptop findings". | (this commit) | Retest on the laptop (memory measured from outside); the suppliers column; Moez's yes to merge |
 | 2026-12-23 | Moez / Claude | **The original parts file on the laptop** with `claude/parts-fixes` 9ff25a0: it loads as it is, from the console and through the web upload and queue, with the same result (17,102 parts, 40,819 places). The earlier findings are fixed. Seven new ones, the first three before the merge. Counts in "Results on the parts file". Test data cleared. | (this commit) | Fix findings 1 to 5; a try on a phone; Moez's yes to merge |

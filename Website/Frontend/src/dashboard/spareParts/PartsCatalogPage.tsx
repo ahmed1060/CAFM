@@ -128,7 +128,7 @@ export default function PartsCatalogPage() {
                   <Table.Body>
                     {parts.map((part) => (
                       <Table.Row key={part.id} verticalAlign="top">
-                        <Table.Cell>
+                        <Table.Cell whiteSpace="normal" minW="220px">
                           <Text fontWeight="medium">{part.part_number}</Text>
                           <Text fontSize="xs" color="gray.600">
                             {[part.description, part.maker, part.category].filter(Boolean).join(" · ")}
@@ -154,10 +154,10 @@ export default function PartsCatalogPage() {
                             </HStack>
                           )}
                         </Table.Cell>
-                        <Table.Cell minW="260px">
+                        <Table.Cell whiteSpace="normal" minW="260px">
                           <VStack alignItems="stretch" gap="1">
                             {part.suppliers.map((s) => (
-                              <HStack key={s.id} gap="1">
+                              <HStack key={s.id} gap="1" flexWrap="wrap">
                                 <Text fontSize="sm">{s.name}</Text>
                                 {s.supplier_part_number && <Text fontSize="xs" color="gray.500">{s.supplier_part_number}</Text>}
                                 {s.lead_time && <Text fontSize="xs" color="gray.500">· {s.lead_time}</Text>}

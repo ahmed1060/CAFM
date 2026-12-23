@@ -102,6 +102,7 @@ export default function ImportPartsModal({ siteOptions, siteId }: { siteOptions:
                 value={site} onValueChange={(e) => setSite(e.value)} />
               <BaseFileUpload accept=".xlsx,.xls" maxFiles={1} label={t("spare_parts.import.file")}
                 onFileChange={(e) => pickFile(e.acceptedFiles[0] || null)} />
+              {readSheets.isPending && <Text fontSize="sm" color="gray.600" role="status">{t("spare_parts.import.reading_file")}</Text>}
               {choice && sheets && (
                 <BaseSelect label={t("spare_parts.import.sheet")}
                   placeholder={t("spare_parts.import.sheet_default", { name: sheets.default })}

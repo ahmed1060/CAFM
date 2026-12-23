@@ -27,7 +27,7 @@ class SparePartTemplateExport
         $help = $spreadsheet->createSheet();
         $help->setTitle('Read me');
         $help->fromArray([
-            ['Asset ID: the machine\'s (or unit\'s, or component\'s) serial number at the site you choose. Industrial machines only.'],
+            ['Asset ID: the machine\'s (or unit\'s, or component\'s) Asset ID saved in the system at the site you choose, not its serial number. Industrial machines only.'],
             ['A part is one maker\'s part number. The same part on many machines is one catalog part.'],
             ['Qty: how many are fitted at that place. Words such as "as required" go to the note.'],
             ['Critical: yes or no. Stock on hand and Min stock are for the site you choose.'],

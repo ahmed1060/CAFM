@@ -60,10 +60,12 @@ export default function AssetDetails() {
             <QrCodeModal asset={asset!} />
           </HStack>
         }>
-        <Badge colorPalette="green">
-          {asset?.category_hierarchy?.category?.name?.[currentLang] ||
-            asset?.category_hierarchy?.category?.name?.en}
-        </Badge>
+        {asset?.category_hierarchy?.category && (
+          <Badge colorPalette="green">
+            {asset.category_hierarchy.category.name?.[currentLang] ||
+              asset.category_hierarchy.category.name?.en}
+          </Badge>
+        )}
       </PageHeader>
       <SimpleGrid columns={{ base: 1, lg: 3 }} gap="4" pt="4">
         <GridItem colSpan={{ base: 1, lg: 2 }}>
