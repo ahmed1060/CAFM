@@ -15,8 +15,8 @@ use Tests\TestCase;
 /**
  * V7 / CAFM Industrial, S2 part 3 (decision M2): per-site "Require machine scan".
  * Merge decision #14 (owner, Dec 22): it applies to a Hard department and an Industrial asset only;
- * Phase 1's department replaces the old request type (P1-31). With no asset chosen there is
- * nothing to scan, so the rule waits for the site-domain feature to require one.
+ * Phase 1's department replaces the old request type (P1-31). With no asset chosen, the site
+ * domain (owner, Dec 22) makes an Industrial request on a Hard department ask for its machine.
  */
 class MachineScanRuleTest extends TestCase
 {
@@ -62,8 +62,9 @@ class MachineScanRuleTest extends TestCase
         $other = $this->makeMachine($site);
         Sanctum::actingAs($this->makeUser(UserRoleEnum::CLIENT_USER, $site));
 
-        // No machine chosen: nothing to scan (see the class note).
-        $this->postJson('/api/v1/corrective-work-orders', $this->maintenance($site))->assertSuccessful();
+        // No machine chosen on an Industrial site: the machine is needed (see the class note).
+        $this->postJson('/api/v1/corrective-work-orders', $this->maintenance($site))
+            ->assertStatus(422)->assertJsonValidationErrors('asset_id');
 
         $this->postJson('/api/v1/corrective-work-orders', $this->maintenance($site, ['asset_id' => $machine->id]))
             ->assertStatus(422)->assertJsonValidationErrors('scan_token');

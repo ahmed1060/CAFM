@@ -87,6 +87,8 @@ class UpdateCorrectiveWorkOrderRequest extends FormRequest
             'priority' => ['sometimes', 'integer', Rule::in(WorkOrderPriorityEnum::all())],
             'description' => ['sometimes', 'string'],
             'asset_id' => ['nullable', 'integer', ActiveExists::requestAsset($siteId)],
+            // Owner decision #11 (Dec 22): asked only on a Both site with no asset (SiteDomainGuard).
+            'request_domain' => ['nullable', 'integer', 'in:'.implode(',', \App\Enums\AssetDomainEnum::all())],
         ];
 
         $rules['maintenance_category'] = ['sometimes', 'nullable', 'integer', Rule::in(MaintenanceCategoryEnum::all())];

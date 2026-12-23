@@ -24,6 +24,7 @@ class SiteResource extends JsonResource
             'name' => $this->getTranslations('name'),
             'client_name' => $this->getTranslations('client_name'),
             'site_type' => $this->site_type,
+            'site_domain' => (int) ($this->site_domain ?? \App\Enums\SiteDomainEnum::DEFAULT),
             'status' => $this->status,
 
             // Location

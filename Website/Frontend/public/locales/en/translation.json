@@ -286,6 +286,11 @@
     "settings": "Settings"
   },
   "enums": {
+    "site_domain": {
+      "1": "Facility",
+      "2": "Industrial",
+      "3": "Facility and Industrial"
+    },
     "site_status": {
       "1": "Active",
       "2": "Inactive",

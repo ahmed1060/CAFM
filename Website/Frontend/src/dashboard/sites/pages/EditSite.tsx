@@ -28,6 +28,7 @@ import { useParams, useNavigate } from "react-router";
 import TopBar from "@/core/components/layout/pages/Topbar";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { useCompanySiteManagerOptions } from "../hooks/companySiteManagers";
+import SiteDomainField from "../components/SiteDomainField";
 
 //  schema validation
 const getSiteSchema = (t: (key: string) => string) =>
@@ -39,6 +40,9 @@ const getSiteSchema = (t: (key: string) => string) =>
     site_type: z.coerce
       .number()
       .min(1, t("form.validation.required_site_type")),
+    site_domain: z.coerce
+      .number({ message: t("form.validation.required_site_domain") })
+      .min(1, t("form.validation.required_site_domain")),
     address: z.object({
       en: z.string().min(1, t("form.validation.required_en_address")),
       ar: z.string().min(1, t("form.validation.required_ar_address")),
@@ -149,6 +153,7 @@ export default function EditSite() {
       reset({
         name: site.name,
         site_type: site.site_type,
+        site_domain: site.site_domain ?? 1,
         address: site.address,
         city: site.city,
         country: site.country,
@@ -264,6 +269,12 @@ export default function EditSite() {
                     )}
                   />
                 </SimpleGrid>
+
+                <SiteDomainField
+                  control={control}
+                  name="site_domain"
+                  error={errors.site_domain?.message}
+                />
 
                 <Controller
                   control={control}

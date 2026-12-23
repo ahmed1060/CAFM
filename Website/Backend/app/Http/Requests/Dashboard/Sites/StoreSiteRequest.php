@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Dashboard\Sites;
 
 use App\Enums\ContractTypeEnum;
+use App\Enums\SiteDomainEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\SiteTypeEnum;
 use App\Enums\WorkingHoursTypeEnum;
@@ -41,6 +42,8 @@ class StoreSiteRequest extends FormRequest
             'client_name.en' => ['nullable', 'string', 'max:255'],
             'client_name.ar' => ['nullable', 'string', 'max:255'],
             'site_type' => ['nullable', 'integer', 'in:' . implode(',', SiteTypeEnum::all())],
+            // Owner decision (Dec 22): chosen when the site is created; none given means Facility.
+            'site_domain' => ['nullable', 'integer', 'in:' . implode(',', SiteDomainEnum::all())],
             'status' => ['nullable', 'integer', 'in:' . implode(',', SiteStatusEnum::all())],
 
             // Location

@@ -83,6 +83,8 @@ class StoreCorrectiveWorkOrderRequest extends FormRequest
             'priority' => ['required', 'integer', Rule::in(WorkOrderPriorityEnum::all())],
             'description' => ['required', 'string'],
             'asset_id' => ['nullable', 'integer', ActiveExists::requestAsset($siteId)],
+            // Owner decision #11 (Dec 22): asked only on a Both site with no asset (SiteDomainGuard).
+            'request_domain' => ['nullable', 'integer', 'in:'.implode(',', \App\Enums\AssetDomainEnum::all())],
             'external_request_id' => ['nullable', 'string', 'max:255'],
             'external_source' => ['nullable', 'string', 'max:255'],
             'photos' => ['nullable', 'array'],

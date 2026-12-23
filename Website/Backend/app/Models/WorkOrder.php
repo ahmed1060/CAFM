@@ -54,6 +54,8 @@ class WorkOrder extends Model
         'asset_id',
         // V7 / CAFM Industrial (S2): 1 scanned, 2 picked; note when picked on a scan-only site
         'machine_source',
+        // Owner decision #11 (Dec 22): AssetDomainEnum, from the asset, else the site.
+        'request_domain',
         'machine_note',
         'external_request_id',
         'external_source',

@@ -17,6 +17,10 @@ import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import BaseField from "@/core/components/ui/form/BaseField";
 import BaseAlert from "@/core/components/ui/Alerts/BaseAlert";
 import {
+  BaseRadioCard,
+  BaseRadioCardRoot,
+} from "@/core/components/ui/cards/BaseRadioCard";
+import {
   Button,
   HStack,
   Icon,
@@ -30,6 +34,10 @@ import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { localizedName, useGetDepartmentOptions, worksOnAssetsFor } from "../../hooks/departmentOptionsQuery";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { validateCategory } from "../../utils/categoryRequired";
+
+// Site domain values (Dec 22), as on the server's SiteDomainEnum.
+const SITE_DOMAIN_INDUSTRIAL = 2;
+const SITE_DOMAIN_BOTH = 3;
 
 export default function DetailInputs() {
   const { t, i18n } = useTranslation(["requests", "assets"]);
@@ -178,6 +186,17 @@ export default function DetailInputs() {
     scanOnlySite &&
     selectedDepartment?.service_class === 2 &&
     selectedAsset?.asset_domain === ASSET_DOMAIN.INDUSTRIAL;
+  // Decision #11 (Dec 22): the request's domain comes from its asset, else from the site's
+  // domain. Only a Both site with no asset asks; an Industrial request on a Hard department
+  // needs its machine. Facility requests stay as in v2. The server applies the same rules.
+  const siteDomain = assets?.data?.meta?.site_domain;
+  const chosenDomain = useWatch({ control, name: "request_domain" });
+  const askDomain = siteDomain === SITE_DOMAIN_BOTH && !selectedAssetId;
+  const industrialRequest = selectedAsset
+    ? selectedAsset.asset_domain === ASSET_DOMAIN.INDUSTRIAL
+    : siteDomain === SITE_DOMAIN_INDUSTRIAL ||
+      (siteDomain === SITE_DOMAIN_BOTH && Number(chosenDomain) === ASSET_DOMAIN.INDUSTRIAL);
+  const machineRequired = industrialRequest && selectedDepartment?.service_class === 2;
   const assetsOptions = (assets?.data?.data ?? []).map((asset) => ({
     label: assetOptionLabel(asset, i18n.language as "en" | "ar"),
     value: String(asset.id),
@@ -194,6 +213,14 @@ export default function DetailInputs() {
       }
     }
   }, [departmentId, worksOnAssets, unregister, current_site_id, isSuperAdmin]);
+
+  useEffect(() => {
+    // The asset decides the domain, so a choice made before it is dropped.
+    if (!askDomain) {
+      setValue("request_domain", undefined);
+      unregister("request_domain");
+    }
+  }, [askDomain, setValue, unregister]);
 
   useEffect(() => {
     setValue("building_id", undefined, {
@@ -287,6 +314,12 @@ export default function DetailInputs() {
             <Controller
               control={control}
               name="asset_id"
+              rules={{
+                validate: (value) =>
+                  !machineRequired ||
+                  !!value ||
+                  t("assets:industrial.machine_required"),
+              }}
               render={({ field }) => (
                 <BaseSelect
                   placeholder={t(
@@ -303,6 +336,40 @@ export default function DetailInputs() {
             />
           </BaseField>
         </HStack>
+      )}
+
+      {/* Site domain (Dec 22): a Both site with no asset asks which kind of work this is */}
+      {askDomain && (
+        <Controller
+          control={control}
+          name="request_domain"
+          rules={{ required: t("assets:industrial.request_domain_required") }}
+          render={({ field }) => (
+            <BaseField
+              label={t("assets:industrial.request_domain")}
+              error={errors.request_domain?.message}>
+              <BaseRadioCardRoot
+                value={field.value ? String(field.value) : null}
+                onValueChange={(e) => field.onChange(e.value ? Number(e.value) : undefined)}
+                w="full">
+                <HStack w="full" gap={3}>
+                  <BaseRadioCard
+                    flex="1"
+                    value={String(ASSET_DOMAIN.FACILITY)}
+                    label={t("assets:industrial.facility")}
+                    description={t("assets:industrial.facility_desc")}
+                  />
+                  <BaseRadioCard
+                    flex="1"
+                    value={String(ASSET_DOMAIN.INDUSTRIAL)}
+                    label={t("assets:industrial.industrial")}
+                    description={t("assets:industrial.industrial_desc")}
+                  />
+                </HStack>
+              </BaseRadioCardRoot>
+            </BaseField>
+          )}
+        />
       )}
 
       {/* Merge decision (Dec 22): an Industrial machine with work In progress or On hold gets a

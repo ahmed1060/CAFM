@@ -67,6 +67,8 @@ class AssetOptionsController extends Controller
             // The request form needs this without a site permission (decision M2).
             'meta' => [
                 'require_machine_scan' => (bool) \App\Models\Site::query()->whereKey($siteId)->value('require_machine_scan'),
+                // Owner decision #11 (Dec 22): the form asks Facility or Industrial only on a Both site with no asset.
+                'site_domain' => app(\App\Services\Industrial\SiteDomainGuard::class)->siteDomain($siteId !== null ? (int) $siteId : null),
             ],
         ]);
     }

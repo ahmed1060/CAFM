@@ -183,6 +183,7 @@
     "facility_desc": "Building services: HVAC, electrical, plumbing...",
     "industrial": "Industrial",
     "industrial_desc": "A production machine, or a unit or component of one",
+    "facility_only_site": "This site is Facility only, so it can't hold Industrial assets. Change the site's domain first.",
     "level": "Level",
     "level_placeholder": "Machine, unit or component",
     "level_machine": "Machine",
@@ -236,6 +237,9 @@
     "machine_note_help": "This site requires scanning the machine's QR sticker. If you picked it from the list, say why (for example a damaged sticker).",
     "machine_note_placeholder": "e.g. sticker damaged",
     "machine_note_required": "A note is required when the machine is picked from the list on this site",
+    "request_domain": "Kind of work",
+    "request_domain_required": "Choose Facility or Industrial",
+    "machine_required": "An Industrial request on this department needs its machine",
     "machine_scanned": "Scanned",
     "machine_picked": "Picked from the list",
     "parts": {

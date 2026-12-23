@@ -55,6 +55,8 @@ class CorrectiveWorkOrderResource extends JsonResource
             // V7 / CAFM Industrial (S2): how the machine got onto the request (1 scanned, 2 picked)
             'machine_source' => $this->machine_source !== null ? (int) $this->machine_source : null,
             'machine_note' => $this->machine_note,
+            // Owner decision #11 (Dec 22): AssetDomainEnum; null on requests made before it.
+            'request_domain' => $this->request_domain !== null ? (int) $this->request_domain : null,
             'asset' => AssetResource::make($this->whenLoaded('asset')),
             'external_request_id' => $this->external_request_id,
             'external_source' => $this->external_source,

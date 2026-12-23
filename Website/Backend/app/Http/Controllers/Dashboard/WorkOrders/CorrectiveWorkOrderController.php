@@ -23,6 +23,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\CorrectiveWorkOrderService;
 use App\Services\Industrial\MachineOnRequestGuard;
+use App\Services\Industrial\SiteDomainGuard;
 use App\Support\AssignableTechnicianList;
 use App\Support\CorrectiveAssignableTechnicians;
 use App\Support\CorrectiveWorkOrderDepartmentScope;
@@ -149,6 +150,8 @@ class CorrectiveWorkOrderController extends Controller
         // V7 / CAFM Industrial (S2, decision M2): scan-only sites; records how the machine was given.
         // Merge #10: the request sets site_id and ActiveExists::asset($siteId) checks the machine's site (Phase 1).
         app(MachineOnRequestGuard::class)->applyScanRule($data, $request->user(), $request->input('scan_token'), $request->input('machine_note'));
+        // Owner decision #11 (Dec 22): the request's domain; an Industrial one on a Hard department needs its asset.
+        app(SiteDomainGuard::class)->applyToRequest($data, $request->input('request_domain'));
 
         $user = $request->user();
         if (empty($data['created_by'])) {
@@ -240,6 +243,19 @@ class CorrectiveWorkOrderController extends Controller
                 $data['machine_source'] = $scanData['machine_source'];
                 $data['machine_note'] = $scanData['machine_note'];
             }
+        }
+
+        // Owner decision #11 (Dec 22): work out the domain again when what it rests on changes.
+        if (array_intersect(['asset_id', 'department_id', 'site_id', 'request_domain'], array_keys($request->validated())) !== []) {
+            $domainData = $data + [
+                'asset_id' => $workOrder->asset_id,
+                'department_id' => $workOrder->department_id,
+            ];
+            app(SiteDomainGuard::class)->applyToRequest(
+                $domainData,
+                $data['request_domain'] ?? $workOrder->request_domain
+            );
+            $data['request_domain'] = $domainData['request_domain'];
         }
 
         $workOrder = $this->correctiveWorkOrderService->update($workOrder, $data);

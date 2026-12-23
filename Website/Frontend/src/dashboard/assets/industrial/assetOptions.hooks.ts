@@ -23,7 +23,8 @@ export interface AssetOption {
 
 export function useGetAssetOptions(siteId?: string | number | null, enabled = true) {
   return useQuery<{
-    data: { data: AssetOption[]; meta?: { require_machine_scan?: boolean } };
+    // site_domain (Dec 22): 1 Facility, 2 Industrial, 3 Both
+    data: { data: AssetOption[]; meta?: { require_machine_scan?: boolean; site_domain?: number } };
   }>({
     enabled,
     queryKey: ["asset-options", String(siteId ?? "")],

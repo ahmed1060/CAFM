@@ -46,6 +46,7 @@ import type { SiteType } from "../../types/sites.types";
 import * as z from "zod";
 import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
 import SiteDepartmentsCard from "../../components/SiteDepartments/SiteDepartmentsCard";
+import SiteDomainField from "../../components/SiteDomainField";
 
 const siteSchema = z.object({
   name: z.object({
@@ -53,6 +54,7 @@ const siteSchema = z.object({
     ar: z.string().min(1, "Arabic Name is required"),
   }),
   site_type: z.coerce.number().min(1, "Site Type is required"),
+  site_domain: z.coerce.number().min(1, "Site domain is required"),
   status: z.coerce.number().min(1, "Status is required"),
   address: z.object({
     en: z.string().min(1, "English Address is required"),
@@ -81,6 +83,7 @@ function siteToFormValues(site: SiteType): SiteSettingsValues {
   return {
     name: { en: site.name?.en || "", ar: site.name?.ar || "" },
     site_type: site.site_type,
+    site_domain: site.site_domain ?? 1,
     status: site.status,
     address: { en: site.address?.en || "", ar: site.address?.ar || "" },
     city: site.city || "",
@@ -267,6 +270,11 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
                     )}
                   />
                 </SimpleGrid>
+                <SiteDomainField
+                  control={control}
+                  name="site_domain"
+                  error={errors.site_domain?.message}
+                />
                 <SimpleGrid columns={2} gap="4">
                   {/* site manager */}
                   <Controller
