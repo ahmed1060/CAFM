@@ -52,6 +52,7 @@ class Asset extends Model
      */
     protected $fillable = [
         'serial_number',
+        'asset_code',
         'name',
         'category_id',
         'service_class',

@@ -1475,4 +1475,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get requestPart => 'اطلب القطعة';
+
+  @override
+  String get searchMachineParts => 'رقم القطعة أو الوصف أو المجموعة أو المكان';
+
+  @override
+  String loadMoreParts(int count) {
+    return 'اعرض أكتر (فاضل $count)';
+  }
+
+  @override
+  String moreMatchingParts(int count) {
+    return 'في $count نتيجة كمان. اكتب أكتر عشان القائمة تصغر.';
+  }
 }

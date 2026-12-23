@@ -17,8 +17,14 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  * Spare parts file (V7, Industrial only): one row per part fitted at a place on a machine.
  *
  * Columns are found by their header name, in any order, so the client's own file loads as it is.
- * The Asset ID is the machine's serial number at the chosen site. An empty cell never wipes a
- * value already stored; stock and min stock go to the chosen site.
+ * The sheet is the one named "Spare Parts" in any capitals, else the first sheet whose header has
+ * an Asset ID and a Part number column. The Asset ID is the machine's own Asset ID field
+ * (assets.asset_code) at the chosen site, not its serial number. An empty cell never wipes a value
+ * already stored; stock and min stock go to the chosen site.
+ *
+ * Speed: reading the workbook costs far more than saving rows, and each chunk of a queued import
+ * used to read all of it again. The sheet's rows are now written once to a plain file in
+ * storage/app/import-cache, and every chunk reads its rows from there.
  */
 class SparePartTemplateImport
 {
@@ -27,11 +33,24 @@ class SparePartTemplateImport
 
     public const SHEET_NAME = 'Spare Parts';
 
+    /** Rows read from the workbook at a time while its rows are written to the cache file. */
+    private const BLOCK_ROWS = 5000;
+
+    /** The file's units (lower case, no dots) => the units the screens offer. Others are kept as written. */
+    public const UNITS = [
+        'pc' => 'pcs', 'pcs' => 'pcs', 'pce' => 'pcs', 'pces' => 'pcs', 'piece' => 'pcs', 'pieces' => 'pcs',
+        'stk' => 'pcs', 'stck' => 'pcs', 'st' => 'pcs', 'stück' => 'pcs', 'stueck' => 'pcs', 'ea' => 'pcs',
+        'each' => 'pcs', 'no' => 'pcs', 'nos' => 'pcs', 'nr' => 'pcs', 'pz' => 'pcs', 'pzs' => 'pcs',
+        'set' => 'set', 'sets' => 'set', 'kit' => 'set', 'satz' => 'set',
+        'm' => 'm', 'mtr' => 'm', 'meter' => 'm', 'meters' => 'm', 'metre' => 'm', 'metres' => 'm', 'lfm' => 'm',
+        'l' => 'l', 'ltr' => 'l', 'liter' => 'l', 'liters' => 'l', 'litre' => 'l', 'litres' => 'l',
+        'kg' => 'kg', 'kgs' => 'kg', 'kilogram' => 'kg', 'kilograms' => 'kg',
+    ];
+
     /** Header names (lower case, letters and digits only) => field. */
     public const HEADERS = [
         'assetid' => 'asset_ref',
-        'machineserialnumber' => 'asset_ref',
-        'serialnumber' => 'asset_ref',
+        'machineassetid' => 'asset_ref',
         'maker' => 'maker',
         'manufacturer' => 'maker',
         'assemblyno' => 'assembly_no',
@@ -72,6 +91,9 @@ class SparePartTemplateImport
     /** @var array<string, array{row: int, columns: array<string, string>}> header found per file */
     private static array $headerCache = [];
 
+    /** @var array<string, array{name: string, totalRows: int}> sheet found per file */
+    private static array $sheetCache = [];
+
     public function __construct(private SparePartCatalogService $catalog)
     {
     }
@@ -94,22 +116,11 @@ class SparePartTemplateImport
             return ['created' => [], 'errors' => [['row' => 1, 'message' => 'The sheet needs an "Asset ID" column and a "Part number" column.']]];
         }
 
-        $spreadsheet = $this->loadSpreadsheetRows($filePath, self::SHEET_NAME, $chunkStartRow, $chunkEndRow);
-        $sheet = $spreadsheet->getSheetByName(self::SHEET_NAME) ?? $spreadsheet->getActiveSheet();
-        [$fromRow, $toRow] = $this->rowLoopBounds($sheet->getHighestDataRow(), $header['row'] + 1, $chunkStartRow, $chunkEndRow);
-        $fromRow = max($fromRow, $header['row'] + 1);
-
         $machines = [];
         $created = [];
         $errors = [];
-        for ($row = $fromRow; $row <= $toRow; $row++) {
-            $data = [];
-            foreach ($header['columns'] as $field => $column) {
-                $data[$field] = $this->getCellValue($sheet, $column . $row);
-            }
-            if ($this->isEmptyRow(array_values($data))) {
-                continue;
-            }
+        $merged = [];
+        foreach ($this->rows($filePath, $header, $chunkStartRow, $chunkEndRow) as $row => $data) {
 
             $ref = $this->trimCell($data['asset_ref'] ?? '');
             if ($ref === '') {
@@ -117,11 +128,11 @@ class SparePartTemplateImport
 
                 continue;
             }
-            $machines[$ref] ??= Asset::query()->where('site_id', $siteId)->where('serial_number', $ref)
-                ->first(['id', 'site_id', 'asset_domain', 'serial_number']);
+            $machines[$ref] ??= Asset::query()->where('site_id', $siteId)->where('asset_code', $ref)
+                ->first(['id', 'site_id', 'asset_domain', 'serial_number', 'asset_code']);
             $machine = $machines[$ref];
             if ($machine === null) {
-                $errors[] = ['row' => $row, 'message' => 'No asset with serial number "' . $ref . '" at this site.'];
+                $errors[] = ['row' => $row, 'message' => 'No asset with Asset ID "' . $ref . '" at this site.'];
 
                 continue;
             }
@@ -133,8 +144,11 @@ class SparePartTemplateImport
 
             try {
                 [$values, $warnings] = $this->clean($data, $allCritical);
-                $placeId = $this->saveRow($machine, $siteId, $values, $userId);
+                [$placeId, $isNew] = $this->saveRow($machine, $siteId, $values, $userId);
                 $created[] = ['id' => $placeId, 'row' => $row];
+                if (! $isNew) {
+                    $merged[] = $row;
+                }
                 foreach ($warnings as $warning) {
                     $errors[] = ['row' => $row, 'message' => $warning];
                 }
@@ -146,23 +160,34 @@ class SparePartTemplateImport
             }
         }
 
+        if ($merged !== []) {
+            // One line per chunk, so a file of thousands of rows doesn't bury the real errors.
+            $errors[] = [
+                'row' => $merged[0],
+                'kind' => 'merged',
+                'count' => count($merged),
+                'message' => count($merged) . ' rows (from row ' . $merged[0] . ') went into a place already on the machine: the same part, assembly, group and position. Each one updated that place instead of adding a new one; its quantity replaced the earlier one.',
+            ];
+        }
+
         return ['created' => $created, 'errors' => $errors];
     }
 
     /**
      * @param  array<string, mixed>  $values
+     * @return array{0: int, 1: bool} the place, and whether it was new
      */
-    private function saveRow(Asset $machine, int $siteId, array $values, ?int $userId): int
+    private function saveRow(Asset $machine, int $siteId, array $values, ?int $userId): array
     {
         return \Illuminate\Support\Facades\DB::transaction(function () use ($machine, $siteId, $values, $userId) {
             [$part] = $this->catalog->savePart($this->catalog->companyIdOf($machine), $values, $userId);
-            [$place] = $this->catalog->savePlace($machine, $part, $values, $userId);
+            [$place, $isNew] = $this->catalog->savePlace($machine, $part, $values, $userId);
             $this->catalog->saveStock($part, $siteId, $values, $userId);
             if (($values['supplier'] ?? '') !== '') {
                 $this->catalog->saveSupplier($part, (string) $values['supplier'], $values);
             }
 
-            return (int) $place->id;
+            return [(int) $place->id, $isNew];
         });
     }
 
@@ -195,6 +220,10 @@ class SparePartTemplateImport
             }
         }
 
+        if (($values['unit'] ?? '') !== '') {
+            $values['unit'] = self::unit($values['unit']);
+        }
+
         $critical = mb_strtolower($values['is_critical'] ?? '');
         $values['is_critical'] = $allCritical || in_array($critical, ['1', 'yes', 'y', 'true', 'x', 'critical'], true)
             ? true
@@ -224,7 +253,36 @@ class SparePartTemplateImport
             return self::$headerCache[$key];
         }
 
-        $sheetName = $this->resolveWorksheetName($filePath, self::SHEET_NAME);
+        // Kept on disk too, so each queue worker doesn't read the workbook again just for the header.
+        $saved = self::cacheDir() . '/spare-parts-' . sha1(implode('|', [realpath($filePath) ?: $filePath, @filemtime($filePath), @filesize($filePath)])) . '.header.json';
+        $found = json_decode((string) @file_get_contents($saved), true);
+        if (! is_array($found) || ! isset($found['row'], $found['columns'], $found['sheet'])) {
+            $sheet = self::sheetFor($filePath);
+            $found = $this->headerIn($filePath, $sheet['name']) + ['sheet' => $sheet];
+            @file_put_contents($saved, json_encode($found), LOCK_EX);
+        }
+        self::$sheetCache[$key] = $found['sheet'];
+
+        return self::$headerCache[$key] = ['row' => (int) $found['row'], 'columns' => (array) $found['columns']];
+    }
+
+    private static function cacheDir(): string
+    {
+        $dir = (string) config('imports.row_cache_path', storage_path('app/import-cache'));
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0770, true);
+        }
+
+        return $dir;
+    }
+
+    /**
+     * The header of one sheet, looked for in its first 15 rows.
+     *
+     * @return array{row: int, columns: array<string, string>}
+     */
+    private function headerIn(string $filePath, string $sheetName): array
+    {
         $reader = IOFactory::createReaderForFile($filePath);
         $reader->setReadDataOnly(true);
         $reader->setLoadSheetsOnly([$sheetName]);
@@ -256,6 +314,172 @@ class SparePartTemplateImport
             }
         }
 
-        return self::$headerCache[$key] = $found;
+        return $found;
+    }
+
+    /**
+     * The parts sheet: the one named "Spare Parts" in any capitals and spacing, else the first sheet
+     * whose header has an Asset ID and a Part number column, else the first sheet.
+     *
+     * @return array{name: string, totalRows: int}
+     */
+    public static function sheetFor(string $filePath): array
+    {
+        $key = $filePath . '|' . (@filemtime($filePath) ?: 0);
+        if (isset(self::$sheetCache[$key])) {
+            return self::$sheetCache[$key];
+        }
+
+        $sheets = IOFactory::createReaderForFile($filePath)->listWorksheetInfo($filePath);
+        $squash = fn (string $name) => preg_replace('/[^a-z0-9]/', '', mb_strtolower($name));
+        $found = collect($sheets)->first(fn ($s) => $squash((string) ($s['worksheetName'] ?? '')) === $squash(self::SHEET_NAME));
+        if ($found === null && count($sheets) > 1) {
+            $import = app(self::class);
+            $found = collect($sheets)->first(function ($s) use ($import, $filePath) {
+                $header = $import->headerIn($filePath, (string) $s['worksheetName']);
+
+                return isset($header['columns']['asset_ref'], $header['columns']['part_number']);
+            });
+        }
+        $found ??= $sheets[0] ?? ['worksheetName' => self::SHEET_NAME, 'totalRows' => 0];
+
+        return self::$sheetCache[$key] = ['name' => (string) $found['worksheetName'], 'totalRows' => (int) ($found['totalRows'] ?? 0)];
+    }
+
+    /**
+     * A file's unit in the screens' words: "Stk.", "PCS" and "piece" are pcs, "Satz" is set, and so on.
+     * A unit not on the list is kept as written, so it shows as the file has it.
+     */
+    public static function unit(string $unit): string
+    {
+        $key = rtrim(mb_strtolower(trim($unit)), '.');
+
+        return self::UNITS[$key] ?? trim($unit);
+    }
+
+    /**
+     * The rows of the parts sheet in a row range, read from the cache file.
+     *
+     * @param  array{row: int, columns: array<string, string>}  $header
+     * @return \Generator<int, array<string, string>>
+     */
+    private function rows(string $filePath, array $header, ?int $fromRow, ?int $toRow): \Generator
+    {
+        $fields = array_keys($header['columns']);
+        $from = max($fromRow ?? 1, $header['row'] + 1);
+        $to = $toRow ?? PHP_INT_MAX;
+
+        $path = $this->rowsFile($filePath, $header);
+        $handle = fopen($path, 'r');
+
+        try {
+            // Jump close to the first row asked for, so a late chunk doesn't read the whole file.
+            $offset = 0;
+            foreach ((array) json_decode((string) @file_get_contents($path . '.index'), true) as [$indexRow, $indexOffset]) {
+                if ($indexRow >= $from) {
+                    break;
+                }
+                $offset = (int) $indexOffset;
+            }
+            fseek($handle, $offset);
+            while (($line = fgetcsv($handle, null, ',', '"', '')) !== false) {
+                $row = (int) $line[0];
+                if ($row < $from) {
+                    continue;
+                }
+                if ($row > $to) {
+                    break;
+                }
+                yield $row => array_combine($fields, array_slice(array_pad($line, count($fields) + 1, ''), 1, count($fields)));
+            }
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    /**
+     * Write the sheet's non-empty rows (header columns only) to a plain file once per uploaded
+     * file. Chunks that run at the same time wait for the one that writes it.
+     *
+     * @param  array{row: int, columns: array<string, string>}  $header
+     */
+    private function rowsFile(string $filePath, array $header): string
+    {
+        $sheet = self::sheetFor($filePath);
+        $dir = self::cacheDir();
+        $key = sha1(implode('|', [realpath($filePath) ?: $filePath, @filemtime($filePath), @filesize($filePath), $sheet['name'], json_encode($header)]));
+        $path = $dir . '/spare-parts-' . $key . '.csv';
+        if (is_file($path)) {
+            return $path;
+        }
+
+        $lock = fopen($path . '.lock', 'c');
+        flock($lock, LOCK_EX);
+
+        try {
+            if (! is_file($path)) {
+                $this->writeRowsFile($filePath, $sheet, $header, $path);
+                foreach (glob($dir . '/spare-parts-*') ?: [] as $old) {
+                    if (! str_starts_with($old, $path) && @filemtime($old) < time() - 2 * 86400) {
+                        @unlink($old);
+                    }
+                }
+            }
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+
+        return $path;
+    }
+
+    /**
+     * @param  array{name: string, totalRows: int}  $sheet
+     * @param  array{row: int, columns: array<string, string>}  $header
+     */
+    private function writeRowsFile(string $filePath, array $sheet, array $header, string $path): void
+    {
+        $tmp = $path . '.' . getmypid() . '.tmp';
+        $out = fopen($tmp, 'w');
+        $index = [];
+        $letters = array_flip(array_values($header['columns']));
+        for ($start = $header['row'] + 1; $start <= max($sheet['totalRows'], $header['row'] + 1); $start += self::BLOCK_ROWS) {
+            $end = $start + self::BLOCK_ROWS - 1;
+            $reader = IOFactory::createReaderForFile($filePath);
+            $reader->setReadDataOnly(true);
+            $reader->setLoadSheetsOnly([$sheet['name']]);
+            $reader->setReadFilter(new class ($start, $end, $letters) implements IReadFilter {
+                /** @param  array<string, int>  $letters */
+                public function __construct(private int $start, private int $end, private array $letters)
+                {
+                }
+
+                public function readCell(string $columnAddress, int $row, string $worksheetName = ''): bool
+                {
+                    return $row >= $this->start && $row <= $this->end && isset($this->letters[$columnAddress]);
+                }
+            });
+            $spreadsheet = $reader->load($filePath);
+            $ws = $spreadsheet->getActiveSheet();
+            $last = min($end, $ws->getHighestDataRow());
+            for ($row = $start; $row <= $last; $row++) {
+                $values = [];
+                foreach ($header['columns'] as $column) {
+                    $values[] = $this->trimCell($this->getCellValue($ws, $column . $row));
+                }
+                if ($this->isEmptyRow($values)) {
+                    continue;
+                }
+                if ($index === [] || $row - end($index)[0] >= 500) {
+                    $index[] = [$row, ftell($out)];
+                }
+                fputcsv($out, [$row, ...$values], ',', '"', '');
+            }
+            $spreadsheet->disconnectWorksheets();
+            unset($spreadsheet, $ws, $reader);
+        }
+        fclose($out);
+        file_put_contents($path . '.index', json_encode($index));
+        rename($tmp, $path);
     }
 }

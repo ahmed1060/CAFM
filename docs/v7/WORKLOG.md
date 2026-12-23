@@ -313,6 +313,30 @@ Same rule as above: **no client data in the repo**; results here as counts only.
 
 Limits: PHP 8.2 (8.3 is not on the laptop), local database only. The test suites were not run again and the phone app was not tried. The web import itself (upload and queue) was not run, only one of its chunks.
 
+## Parts fixes (branch `claude/parts-fixes`, off `claude/parts-mobile`, 2026-12-23, not merged)
+
+Moez's decision on finding 2 (2026-12-23, in the laptop session): "ah f3lan 5aleh y3mlha fe 5ana lwa7daaha", so the Asset ID gets its own field. Each finding above was checked in the code first; all of them were right. One more came up: when no sheet had the exact name, the chunk planner counted the rows of the first sheet, not of the parts sheet, so a renamed sheet could plan the wrong number of chunks.
+
+- **Asset ID (finding 2):** new field `assets.asset_code`, Industrial only, unique per site among assets that aren't deleted (same generated-column way as serial numbers). The serial number stays the maker's. A new Industrial asset with no Asset ID takes its serial number; a Facility asset with one is refused. The migration fills it from the serial number for Industrial assets already loaded (serials up to 100 characters); Facility stays empty. Asset form (web), asset details, API and the asset template (column W) carry it. **The parts file now matches on Asset ID only**: a header named after the serial number no longer works. The serial lookups (PPM, QR, scan) are unchanged.
+- **Sheet name (finding 1):** any capitals and spaces; if no sheet has the name, the first sheet whose header row has Asset ID and Part number; else the first sheet. The planner, the web import and `spare-parts:import` use the same lookup, and the command prints the sheet it read.
+- **Machines count (finding 3):** counts distinct assets (`count(distinct asset_id)`), not places.
+- **Import speed (finding 4):** the first chunk writes the parts sheet's rows once to a cache file (read in blocks of 5,000 rows, only the header's columns) with an index every 500 rows; later chunks read their rows from it. On an invented 41,236-row file in the client's layout: one chunk read took 4.0 to 4.3 s before (about 207 chunks), now the first chunk builds the cache in 25 s (126 MB peak) and the other 206 read in 0.4 s together. Cache files older than 2 days are removed. Path: `IMPORT_ROW_CACHE_PATH`, default `storage/app/import-cache`.
+- **Long lists (finding 5):** `GET /assets/{id}/spare-parts` and `GET /work-orders/{id}/part-options` take `search` and `per_page` (default 25, max 100) and return `pagination`. Web: the machine's card searches on the server with pages; the work order picker searches on the server. App: the machine's list searches on the server with "Show more", the picker searches as you type.
+- **Units (finding 6):** the file's units are mapped (for example pc, pce, stk, ea, nr to pcs; satz to set; mtr, lfm to m; ltr to l; kgs to kg); a unit the map doesn't know is kept as written. On the web form the unit comes from the part and can't be changed; a part with no unit lets the user pick one. The server takes the place's unit, then the part's, then the one sent, then pcs.
+- **Merged rows (finding 7):** reported in the import's errors list (one line a chunk, with the count and the first row) and in a line of their own in `spare-parts:import`.
+- **Same label (finding 8):** the picker label holds the assembly group (assembly / group / position), web and app. The machine's card on the web is now stacked rows, so stock and suppliers show without scrolling sideways.
+
+Facility: unchanged. `asset_code` stays empty on Facility assets and is refused there; Facility work orders keep their free-text parts.
+
+Checks (MySQL 8.0, PHP 8.3.6, dummy data and invented files only): **backend 662 pass** (651 + 11 new: 6 in `SparePartCatalogTest`, 5 in `AssetCodeTest`), Pint clean; web build OK, 77 tests pass, lint 0 errors; app 102 tests pass (100 + 2), analyzer 401 issues as before. Not tried by hand.
+
+### Next step on the laptop: the original file again
+
+1. `git fetch && git checkout claude/parts-fixes`, then `php artisan migrate` on the local test database that holds the plant. It fills the Asset ID from the serial number on the plant's Industrial assets.
+2. `php artisan spare-parts:clear-test-data`, then `php artisan spare-parts:import "/path/to/the original file.xlsx" --site=<plant site id>` with the file as it is (sheet not renamed). Check the "Sheet read" line and the merged-rows line.
+3. `php artisan spare-parts:fill-test-data --site=<plant site id>`, try the machine's card, the catalog's Machines column and the work order picker, then `php artisan spare-parts:clear-test-data`.
+4. Write counts only in the table above.
+
 ## Plan (V7 track)
 
 Goal: V7's site visit in **January 2027**: their machines and facility assets in the system, PPM by running hours on the machines, calendar PPM on the facility assets, and spare parts. No sensors yet.
@@ -336,6 +360,7 @@ Merge order (`docs/v2/BRANCHING.md`): `v2-phase1` → `main` first (Moez reviews
 
 | Date | Who | What | Commit | Left |
 |---|---|---|---|---|
+| 2026-12-23 | Moez / Claude | **Parts fixes** (`claude/parts-fixes`, off `claude/parts-mobile`, not merged): Asset ID as its own Industrial field (`assets.asset_code`, unique per site, filled from the serial by the migration) and the parts file matched on it; findings 1 and 3 to 8 of the laptop run fixed; the planner's row count for a renamed sheet fixed too. Backend 662 pass on MySQL 8, web 77, app 102. Details in "Parts fixes". | (this commit) | The original file again on the laptop; Moez's yes to merge |
 | 2026-12-23 | Moez / Claude | **Parts catalog, app screens** (`claude/parts-mobile`, not merged): the machine's parts list after a scan, with Add for `spare_parts.manage`, and the parts section on Industrial work orders that picks from the machine's list. 100 app tests pass, analyzer unchanged. | (this commit) | A try on a phone; the real file on the laptop |
 | 2026-12-23 | Moez / Claude | **Parts catalog, web screens** (`claude/parts-web`, not merged): the machine's parts card with its form, the catalog page with stock, suppliers and the import, and the picker on Industrial work orders. Build, 77 web tests, lint 0 errors. | (this commit) | App screens; a try in the browser |
 | 2026-12-23 | Moez / Claude | **Parts catalog, server part** (`claude/parts-catalog`, off 38bbec2, not merged). Tables for the catalog, the machine's parts list, stock and min stock per site, suppliers; the file import (web, queued, and `spare-parts:import`); the form under the machine behind `spare_parts.manage` (super admin only by migration); Industrial work orders take parts only from the machine's list, the older free-text endpoints refuse them, Facility unchanged; `spare-parts:fill-test-data` and `spare-parts:clear-test-data`. Backend 651 pass on MySQL 8. Details in "Parts catalog". | (this commit) | Web and app screens; the real file on the laptop |

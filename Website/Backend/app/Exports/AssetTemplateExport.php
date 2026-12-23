@@ -64,7 +64,7 @@ class AssetTemplateExport
             'K1' => 'Next Maintenance Date (YYYY-MM-DD)',
             'L1' => 'Status (optional)',
             'M1' => 'Service (optional)',
-            // V7 / CAFM Industrial (S6): industrial assets and their starting counter; facility rows leave N-V empty
+            // V7 / CAFM Industrial (S6): industrial assets and their starting counter; facility rows leave N-W empty
             'N1' => 'Asset Domain (Facility / Industrial; empty = Facility)',
             'O1' => 'Level (Machine / Unit / Component; industrial only)',
             'P1' => 'Parent Serial Number (of a unit: its machine; of a component: its machine or unit)',
@@ -74,13 +74,14 @@ class AssetTemplateExport
             'T1' => 'Criticality (A / B / C; industrial only)',
             'U1' => 'Counter Reading (running hours, optional)',
             'V1' => 'Counter Reading Date (YYYY-MM-DD; empty = upload day)',
+            'W1' => 'Asset ID (industrial only, unique per site; empty = Serial Number). The parts file finds machines by it',
         ];
 
         foreach ($headers as $cell => $value) {
             $sheet->setCellValue($cell, $value);
         }
 
-        $sheet->getStyle('A1:V1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:W1')->getFont()->setBold(true);
         $sheet->freezePane('A2');
 
         $this->addCategoryValidation($sheet);

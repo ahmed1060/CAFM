@@ -38,6 +38,7 @@ export default function IndustrialInfoCard({ asset }: { asset: AssetsType }) {
 
   const items: { label: string; value: React.ReactNode }[] = [
     { label: t("industrial.level"), value: t(levelKey[level] ?? "") || "- - -" },
+    { label: t("industrial.asset_code"), value: asset.asset_code || "- - -" },
     {
       label: t("industrial.criticality"),
       value: asset.criticality ? (

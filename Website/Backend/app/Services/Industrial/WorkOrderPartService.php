@@ -72,14 +72,14 @@ class WorkOrderPartService
      *
      * @return \Illuminate\Database\Eloquent\Collection<int, AssetSparePart>
      */
-    public function optionsFor(WorkOrder $workOrder): \Illuminate\Database\Eloquent\Collection
+    public function optionsFor(WorkOrder $workOrder, ?string $search = null, int $perPage = 25): ?\Illuminate\Contracts\Pagination\LengthAwarePaginator
     {
         $workOrder->loadMissing('asset');
         if (! $this->isIndustrial($workOrder) || ! $workOrder->asset) {
-            return new \Illuminate\Database\Eloquent\Collection();
+            return null;
         }
 
-        return $this->catalog->listFor($workOrder->asset);
+        return $this->catalog->pageFor($workOrder->asset, $search, $perPage);
     }
 
     /**
@@ -260,7 +260,8 @@ class WorkOrderPartService
             'spare_part_id' => (int) $place->spare_part_id,
             'part_number' => $place->sparePart->part_number,
             'description' => $place->sparePart->description,
-            'unit' => $place->unit ?: ($place->sparePart->unit ?: 'pcs'),
+            // The part's own unit; only a part with none takes the unit the user chose.
+            'unit' => $place->unit ?: ($place->sparePart->unit ?: (($data['unit'] ?? null) ?: 'pcs')),
         ];
     }
 

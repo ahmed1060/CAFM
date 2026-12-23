@@ -24,6 +24,7 @@ class AssetResource extends JsonResource
         return [
             'id' => $this->id,
             'serial_number' => $this->serial_number,
+            'asset_code' => $this->asset_code,
             'name' => $this->getTranslations('name'),
             'category_id' => $this->category_id,
             'service_class' => $this->service_class,
@@ -108,6 +109,7 @@ class AssetResource extends JsonResource
         $brief = fn ($asset) => $asset ? [
             'id' => $asset->id,
             'serial_number' => $asset->serial_number,
+            'asset_code' => $asset->asset_code,
             'name' => $asset->getTranslations('name'),
             'industrial_level' => $asset->industrial_level !== null ? (int) $asset->industrial_level : null,
         ] : null;

@@ -16,6 +16,7 @@ export const industrialShape = {
   line_area: z.string().optional(),
   line_position: z.string().optional(),
   criticality: z.string().optional(),
+  asset_code: z.string().max(100).optional(),
 };
 
 /** Step-one fields to validate before "Next". */
@@ -27,6 +28,7 @@ export const INDUSTRIAL_STEP_FIELDS = [
   "line_area",
   "line_position",
   "criticality",
+  "asset_code",
 ] as const;
 
 type IndustrialValues = {
@@ -37,6 +39,7 @@ type IndustrialValues = {
   line_area?: string;
   line_position?: string;
   criticality?: string;
+  asset_code?: string;
 };
 
 const isIndustrial = (v: IndustrialValues) =>
@@ -93,6 +96,7 @@ export function industrialDefaults(asset?: Partial<IndustrialAssetFields> | null
     line_area: isMachine ? str(asset?.line_area) : "",
     line_position: isMachine ? str(asset?.line_position) : "",
     criticality: str(asset?.criticality),
+    asset_code: str(asset?.asset_code),
   };
 }
 
@@ -112,6 +116,7 @@ export function withIndustrialPayload<T extends IndustrialValues>(values: T) {
     line_area,
     line_position,
     criticality,
+    asset_code,
     ...rest
   } = values;
 
@@ -128,6 +133,8 @@ export function withIndustrialPayload<T extends IndustrialValues>(values: T) {
     industrial_level: level,
     parent_id: isMachine ? null : num(parent_id),
     criticality: criticality || null,
+    // Empty: the server keeps the Asset ID it has, or takes the serial number for a new asset.
+    ...(asset_code?.trim() ? { asset_code: asset_code.trim() } : {}),
     ...(isMachine
       ? {
           production_line_id: num(production_line_id),

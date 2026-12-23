@@ -40,6 +40,7 @@ class IndustrialAssetRows
     private const CRITICALITY = 19;
     private const COUNTER = 20;
     private const COUNTER_DATE = 21;
+    private const ASSET_CODE = 22;
 
     private const MAX_DEPTH = 3;
 
@@ -59,10 +60,10 @@ class IndustrialAssetRows
     ) {
     }
 
-    /** A row is handled here when any of N-V is filled. */
+    /** A row is handled here when any of N-W is filled. */
     public function isIndustrialRow(array $row): bool
     {
-        for ($i = self::DOMAIN; $i <= self::COUNTER_DATE; $i++) {
+        for ($i = self::DOMAIN; $i <= self::ASSET_CODE; $i++) {
             if (trim((string) ($row[$i] ?? '')) !== '') {
                 return true;
             }
@@ -142,7 +143,15 @@ class IndustrialAssetRows
             $errors['line_position'] = 'Line Position must be a whole number from 1.';
         }
 
+        $assetCode = trim((string) ($rowData[self::ASSET_CODE] ?? ''));
+        if ($assetCode !== '' && $domain !== AssetDomainEnum::INDUSTRIAL) {
+            $errors['asset_code'] = 'Asset ID is for Industrial assets only.';
+        } elseif (mb_strlen($assetCode) > 100) {
+            $errors['asset_code'] = 'Asset ID can be 100 characters at most.';
+        }
+
         $fields = [
+            'asset_code' => $assetCode !== '' ? $assetCode : null,
             'asset_domain' => $domain,
             'industrial_level' => $level,
             'line_area' => trim((string) ($rowData[self::AREA] ?? '')) ?: null,

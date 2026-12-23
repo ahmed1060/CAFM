@@ -1,6 +1,9 @@
 // V7 parts catalog (owner, Dec 23): the spare parts of an Industrial work order on the phone. The
 // part is picked from the work order's machine's list only; the server checks it again. Adding
 // needs work_orders.execute, as on the web. A Facility work order shows nothing here, as before.
+// The picker searches the machine's list on the server and shows the first 25 matches.
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:tameer_client/core/di/injection_container.dart';
@@ -55,7 +58,7 @@ class _WorkOrderPartsSectionState extends State<WorkOrderPartsSection> {
       isScrollControlled: true,
       backgroundColor: AppColors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
-      builder: (_) => _PickPartSheet(workOrderId: widget.workOrderId, parts: _options!.parts, api: _api),
+      builder: (_) => _PickPartSheet(workOrderId: widget.workOrderId, options: _options!, api: _api),
     );
     if (saved == true) _load();
   }
@@ -99,10 +102,10 @@ class _WorkOrderPartsSectionState extends State<WorkOrderPartsSection> {
 }
 
 class _PickPartSheet extends StatefulWidget {
-  const _PickPartSheet({required this.workOrderId, required this.parts, required this.api});
+  const _PickPartSheet({required this.workOrderId, required this.options, required this.api});
 
   final int workOrderId;
-  final List<MachinePart> parts;
+  final PartOptions options;
   final SparePartsApi api;
 
   @override
@@ -111,15 +114,33 @@ class _PickPartSheet extends StatefulWidget {
 
 class _PickPartSheetState extends State<_PickPartSheet> {
   final _quantity = TextEditingController(text: '1');
+  late PartOptions _matches = widget.options;
   String _search = '';
+  Timer? _debounce;
   MachinePart? _picked;
   bool _used = false;
   bool _saving = false;
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _quantity.dispose();
     super.dispose();
+  }
+
+  void _searchChanged(String value) {
+    _search = value.trim();
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () async {
+      final search = _search;
+      try {
+        final lang = Localizations.maybeLocaleOf(context)?.languageCode ?? 'en';
+        final found = await widget.api.partOptions(widget.workOrderId, lang: lang, search: search);
+        if (mounted && search == _search) setState(() => _matches = found);
+      } catch (_) {
+        // Keep the last matches; the next keystroke tries again.
+      }
+    });
   }
 
   Future<void> _save() async {
@@ -143,8 +164,13 @@ class _PickPartSheetState extends State<_PickPartSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final query = _search.trim().toLowerCase();
-    final shown = widget.parts.where((p) => query.isEmpty || p.label.toLowerCase().contains(query)).take(100).toList();
+    final picked = _picked;
+    // The picked part stays in the list while the user searches for something else.
+    final shown = [
+      if (picked != null && !_matches.parts.any((p) => p.id == picked.id)) picked,
+      ..._matches.parts,
+    ];
+    final more = _matches.total - _matches.parts.length;
     return Padding(
       padding: EdgeInsets.only(left: 16, right: 16, top: 16, bottom: MediaQuery.of(context).viewInsets.bottom + 16),
       child: SizedBox(
@@ -155,9 +181,14 @@ class _PickPartSheetState extends State<_PickPartSheet> {
             Text(l10n.pickFromMachineList, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             TextField(
-              decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: l10n.searchSpareParts, isDense: true, border: const OutlineInputBorder()),
-              onChanged: (v) => setState(() => _search = v),
+              decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: l10n.searchMachineParts, isDense: true, border: const OutlineInputBorder()),
+              onChanged: _searchChanged,
             ),
+            if (more > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(l10n.moreMatchingParts(more), style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              ),
             Expanded(
               child: ListView(children: [
                 for (final part in shown)

@@ -1,6 +1,9 @@
 // V7 parts catalog (owner, Dec 23): a machine's spare parts list on the phone, opened from the
 // scanned asset. Anyone who can see the asset sees the list; the Add form shows only when the
 // server says the user may manage parts (spare_parts.manage). Empty stock means unknown, not 0.
+// The server pages and searches the list: 25 parts at a time, "Show more" for the next page.
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:tameer_client/core/di/injection_container.dart';
@@ -42,7 +45,7 @@ class _MachinePartsButtonState extends State<MachinePartsButton> {
       width: double.infinity,
       child: OutlinedButton.icon(
         icon: const Icon(Icons.build_outlined),
-        label: Text(l10n.sparePartsCount(list.parts.length)),
+        label: Text(l10n.sparePartsCount(list.total)),
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => MachinePartsPage(assetId: widget.assetId, api: _api)),
         ),
@@ -64,8 +67,11 @@ class MachinePartsPage extends StatefulWidget {
 class _MachinePartsPageState extends State<MachinePartsPage> {
   late final SparePartsApi _api = widget.api ?? SparePartsApi(getIt<Dio>());
   MachinePartsList? _list;
+  List<MachinePart> _parts = const [];
   bool _failed = false;
+  bool _loadingMore = false;
   String _search = '';
+  Timer? _debounce;
 
   @override
   void initState() {
@@ -74,14 +80,46 @@ class _MachinePartsPageState extends State<MachinePartsPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  String get _lang => Localizations.maybeLocaleOf(context)?.languageCode ?? 'en';
+
+  /// The first page, for the search as it stands.
   Future<void> _load() async {
+    final search = _search;
     try {
-      final lang = Localizations.maybeLocaleOf(context)?.languageCode ?? 'en';
-      final list = await _api.machineParts(widget.assetId, lang: lang);
-      if (mounted) setState(() { _list = list; _failed = false; });
+      final list = await _api.machineParts(widget.assetId, lang: _lang, search: search);
+      if (!mounted || search != _search) return;
+      setState(() { _list = list; _parts = list.parts; _failed = false; });
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
+  }
+
+  Future<void> _loadMore() async {
+    final list = _list;
+    if (list == null || !list.hasMore || _loadingMore) return;
+    setState(() => _loadingMore = true);
+    final search = _search;
+    try {
+      final next = await _api.machineParts(widget.assetId, lang: _lang, search: search, page: list.currentPage + 1);
+      if (!mounted || search != _search) return;
+      setState(() { _list = next; _parts = [..._parts, ...next.parts]; });
+    } catch (_) {
+      // The button stays; a second tap tries again.
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
+  }
+
+  void _searchChanged(String value) {
+    _search = value.trim();
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), _load);
   }
 
   Future<void> _add() async {
@@ -99,11 +137,8 @@ class _MachinePartsPageState extends State<MachinePartsPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final list = _list;
-    final query = _search.trim().toLowerCase();
-    final parts = (list?.parts ?? const <MachinePart>[]).where((p) => query.isEmpty ||
-        [p.partNumber, p.description, p.maker, p.assemblyNo, p.position]
-            .whereType<String>()
-            .any((v) => v.toLowerCase().contains(query))).toList();
+    final parts = _parts;
+    final left = (list?.total ?? 0) - parts.length;
 
     return Scaffold(
       backgroundColor: AppColors.white,
@@ -134,11 +169,11 @@ class _MachinePartsPageState extends State<MachinePartsPage> {
                       TextField(
                         decoration: InputDecoration(
                           prefixIcon: const Icon(Icons.search),
-                          hintText: l10n.searchSpareParts,
+                          hintText: l10n.searchMachineParts,
                           isDense: true,
                           border: const OutlineInputBorder(),
                         ),
-                        onChanged: (v) => setState(() => _search = v),
+                        onChanged: _searchChanged,
                       ),
                       const SizedBox(height: 12),
                       if (parts.isEmpty)
@@ -147,6 +182,15 @@ class _MachinePartsPageState extends State<MachinePartsPage> {
                           child: Text(l10n.noSparePartsOnMachine, textAlign: TextAlign.center),
                         ),
                       for (final part in parts) MachinePartTile(part: part, machineId: widget.assetId),
+                      if (list.hasMore && left > 0)
+                        Center(
+                          child: TextButton(
+                            onPressed: _loadingMore ? null : _loadMore,
+                            child: _loadingMore
+                                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                : Text(l10n.loadMoreParts(left)),
+                          ),
+                        ),
                     ],
                   ),
                 ),

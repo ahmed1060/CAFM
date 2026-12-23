@@ -34,6 +34,8 @@ class StoreAssetRequest extends FormRequest
     {
         return [
             'serial_number' => ['nullable', 'string', 'max:255', Rule::unique('assets', 'serial_number')->whereNull('deleted_at')],
+            // V7 parts catalog: the Asset ID, Industrial only, unique per site (checked in AssetService).
+            'asset_code' => ['nullable', 'string', 'max:100'],
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
             'name.ar' => ['required', 'string', 'max:255'],

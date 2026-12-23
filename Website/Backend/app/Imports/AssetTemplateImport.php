@@ -132,7 +132,7 @@ class AssetTemplateImport
     {
         $values = [];
         $colIndex = 0;
-        foreach (range('A', 'V') as $col) {
+        foreach (range('A', 'W') as $col) {
             $coord = $col . $row;
             if (in_array($colIndex, self::DATE_COLUMNS, true)) {
                 $values[] = $this->getCellFormattedValue($sheet, $coord);

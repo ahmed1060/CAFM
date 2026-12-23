@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AssetDomainEnum;
 use App\Enums\SystemLogAction;
 use App\Enums\WorkOrderStatusEnum;
 use App\Models\Asset;
@@ -14,6 +15,7 @@ use App\Support\NumberSequence;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class AssetService extends BaseService
@@ -59,6 +61,8 @@ class AssetService extends BaseService
             );
         }
 
+        $data = $this->withAssetCode($data, null);
+
         /** @var Asset $asset */
         $asset = parent::create($data);
 
@@ -84,6 +88,7 @@ class AssetService extends BaseService
     public function update($model, array $data)
     {
         $before = $model->fresh()->systemLogSnapshot();
+        $data = $this->withAssetCode($data, $model);
         /** @var Asset $asset */
         $asset = parent::update($model, $data);
         $asset = $asset->fresh();
@@ -98,6 +103,54 @@ class AssetService extends BaseService
         }
 
         return $asset;
+    }
+
+    /**
+     * V7 parts catalog: the Asset ID (asset_code), Industrial assets only, unique per site.
+     * A new Industrial asset, or one that becomes Industrial, starts with its serial number when
+     * no Asset ID is given (the V7 data has them equal), so the parts file can find it.
+     * A Facility asset has none.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     *
+     * @throws ValidationException
+     */
+    private function withAssetCode(array $data, ?Asset $model): array
+    {
+        $domain = (int) ($data['asset_domain'] ?? $model?->asset_domain ?? AssetDomainEnum::FACILITY);
+        if ($domain !== AssetDomainEnum::INDUSTRIAL) {
+            if (array_key_exists('asset_code', $data) && trim((string) $data['asset_code']) !== '') {
+                throw ValidationException::withMessages(['asset_code' => 'Only Industrial assets have an Asset ID.']);
+            }
+            unset($data['asset_code']);
+            if ($model?->asset_code !== null) {
+                $data['asset_code'] = null;
+            }
+
+            return $data;
+        }
+
+        if (array_key_exists('asset_code', $data)) {
+            $code = trim((string) $data['asset_code']);
+            $data['asset_code'] = $code !== '' ? $code : null;
+        } elseif ($model === null || $model->asset_code === null) {
+            $serial = (string) ($data['serial_number'] ?? $model?->serial_number ?? '');
+            if ($serial !== '' && strlen($serial) <= 100) {
+                $data['asset_code'] = $serial;
+            }
+        }
+
+        $code = $data['asset_code'] ?? null;
+        $siteId = $data['site_id'] ?? $model?->site_id;
+        if ($code !== null && $siteId !== null && Asset::query()
+            ->where('site_id', $siteId)->where('asset_code', $code)
+            ->when($model, fn ($q) => $q->whereKeyNot($model->id))
+            ->exists()) {
+            throw ValidationException::withMessages(['asset_code' => "The Asset ID {$code} is already used by another asset at this site."]);
+        }
+
+        return $data;
     }
 
     /**

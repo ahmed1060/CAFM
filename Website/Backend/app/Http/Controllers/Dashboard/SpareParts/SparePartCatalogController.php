@@ -33,6 +33,17 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class SparePartCatalogController extends Controller
 {
+    /**
+     * How many machines a part is on. A part can sit in several places on one machine (two
+     * assemblies, two positions), so this counts machines, not places.
+     *
+     * @return array<string, \Closure>
+     */
+    private static function machineCount(): array
+    {
+        return ['places as machines_count' => fn ($query) => $query->select(\Illuminate\Support\Facades\DB::raw('count(distinct asset_id)'))];
+    }
+
     public function __construct(
         private SparePartCatalogService $catalog,
         private QueuedImportService $queuedImportService,
@@ -69,7 +80,7 @@ class SparePartCatalogController extends Controller
                 'stocks' => fn ($q) => $siteId !== null ? $q->where('site_id', $siteId) : $q->whereRaw('1 = 0'),
                 'supplierLinks.supplier:id,name',
             ])
-            ->withCount('places')
+            ->withCount(self::machineCount())
             ->orderBy('part_number')
             ->paginate($data['per_page'] ?? 25);
 
@@ -102,7 +113,7 @@ class SparePartCatalogController extends Controller
         return response()->json(['message' => 'Stock saved', 'data' => $this->row($part->load([
             'stocks' => fn ($q) => $q->where('site_id', $siteId),
             'supplierLinks.supplier:id,name',
-        ])->loadCount('places'))]);
+        ])->loadCount(self::machineCount()))]);
     }
 
     public function saveSupplier(SaveSparePartSupplierRequest $request, string $id): JsonResponse
@@ -111,7 +122,7 @@ class SparePartCatalogController extends Controller
         $data = $request->validated();
         $this->catalog->saveSupplier($part, $data['name'], $data);
 
-        return response()->json(['message' => 'Supplier saved', 'data' => $this->row($part->load('supplierLinks.supplier:id,name')->loadCount('places'))]);
+        return response()->json(['message' => 'Supplier saved', 'data' => $this->row($part->load('supplierLinks.supplier:id,name')->loadCount(self::machineCount()))]);
     }
 
     public function removeSupplier(Request $request, string $id, string $supplierId): JsonResponse
@@ -179,7 +190,7 @@ class SparePartCatalogController extends Controller
             'category' => $part->category,
             'spare_class' => $part->spare_class,
             'unit' => $part->unit,
-            'machines_count' => (int) ($part->places_count ?? 0),
+            'machines_count' => (int) ($part->machines_count ?? 0),
             'stock' => [
                 'quantity_on_hand' => $stock?->quantity_on_hand !== null ? (float) $stock->quantity_on_hand : null,
                 'min_stock' => $stock?->min_stock !== null ? (float) $stock->min_stock : null,

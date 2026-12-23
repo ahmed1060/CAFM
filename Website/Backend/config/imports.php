@@ -92,4 +92,10 @@ return [
         ImportBatchType::SPARE_PARTS => ['name' => 'Spare Parts', 'start_row' => 2],
     ],
 
+    /*
+    | The parts import writes the sheet's rows once to a plain file here, so each chunk reads its
+    | rows from it instead of reading the whole workbook again. Files older than two days go.
+    */
+    'row_cache_path' => env('IMPORT_ROW_CACHE_PATH', storage_path('app/import-cache')),
+
 ];

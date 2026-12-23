@@ -50,10 +50,14 @@ class SparePartCatalogTest extends TestCase
     /** @var list<string> */
     private array $files = [];
 
+    private string $cacheDir;
+
     protected function setUp(): void
     {
         parent::setUp();
         $this->seed(RolePermissionSeeder::class);
+        $this->cacheDir = sys_get_temp_dir().'/parts-cache-'.Str::random(8);
+        config(['imports.row_cache_path' => $this->cacheDir]);
     }
 
     protected function tearDown(): void
@@ -61,6 +65,10 @@ class SparePartCatalogTest extends TestCase
         foreach ($this->files as $file) {
             @unlink($file);
         }
+        foreach (glob($this->cacheDir.'/*') ?: [] as $file) {
+            @unlink($file);
+        }
+        @rmdir($this->cacheDir);
         parent::tearDown();
     }
 
@@ -69,10 +77,14 @@ class SparePartCatalogTest extends TestCase
      *
      * @param  list<array<string, mixed>>  $rows  column name => value
      */
-    private function partsFile(array $rows, string $sheet = 'Spare Parts'): string
+    private function partsFile(array $rows, string $sheet = 'Spare Parts', array $before = []): string
     {
         $book = new Spreadsheet();
-        $ws = $book->getActiveSheet()->setTitle($sheet);
+        foreach ($before as $i => $name) {
+            $other = $i === 0 ? $book->getActiveSheet() : $book->createSheet();
+            $other->setTitle($name)->setCellValue('A1', 'Notes');
+        }
+        $ws = ($before === [] ? $book->getActiveSheet() : $book->createSheet())->setTitle($sheet);
         $ws->setCellValue('A1', 'Invented spare parts list for tests');
         $ws->fromArray(self::COLUMNS, null, 'A3');
         foreach ($rows as $i => $row) {
@@ -89,10 +101,11 @@ class SparePartCatalogTest extends TestCase
         return app(SparePartTemplateImport::class)->import($file, ['site_id' => $site->id]);
     }
 
-    private function machineWithSerial(Site $site, string $serial): Asset
+    /** A machine whose Asset ID is given; its maker's serial is something else, so the file must match on the Asset ID. */
+    private function machineWithAssetId(Site $site, string $assetId): Asset
     {
         $machine = $this->makeMachine($site);
-        $machine->update(['serial_number' => $serial]);
+        $machine->update(['asset_code' => $assetId, 'serial_number' => 'MAKER-'.Str::random(6)]);
 
         return $machine;
     }
@@ -129,9 +142,12 @@ class SparePartCatalogTest extends TestCase
     public function test_the_file_fills_the_catalog_and_each_machines_list(): void
     {
         $site = $this->makeSite();
-        $filler = $this->machineWithSerial($site, 'M-100');
-        $capper = $this->machineWithSerial($site, 'M-200');
+        $filler = $this->machineWithAssetId($site, 'M-100');
+        $capper = $this->machineWithAssetId($site, 'M-200');
+        // A Facility asset has no Asset ID, so its serial number finds nothing.
         $this->makeAsset($site, ['serial_number' => 'F-1', 'asset_domain' => AssetDomainEnum::FACILITY]);
+        // A machine whose serial number is in the file but whose Asset ID is not.
+        $this->makeMachine($site)->update(['serial_number' => 'S-9', 'asset_code' => 'OTHER-9']);
 
         $result = $this->import($site, $this->partsFile([
             ['Asset ID' => 'M-100', 'Maker' => 'MakerCo', 'Assembly No' => 'A1', 'Pos' => '10', 'Part number' => '0-900-11',
@@ -144,13 +160,15 @@ class SparePartCatalogTest extends TestCase
                 'Stock on hand' => 'lots'],
             ['Asset ID' => 'NOPE', 'Part number' => 'Z-1', 'Description (EN)' => 'Nothing'],
             ['Asset ID' => 'F-1', 'Part number' => 'Z-2', 'Description (EN)' => 'Facility pump part'],
+            ['Asset ID' => 'S-9', 'Part number' => 'Z-3', 'Description (EN)' => 'Found by serial'],
         ]));
 
         $this->assertCount(3, $result['created']);
         $messages = collect($result['errors'])->pluck('message', 'row');
         $this->assertStringContainsString('Stock on hand', $messages[6]);
-        $this->assertStringContainsString('No asset with serial number', $messages[7]);
-        $this->assertStringContainsString('not an Industrial machine', $messages[8]);
+        $this->assertStringContainsString('No asset with Asset ID "NOPE"', $messages[7]);
+        $this->assertStringContainsString('No asset with Asset ID "F-1"', $messages[8]);
+        $this->assertStringContainsString('No asset with Asset ID "S-9"', $messages[9]);
 
         $this->assertSame(2, SparePart::query()->count());
         $seal = SparePart::query()->where('part_number', '0-900-11')->sole();
@@ -175,7 +193,7 @@ class SparePartCatalogTest extends TestCase
     public function test_an_empty_cell_in_a_later_file_keeps_the_stored_value_and_loading_twice_adds_nothing(): void
     {
         $site = $this->makeSite();
-        $this->machineWithSerial($site, 'M-100');
+        $this->machineWithAssetId($site, 'M-100');
         $row = ['Asset ID' => 'M-100', 'Maker' => 'MakerCo', 'Assembly No' => 'A1', 'Pos' => '10', 'Part number' => 'P-1',
             'Description (EN)' => 'Seal ring', 'Stock on hand' => 5, 'Min stock' => 2];
 
@@ -202,10 +220,88 @@ class SparePartCatalogTest extends TestCase
         $this->assertStringContainsString('"Asset ID" column', $result['errors'][0]['message']);
     }
 
+    public function test_the_sheet_is_found_in_any_capitals_or_by_its_header(): void
+    {
+        $site = $this->makeSite();
+        $this->machineWithAssetId($site, 'M-100');
+        $row = [['Asset ID' => 'M-100', 'Part number' => 'P-1', 'Description (EN)' => 'Seal']];
+
+        $result = $this->import($site, $this->partsFile($row, ' spare PARTS', ['Cover']));
+        $this->assertCount(1, $result['created']);
+
+        // Renamed, and not the first sheet: found because its header has Asset ID and Part number.
+        $result = $this->import($site, $this->partsFile([['Asset ID' => 'M-100', 'Part number' => 'P-2', 'Description (EN)' => 'Belt']], 'Sheet1 (2)', ['Readme', 'Legend']));
+        $this->assertCount(1, $result['created']);
+        $this->assertSame('Sheet1 (2)', SparePartTemplateImport::sheetFor($this->files[1])['name']);
+    }
+
+    public function test_chunks_read_their_rows_from_one_cache_file_and_give_the_same_result(): void
+    {
+        $site = $this->makeSite();
+        $this->machineWithAssetId($site, 'M-100');
+        $rows = [];
+        for ($i = 1; $i <= 30; $i++) {
+            $rows[] = ['Asset ID' => 'M-100', 'Part number' => 'P-'.$i, 'Description (EN)' => 'Part '.$i, 'Qty' => $i];
+        }
+        $rows[9] = []; // an empty row in the middle is skipped
+        $file = $this->partsFile($rows);
+        $import = app(SparePartTemplateImport::class);
+
+        // Rows 4 to 33; chunks as the queue plans them, from row 2.
+        $created = [];
+        foreach ([[2, 11], [12, 21], [22, 31], [32, 41]] as [$from, $to]) {
+            $created = array_merge($created, $import->import($file, ['site_id' => $site->id], $from, $to)['created']);
+        }
+
+        $this->assertCount(29, $created);
+        $this->assertSame(array_values(array_diff(range(4, 33), [13])), array_column($created, 'row'));
+        $this->assertSame(29, AssetSparePart::query()->count());
+        $this->assertCount(1, glob($this->cacheDir.'/spare-parts-*.csv'));
+        $this->assertEqualsWithDelta(30.0, AssetSparePart::query()->whereHas('sparePart', fn ($q) => $q->where('part_number', 'P-30'))->value('quantity'), 0.001);
+    }
+
+    public function test_units_are_mapped_and_an_unknown_unit_is_kept_as_written(): void
+    {
+        $site = $this->makeSite();
+        $this->machineWithAssetId($site, 'M-100');
+
+        $this->import($site, $this->partsFile([
+            ['Asset ID' => 'M-100', 'Part number' => 'P-1', 'Description (EN)' => 'Part', 'Unit' => 'Stk.'],
+            ['Asset ID' => 'M-100', 'Part number' => 'P-2', 'Description (EN)' => 'Part', 'Unit' => 'PCE'],
+            ['Asset ID' => 'M-100', 'Part number' => 'P-3', 'Description (EN)' => 'Part', 'Unit' => 'Satz'],
+            ['Asset ID' => 'M-100', 'Part number' => 'P-4', 'Description (EN)' => 'Part', 'Unit' => 'MTR'],
+            ['Asset ID' => 'M-100', 'Part number' => 'P-5', 'Description (EN)' => 'Part', 'Unit' => 'Roll'],
+            ['Asset ID' => 'M-100', 'Part number' => 'P-6', 'Description (EN)' => 'Part'],
+        ]));
+
+        $units = AssetSparePart::query()->with('sparePart')->get()
+            ->mapWithKeys(fn ($p) => [$p->sparePart->part_number => $p->unit ?? $p->sparePart->unit])->all();
+        $this->assertSame(['P-1' => 'pcs', 'P-2' => 'pcs', 'P-3' => 'set', 'P-4' => 'm', 'P-5' => 'Roll', 'P-6' => null], $units);
+    }
+
+    public function test_rows_that_land_on_a_place_already_on_the_machine_are_reported(): void
+    {
+        $site = $this->makeSite();
+        $this->machineWithAssetId($site, 'M-100');
+        $same = ['Asset ID' => 'M-100', 'Assembly No' => 'A1', 'Pos' => '10', 'Part number' => 'P-1', 'Description (EN)' => 'Seal'];
+
+        $result = $this->import($site, $this->partsFile([$same + ['Qty' => 1], $same + ['Qty' => 4], $same + ['Qty' => 2]]));
+
+        $this->assertCount(3, $result['created']);
+        $this->assertSame(1, AssetSparePart::query()->count());
+        $merged = collect($result['errors'])->firstWhere('kind', 'merged');
+        $this->assertSame([2, 5], [$merged['count'], $merged['row']]);
+        $this->assertEqualsWithDelta(2.0, AssetSparePart::query()->value('quantity'), 0.001);
+
+        $this->artisan('spare-parts:import', ['file' => $this->partsFile([$same, $same]), '--site' => $site->id])
+            ->expectsOutputToContain('updated a place already on the machine')
+            ->assertSuccessful();
+    }
+
     public function test_the_import_command_loads_the_file_and_prints_counts(): void
     {
         $site = $this->makeSite();
-        $this->machineWithSerial($site, 'M-100');
+        $this->machineWithAssetId($site, 'M-100');
         $file = $this->partsFile([
             ['Asset ID' => 'M-100', 'Part number' => 'P-1', 'Description (EN)' => 'Seal'],
             ['Asset ID' => 'M-100', 'Part number' => 'P-2', 'Description (EN)' => 'Belt'],
@@ -291,6 +387,51 @@ class SparePartCatalogTest extends TestCase
     }
 
     // ---- Catalog, stock and suppliers -----------------------------------------------------------
+
+    public function test_the_machine_list_and_the_work_order_picker_page_and_search_on_the_server(): void
+    {
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $catalog = app(\App\Services\Industrial\SparePartCatalogService::class);
+        $user = User::factory()->create();
+        for ($i = 1; $i <= 30; $i++) {
+            $catalog->addToMachine($machine, ['part_number' => sprintf('P-%02d', $i), 'description' => $i === 7 ? 'Drive belt' : 'Seal '.$i,
+                'maker' => 'MakerCo', 'assembly_no' => 'A'.($i % 3), 'assembly_group' => $i === 12 ? 'Conveyor head' : 'Frame', 'position' => (string) $i], $user);
+        }
+        $technician = $this->makeUser(UserRoleEnum::TECHNICIAN, $site);
+        $order = $this->workOrder($site, $machine, $technician);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN, $site));
+
+        $this->getJson("/api/v1/assets/{$machine->id}/spare-parts")->assertOk()
+            ->assertJsonCount(25, 'data')->assertJsonPath('pagination.total', 30)->assertJsonPath('pagination.last_page', 2);
+        $this->getJson("/api/v1/assets/{$machine->id}/spare-parts?page=2&per_page=25")->assertOk()->assertJsonCount(5, 'data');
+        $this->getJson("/api/v1/assets/{$machine->id}/spare-parts?search=belt")->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.part_number', 'P-07');
+        $this->getJson("/api/v1/assets/{$machine->id}/spare-parts?search=conveyor")->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.part_number', 'P-12');
+        $this->getJson("/api/v1/assets/{$machine->id}/spare-parts?per_page=500")->assertUnprocessable();
+
+        $this->getJson("/api/v1/work-orders/{$order->id}/part-options?search=P-2&per_page=5")->assertOk()
+            ->assertJsonCount(5, 'data')->assertJsonPath('pagination.total', 10);
+    }
+
+    public function test_the_catalog_counts_machines_not_places(): void
+    {
+        $site = $this->makeSite();
+        $first = $this->makeMachine($site);
+        $second = $this->makeMachine($site);
+        $catalog = app(\App\Services\Industrial\SparePartCatalogService::class);
+        $user = User::factory()->create();
+        // The same part twice on the first machine (two positions) and once on the second.
+        foreach ([[$first, '1'], [$first, '2'], [$second, '1']] as [$machine, $pos]) {
+            $catalog->addToMachine($machine, ['part_number' => 'P-1', 'description' => 'Seal', 'maker' => 'MakerCo', 'position' => $pos], $user);
+        }
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN, $site));
+
+        $this->assertSame(3, AssetSparePart::query()->count());
+        $this->getJson('/api/v1/parts-catalog')->assertOk()->assertJsonPath('data.0.machines_count', 2);
+    }
+
 
     public function test_the_catalog_shows_stock_per_site_and_finds_parts_below_min_stock(): void
     {

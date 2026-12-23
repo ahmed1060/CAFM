@@ -76,10 +76,16 @@ class WorkOrderPartController extends Controller
     public function options(Request $request, string $workOrderId): JsonResponse
     {
         $workOrder = $this->workOrder($request, $workOrderId);
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+        $page = $this->service->optionsFor($workOrder, $filters['search'] ?? null, (int) ($filters['per_page'] ?? 25));
 
         return response()->json([
             'message' => 'Spare part options retrieved successfully',
-            'data' => AssetSparePartResource::collection($this->service->optionsFor($workOrder)),
+            'data' => $page ? AssetSparePartResource::collection($page->getCollection()) : [],
+            'pagination' => $page ? \App\Services\Industrial\SparePartCatalogService::pagination($page) : ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 0],
             'meta' => [
                 'industrial' => $this->service->isIndustrial($workOrder),
                 'has_machine' => $workOrder->asset_id !== null,

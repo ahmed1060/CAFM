@@ -497,5 +497,8 @@
   "pickPartAndQuantity": "اختار قطعة واكتب كمية أكبر من صفر.",
   "alreadyFitted": "اتركّبت خلاص",
   "recordFittedPart": "سجّل القطعة اللي اتركّبت",
-  "requestPart": "اطلب القطعة"
+  "requestPart": "اطلب القطعة",
+  "searchMachineParts": "رقم القطعة أو الوصف أو المجموعة أو المكان",
+  "loadMoreParts": "اعرض أكتر (فاضل {count})",
+  "moreMatchingParts": "في {count} نتيجة كمان. اكتب أكتر عشان القائمة تصغر."
 }

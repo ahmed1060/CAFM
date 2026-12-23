@@ -26,6 +26,7 @@ type Values = {
   line_area?: string;
   line_position?: string;
   criticality?: string;
+  asset_code?: string;
 };
 
 // Site domain (Dec 22): 1 Facility, 2 Industrial, 3 Both. A Facility-only site can't hold
@@ -166,6 +167,11 @@ export default function IndustrialFields({
               )}
             />
           </SimpleGrid>
+
+          {/* Asset ID (Dec 23): the plant's own number for the asset, unique at the site. The parts file finds machines by it. */}
+          <BaseField label={t("industrial.asset_code")} helperText={t("industrial.asset_code_help")} error={errors.asset_code?.message}>
+            <Input maxLength={100} placeholder={t("industrial.asset_code_placeholder")} {...register("asset_code")} />
+          </BaseField>
 
           {needsParent && (
             <Controller

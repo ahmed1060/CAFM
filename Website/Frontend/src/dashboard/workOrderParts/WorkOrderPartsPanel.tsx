@@ -3,12 +3,14 @@
 // the buttons a user sees come from the backend's `can` on each part. A part fitted without a
 // request is recorded straight as used. Success and error messages come from the API client.
 // V7 parts catalog (Dec 23): on an Industrial work order the part is picked from its machine's
-// parts list only (part-options); a Facility work order keeps the free-text form.
+// parts list only (part-options, searched on the server); a Facility work order keeps the
+// free-text form. A picked part brings its own unit, even one that isn't in the list; only a part
+// with no unit lets the user choose one.
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { Badge, Button, HStack, Heading, Input, Table, Text, VStack } from "@chakra-ui/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPackage, LuPackageCheck } from "react-icons/lu";
 import {
@@ -19,10 +21,9 @@ import {
   useGetWorkOrderParts,
   useMoveWorkOrderPart,
 } from "./workOrderParts.hooks";
-import { partLabel, useGetWorkOrderPartOptions } from "@/dashboard/spareParts/spareParts.hooks";
+import { type MachinePart, UNITS, partLabel, useGetWorkOrderPartOptions } from "@/dashboard/spareParts/spareParts.hooks";
 
 const CLOSED = 8; // WorkOrderStatusEnum::CLOSED
-const UNITS = ["pcs", "set", "m", "l", "kg"];
 
 const STATUS_COLOR: Record<number, string> = {
   [PART_STATUS.REQUESTED]: "orange",
@@ -61,14 +62,26 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
   const parts = data?.data?.data ?? [];
   const addPart = useAddWorkOrderPart(workOrderId);
   const movePart = useMoveWorkOrderPart(workOrderId);
-  const { data: optionsData } = useGetWorkOrderPartOptions(workOrderId);
+  const [partSearchInput, setPartSearchInput] = useState("");
+  const [partSearch, setPartSearch] = useState("");
+  useEffect(() => {
+    const id = setTimeout(() => setPartSearch(partSearchInput.trim()), 350);
+    return () => clearTimeout(id);
+  }, [partSearchInput]);
+  const { data: optionsData } = useGetWorkOrderPartOptions(workOrderId, { search: partSearch });
   const industrial = !!optionsData?.data?.meta?.industrial;
   const hasMachine = !!optionsData?.data?.meta?.has_machine;
-  const machineParts = optionsData?.data?.data ?? [];
+  const matches = optionsData?.data?.data ?? [];
+  const moreMatches = Math.max(0, (optionsData?.data?.pagination?.total ?? matches.length) - matches.length);
 
   const [mode, setMode] = useState<Mode>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [picked, setPicked] = useState<MachinePart | null>(null);
   const [pending, setPending] = useState<Pending>(null);
+  // The picked part stays in the list while the user searches for something else.
+  const machineParts = picked && !matches.some((p) => p.id === picked.id) ? [picked, ...matches] : matches;
+  const unitFixed = industrial && !!picked?.unit;
+  const unitOptions = draft.unit && !UNITS.includes(draft.unit) ? [draft.unit, ...UNITS] : UNITS;
 
   const quantity = Number(draft.quantity);
   const valid = quantity > 0 && (industrial ? draft.place_id !== "" : draft.description.trim() !== "");
@@ -76,6 +89,8 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
   const closeForm = () => {
     setMode(null);
     setDraft(emptyDraft);
+    setPicked(null);
+    setPartSearchInput("");
   };
   const save = () => {
     if (!valid || !mode) return;
@@ -154,14 +169,22 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
             </Text>
             <HStack gap={2} flexWrap="wrap">
               {industrial ? (
-                <BaseSelect size="sm" flex="1" minW="280px" placeholder={t("spare_parts.pick_from_machine")}
-                  options={machineParts.map((p) => ({ label: partLabel(p), value: String(p.id) }))}
-                  value={draft.place_id ? [draft.place_id] : []}
-                  onValueChange={(e) => {
-                    const id = String(e.value[0] ?? "");
-                    const picked = machineParts.find((p) => String(p.id) === id);
-                    setDraft({ ...draft, place_id: id, unit: picked?.unit && UNITS.includes(picked.unit) ? picked.unit : draft.unit });
-                  }} />
+                <VStack alignItems="stretch" gap={1} flex="1" minW="280px">
+                  <Input size="sm" placeholder={t("spare_parts.search_machine_hint")} value={partSearchInput}
+                    onChange={(e) => setPartSearchInput(e.target.value)} />
+                  <BaseSelect size="sm" placeholder={t("spare_parts.pick_from_machine")}
+                    options={machineParts.map((p) => ({ label: partLabel(p), value: String(p.id) }))}
+                    value={draft.place_id ? [draft.place_id] : []}
+                    onValueChange={(e) => {
+                      const id = String(e.value[0] ?? "");
+                      const part = machineParts.find((p) => String(p.id) === id) ?? null;
+                      setPicked(part);
+                      setDraft({ ...draft, place_id: id, unit: part?.unit || draft.unit });
+                    }} />
+                  {moreMatches > 0 && (
+                    <Text fontSize="xs" color="gray.500">{t("spare_parts.more_matches", { count: moreMatches })}</Text>
+                  )}
+                </VStack>
               ) : (
                 <>
                   <Input size="sm" maxW="180px" placeholder={t("industrial.parts.part_number")} value={draft.part_number}
@@ -172,8 +195,9 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
               )}
               <Input size="sm" maxW="90px" type="number" min={0} step="any" placeholder={t("industrial.parts.quantity")}
                 value={draft.quantity} onChange={(e) => setDraft({ ...draft, quantity: e.target.value })} />
-              <BaseSelect size="sm" w="110px" options={UNITS.map((u) => ({ label: t(`industrial.parts.units.${u}`), value: u }))}
-                value={[draft.unit]} onValueChange={(e) => setDraft({ ...draft, unit: String(e.value[0] ?? "pcs") })} />
+              <BaseSelect size="sm" w="110px" disabled={unitFixed}
+                options={unitOptions.map((u) => ({ label: t(`industrial.parts.units.${u}`, { defaultValue: u }), value: u }))}
+                value={[draft.unit]} onValueChange={(e) => setDraft({ ...draft, unit: String(e.value[0] ?? draft.unit) })} />
             </HStack>
             {mode === "request" ? (
               <Input size="sm" placeholder={t("industrial.parts.reason")} value={draft.reason}

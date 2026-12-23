@@ -38,10 +38,16 @@ class MachineSparePartController extends Controller
     {
         $asset = $this->asset($assetId);
         $industrial = (int) $asset->asset_domain === AssetDomainEnum::INDUSTRIAL;
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+        $page = $industrial ? $this->catalog->pageFor($asset, $filters['search'] ?? null, (int) ($filters['per_page'] ?? 25)) : null;
 
         return response()->json([
             'message' => 'Spare parts list retrieved successfully',
-            'data' => $industrial ? AssetSparePartResource::collection($this->catalog->listFor($asset)) : [],
+            'data' => $page ? AssetSparePartResource::collection($page->getCollection()) : [],
+            'pagination' => $page ? SparePartCatalogService::pagination($page) : ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 0],
             'meta' => [
                 'industrial' => $industrial,
                 'can_manage' => $industrial && $request->user()->can(PermissionEnum::SPARE_PARTS_MANAGE),

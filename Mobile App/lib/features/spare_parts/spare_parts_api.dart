@@ -1,9 +1,10 @@
 // V7 parts catalog (owner, Dec 23): the spare parts list under an Industrial machine and the parts
 // of a work order, as the server sends them. Stock is the machine's site's; null means unknown, not 0.
-//   GET  /assets/{id}/spare-parts        the machine's list, with meta.industrial and meta.can_manage
+//   GET  /assets/{id}/spare-parts        the machine's list, a page at a time (search, page, per_page),
+//                                        with meta.industrial and meta.can_manage
 //   POST /assets/{id}/spare-parts        add a part under the machine (spare_parts.manage)
 //   GET  /work-orders/{id}/parts         the work order's parts
-//   GET  /work-orders/{id}/part-options  an Industrial work order's machine's parts
+//   GET  /work-orders/{id}/part-options  an Industrial work order's machine's parts, searched on the server
 //   POST /work-orders/{id}/parts         request a part, or record one fitted, by asset_spare_part_id
 import 'package:dio/dio.dart';
 import 'package:tameer_client/core/utils/app_constants.dart';
@@ -103,28 +104,45 @@ class MachinePart {
     );
   }
 
-  /// Number, description, then where it sits, for a picker.
+  /// Number, description, then where it sits (assembly, group, position), for a picker. Many
+  /// places share a number and description, so the group tells them apart.
   String get label => [
         partNumber,
         if (description != null) description!,
-        if (assemblyNo != null || position != null) [assemblyNo, position].whereType<String>().join(' / '),
+        if (assemblyNo != null || assemblyGroup != null || position != null)
+          [assemblyNo, assemblyGroup, position].whereType<String>().join(' / '),
       ].join(' · ');
 }
 
+/// One page of a machine's list; [total] counts every part that matches, on all pages.
 class MachinePartsList {
   final List<MachinePart> parts;
   final bool industrial;
   final bool canManage;
+  final int total;
+  final int currentPage;
+  final int lastPage;
 
-  const MachinePartsList({this.parts = const [], this.industrial = false, this.canManage = false});
+  const MachinePartsList({
+    this.parts = const [],
+    this.industrial = false,
+    this.canManage = false,
+    this.total = 0,
+    this.currentPage = 1,
+    this.lastPage = 1,
+  });
+
+  bool get hasMore => currentPage < lastPage;
 }
 
+/// The first matches of a work order's machine's list; [total] counts every match.
 class PartOptions {
   final List<MachinePart> parts;
   final bool industrial;
   final bool hasMachine;
+  final int total;
 
-  const PartOptions({this.parts = const [], this.industrial = false, this.hasMachine = false});
+  const PartOptions({this.parts = const [], this.industrial = false, this.hasMachine = false, this.total = 0});
 }
 
 class WorkOrderPartItem {
@@ -163,13 +181,29 @@ class SparePartsApi {
   Map<String, dynamic> _meta(dynamic body) =>
       body is Map && body['meta'] is Map ? Map<String, dynamic>.from(body['meta'] as Map) : const {};
 
-  Future<MachinePartsList> machineParts(int assetId, {String lang = 'en'}) async {
-    final response = await _dio.get('$_base/assets/$assetId/spare-parts');
+  Map<String, dynamic> _pagination(dynamic body) =>
+      body is Map && body['pagination'] is Map ? Map<String, dynamic>.from(body['pagination'] as Map) : const {};
+
+  Map<String, dynamic> _query(String? search, int page, int perPage) => {
+        'page': page,
+        'per_page': perPage,
+        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+      };
+
+  /// One page of the machine's list. A machine can carry thousands of parts, so the server pages
+  /// and searches (part number, description, maker, assembly, group, position).
+  Future<MachinePartsList> machineParts(int assetId, {String lang = 'en', String? search, int page = 1, int perPage = 25}) async {
+    final response = await _dio.get('$_base/assets/$assetId/spare-parts', queryParameters: _query(search, page, perPage));
     final meta = _meta(response.data);
+    final pages = _pagination(response.data);
+    final parts = [for (final row in _rows(response.data)) MachinePart.fromJson(row, lang: lang)];
     return MachinePartsList(
-      parts: [for (final row in _rows(response.data)) MachinePart.fromJson(row, lang: lang)],
+      parts: parts,
       industrial: meta['industrial'] == true,
       canManage: meta['can_manage'] == true,
+      total: (pages['total'] as num?)?.toInt() ?? parts.length,
+      currentPage: (pages['current_page'] as num?)?.toInt() ?? 1,
+      lastPage: (pages['last_page'] as num?)?.toInt() ?? 1,
     );
   }
 
@@ -178,13 +212,15 @@ class SparePartsApi {
     await _dio.post('$_base/assets/$assetId/spare-parts', data: data);
   }
 
-  Future<PartOptions> partOptions(int workOrderId, {String lang = 'en'}) async {
-    final response = await _dio.get('$_base/work-orders/$workOrderId/part-options');
+  Future<PartOptions> partOptions(int workOrderId, {String lang = 'en', String? search, int perPage = 25}) async {
+    final response = await _dio.get('$_base/work-orders/$workOrderId/part-options', queryParameters: _query(search, 1, perPage));
     final meta = _meta(response.data);
+    final parts = [for (final row in _rows(response.data)) MachinePart.fromJson(row, lang: lang)];
     return PartOptions(
-      parts: [for (final row in _rows(response.data)) MachinePart.fromJson(row, lang: lang)],
+      parts: parts,
       industrial: meta['industrial'] == true,
       hasMachine: meta['has_machine'] == true,
+      total: (_pagination(response.data)['total'] as num?)?.toInt() ?? parts.length,
     );
   }
 

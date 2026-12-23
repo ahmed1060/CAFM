@@ -1475,4 +1475,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get requestPart => 'Request part';
+
+  @override
+  String get searchMachineParts => 'Part number, description, assembly or position';
+
+  @override
+  String loadMoreParts(int count) {
+    return 'Show more ($count left)';
+  }
+
+  @override
+  String moreMatchingParts(int count) {
+    return 'More matches: $count. Type more to narrow the list.';
+  }
 }

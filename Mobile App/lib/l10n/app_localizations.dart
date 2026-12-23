@@ -3010,6 +3010,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Request part'**
   String get requestPart;
+
+  /// No description provided for @searchMachineParts.
+  ///
+  /// In en, this message translates to:
+  /// **'Part number, description, assembly or position'**
+  String get searchMachineParts;
+
+  /// No description provided for @loadMoreParts.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more ({count} left)'**
+  String loadMoreParts(int count);
+
+  /// No description provided for @moreMatchingParts.
+  ///
+  /// In en, this message translates to:
+  /// **'More matches: {count}. Type more to narrow the list.'**
+  String moreMatchingParts(int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

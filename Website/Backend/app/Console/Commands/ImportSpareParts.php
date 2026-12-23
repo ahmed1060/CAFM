@@ -9,7 +9,6 @@ use App\Models\SparePart;
 use App\Models\SparePartStock;
 use App\Models\Supplier;
 use Illuminate\Console\Command;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 
 /**
  * V7 parts file straight into the database, without the queue (for a test database on a laptop).
@@ -36,26 +35,34 @@ class ImportSpareParts extends Command
             return self::FAILURE;
         }
 
-        $info = IOFactory::createReaderForFile($path)->listWorksheetInfo($path);
-        $sheet = collect($info)->firstWhere('worksheetName', SparePartTemplateImport::SHEET_NAME) ?? $info[0];
-        $lastRow = (int) $sheet['totalRows'];
+        $sheet = SparePartTemplateImport::sheetFor($path);
+        $lastRow = $sheet['totalRows'];
         $chunk = max(50, (int) $this->option('chunk'));
 
         $before = $this->counts();
         $saved = 0;
+        $merged = 0;
         $errors = [];
         for ($start = 2; $start <= $lastRow; $start += $chunk) {
             $result = $import->import($path, ['site_id' => $siteId, 'critical' => (bool) $this->option('critical')], $start, min($start + $chunk - 1, $lastRow));
             $saved += count($result['created']);
-            array_push($errors, ...$result['errors']);
+            foreach ($result['errors'] as $error) {
+                if (($error['kind'] ?? null) === 'merged') {
+                    $merged += (int) $error['count'];
+                } else {
+                    $errors[] = $error;
+                }
+            }
             $this->output->write('.');
         }
         $this->newLine();
         $after = $this->counts();
 
         $this->table(['', 'Count'], [
+            ['Sheet read', $sheet['name']],
             ['Rows in the sheet (with the header)', $lastRow],
             ['Rows saved', $saved],
+            ['Rows that updated a place already on the machine (same part, assembly, group, position)', $merged],
             ['Messages (refused rows and warnings)', count($errors)],
             ['New catalog parts', $after['parts'] - $before['parts']],
             ['New places on machines', $after['places'] - $before['places']],
@@ -64,6 +71,7 @@ class ImportSpareParts extends Command
         ]);
 
         // Group messages by kind, without the cell values, so the counts can be shared.
+        $this->line('Each saved row adds a place or updates one; a row that updates one replaced that place\'s quantity.');
         $kinds = collect($errors)->countBy(fn ($e) => preg_replace('/"[^"]*"/', '"…"', $e['message']));
         foreach ($kinds->sortDesc()->take(15) as $message => $count) {
             $this->line(sprintf('%6d  %s', $count, $message));

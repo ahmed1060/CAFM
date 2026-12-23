@@ -2,9 +2,12 @@
 // details page. Everyone who can open the asset sees the list; adding, changing and removing a row
 // needs spare_parts.manage (the server sends can_manage). The list holds the machine's units and
 // components too. Stock is the machine's site's; an empty value means unknown, never 0.
+// The server pages and searches the list (a machine can carry thousands of parts). Each part is a
+// stacked row, so stock and suppliers show at the card's width without a sideways scroll.
 import BaseCard from "@/core/components/ui/cards/BaseCard";
-import { Badge, Button, Checkbox, HStack, Heading, Input, Table, Text, VStack } from "@chakra-ui/react";
-import { useMemo, useState } from "react";
+import BasePagination from "@/core/components/ui/tables/BasePagination";
+import { Badge, Box, Button, Checkbox, HStack, Heading, Input, Text, VStack } from "@chakra-ui/react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPencil, LuPlus, LuTrash2, LuWrench } from "react-icons/lu";
 import {
@@ -16,7 +19,7 @@ import {
   useUpdateMachinePart,
 } from "./spareParts.hooks";
 
-const PAGE = 50;
+const PER_PAGE = 25;
 
 type Draft = {
   part_number: string;
@@ -82,30 +85,37 @@ export function StockText({ stock }: { stock: MachinePart["stock"] }) {
   );
 }
 
+function Labeled({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <HStack gap={1} alignItems="baseline">
+      <Text color="gray.500" whiteSpace="nowrap">{label}:</Text>
+      <Box>{children}</Box>
+    </HStack>
+  );
+}
+
 export default function MachineSparePartsCard({ assetId, isIndustrial }: { assetId: number | string; isIndustrial: boolean }) {
   const { t, i18n } = useTranslation("assets");
   const lang = (i18n.language || "en") as "en" | "ar";
-  const { data, isLoading } = useGetMachineParts(assetId, isIndustrial);
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    const id = setTimeout(() => { setSearch(searchInput.trim()); setPage(1); }, 350);
+    return () => clearTimeout(id);
+  }, [searchInput]);
+
+  const { data, isLoading } = useGetMachineParts(assetId, { search, page, per_page: PER_PAGE }, isIndustrial);
   const parts = useMemo(() => data?.data?.data ?? [], [data]);
+  const total = data?.data?.pagination?.total ?? parts.length;
   const canManage = !!data?.data?.meta?.can_manage;
 
   const addPart = useAddMachinePart(assetId);
   const updatePart = useUpdateMachinePart();
   const removePart = useRemoveMachinePart();
 
-  const [search, setSearch] = useState("");
-  const [shown, setShown] = useState(PAGE);
   const [editing, setEditing] = useState<number | "new" | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (q === "") return parts;
-    return parts.filter((p) =>
-      [p.part_number, p.description, p.maker, p.assembly_no, p.assembly_group, p.position, p.electrical_tag]
-        .some((v) => v && String(v).toLowerCase().includes(q)),
-    );
-  }, [parts, search]);
 
   if (!isIndustrial) return null;
 
@@ -167,12 +177,12 @@ export default function MachineSparePartsCard({ assetId, isIndustrial }: { asset
       <VStack alignItems="stretch" gap={4}>
         <HStack justify="space-between" flexWrap="wrap" gap={2}>
           <Heading size="md">
-            <HStack gap={2}><LuWrench /> {t("spare_parts.machine_title", { count: parts.length })}</HStack>
+            <HStack gap={2}><LuWrench /> {t("spare_parts.machine_title", { count: total })}</HStack>
           </Heading>
           <HStack gap={2}>
-            {parts.length > 0 && (
-              <Input size="sm" w="220px" placeholder={t("spare_parts.search")} value={search}
-                onChange={(e) => { setSearch(e.target.value); setShown(PAGE); }} />
+            {(total > 0 || search !== "") && (
+              <Input size="sm" w="220px" placeholder={t("spare_parts.search_machine_hint")} value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)} />
             )}
             {canManage && editing === null && (
               <Button size="sm" colorPalette="brand" onClick={startNew}>
@@ -221,66 +231,50 @@ export default function MachineSparePartsCard({ assetId, isIndustrial }: { asset
         )}
 
         {isLoading ? null : parts.length === 0 ? (
-          <Text color="gray.500" textAlign="center" py={4}>{t("spare_parts.machine_empty")}</Text>
+          <Text color="gray.500" textAlign="center" py={4}>
+            {search !== "" ? t("spare_parts.catalog_empty") : t("spare_parts.machine_empty")}
+          </Text>
         ) : (
-          <>
-            <Table.ScrollArea>
-              <Table.Root size="sm" variant="outline">
-                <Table.Header>
-                  <Table.Row>
-                    <Table.ColumnHeader>{t("spare_parts.part")}</Table.ColumnHeader>
-                    <Table.ColumnHeader>{t("spare_parts.where")}</Table.ColumnHeader>
-                    <Table.ColumnHeader>{t("spare_parts.quantity")}</Table.ColumnHeader>
-                    <Table.ColumnHeader>{t("spare_parts.stock")}</Table.ColumnHeader>
-                    <Table.ColumnHeader>{t("spare_parts.suppliers")}</Table.ColumnHeader>
-                    {canManage && <Table.ColumnHeader />}
-                  </Table.Row>
-                </Table.Header>
-                <Table.Body>
-                  {filtered.slice(0, shown).map((part) => (
-                    <Table.Row key={part.id}>
-                      <Table.Cell>
-                        <HStack gap={1}>
-                          <Text fontWeight="medium">{part.part_number}</Text>
-                          {part.is_critical && <Badge colorPalette="orange">{t("spare_parts.critical")}</Badge>}
-                        </HStack>
-                        <Text fontSize="xs" color="gray.600">{[part.description, part.maker].filter(Boolean).join(" · ")}</Text>
-                        {part.note && <Text fontSize="xs" color="gray.500">{part.note}</Text>}
-                      </Table.Cell>
-                      <Table.Cell fontSize="xs">{where(part)}</Table.Cell>
-                      <Table.Cell whiteSpace="nowrap">
-                        {part.quantity === null ? t("spare_parts.unknown") : `${part.quantity} ${part.unit ?? ""}`}
-                      </Table.Cell>
-                      <Table.Cell><StockText stock={part.stock} /></Table.Cell>
-                      <Table.Cell fontSize="xs">
-                        {part.suppliers.length === 0 ? "—" : part.suppliers.map((s) => s.name).filter(Boolean).join(", ")}
-                      </Table.Cell>
-                      {canManage && (
-                        <Table.Cell>
-                          <HStack gap={1} justify="end">
-                            <Button size="xs" variant="ghost" aria-label={t("spare_parts.edit")} onClick={() => startEdit(part)}>
-                              <LuPencil />
-                            </Button>
-                            <Button size="xs" variant="ghost" colorPalette="red" aria-label={t("spare_parts.remove")}
-                              loading={removePart.isPending && removePart.variables === part.id}
-                              onClick={() => { if (window.confirm(t("spare_parts.remove_confirm"))) removePart.mutate(part.id); }}>
-                              <LuTrash2 />
-                            </Button>
-                          </HStack>
-                        </Table.Cell>
-                      )}
-                    </Table.Row>
-                  ))}
-                </Table.Body>
-              </Table.Root>
-            </Table.ScrollArea>
-            {filtered.length > shown && (
-              <Button size="sm" variant="ghost" alignSelf="center" onClick={() => setShown(shown + PAGE)}>
-                {t("spare_parts.show_more", { count: filtered.length - shown })}
-              </Button>
-            )}
-          </>
+          <VStack alignItems="stretch" gap={0} borderWidth="1px" rounded="md">
+            {parts.map((part, i) => (
+              <Box key={part.id} px={3} py={2} borderTopWidth={i === 0 ? 0 : "1px"}>
+                <HStack justify="space-between" alignItems="start" gap={2}>
+                  <VStack alignItems="stretch" gap={0} minW={0} flex="1">
+                    <HStack gap={1} flexWrap="wrap">
+                      <Text fontWeight="medium">{part.part_number}</Text>
+                      {part.is_critical && <Badge colorPalette="orange">{t("spare_parts.critical")}</Badge>}
+                    </HStack>
+                    <Text fontSize="xs" color="gray.600">{[part.description, part.maker].filter(Boolean).join(" · ")}</Text>
+                  </VStack>
+                  {canManage && (
+                    <HStack gap={1}>
+                      <Button size="xs" variant="ghost" aria-label={t("spare_parts.edit")} onClick={() => startEdit(part)}>
+                        <LuPencil />
+                      </Button>
+                      <Button size="xs" variant="ghost" colorPalette="red" aria-label={t("spare_parts.remove")}
+                        loading={removePart.isPending && removePart.variables === part.id}
+                        onClick={() => { if (window.confirm(t("spare_parts.remove_confirm"))) removePart.mutate(part.id); }}>
+                        <LuTrash2 />
+                      </Button>
+                    </HStack>
+                  )}
+                </HStack>
+                <HStack gap={4} rowGap={1} flexWrap="wrap" mt={1} fontSize="xs">
+                  {where(part) !== "" && <Labeled label={t("spare_parts.where")}>{where(part)}</Labeled>}
+                  <Labeled label={t("spare_parts.quantity")}>
+                    {part.quantity === null ? t("spare_parts.unknown") : `${part.quantity} ${part.unit ?? ""}`}
+                  </Labeled>
+                  <Labeled label={t("spare_parts.stock")}><StockText stock={part.stock} /></Labeled>
+                  <Labeled label={t("spare_parts.suppliers")}>
+                    {part.suppliers.length === 0 ? "—" : part.suppliers.map((s) => s.name).filter(Boolean).join(", ")}
+                  </Labeled>
+                </HStack>
+                {part.note && <Text fontSize="xs" color="gray.500" mt={1}>{part.note}</Text>}
+              </Box>
+            ))}
+          </VStack>
         )}
+        {total > PER_PAGE && <BasePagination length={total} pageSize={PER_PAGE} page={page} onPageChange={setPage} />}
       </VStack>
     </BaseCard>
   );

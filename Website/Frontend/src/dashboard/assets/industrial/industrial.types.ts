@@ -45,5 +45,7 @@ export interface IndustrialAssetFields {
   line_area: string | null;
   line_position: number | null;
   criticality: string | null;
+  /** The plant's own Asset ID (Industrial only), unique at the site. */
+  asset_code?: string | null;
   children?: IndustrialAssetBrief[];
 }

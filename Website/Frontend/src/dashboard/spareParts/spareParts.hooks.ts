@@ -89,15 +89,27 @@ export interface MachinePartPayload {
   min_stock?: number | null;
 }
 
-type MachineList = { data: MachinePart[]; meta: { industrial: boolean; can_manage: boolean } };
+export type Pagination = { current_page: number; last_page: number; per_page: number; total: number };
 
-const machineKey = (assetId: string | number) => ["machine-spare-parts", String(assetId)];
+/** A page of a machine's list. A machine can carry thousands of parts, so the server pages and searches. */
+export interface PartListParams {
+  search?: string;
+  page?: number;
+  per_page?: number;
+}
 
-export function useGetMachineParts(assetId: string | number, enabled = true) {
+type MachineList = { data: MachinePart[]; pagination?: Pagination; meta: { industrial: boolean; can_manage: boolean } };
+
+const cleanParams = (params: PartListParams) =>
+  Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== ""));
+
+export function useGetMachineParts(assetId: string | number, params: PartListParams = {}, enabled = true) {
+  const clean = cleanParams(params);
   return useQuery<{ data: MachineList }>({
     enabled: enabled && !!assetId,
-    queryKey: machineKey(assetId),
-    queryFn: () => Axios.get(`/v1/assets/${assetId}/spare-parts`),
+    queryKey: ["machine-spare-parts", String(assetId), clean],
+    queryFn: () => Axios.get(`/v1/assets/${assetId}/spare-parts`, { params: clean }),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -144,7 +156,7 @@ export interface CatalogParams {
 
 type CatalogPage = {
   data: CatalogPart[];
-  pagination: { current_page: number; last_page: number; per_page: number; total: number };
+  pagination: Pagination;
 };
 
 export function useGetPartsCatalog(params: CatalogParams, enabled = true) {
@@ -199,14 +211,19 @@ export function useImportParts() {
   });
 }
 
-type Options = { data: MachinePart[]; meta: { industrial: boolean; has_machine: boolean } };
+type Options = { data: MachinePart[]; pagination?: Pagination; meta: { industrial: boolean; has_machine: boolean } };
 
-/** The parts an Industrial work order may take: only its machine's list. Facility gets industrial=false. */
-export function useGetWorkOrderPartOptions(workOrderId: string | number, enabled = true) {
+/**
+ * The parts an Industrial work order may take: only its machine's list, searched on the server
+ * (the first 25 matches). Facility gets industrial=false.
+ */
+export function useGetWorkOrderPartOptions(workOrderId: string | number, params: PartListParams = {}, enabled = true) {
+  const clean = cleanParams(params);
   return useQuery<{ data: Options }>({
     enabled: enabled && !!workOrderId,
-    queryKey: ["work-order-part-options", String(workOrderId)],
-    queryFn: () => Axios.get(`/v1/work-orders/${workOrderId}/part-options`),
+    queryKey: ["work-order-part-options", String(workOrderId), clean],
+    queryFn: () => Axios.get(`/v1/work-orders/${workOrderId}/part-options`, { params: clean }),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -218,8 +235,14 @@ export const numberOrNull = (value: string): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
-/** The label of a machine's part in a picker: number, description, then where it sits. */
+/**
+ * The label of a machine's part in a picker: number, description, then where it sits (assembly,
+ * group, position). Many places share a number and description, so the group tells them apart.
+ */
 export const partLabel = (part: MachinePart) =>
-  [part.part_number, part.description, [part.assembly_no, part.position].filter(Boolean).join(" / ")]
+  [part.part_number, part.description, [part.assembly_no, part.assembly_group, part.position].filter((v) => v && String(v).trim() !== "").join(" / ")]
     .filter((v) => v && String(v).trim() !== "")
     .join(" · ");
+
+/** The units the forms offer. A part's own unit from the file is kept even when it isn't one of these. */
+export const UNITS = ["pcs", "set", "m", "l", "kg"];

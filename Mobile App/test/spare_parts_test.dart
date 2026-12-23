@@ -36,6 +36,43 @@ void main() {
     expect(part.label, '00123 · Seal · A1 / 4');
   });
 
+  test('the machine list asks the server for one page and a search, and the label shows the group', () async {
+    final paged = machineList
+        .replaceFirst('"assembly_no":"A1"', '"assembly_no":"A1","assembly_group":"Drive"')
+        .replaceFirst('"meta":', '"pagination":{"current_page":1,"last_page":3,"per_page":25,"total":61},"meta":');
+    final adapter = _JsonAdapter({'/assets/7/spare-parts': paged});
+    final api = SparePartsApi(_dio(adapter), baseUrl: 'https://api.example.test');
+
+    final list = await api.machineParts(7, search: ' seal ', page: 2);
+
+    expect(adapter.requests.single.queryParameters, {'page': 2, 'per_page': 25, 'search': 'seal'});
+    expect(list.total, 61);
+    expect(list.hasMore, isTrue);
+    expect(list.parts.single.label, '00123 · Seal · A1 / Drive / 4');
+  });
+
+  testWidgets('typing in the picker searches the machine list on the server', (tester) async {
+    final adapter = _JsonAdapter({
+      '/work-orders/6/part-options': machineList
+          .replaceFirst('"can_manage":false', '"has_machine":true')
+          .replaceFirst('"meta":', '"pagination":{"current_page":1,"last_page":2,"per_page":25,"total":40},"meta":'),
+      '/work-orders/6/parts': '{"data":[]}',
+    });
+    await tester.pumpWidget(_app(WorkOrderPartsSection(workOrderId: 6, canAdd: true,
+        api: SparePartsApi(_dio(adapter), baseUrl: 'https://api.example.test'))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add part'));
+    await tester.pumpAndSettle();
+    expect(find.text('More matches: 39. Type more to narrow the list.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'seal');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    final searched = adapter.requests.where((r) => r.path.endsWith('/part-options')).last;
+    expect(searched.queryParameters['search'], 'seal');
+  });
+
   test('a work-order part is sent by the row of the machine list, not as free text', () async {
     final adapter = _JsonAdapter({'/work-orders/40/parts': '{"data":{}}'});
     final api = SparePartsApi(_dio(adapter), baseUrl: 'https://api.example.test');

@@ -11,6 +11,8 @@ use App\Models\SparePartStock;
 use App\Models\SparePartSupplier;
 use App\Models\Supplier;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -291,6 +293,46 @@ class SparePartCatalogService
      */
     public function listFor(Asset $machine, bool $withChildren = true): Collection
     {
+        return $this->listQuery($machine, $withChildren)->get();
+    }
+
+    /**
+     * One page of a machine's list. A machine can carry thousands of parts, so the screens page
+     * and search here instead of loading the whole list. The search looks in the part number,
+     * description, maker, assembly number, assembly group and position.
+     */
+    public function pageFor(Asset $machine, ?string $search, int $perPage, bool $withChildren = true): LengthAwarePaginator
+    {
+        return $this->listQuery($machine, $withChildren)
+            ->when($search !== null && trim($search) !== '', function (Builder $q) use ($search) {
+                $like = '%' . addcslashes(trim((string) $search), '%_\\') . '%';
+                $q->where(fn (Builder $w) => $w
+                    ->where('assembly_no', 'like', $like)
+                    ->orWhere('assembly_group', 'like', $like)
+                    ->orWhere('position', 'like', $like)
+                    ->orWhereHas('sparePart', fn (Builder $p) => $p
+                        ->where('part_number', 'like', $like)
+                        ->orWhere('description', 'like', $like)
+                        ->orWhere('maker', 'like', $like)));
+            })
+            ->paginate($perPage);
+    }
+
+    /**
+     * @return array{current_page: int, last_page: int, per_page: int, total: int}
+     */
+    public static function pagination(LengthAwarePaginator $page): array
+    {
+        return [
+            'current_page' => $page->currentPage(),
+            'last_page' => $page->lastPage(),
+            'per_page' => $page->perPage(),
+            'total' => $page->total(),
+        ];
+    }
+
+    private function listQuery(Asset $machine, bool $withChildren): Builder
+    {
         $assetIds = $withChildren ? $this->assetIdsUnder($machine) : [$machine->id];
 
         return AssetSparePart::query()
@@ -300,8 +342,7 @@ class SparePartCatalogService
                 'sparePart.stocks' => fn ($q) => $q->where('site_id', $machine->site_id),
                 'sparePart.supplierLinks.supplier:id,name',
             ])
-            ->orderBy('assembly_no')->orderBy('assembly_group')->orderBy('position')->orderBy('id')
-            ->get();
+            ->orderBy('assembly_no')->orderBy('assembly_group')->orderBy('position')->orderBy('id');
     }
 
     /**
