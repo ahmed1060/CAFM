@@ -13,6 +13,7 @@ export CAFM_ROOT="$work/cafm"
 export CAFM_KEEP_RELEASES=2
 export CAFM_BACKUP_CMD="$work/backup"
 export PHP="$work/php"
+export CAFM_HORIZON_SIGNAL_CMD="$work/sctl"
 calls="$work/calls"
 
 # Stub php: `php artisan <args>` appends "<release> <args>" to $calls. `migrate --pretend`
@@ -27,9 +28,18 @@ if [ "\$*" = "migrate --force --pretend" ]; then
     if [ -e "$work/pending" ]; then echo "CreateSomething: create table ..."; else echo "INFO  Nothing to migrate."; fi
 fi
 if [ "\$*" = "migrate --force --isolated" ] && [ -e "$work/fail-migrate" ]; then exit 1; fi
+if [ "\$*" = "horizon:terminate" ] && [ -e "$work/kill-refused" ]; then echo "Failed to kill process: 123 (Operation not permitted)"; fi
 exit 0
 EOF
 chmod +x "$PHP"
+# Stub for "sudo -n supervisorctl signal TERM cafm-horizon": records the call, and is refused
+# while $work/no-sudo exists (no sudo rule on the server yet).
+cat > "$CAFM_HORIZON_SIGNAL_CMD" <<EOF
+#!/usr/bin/env bash
+if [ -e "$work/no-sudo" ]; then echo "sudo: a password is required" >&2; exit 1; fi
+echo horizon-signal >> "$calls"
+EOF
+chmod +x "$CAFM_HORIZON_SIGNAL_CMD"
 cat > "$CAFM_BACKUP_CMD" <<EOF
 #!/usr/bin/env bash
 echo backup-taken >> "$calls"
@@ -58,7 +68,8 @@ bash "$CAFM_ROOT/releases/r1/deploy/release.sh" r1 > /dev/null
 [ "$(readlink "$CAFM_ROOT/releases/r1/Website/Backend/storage")" = "$CAFM_ROOT/shared/storage" ] || fail "storage not linked"
 [ "$(readlink "$CAFM_ROOT/releases/r1/Website/Backend/public/storage")" = ../storage/app/public ] || fail "public/storage not linked"
 called "r1 config:cache" || fail "config not cached"
-called "r1 horizon:terminate" || fail "Horizon not restarted"
+called "horizon-signal" || fail "Horizon not restarted through Supervisor"
+! called "r1 horizon:terminate" || fail "horizon:terminate ran although Supervisor restarted Horizon"
 called "r1 reverb:restart" || fail "Reverb not restarted"
 ! grep -q backup-taken "$calls" || fail "backup taken with nothing to migrate"
 ! grep -q "migrate --force --isolated" "$calls" || fail "migrated with nothing to migrate"
@@ -69,8 +80,8 @@ touch "$work/pending"
 make_release r2
 bash "$CAFM_ROOT/releases/r2/deploy/release.sh" r2 --maintenance > /dev/null
 [ "$(live)" = r2 ] || fail "r2 is not live"
-order="$(grep -nE 'backup-taken|down --retry=60|migrate --force --isolated| up$|horizon:terminate' "$calls" | cut -d: -f2- | tr '\n' '|')"
-[ "$order" = "backup-taken|r2 down --retry=60|r2 migrate --force --isolated|r2 up|r2 horizon:terminate|" ] || fail "wrong order: $order"
+order="$(grep -nE 'backup-taken|down --retry=60|migrate --force --isolated| up$|horizon-signal' "$calls" | cut -d: -f2- | tr '\n' '|')"
+[ "$order" = "backup-taken|r2 down --retry=60|r2 migrate --force --isolated|r2 up|horizon-signal|" ] || fail "wrong order: $order"
 
 # 3. A failing migration leaves the live release unchanged and the app up.
 : > "$calls"
@@ -98,11 +109,26 @@ bash "$CAFM_ROOT/releases/r5/deploy/release.sh" r5 > /dev/null
 bash "$CAFM_ROOT/current/deploy/rollback.sh" > /dev/null
 [ "$(live)" = r4 ] || fail "rollback from r5 should go to r4, got $(live)"
 called "r4 config:cache" || fail "rollback didn't rebuild the config cache"
-called "r4 horizon:terminate" || fail "rollback didn't restart Horizon"
+[ "$(grep -cx horizon-signal "$calls")" -eq 2 ] || fail "rollback didn't restart Horizon"
 bash "$CAFM_ROOT/current/deploy/rollback.sh" r5 > /dev/null
 [ "$(live)" = r5 ] || fail "named rollback to r5 failed"
 
 # 6. Release ids can't climb out of releases/.
 if bash "$CAFM_ROOT/current/deploy/release.sh" ../x > /dev/null 2>&1; then fail "accepted ../x"; fi
+
+# 7. No sudo rule yet: falls back to horizon:terminate, and warns when the kill is refused.
+touch "$work/no-sudo" "$work/kill-refused"
+: > "$calls"
+make_release r6
+out="$(bash "$CAFM_ROOT/releases/r6/deploy/release.sh" r6)"
+[ "$(live)" = r6 ] || fail "r6 is not live"
+called "r6 horizon:terminate" || fail "no fallback to horizon:terminate"
+grep -q '::warning title=Horizon not restarted::' <<< "$out" || fail "no warning when Horizon can't be restarted"
+! called "horizon-signal" || fail "signal recorded although sudo was refused"
+rm -f "$work/kill-refused"
+out="$(bash "$CAFM_ROOT/current/deploy/rollback.sh" r5)"
+! grep -q '::warning' <<< "$out" || fail "warning without a refused kill"
+called "r5 horizon:terminate" || fail "rollback: no fallback to horizon:terminate"
+rm -f "$work/no-sudo"
 
 echo "release-test: all checks passed"

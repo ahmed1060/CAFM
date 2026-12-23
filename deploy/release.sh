@@ -20,6 +20,7 @@ umask 0027
 CAFM_ROOT="${CAFM_ROOT:-/var/www/cafm}"
 CAFM_KEEP_RELEASES="${CAFM_KEEP_RELEASES:-5}"
 CAFM_BACKUP_CMD="${CAFM_BACKUP_CMD:-sudo -n /usr/local/sbin/cafm-backup --pre-deploy}"
+CAFM_HORIZON_SIGNAL_CMD="${CAFM_HORIZON_SIGNAL_CMD:-sudo -n supervisorctl signal TERM cafm-horizon}"
 PHP="${PHP:-php}"
 
 id="${1:?Usage: release.sh <release-id> [--maintenance]}"
@@ -50,6 +51,28 @@ mkdir -p "$backend/bootstrap/cache"
 ln -sfn ../storage/app/public "$backend/public/storage"
 
 artisan() { (cd "$backend" && "$PHP" artisan "$@"); }
+
+# Horizon runs as nginx under Supervisor, so the deploy user can't signal it itself:
+# `horizon:terminate` fails with "Operation not permitted" and the old workers keep running.
+# Supervisor (root) sends the TERM instead, through one sudo rule (deploy/README.md,
+# "Server, once"): Horizon finishes the jobs it is running and stops, and Supervisor starts it
+# again from `current`. Without the rule, fall back to horizon:terminate and warn if it fails.
+restart_horizon() {
+    local out
+    if out="$($CAFM_HORIZON_SIGNAL_CMD 2>&1)"; then
+        log "Horizon: TERM sent through Supervisor, it starts again from the new release"
+        return 0
+    fi
+    log "Horizon: Supervisor not reachable through sudo (${out:-no output}), trying horizon:terminate"
+    if ! out="$(artisan horizon:terminate 2>&1)"; then
+        echo "$out"
+        return 1
+    fi
+    echo "$out"
+    if grep -q 'Failed to kill' <<< "$out"; then
+        echo "::warning title=Horizon not restarted::The queue workers still run the previous code. Add the sudo rule in deploy/README.md (Server, once), or run: sudo supervisorctl restart cafm-horizon"
+    fi
+}
 
 log "building caches"
 artisan optimize:clear > /dev/null
@@ -99,7 +122,7 @@ echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $id" >> "$CAFM_ROOT/releases.log"
 bring_up
 
 log "restarting Horizon and Reverb"
-artisan horizon:terminate
+restart_horizon
 artisan reverb:restart
 
 log "pruning old releases (keeping $CAFM_KEEP_RELEASES)"
