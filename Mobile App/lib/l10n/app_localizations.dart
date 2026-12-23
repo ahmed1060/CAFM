@@ -2312,7 +2312,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineChangesFailed.
   ///
   /// In en, this message translates to:
-  /// **'Changes made offline that couldn't be sent'**
+  /// **'Changes made offline that couldn\'t be sent'**
   String get offlineChangesFailed;
 
   /// No description provided for @offlineChangesFailedHint.
@@ -2818,6 +2818,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This site requires scanning the machine\'s QR sticker. Tap Scan to choose it.'**
   String get machineScanRequired;
+
+  /// No description provided for @spareParts.
+  ///
+  /// In en, this message translates to:
+  /// **'Spare parts'**
+  String get spareParts;
+
+  /// No description provided for @sparePartsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Spare parts ({count})'**
+  String sparePartsCount(int count);
+
+  /// No description provided for @addSparePart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add part'**
+  String get addSparePart;
+
+  /// No description provided for @saveSparePart.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveSparePart;
+
+  /// No description provided for @searchSpareParts.
+  ///
+  /// In en, this message translates to:
+  /// **'Search part number or description'**
+  String get searchSpareParts;
+
+  /// No description provided for @noSparePartsOnMachine.
+  ///
+  /// In en, this message translates to:
+  /// **'No spare parts on this machine\'s list yet.'**
+  String get noSparePartsOnMachine;
+
+  /// No description provided for @sparePartsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the spare parts. Pull to try again.'**
+  String get sparePartsLoadFailed;
+
+  /// No description provided for @unknownValue.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown'**
+  String get unknownValue;
+
+  /// No description provided for @criticalPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get criticalPart;
+
+  /// No description provided for @belowMinStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Below min'**
+  String get belowMinStock;
+
+  /// No description provided for @quantityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get quantityLabel;
+
+  /// No description provided for @stockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock / min'**
+  String get stockLabel;
+
+  /// No description provided for @suppliersLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Suppliers'**
+  String get suppliersLabel;
+
+  /// No description provided for @partNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Part number'**
+  String get partNumberLabel;
+
+  /// No description provided for @partNumberRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the part number.'**
+  String get partNumberRequired;
+
+  /// No description provided for @makerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Maker'**
+  String get makerLabel;
+
+  /// No description provided for @descriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get descriptionLabel;
+
+  /// No description provided for @assemblyNoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Assembly no.'**
+  String get assemblyNoLabel;
+
+  /// No description provided for @positionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Position'**
+  String get positionLabel;
+
+  /// No description provided for @unitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get unitLabel;
+
+  /// No description provided for @stockOnHandLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock on hand'**
+  String get stockOnHandLabel;
+
+  /// No description provided for @minStockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Min stock'**
+  String get minStockLabel;
+
+  /// No description provided for @noteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get noteLabel;
+
+  /// No description provided for @emptyStockIsUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'An empty stock value means unknown, not zero.'**
+  String get emptyStockIsUnknown;
+
+  /// No description provided for @sparePartSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the part. Try again.'**
+  String get sparePartSaveFailed;
+
+  /// No description provided for @machineHasNoPartsList.
+  ///
+  /// In en, this message translates to:
+  /// **'This machine has no spare parts list yet, so no part can be added.'**
+  String get machineHasNoPartsList;
+
+  /// No description provided for @setMachineFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the machine on this work order first; parts come from the machine\'s list.'**
+  String get setMachineFirst;
+
+  /// No description provided for @pickFromMachineList.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a part from the machine\'s list'**
+  String get pickFromMachineList;
+
+  /// No description provided for @pickPartAndQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a part and enter a quantity above 0.'**
+  String get pickPartAndQuantity;
+
+  /// No description provided for @alreadyFitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Already fitted'**
+  String get alreadyFitted;
+
+  /// No description provided for @recordFittedPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Record fitted part'**
+  String get recordFittedPart;
+
+  /// No description provided for @requestPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Request part'**
+  String get requestPart;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

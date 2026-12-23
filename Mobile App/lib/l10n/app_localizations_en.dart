@@ -1377,4 +1377,102 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get machineScanRequired => 'This site requires scanning the machine\'s QR sticker. Tap Scan to choose it.';
+
+  @override
+  String get spareParts => 'Spare parts';
+
+  @override
+  String sparePartsCount(int count) {
+    return 'Spare parts ($count)';
+  }
+
+  @override
+  String get addSparePart => 'Add part';
+
+  @override
+  String get saveSparePart => 'Save';
+
+  @override
+  String get searchSpareParts => 'Search part number or description';
+
+  @override
+  String get noSparePartsOnMachine => 'No spare parts on this machine\'s list yet.';
+
+  @override
+  String get sparePartsLoadFailed => 'Couldn\'t load the spare parts. Pull to try again.';
+
+  @override
+  String get unknownValue => 'unknown';
+
+  @override
+  String get criticalPart => 'Critical';
+
+  @override
+  String get belowMinStock => 'Below min';
+
+  @override
+  String get quantityLabel => 'Quantity';
+
+  @override
+  String get stockLabel => 'Stock / min';
+
+  @override
+  String get suppliersLabel => 'Suppliers';
+
+  @override
+  String get partNumberLabel => 'Part number';
+
+  @override
+  String get partNumberRequired => 'Enter the part number.';
+
+  @override
+  String get makerLabel => 'Maker';
+
+  @override
+  String get descriptionLabel => 'Description';
+
+  @override
+  String get assemblyNoLabel => 'Assembly no.';
+
+  @override
+  String get positionLabel => 'Position';
+
+  @override
+  String get unitLabel => 'Unit';
+
+  @override
+  String get stockOnHandLabel => 'Stock on hand';
+
+  @override
+  String get minStockLabel => 'Min stock';
+
+  @override
+  String get noteLabel => 'Note';
+
+  @override
+  String get emptyStockIsUnknown => 'An empty stock value means unknown, not zero.';
+
+  @override
+  String get sparePartSaveFailed => 'Couldn\'t save the part. Try again.';
+
+  @override
+  String get machineHasNoPartsList => 'This machine has no spare parts list yet, so no part can be added.';
+
+  @override
+  String get setMachineFirst => 'Set the machine on this work order first; parts come from the machine\'s list.';
+
+  @override
+  String get pickFromMachineList => 'Pick a part from the machine\'s list';
+
+  @override
+  String get pickPartAndQuantity => 'Pick a part and enter a quantity above 0.';
+
+  @override
+  String get alreadyFitted => 'Already fitted';
+
+  @override
+  String get recordFittedPart => 'Record fitted part';
+
+  @override
+  String get requestPart => 'Request part';
 }

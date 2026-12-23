@@ -5,6 +5,7 @@ import '../../../../domain/entities/orders/scan_qrcode_response.dart';
 import '../../../../l10n/app_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
+import 'package:tameer_client/features/spare_parts/machine_parts_page.dart';
 
 @RoutePage()
 class ScanResultPage extends StatelessWidget {
@@ -97,6 +98,12 @@ class ScanResultPage extends StatelessWidget {
             ),
 
             const SizedBox(height: 16),
+
+            // V7 parts catalog: the machine's spare parts (shown for an Industrial asset only)
+            if (assetInfo.id != null) ...[
+              MachinePartsButton(assetId: assetInfo.id!),
+              const SizedBox(height: 12),
+            ],
 
             // ── Maintenance Schedule Card ──
             if(maintenanceSchedule?.nextMaintenance != null || maintenanceSchedule?.lastMaintenance != null)

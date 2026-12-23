@@ -1377,4 +1377,102 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get machineScanRequired => 'هذا الموقع يتطلب مسح ملصق QR للماكينة. اضغط مسح لاختيارها.';
+
+  @override
+  String get spareParts => 'قطع الغيار';
+
+  @override
+  String sparePartsCount(int count) {
+    return 'قطع الغيار ($count)';
+  }
+
+  @override
+  String get addSparePart => 'إضافة قطعة';
+
+  @override
+  String get saveSparePart => 'حفظ';
+
+  @override
+  String get searchSpareParts => 'دوّر برقم القطعة أو الوصف';
+
+  @override
+  String get noSparePartsOnMachine => 'مفيش قطع غيار على قائمة الماكينة دي لسه.';
+
+  @override
+  String get sparePartsLoadFailed => 'معرفناش نحمّل قطع الغيار. اسحب لتحت وجرّب تاني.';
+
+  @override
+  String get unknownValue => 'غير معروف';
+
+  @override
+  String get criticalPart => 'حرجة';
+
+  @override
+  String get belowMinStock => 'تحت الحد الأدنى';
+
+  @override
+  String get quantityLabel => 'الكمية';
+
+  @override
+  String get stockLabel => 'المخزون / الحد الأدنى';
+
+  @override
+  String get suppliersLabel => 'الموردين';
+
+  @override
+  String get partNumberLabel => 'رقم القطعة';
+
+  @override
+  String get partNumberRequired => 'اكتب رقم القطعة.';
+
+  @override
+  String get makerLabel => 'المصنّع';
+
+  @override
+  String get descriptionLabel => 'الوصف';
+
+  @override
+  String get assemblyNoLabel => 'رقم المجموعة';
+
+  @override
+  String get positionLabel => 'الموضع';
+
+  @override
+  String get unitLabel => 'الوحدة';
+
+  @override
+  String get stockOnHandLabel => 'المخزون الحالي';
+
+  @override
+  String get minStockLabel => 'الحد الأدنى';
+
+  @override
+  String get noteLabel => 'ملاحظة';
+
+  @override
+  String get emptyStockIsUnknown => 'لو قيمة المخزون فاضية يبقى غير معروف، مش صفر.';
+
+  @override
+  String get sparePartSaveFailed => 'معرفناش نحفظ القطعة. جرّب تاني.';
+
+  @override
+  String get machineHasNoPartsList => 'الماكينة دي مالهاش قائمة قطع غيار لسه، فمش هينفع تضيف قطعة.';
+
+  @override
+  String get setMachineFirst => 'حدد الماكينة على أمر الشغل الأول؛ القطع بتيجي من قائمة الماكينة.';
+
+  @override
+  String get pickFromMachineList => 'اختار قطعة من قائمة الماكينة';
+
+  @override
+  String get pickPartAndQuantity => 'اختار قطعة واكتب كمية أكبر من صفر.';
+
+  @override
+  String get alreadyFitted => 'اتركّبت خلاص';
+
+  @override
+  String get recordFittedPart => 'سجّل القطعة اللي اتركّبت';
+
+  @override
+  String get requestPart => 'اطلب القطعة';
 }
