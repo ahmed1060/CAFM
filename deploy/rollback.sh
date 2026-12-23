@@ -13,6 +13,7 @@ umask 0027
 
 CAFM_ROOT="${CAFM_ROOT:-/var/www/cafm}"
 PHP="${PHP:-php}"
+CAFM_HORIZON_SIGNAL_CMD="${CAFM_HORIZON_SIGNAL_CMD:-sudo -n supervisorctl signal TERM cafm-horizon}"
 
 live="$(basename "$(readlink "$CAFM_ROOT/current")")"
 
@@ -39,6 +40,25 @@ esac
 
 backend="$CAFM_ROOT/releases/$target/Website/Backend"
 artisan() { (cd "$backend" && "$PHP" artisan "$@"); }
+log() { echo "[rollback] $*"; }
+
+# As in release.sh: Supervisor restarts Horizon (it runs as nginx), else horizon:terminate.
+restart_horizon() {
+    local out
+    if out="$($CAFM_HORIZON_SIGNAL_CMD 2>&1)"; then
+        log "Horizon: TERM sent through Supervisor, it starts again from the release"
+        return 0
+    fi
+    log "Horizon: Supervisor not reachable through sudo (${out:-no output}), trying horizon:terminate"
+    if ! out="$(artisan horizon:terminate 2>&1)"; then
+        echo "$out"
+        return 1
+    fi
+    echo "$out"
+    if grep -q 'Failed to kill' <<< "$out"; then
+        echo "::warning title=Horizon not restarted::The queue workers still run the previous code. Add the sudo rule in deploy/README.md (Server, once), or run: sudo supervisorctl restart cafm-horizon"
+    fi
+}
 
 echo "[rollback] $live -> $target"
 # Rebuild the caches: .env may have changed since that release was live.
@@ -49,6 +69,6 @@ ln -sfn "releases/$target" "$CAFM_ROOT/current.next"
 mv -Tf "$CAFM_ROOT/current.next" "$CAFM_ROOT/current"
 echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $target rollback-from=$live" >> "$CAFM_ROOT/releases.log"
 
-artisan horizon:terminate
+restart_horizon
 artisan reverb:restart
 echo "[rollback] done: $target is live"
