@@ -59,7 +59,7 @@ final class OpenPpmExportQuery
 
         $serviceClass = self::resolveServiceClass($options['service_class'] ?? null);
         if ($serviceClass !== null) {
-            $query->whereHas('ppmPlan', fn ($q) => $q->where('service_class', $serviceClass));
+            $query->whereHas('ppmPlan', fn ($q) => $q->ofServiceClass($serviceClass));
         }
 
         $dateRange = self::resolveDateRange($options);

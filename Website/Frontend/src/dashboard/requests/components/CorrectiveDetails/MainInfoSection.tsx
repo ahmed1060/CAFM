@@ -100,7 +100,7 @@ export const MainInfoSection = ({
 
         <GridItem>
           <VStack alignItems="stretch" gap="4">
-            <Heading size="md">Assignment & Timeline</Heading>
+            <Heading size="md">{t("corrective.details.assignment_timeline")}</Heading>
             <VStack alignItems="stretch" gap="3">
               <DetailRow
                 label={t("corrective.table.reported_by")}
@@ -116,7 +116,7 @@ export const MainInfoSection = ({
               )}
               <DetailRow
                 label={t("corrective.table.assigned_to")}
-                value={request?.assignedTo?.full_name || "Not Assigned"}
+                value={request?.assignedTo?.full_name || t("corrective.details.not_assigned")}
                 isLoading={isLoading}
               />
               <DetailRow
@@ -129,7 +129,7 @@ export const MainInfoSection = ({
                 isLoading={isLoading}
               />
               <DetailRow
-                label="Status"
+                label={t("corrective.table.status")}
                 value={
                   request?.status
                     ? t(`corrective.statuses.${request.status}`)

@@ -159,6 +159,8 @@
     },
     "details": {
       "not_available": "غير متوفر",
+      "assignment_timeline": "التعيين والتوقيت",
+      "not_assigned": "غير معين",
       "status_history": "سجل الحالات",
       "audit_trail": "مسار التدقيق",
       "corrective_type": "نوع التصحيح",

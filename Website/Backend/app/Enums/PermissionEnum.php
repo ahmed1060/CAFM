@@ -403,6 +403,8 @@ class PermissionEnum
         return [
             self::DASHBOARD_HOME_VIEW,
             self::ANALYTICS_VIEW,
+            // Owner, 7 Dec 2026: they pick their own site when they send a request.
+            self::SITES_VIEW_LIST,
             self::ASSETS_VIEW_LIST,
             self::ASSETS_VIEW_DETAILS,
             self::ASSETS_EDIT,
@@ -470,6 +472,8 @@ class PermissionEnum
         return [
             self::DASHBOARD_HOME_VIEW,
             self::ANALYTICS_VIEW,
+            // Owner, 7 Dec 2026: they pick their own site when they send a request.
+            self::SITES_VIEW_LIST,
             self::CORRECTIVE_VIEW_LIST,
             self::CORRECTIVE_VIEW_DETAILS,
             self::CORRECTIVE_CREATE,

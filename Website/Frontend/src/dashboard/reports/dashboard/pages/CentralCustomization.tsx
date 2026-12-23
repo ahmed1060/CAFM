@@ -148,10 +148,10 @@ export default function CentralCustomization() {
                 setCompanyId(nextCompanyId);
                 setSiteId(undefined);
               }}
-              placeholder="All Clients"
+              placeholder={t("reports_dashboard.filters.all_clients")}
               options={[
                 {
-                  label: "All Clients",
+                  label: t("reports_dashboard.filters.all_clients"),
                   value: "",
                 },
                 ...companiesOptions,

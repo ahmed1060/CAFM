@@ -50,7 +50,7 @@ export const sitesRoutes = [
             <Sites />
           </Suspense>
         ),
-        permission: "companies.view_details",
+        permission: "sites.view_list",
       },
       {
         path: ":id",
@@ -59,7 +59,7 @@ export const sitesRoutes = [
             <SiteDetails />
           </Suspense>
         ),
-        permission: "companies.view_list",
+        permission: "sites.view_details",
         children: [
           {
             index: true,
@@ -68,7 +68,7 @@ export const sitesRoutes = [
                 <Overview />
               </Suspense>
             ),
-            permission: "companies.view_list",
+            permission: "sites.view_details",
           },
           {
             path: "assets",
@@ -104,7 +104,7 @@ export const sitesRoutes = [
                 <OpenPPMS />
               </Suspense>
             ),
-            permission: "work_orders.view",
+            permission: "ppm.view_list",
           },
           {
             path: "ppm-plans",

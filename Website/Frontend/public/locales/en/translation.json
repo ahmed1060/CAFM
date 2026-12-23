@@ -102,6 +102,7 @@
     "title": "Dashboard",
     "description": "Central Hub for Personal Customization",
     "filters": {
+      "all_clients": "All Clients",
       "all_companies": "All Companies",
       "all_sites": "All Sites"
     },

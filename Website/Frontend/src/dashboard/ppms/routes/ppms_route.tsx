@@ -103,7 +103,7 @@ export const ppmsRoutes = [
             <OpenPPMS />
           </Suspense>
         ),
-        permission: "work_orders.view",
+        permission: "ppm.view_list",
       },
       {
         path: ":id",
@@ -112,7 +112,7 @@ export const ppmsRoutes = [
             <OppenPMView />
           </Suspense>
         ),
-        permission: "work_orders.view",
+        permission: "ppm.view_details",
       },
       {
         path: "assign/:id",

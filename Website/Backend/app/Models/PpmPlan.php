@@ -6,6 +6,7 @@ use App\Models\Scopes\HideArchivedSites;
 use App\Support\MaintenanceDepartment;
 use App\Traits\OnlyNewAtOpenSites;
 use App\Traits\UseBaseQueryBuilder;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -148,6 +149,18 @@ class PpmPlan extends Model
     /**
      * P1-32 (D3): the department that does this plan's work. Its PPM work orders copy it.
      */
+    /**
+     * Plans whose work is Soft or Hard. A plan with no service of its own takes its department's.
+     */
+    public function scopeOfServiceClass(Builder $query, int $serviceClass): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->where('service_class', $serviceClass)
+            ->orWhere(fn (Builder $none) => $none
+                ->whereNull('service_class')
+                ->whereHas('department', fn (Builder $d) => $d->where('service_class', $serviceClass))));
+    }
+
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class)->withTrashed();

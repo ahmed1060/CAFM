@@ -127,7 +127,7 @@ export default function PPMDetails() {
                     }
                   />
                   <DetailItem
-                    label={"Services"}
+                    label={t("form.service_class")}
                     value={ppm.service_class_label || "- - -"}
                     colSpan={
                       ppm.service_class_label

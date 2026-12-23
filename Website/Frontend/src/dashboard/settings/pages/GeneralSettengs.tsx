@@ -20,8 +20,8 @@ function GeneralSettengs() {
         <ChangePassword />
       </PermissionGuard>
 
-      {/* permission for company information */}
-      <PermissionGuard permission="settings.client_info">
+      {/* company information: the server lets only holders of this permission read or change it */}
+      <PermissionGuard permission="companies.configure_settings">
         <CompanyInformation />
       </PermissionGuard>
 
@@ -35,8 +35,8 @@ function GeneralSettengs() {
         <NotificationSettings />
       </PermissionGuard>
 
-      {/* permission for security settings */}
-      <PermissionGuard permission="settings.security">
+      {/* company-wide 2FA: the same server rule as the company information */}
+      <PermissionGuard permission="companies.configure_settings">
         {<SecuritySettings />}
       </PermissionGuard>
     </Stack>
