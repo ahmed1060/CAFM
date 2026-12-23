@@ -9,8 +9,7 @@ use Illuminate\Support\Facades\Schema;
  * (1 scanned, 2 picked from the list) and the staff note when it was picked on a
  * scan-only site (damaged or missing sticker).
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         Schema::table('work_orders', function (Blueprint $table) {

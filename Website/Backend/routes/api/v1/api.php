@@ -3,7 +3,6 @@
 use App\Http\Controllers\Dashboard\Assets\AssetCategoryController;
 use App\Http\Controllers\Dashboard\Assets\AssetController;
 use App\Http\Controllers\Dashboard\Assets\AssetMediaController;
-use App\Http\Controllers\Dashboard\ProductionLines\ProductionLineController;
 use App\Http\Controllers\Dashboard\Buildings\BuildingController;
 use App\Http\Controllers\Dashboard\Checklists\ChecklistController;
 use App\Http\Controllers\Dashboard\ChecklistTaskGroups\ChecklistTaskGroupController;
@@ -23,6 +22,7 @@ use App\Http\Controllers\Dashboard\Manager\ManagerHomeController;
 use App\Http\Controllers\Dashboard\Notifications\NotificationController as DashboardNotificationController;
 use App\Http\Controllers\Dashboard\OpenPpms\OpenPpmController;
 use App\Http\Controllers\Dashboard\PpmPlans\PpmPlanController;
+use App\Http\Controllers\Dashboard\ProductionLines\ProductionLineController;
 use App\Http\Controllers\Dashboard\ReferenceData\CompanyIndustryController;
 use App\Http\Controllers\Dashboard\ReferenceData\ServiceTypeController;
 use App\Http\Controllers\Dashboard\Reports\AnalyticsController;

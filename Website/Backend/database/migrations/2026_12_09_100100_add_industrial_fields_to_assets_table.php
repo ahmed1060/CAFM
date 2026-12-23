@@ -8,8 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * V7 / CAFM Industrial, S1: asset domain (facility / industrial) and the industrial fields.
  * Every existing asset becomes facility through the column default, so nothing changes for it.
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         Schema::table('assets', function (Blueprint $table) {

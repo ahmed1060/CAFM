@@ -6,7 +6,6 @@ use App\Enums\AssetStatusEnum;
 use App\Enums\ExportBatchType;
 use App\Enums\ImportBatchType;
 use App\Enums\PermissionEnum;
-use App\Enums\WorkOrderTypeEnum;
 use App\Exports\AssetDataExport;
 use App\Exports\AssetTemplateExport;
 use App\Http\Controllers\Controller;

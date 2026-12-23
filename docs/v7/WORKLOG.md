@@ -164,8 +164,9 @@ Written so a session with none of the earlier context can carry on. Everything b
 | `claude/runtime-checklist` | 71f38ab | Backend 608, web 77 |
 | `claude/v7-temp-cleanup` | 87c82aa | Backend 605, web 76 |
 | **`claude/integration-v7`** | this commit (code last changed at 5581711) | **All six branches above merged together off the merge branch, plus the laptop's fix 5581711. Backend 637 pass on PHP 8.3.6 (2026-12-23, after 5581711; 634 before it); web tsc, eslint 0 errors, vitest 77, build; app 95 tests, `flutter analyze` 401 issues and 0 errors (the baseline).** |
+| **`v7-industrial`** | 0bfb1b4 (merge 614d74a) | **`claude/integration-v7` merged in on 2026-12-23 (Moez's yes), ordinary merge, same files as 07d2aa5. Checks on the merged branch: backend 637 pass (PHP 8.3.6, MySQL 8); web build, vitest 77, eslint 0 errors; app 95 tests, analyze 401 issues and 0 errors. CI now runs on every push and pull request to it (0bfb1b4).** |
 
-Use `claude/integration-v7` for any test: it is the branch as v7 will be.
+Use `v7-industrial` for any test from 2026-12-23: `claude/integration-v7` is merged into it.
 
 **Platform check (58 of 58 passed, 2026-12-23).** A local script (not in the repo) on a fresh `migrate:fresh --seed` database, with dummy rows the script made itself. It covered:
 
@@ -180,12 +181,13 @@ It did **not** cover: V7's real plant data, any device, the parts catalog (not b
 
 ### Waiting on Moez
 
-- **a.** His go-ahead to merge `claude/integration-v7` into `v7-industrial`. On hold since 2026-12-23 ("Et3al shwya lma 2a2olk").
+- **a.** ~~His go-ahead to merge `claude/integration-v7` into `v7-industrial`.~~ Given 2026-12-23 ("ممكن تعمل ميرج دلوقتي"); merged as 614d74a.
+- **g.** His yes to merge `claude/v7-ci-green` into `v7-industrial`: it makes the first CI run green (see the log row of 2026-12-23 on CI).
 - **b.** ~~Whether machine PPM work orders (Industrial only) get the "created" status-history row and system log entry that classic PPMs get.~~ Answered 2026-12-23: yes, added on this branch.
 - **c.** Whether he saw the supervisor and site manager app screens break himself, or meant admin only (see "Known gaps").
 - **d.** The parts file. The parts catalog and the per-machine parts list (decision #13) wait on it.
 - **e.** His Phase 1 smoke test on dev, and the merge of v2 into main. He does both himself.
-- **f.** Device testing of the app, on v7 once the branch is there.
+- **f.** Device testing of the app, on `v7-industrial` (the branches are there now).
 
 ### Next step on the laptop: V7's data on `claude/integration-v7`
 
@@ -272,6 +274,7 @@ Merge order (`docs/v2/BRANCHING.md`): `v2-phase1` → `main` first (Moez reviews
 
 | Date | Who | What | Commit | Left |
 |---|---|---|---|---|
+| 2026-12-23 | Moez / Claude | **Merge into v7, and CI on v7.** `claude/integration-v7` merged into `v7-industrial` (614d74a, no force push; nothing deploys this branch). At Moez's ask (`ضيف v7 للـ CI`), `ci.yml` now runs on every push and pull request to `v7-industrial` (0bfb1b4); deploy unchanged. First CI run (0bfb1b4): web, app and server config pass; the server job's tests pass (637, none outside the baseline) but two blocking steps fail, neither from the merge: (1) `composer audit` fails on High and Critical `phpseclib/phpseclib` 3.0.59 advisories published 2026-12-21; v2 has the same version, so v2's next CI or deploy fails the same way. (2) Pint (blocking since P1-42) finds 9 style issues in V7 files written before Phase 1's style check. `claude/v7-ci-green` (off 0bfb1b4, not merged) fixes both: Pint on those 9 files only (formatting and 2 unused imports, no behaviour change) and `phpseclib/phpseclib` 3.0.60. Note: CI compares with `docs/v2/test-baseline.md`; this branch's own baseline is `docs/v7/test-baseline.md`. Both now mean no failure, so the result is the same. | 614d74a, 0bfb1b4, (this commit) | Moez's yes to merge `claude/v7-ci-green` (g); v2 has the same phpseclib advisory (Arafa's side) |
 | 2026-12-23 | Moez / Claude | **Review of 5581711 and PHP 8.3** (docs only, this branch, not merged). Reviewed the laptop's fix: same site rule and same `createPpm()` as the classic generator, Facility unchanged, no client data. Full backend suite on PHP 8.3.6 and MySQL 8.0.46: 637 passed. `DevSeedingTest` fails only when it is the run's first database test (a test-order problem, not the app). `LOCAL-SETUP.md` now says PHP 8.3. See "Review of 5581711" under the results. | (this commit) | Moez's go-ahead to merge into v7 (a); c to f |
 | 2026-12-22 | Moez / Claude | **v2 (Phase 1) merged into this branch, and five feature branches on top, none merged yet.** Decisions #9–#19 and the features decided that day are in "Decisions of 2026-12-22" above. Branches, checks, merge order and gaps are in "Branches waiting for v7". The V7-TEMP table has a state column from that day's review. The S2 mobile part moved to Moez's side. `test-baseline.md` updated (604, all pass). This entry is docs only. | 1794c3f, e913d8a, a09ed18, 477e537, bef87ce, 1c801ba, 59d2fc9, 3a4a0ea, 71f38ab, (this commit) | Moez's yes on each branch; integration branch and platform check; device tests; V7-TEMP cleanup; parts catalog |
 | 2026-12-23 | Moez / Claude | **V7-TEMP cleanup** on `claude/v7-temp-cleanup` (off `claude/merge-v2-into-v7`, not merged): labels done, asset observer permanent, retry on a taken work-order number for machine PPMs (see "Cleanup of 2026-12-23"). Backend 605 pass on MySQL 8 (604 + 1 new test), web 76 pass. No migration. | (this commit) | Moez's yes on history row and log entry for machine PPMs; integration branch |

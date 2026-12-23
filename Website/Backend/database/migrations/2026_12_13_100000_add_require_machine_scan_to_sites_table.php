@@ -7,8 +7,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * V7 / CAFM Industrial, S2 part 3 (decision M2): per-site "Require machine scan", off by default.
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         Schema::table('sites', function (Blueprint $table) {

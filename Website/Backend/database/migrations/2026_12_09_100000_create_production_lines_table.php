@@ -7,8 +7,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * V7 / CAFM Industrial, S1: production lines of a site (docs/v7/S1-asset-type.md).
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         Schema::create('production_lines', function (Blueprint $table) {

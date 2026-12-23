@@ -124,8 +124,10 @@ class WorkOrderPartsTest extends TestCase
         $this->postJson("/api/v1/work-order-parts/{$id}/approve")->assertStatus(422);
 
         $part = WorkOrderPart::query()->findOrFail($id);
-        $this->assertSame([$tech->id, $supervisor->id, $supervisor->id, $tech->id],
-            [$part->requested_by, $part->approved_by, $part->issued_by, $part->used_by]);
+        $this->assertSame(
+            [$tech->id, $supervisor->id, $supervisor->id, $tech->id],
+            [$part->requested_by, $part->approved_by, $part->issued_by, $part->used_by]
+        );
         $this->assertSame(3, DB::table('system_logs')->where('action', SystemLogAction::WORK_ORDER_PART_STATUS_CHANGED)->count());
         $this->assertSame(1, DB::table('system_logs')->where('action', SystemLogAction::WORK_ORDER_PART_ADDED)->count());
     }
