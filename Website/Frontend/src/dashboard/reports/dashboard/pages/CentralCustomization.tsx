@@ -109,7 +109,7 @@ export default function CentralCustomization() {
           boxShadow="0px 4px 24px 0px #1018280D"
           bg="white">
           <Text display={{ base: "none", md: "block" }} fontWeight="semibold">
-            Filters:
+            {t("filters.filters")}:
           </Text>
           {/*  */}
           <HStack
