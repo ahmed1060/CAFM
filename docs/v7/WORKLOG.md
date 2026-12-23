@@ -308,6 +308,14 @@ Same rule as above: **no client data in the repo**; results here as counts only.
 | 2026-12-23 | `claude/parts-fixes` 9ff25a0 | Units | 2,152 of the 2,174 places with a unit now match the form (3 before). Left as written: 20 "MT" and 2 "g" (finding 4). |
 | 2026-12-23 | `claude/parts-fixes` 9ff25a0 | Permissions | Technician and supervisor: the machine's list opens; the catalog, the import, and adding, changing or removing a part, stock or supplier give 403. Client: 403 on all of them. |
 | 2026-12-23 | `claude/parts-fixes` 9ff25a0 | `fill-test-data`, then `clear-test-data` | Filled with the same counts as before (13,681 stock, 1,711 below min, 3,421 unknown, 22,802 links, 3 suppliers) in 257 seconds, cleared in 3 seconds. Test rows are back to **0**; all parts and places and one supplier entered by hand stayed. |
+| 2026-12-23 | `claude/parts-fixes` b595296 | Retest: `spare-parts:import`, the original file, on the database that already held the parts | Same counts: 41,181 saved, 55 refused (41 and 14), 0 new parts, 0 new places, 5,476 critical places kept. **Peak 161 MB for the whole process, measured from outside** (1,950 MB before); "Peak memory of PHP" says 98. **215 s** (306 before). Part, quantity and critical of all 40,819 places are the same as before the import. |
+| 2026-12-23 | `claude/parts-fixes` b595296 | Retest: units | The 20 "MT" places now show "m". No other unit changed (the 2 "g" stay). |
+| 2026-12-23 | `claude/parts-fixes` b595296 | Retest: web import (upload and queue), second database without parts | Same counts and the same content as the console's: 17,102 parts, 40,819 places. **Error count 55** (66 before), with the 11 merged-rows notes still in the list. 207 chunks, 0 failed, **6 min 41 s** (9 min 24 s before) on one worker, whose peak was 163 MB. It ran at the same time as the console import, as last time. |
+| 2026-12-23 | `claude/parts-fixes` b595296 | Retest: critical without a sheet | Refused on the console and on the web (422) with the names of the two parts sheets; a sheet that isn't in the file is refused too. Nothing changed in the data. |
+| 2026-12-23 | `claude/parts-fixes` b595296 | Retest: critical with the critical sheet, on copies only | Console: critical first cleared on the copy, then 5,479 rows saved in 62 s: 5,476 places (2,436 parts) critical, **0 different from the right set**. Web, on the second database: the same 5,476, 28 chunks, 0 errors, 48 s. |
+| 2026-12-23 | `claude/parts-fixes` b595296 | Retest: the import form | The sheet list shows after the file is picked, with the row counts. With critical on, Import is off until a sheet is picked, and a line says why. A technician gets 403 on the sheet list. |
+| 2026-12-23 | `claude/parts-fixes` b595296 | Retest: work order picker | A part in metres gives "m" (locked), then a part with no unit gives "pcs". A search with no match says "No part on this machine matches …". |
+| 2026-12-23 | `claude/parts-fixes` b595296 | Retest: audit trail | Adding a part to a work order shows "Spare part added to the work order"; older entries show it too. |
 
 **Findings on `claude/parts-mobile` (2026-12-23, laptop). Nothing was fixed here.**
 
@@ -390,6 +398,18 @@ Use a copy of the plant's local database, or back it up first.
 8. **Suppliers column** at 1,440 wide: is it still cut, and where (a screenshot of the layout helps).
 9. Write counts and times only in the results table, then commit and push.
 
+### Result of the retest (2026-12-23, laptop, b595296)
+
+**Findings 1 to 6 are fixed, and so is the error count of finding 7.** Counts and times are in "Results on the parts file". Nothing was fixed here.
+
+What is left, all small:
+
+1. **Suppliers column at 1,440 wide: still cut, once a part has a supplier or a long description.** The table's box is 993 px. With a site picked and one supplier with a long name the columns are Part 417, Machines 76, Stock 200, Suppliers 388: 1,081 px, so the supplier's lead time and its remove button are past the right edge. With the stock boxes open it is 1,154 px, and the "add supplier" boxes are cut as well. With the longest description the Part column alone is 961 px and the table 1,497: the Stock and Suppliers columns are fully out of view. The table does scroll sideways, but its scroll bar is under the last row. Cause: the cells don't wrap (`white-space: nowrap`) and the Part column has no limit. Suggested: let the description and the supplier's line wrap, and limit the Part column's width.
+2. **Old text about the serial number.** The import form (`spare_parts.import.rule_2`, English and Arabic) and the template's notes (`SparePartTemplateExport.php`) still say the Asset ID is matched to the machine's serial number. It is matched to the Asset ID field now.
+3. **Nothing shows while the sheets are being read.** After the file is picked, the sheet list took 11 seconds, and 18 with both imports running. In that time Import is off with no message. A short "Reading the file…" would do.
+
+Limits: PHP 8.2 on Windows, local databases only. The phone app was not tried (no phone at hand), and the test suites were not run again. `fill-test-data` was not used.
+
 ## Plan (V7 track)
 
 Goal: V7's site visit in **January 2027**: their machines and facility assets in the system, PPM by running hours on the machines, calendar PPM on the facility assets, and spare parts. No sensors yet.
@@ -413,6 +433,7 @@ Merge order (`docs/v2/BRANCHING.md`): `v2-phase1` → `main` first (Moez reviews
 
 | Date | Who | What | Commit | Left |
 |---|---|---|---|---|
+| 2026-12-23 | Moez / Claude | **Retest on the laptop** of `claude/parts-fixes` b595296 with the original parts file: findings 1 to 6 and the error count are fixed. Same counts, peak memory 161 MB instead of 1,950, console 215 s, web 6 min 41 s. Left: the suppliers column at 1,440, old text about the serial number, no message while the sheets are read. No code changed. | (this commit) | Those three small points; the parts screens on a phone; Moez's yes to merge |
 | 2026-12-23 | Moez / Claude | **Fixes for the laptop findings on `claude/parts-fixes`** (not merged): unit of the last part, the no-match message, a sheet to choose (required with critical when the file has more than one parts sheet), MT as metres, the .xlsx read row by row instead of whole, the audit words for the parts actions, merged-rows notes out of the error count (one line in `ImportBatchCompletionService.php`, Phase 1). Suppliers column at 1,440 not fixed. Backend 673 pass on MySQL 8, web 79, app 102. Details and retest steps in "Fixes for the laptop findings". | (this commit) | Retest on the laptop (memory measured from outside); the suppliers column; Moez's yes to merge |
 | 2026-12-23 | Moez / Claude | **The original parts file on the laptop** with `claude/parts-fixes` 9ff25a0: it loads as it is, from the console and through the web upload and queue, with the same result (17,102 parts, 40,819 places). The earlier findings are fixed. Seven new ones, the first three before the merge. Counts in "Results on the parts file". Test data cleared. | (this commit) | Fix findings 1 to 5; a try on a phone; Moez's yes to merge |
 | 2026-12-23 | Moez / Claude | **Parts fixes** (`claude/parts-fixes`, off `claude/parts-mobile`, not merged): Asset ID as its own Industrial field (`assets.asset_code`, unique per site, filled from the serial by the migration) and the parts file matched on it; findings 1 and 3 to 8 of the laptop run fixed; the planner's row count for a renamed sheet fixed too. Backend 662 pass on MySQL 8, web 77, app 102. Details in "Parts fixes". | (this commit) | The original file again on the laptop; Moez's yes to merge |
