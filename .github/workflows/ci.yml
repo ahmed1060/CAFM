@@ -2,7 +2,10 @@ name: CI
 
 on:
   pull_request:
-    branches: [v2, main]
+    branches: [v2, main, v7-industrial]
+  # v7-industrial (owner, 23 Dec 2026): every push to it is checked too, as nothing deploys it.
+  push:
+    branches: [v7-industrial]
   # The Deploy workflow runs these checks first (P1-37).
   workflow_call:
 
