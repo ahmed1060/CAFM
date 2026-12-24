@@ -44,7 +44,9 @@ Accounts: a super admin, a supervisor or site manager of the plant site, a techn
 
 On the plant's data, loaded through the templates: a readings round on the line dashboard (one reading on the filler) created its 500 h PPM and its 8 h check at once; the PPM showed its 20 tasks in English and Arabic; through the API, as the real roles: assigned to a technician, all tasks completed, a part requested, approved, issued with a PO and marked used, the counter given at finish, a photo uploaded, finished; the filler's next count started from the finishing reading (next due: that reading + 500 h, or one month). Every step passed.
 
-Not rehearsed yet: TC-20's recording from the card and TC-22's cleared field (above); the mobile app (S2 and S4 mobile parts are Arafa's); the corrective flow with a scanned machine on the plant's data (covered by TC-07 to TC-09 on test data).
+Not rehearsed yet: the mobile app (the S2 and S4 mobile parts, on Moez's side since 2026-12-22, are not built yet); the corrective flow with a scanned machine on the plant's data (covered by TC-07 to TC-09 on test data).
+
+TC-20's recording from the card and TC-22's cleared field were clicked in the browser on 2026-12-23 and passed (`WORKLOG.md`, "Web smoke test and the last small fixes"). The whole demo script was rehearsed on the web on 2026-12-24 on a throwaway copy of the plant database (`WORKLOG.md` log, 24 Dec). Checked 24 Dec 2026 on `v7-industrial` eafbe93.
 
 ## Before the January visit
 

@@ -110,6 +110,8 @@ Moez gave these on calls on 2026-12-22, while v2 (Phase 1) was merged into this 
 
 ## Branches waiting for v7 (2026-12-22)
 
+**Status (24 Dec 2026, checked on `v7-industrial` eafbe93):** every branch in this table, and `claude/parts-catalog`, `claude/parts-web`, `claude/parts-mobile` and `claude/parts-fixes`, is merged into `v7-industrial` (each tip is in its history). The text below is kept as it was written on 2026-12-22.
+
 None of these is merged. Each is on GitHub, made by Claude on Moez's side. Every branch except the merge branch is cut from `claude/merge-v2-into-v7`. Tests ran on MySQL 8 locally with seeder or test data only. Nothing here has been tested on a device.
 
 | Branch | Commit(s) | What it does | Checks |
@@ -142,6 +144,8 @@ None of these is merged. Each is on GitHub, made by Claude on Moez's side. Every
 - In the app, `build_runner` fails in `injectable_generator` on `technician_work_orders_repository.dart` ("Can not resolve function type"). This was already the case before 2026-12-22. The JSON files it would make were edited by hand on the mobile branches.
 
 **Left to build (in order of need, none started)**
+
+Status on 24 Dec 2026 (`v7-industrial` eafbe93): the parts catalog with its asset–part links and the app's parts screen are built and merged ("Parts catalog" below; `Mobile App/lib/features/spare_parts/`). Still not built: the app's counter on finishing a PPM (the app calls no meter-readings endpoint), the store keeper, and the supervisor's Change machine in the app (the app has Change machine only on the new-request form).
 
 - The app asks for the counter reading when a PPM is finished (S4 mobile part).
 - A parts catalog and asset–part links, then the spare-part domain and the per-asset parts list (decision #13).
@@ -268,7 +272,7 @@ What is on the branch (server only; web and app screens follow on `claude/parts-
 
 Checks (MySQL 8, PHP 8.3.6, dummy data and invented files in the client's column layout): **backend 651 tests pass** (637 before + 14 new in `SparePartCatalogTest`; `WorkOrderPartsTest` now runs its free-text flow on Facility assets). One test needs `APP_KEY`, which CI sets. Pint clean. `permissions.generated.ts` regenerated.
 
-**Web screens (branch `claude/parts-web`, off `claude/parts-catalog`, not merged):** on an Industrial asset's page, a "Spare parts" card lists the machine's parts (and its units' and components'), with search, stock and min stock at the machine's site ("unknown" when empty), suppliers and a Critical mark; users with `spare_parts.manage` get Add, Edit and Remove there. A new side-menu item "Spare parts" (same permission) opens the catalog: pick a site to see and change stock, filter below min stock, add or remove suppliers, download the template and import the parts file. On an Industrial work order, the parts panel picks the part from the machine's list only; a Facility work order keeps the free-text form. Checks: build OK, 77 web tests pass, lint 0 errors. Not tried by hand in a browser.
+**Web screens (branch `claude/parts-web`, off `claude/parts-catalog`; merged into `v7-industrial`, checked 24 Dec on eafbe93):** on an Industrial asset's page, a "Spare parts" card lists the machine's parts (and its units' and components'), with search, stock and min stock at the machine's site ("unknown" when empty), suppliers and a Critical mark; users with `spare_parts.manage` get Add, Edit and Remove there. A new side-menu item "Spare parts" (same permission) opens the catalog: pick a site to see and change stock, filter below min stock, add or remove suppliers, download the template and import the parts file. On an Industrial work order, the parts panel picks the part from the machine's list only; a Facility work order keeps the free-text form. Checks: build OK, 77 web tests pass, lint 0 errors. Not tried by hand in a browser.
 
 **App screens (branch `claude/parts-mobile`, off `claude/parts-web`, not merged):** after scanning an Industrial machine, a "Spare parts (n)" button opens the machine's list with search, stock and min stock ("unknown" when empty), suppliers and the Critical mark; users with `spare_parts.manage` get an Add button there. On an Industrial work order, a "Spare parts" section lists the order's parts, and a user with `work_orders.execute` adds one by picking it from the machine's list, with the quantity and whether it is already fitted. A Facility work order shows nothing new. English and Arabic texts. Checks: 100 app tests pass (95 before, 5 new), analyzer 401 issues as before and none in the new files. Not tried on a phone.
 
@@ -344,7 +348,7 @@ Limits: PHP 8.2 (8.3 is not on the laptop), local database only. The test suites
 
 Limits: as before, PHP 8.2 on Windows and a local database only; the test suites were not run again and the phone app was not tried.
 
-## Parts fixes (branch `claude/parts-fixes`, off `claude/parts-mobile`, 2026-12-23, not merged)
+## Parts fixes (branch `claude/parts-fixes`, off `claude/parts-mobile`, 2026-12-23; merged into `v7-industrial`, checked 24 Dec on eafbe93)
 
 Moez's decision on finding 2 (2026-12-23, in the laptop session): "ah f3lan 5aleh y3mlha fe 5ana lwa7daaha", so the Asset ID gets its own field. Each finding above was checked in the code first; all of them were right. One more came up: when no sheet had the exact name, the chunk planner counted the rows of the first sheet, not of the parts sheet, so a renamed sheet could plan the wrong number of chunks.
 
@@ -368,7 +372,7 @@ Checks (MySQL 8.0, PHP 8.3.6, dummy data and invented files only): **backend 662
 3. `php artisan spare-parts:fill-test-data --site=<plant site id>`, try the machine's card, the catalog's Machines column and the work order picker, then `php artisan spare-parts:clear-test-data`.
 4. Write counts only in the table above.
 
-## Fixes for the laptop findings on `claude/parts-fixes` (2026-12-23, not merged)
+## Fixes for the laptop findings on `claude/parts-fixes` (2026-12-23; merged into `v7-industrial`, checked 24 Dec on eafbe93)
 
 The findings above ("Findings on `claude/parts-fixes`") were each checked in the code first; all five main ones were right.
 
@@ -411,7 +415,7 @@ What is left, all small:
 
 Limits: PHP 8.2 on Windows, local databases only. The phone app was not tried (no phone at hand), and the test suites were not run again. `fill-test-data` was not used.
 
-## Web smoke test and the last small fixes (2026-12-23, laptop, `claude/parts-fixes`, not merged)
+## Web smoke test and the last small fixes (2026-12-23, laptop, `claude/parts-fixes`; merged into `v7-industrial`, checked 24 Dec on eafbe93)
 
 On a disposable copy of the local plant database, with the production build of the web and the seeded role accounts. Counts and findings only.
 
@@ -467,6 +471,7 @@ Merge order (`docs/v2/BRANCHING.md`): `v2-phase1` → `main` first (Moez reviews
 
 | Date | Who | What | Commit | Left |
 |---|---|---|---|---|
+| 2026-12-24 | Claude (Moez: mark what is checked as done) | **Status check of this log against the code on `v7-industrial` eafbe93.** Every feature and parts branch is in v7's history, so the "not merged" headings and the "Branches waiting for v7" table now say so. Built: the parts catalog and the app's parts screen. Still open, from the code: the S2 supervisor Change machine in the app, the S4 counter on finishing a PPM in the app, the store keeper, and S7's rehearsal on the VM. In `S7-qa-and-demo.md`, TC-20 and TC-22 are marked as clicked on 2026-12-23. Docs only; the log rows below are kept as written. | (this commit) | S2 and S4 mobile parts; store keeper; S7 VM rehearsal |
 | 2026-12-24 | Moez / Claude | **PR 105 (`claude/v7-trial-merge`) merged into `v7-industrial`** (Moez, 24 Dec: "Et2akd el 2awel 2abl el merge en mafesh 7aga m7taga tt3eml w b3den e3mllo"). This replaces the "not to be merged" in the trial row below. Before the merge, `v2` was brought in again up to c01a5bb (PRs 103 and 104, no conflicts). `v7-industrial` before the merge: **2ac0746**; to undo, revert the merge commit with `-m 1`. **Rule note:** the Rules above say `v2` comes in only at a Phase 1 stage signed off in `PHASE-1-LOG.md`, and no stage is signed off yet (one test after all of Phase 1, owner 2026-12-15). Moez, as owner, asked for this merge, as he did for the one of 2026-12-22; the fixes from the Phase 1 test on the dev server come in with the next merge of `v2` or `main`. Checked on the merge head: the 11 conflict files again (the lines v7 lost there are v2's own changes: Support tab removed, resume behind `work_orders.resume`), migrations from empty with the seeders, and on top of a seeded `v7-industrial` database (6 new v2 migrations, rollback and again), backend full suite, Pint, app tests and analyze, CI. Nothing deploys `v7-industrial` (`deploy.yml` runs on `v2` only). | merge commit of PR 105 | Device test of the app (postponed, see "Who is on what"); bring in `v2` or `main` again after the Phase 1 test |
 | 2026-12-24 | Moez / Claude | **IC-11: a client puts only an Industrial machine on a request** (Moez, 24 Dec: "Industrial بس"; settles the trial merge's question between v2 PR 101 and M1). Server: `MachineOnRequestGuard::industrialOnly` / `assertClientMayPick` (client = `client_user`); `/assets/options` lists Industrial machines only for a client and sends `meta.industrial_only`; `/assets/lookup` finds nothing else for a client; store, update and the machine correction refuse a Facility asset from a client. Web `DetailInputs.tsx` and the app's `MachineRules.showsPicker`: no machine field for a client on a Facility site, as in v2. Staff unchanged. `MachineScanRuleTest`: the Facility-asset step is now sent by a supervisor. Tests: `ClientMachinePickTest` (7), `DetailInputs.test.tsx` (4 new), `machine_on_request_test.dart` (1 new). `CONCEPT-CHANGES.md` IC-11; M1 row in `docs/v2/DECISIONS.md`. | (this commit) | Still on the trial branch, not merged |
 | 2026-12-24 | Moez / Claude | **Trial merge of v2 into v7** (`claude/v7-trial-merge`, off `v7-industrial` 2ac0746, draft PR only, **not to be merged**). Brings `claude/v2-mobile-fixes` (PR 102), then `v2` at 3a5815e. 11 conflicts, all solved keeping both sides, v2's rules winning on permissions, holds and departments: `main_page.dart` (v7's tabs by permission, without v2's removed Support tab), the five l10n files (both sides' keys, then `flutter gen-l10n`), `CorrectiveWorkOrderController.php` (both sides' guards), `AssetTemplateImport.php` (v2's site argument, `IndustrialAssetRows` passes the site), `UserSeeder.php` (v2's, v7 had fixed the same duplicate), `StepOne.tsx` (v2's site-first field, v7's industrial fields after it), `DetailInputs.tsx` (v7's machine options, so a client still picks a machine: **question for Moez**, v2 hid the picker from clients). Checked: the assignment and new-request notifications are in English and Arabic (they name the work order, and never named the machine on v7 either); hold time moves a machine PPM's deadline as a classic one (new test in `RunningHoursPpmTest`); v7's parent-machine field and parts-file site now fill their only choice (CC-26, new tests); CC-27's site categories reach v7's asset form. Backend 733 pass, Pint pass; web build, lint (0 errors), 122 tests; app 123 tests, `flutter analyze` 396 issues, 0 errors. | (this commit) | Moez: the client machine picker. Redo the trial when `v2` moves again |
