@@ -270,16 +270,36 @@ On 2026-12-10, the owner deferred the Stage 0 development-server checks to a lat
 
 **2026-12-15 (owner): one dev-server test after all of Phase 1.** Work no longer stops at a stage gate. The Stage 0 and Stage 1 checks, and every later stage's, are run together after P1-43. Tasks still add their deploy notes and checks to their stage's section of `DEV-SERVER-TEST.md`.
 
+**25 Dec 2026 (Moez, asked for in chat):** "Deployed to dev server" is filled in from the Deploy workflow's runs, and the table "Tested and passed on the development server" under this one lists the checks that were tried on the development server and worked. It covers only those checks: a check listed there does not mean its stage has passed, and checks not listed are not done yet. The owner's (Arafa's) sign-off in "Result (owner)" is separate and still open (decision P7).
+
 | Stage | Ready for test (agent) | Deployed to dev server (owner) | Result (owner) |
 |---|---|---|---|
-| 0 Foundations | Stage 0 ready for the dev-server test (2026-12-10) | — | — |
-| 1 Security | — | — | — |
-| 2 Broken features and contracts | — | — | — |
-| 3 Data integrity | — | — | — |
-| 4 Departments | Stage 4 ready for the dev-server test (2026-12-17); tested with the rest after P1-43 | — | — |
-| 5 Integrity sweep and notifications | Stage 5 ready for the dev-server test (2026-12-17); tested with the rest after P1-43 | — | — |
-| 6 Safety net and V2 operations | Stage 6 ready for the dev-server test (2026-12-17); tested with the rest after P1-43. P1-38 and the Track B half of P1-37 arrive with the phase1-moez merge | — | — |
-| 7 Enhancements and clean-up (P1-43) | Stage 7 ready for the dev-server test (2026-12-17); the full upgrade rehearsal and the full Phase 1 regression run after the phase1-moez merge | — | — |
+| 0 Foundations | Stage 0 ready for the dev-server test (2026-12-10) | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — |
+| 1 Security | — | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — |
+| 2 Broken features and contracts | — | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — |
+| 3 Data integrity | — | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — |
+| 4 Departments | Stage 4 ready for the dev-server test (2026-12-17); tested with the rest after P1-43 | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — |
+| 5 Integrity sweep and notifications | Stage 5 ready for the dev-server test (2026-12-17); tested with the rest after P1-43 | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — |
+| 6 Safety net and V2 operations | Stage 6 ready for the dev-server test (2026-12-17); tested with the rest after P1-43. P1-38 and the Track B half of P1-37 arrive with the phase1-moez merge | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — |
+| 7 Enhancements and clean-up (P1-43) | Stage 7 ready for the dev-server test (2026-12-17); the full upgrade rehearsal and the full Phase 1 regression run after the phase1-moez merge | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — |
+
+### Tested and passed on the development server (recorded 25 Dec 2026)
+
+Recorded by Moez on 25 Dec 2026, from the rows of "Dev-server test results" below, this log and the Deploy workflow's runs. Only checks that were tried and worked are listed.
+
+| Stage | What was tested | Result | By | Date | Evidence |
+|---|---|---|---|---|---|
+| All | Deploy to the development server, then the smoke test: `/health` and `/login` answer 200 | Passed | Deploy workflow | 20 to 24 Dec 2026 | 19 Deploy runs on `v2`, all successful; the first (91058b0, 20 Dec) and the last (60b767d, 24 Dec) show both answers 200 |
+| 6 | Scheduler runs on the development server (`schedule:run` finishes) | Passed | Moez | 24 Dec 2026 | Log row "Scheduler service on SELinux (OPS-10)" |
+| 0, 1 | Roles, another company's records, pages while signed out, `/horizon` while signed out: no access where there should be none, no server error | Passed | Claude, at Moez's request | 24 Dec 2026 | "Dev-server test results", Stage 1 row |
+| 1 | Mobile: a suspended user is signed out | Passed | Claude, at Moez's request | 24 Dec 2026 | "Dev-server test results", row "Mobile: sign-in" |
+| 2 | Mobile: staff sign-in | Passed | Claude, at Moez's request | 24 Dec 2026 | "Dev-server test results", row "Mobile: sign-in" |
+| 2 | Mobile: a technician can't report an incident (no permission, as intended) | Passed | Claude, at Moez's request | 24 Dec 2026 | "Dev-server test results", row "Mobile: report an incident" |
+| 2 | Mobile: Arabic, kept after a restart | Passed | Claude, at Moez's request | 24 Dec 2026 | "Dev-server test results", row "Mobile: Arabic" |
+| CC | PPM: assign, tasks, photo, hold (spare part and other), approve, reject, more time, resume, change technician | Passed | Claude, at Moez's request | 24 Dec 2026 | "Dev-server test results", PPM row |
+| CC | Corrective: create, change department, assign, hold, resume, send back, give to another technician, close (deadlines not part of this check) | Passed | Claude, at Moez's request | 24 Dec 2026 | "Dev-server test results", corrective row |
+| CC | Technician no longer available, from the user edit form (CC-28) | Passed | Claude, at Moez's request | 24 Dec 2026 | "Dev-server test results", CC-28 row |
+| CC | Asset categories per site (CC-27); a required drop-down with one choice (CC-26) | Passed | Claude, at Moez's request | 24 Dec 2026 | "Dev-server test results", CC-26 and CC-27 row |
 
 ## Dev-server test results
 
