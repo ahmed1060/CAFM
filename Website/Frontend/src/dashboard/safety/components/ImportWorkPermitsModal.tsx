@@ -161,6 +161,7 @@ export default function ImportWorkPermitsModal({
 
               {!id && (
                 <BaseSelect
+                  autoSelectSingle
                   options={siteOptions}
                   label={t("create_work_permit.sites")}
                   placeholder={t("create_work_permit.placeholders.sites")}

@@ -152,6 +152,7 @@ export default function ImportSitesModal({ params }: ImportSitesModalProps) {
               </Button>
 
               <BaseSelect
+                autoSelectSingle
                 options={companyOptions}
                 label={t("import_sites.company_selection")}
                 placeholder={t("import_sites.company_placeholder")}

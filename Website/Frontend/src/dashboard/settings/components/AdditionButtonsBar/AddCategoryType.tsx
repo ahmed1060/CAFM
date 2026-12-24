@@ -97,6 +97,7 @@ export default function AddCategoryType() {
               render={({ field }) => (
                 <Field.Root invalid={!!errors.category_id} w="full">
                   <BaseSelect
+                    autoSelectSingle
                     placeholder={t("settings:forms.type.select_category")}
                     options={categoriesOptions}
                     label={t("settings:forms.type.select_category") + " *"}
@@ -122,6 +123,7 @@ export default function AddCategoryType() {
               render={({ field }) => (
                 <Field.Root invalid={!!errors.subcategory_id} w="full">
                   <BaseSelect
+                    autoSelectSingle
                     placeholder={t("settings:forms.type.select_subcategory")}
                     options={subcategoriesOptions}
                     label={t("settings:forms.type.select_subcategory") + " *"}

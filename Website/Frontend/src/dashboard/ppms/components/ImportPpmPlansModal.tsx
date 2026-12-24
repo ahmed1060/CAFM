@@ -164,6 +164,7 @@ export default function ImportPpmPlansModal({
 
               {!id && (
                 <BaseSelect
+                  autoSelectSingle
                   options={siteOptions}
                   label={t("form.target_site")}
                   placeholder={t("form.site_placeholder")}

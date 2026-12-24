@@ -117,8 +117,8 @@ export default function CorrectiveRequestTable({
       render: (item) => (
         <Text textTransform="capitalize">
           {/* The department is the type (P1-31, contract C3); older records show their type. */}
-          {item.department
-            ? localizedName(item.department.name, i18n.language)
+          {item.department_name
+            ? localizedName(item.department_name, i18n.language)
             : item.service_type
               ? t(
                   `corrective.create.types.${workOrderTypesMap[item.service_type]

@@ -80,6 +80,7 @@ export default function AddSubcategory() {
               render={({ field }) => (
                 <Field.Root invalid={!!errors.category_id} w="full">
                   <BaseSelect
+                    autoSelectSingle
                     placeholder={t(
                       "settings:forms.subcategory.select_category",
                     )}
