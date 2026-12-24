@@ -321,6 +321,44 @@ class RunningHoursPpmTest extends TestCase
         $this->assertFalse(json_decode($log->metadata, true)['reading_given_at_finish']);
     }
 
+    public function test_a_reading_sent_by_the_phone_keeps_the_time_it_was_read(): void
+    {
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $this->plan($site, [$machine], ['hours_interval' => 500]);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::TECHNICIAN, $site));
+        $this->read($machine, 1000, ['read_at' => '2026-12-13 08:30:00'])->assertCreated();
+
+        // 07:00 UTC is 09:00 on the server (Cairo). Read as 07:00 it would be before the last one.
+        $this->read($machine, 1100, ['read_at' => '2026-12-13T07:00:00.000Z'])->assertCreated();
+
+        $last = DB::table('asset_meter_readings')->where('asset_id', $machine->id)->orderByDesc('id')->first();
+        $this->assertSame('2026-12-13 09:00:00', $last->read_at);
+    }
+
+    public function test_the_technicians_list_says_which_ppms_ask_for_the_counter(): void
+    {
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        $plan = $this->plan($site, [$machine], ['hours_interval' => 100]);
+        $technician = $this->makeUser(UserRoleEnum::TECHNICIAN, $site);
+        Sanctum::actingAs($technician);
+        $this->read($machine, 0)->assertCreated();
+        $this->read($machine, 130)->assertCreated();
+        $ppm = $this->ppmsOf($plan)->sole();
+        $ppm->update(['assigned_to' => $technician->id]);
+        $corrective = WorkOrder::factory()->create([
+            'site_id' => $site->id,
+            'work_order_type' => WorkOrderTypeEnum::CORRECTIVE,
+            'ppm_plan_id' => null,
+            'assigned_to' => $technician->id,
+        ]);
+
+        $rows = collect($this->getJson('/api/v1/work-orders/my-assigned')->assertOk()->json('data'))->keyBy('id');
+        $this->assertSame(['id' => $plan->id, 'hours_interval' => 100], $rows[$ppm->id]['ppm_plan']);
+        $this->assertNull($rows[$corrective->id]['ppm_plan']);
+    }
+
     public function test_a_line_round_records_each_machine_on_its_own_and_access_is_checked(): void
     {
         $site = $this->makeSite('Plant A');

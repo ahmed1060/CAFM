@@ -9,6 +9,7 @@ import 'package:tameer_client/domain/entities/general_response.dart';
 import 'package:tameer_client/domain/entities/orders/complete_order_dto.dart';
 import 'package:tameer_client/domain/entities/orders/complete_order_response.dart';
 import 'package:tameer_client/domain/entities/orders/incident_dto.dart';
+import 'package:tameer_client/domain/entities/orders/meter_reading.dart';
 import 'package:tameer_client/domain/entities/orders/order.dart' show Order;
 import 'package:tameer_client/domain/entities/orders/technician_performance.dart';
 import 'package:tameer_client/domain/entities/orders/technician_stats.dart';
@@ -101,9 +102,24 @@ abstract class RequestRepository {
 
   Future<DepartmentResponse> getDepartments();
 
-  Future<AssetOptionsResponse> getAssetOptions({String? search, int? limit});
+  /// [siteId] is for a request at another site than the user's current one.
+  Future<AssetOptionsResponse> getAssetOptions({String? search, int? limit, int? siteId});
 
-  Future<AssetLookupResponse> lookupAsset(int id);
+  Future<AssetLookupResponse> lookupAsset(int id, {int? siteId});
+
+  /// V7 S2: sets, changes or (with no [assetId]) removes a request's machine.
+  Future<GeneralResponse> changeRequestMachine(
+    int requestId, {
+    int? assetId,
+    String? scanToken,
+    String? machineNote,
+  });
+
+  /// V7 S4: the last running-hours reading of a machine, null when it has none.
+  Future<double?> getMachineHours(int assetId);
+
+  /// V7 S4: the counter reading that goes with finishing the PPM [workOrderId].
+  Future<GeneralResponse> recordMeterReading(int workOrderId, MeterReadingDto reading);
 }
 
 @Singleton(as: RequestRepository)
@@ -333,12 +349,38 @@ class RequestRepositoryImpl extends RequestRepository {
   }
 
   @override
-  Future<AssetOptionsResponse> getAssetOptions({String? search, int? limit}) async {
-    return await _remoteGateway.getAssetOptions(search, limit).getDateOrThrowException();
+  Future<AssetOptionsResponse> getAssetOptions({String? search, int? limit, int? siteId}) async {
+    return await _remoteGateway.getAssetOptions(search, limit, siteId).getDateOrThrowException();
   }
 
   @override
-  Future<AssetLookupResponse> lookupAsset(int id) async {
-    return await _remoteGateway.lookupAsset(id).getDateOrThrowException();
+  Future<AssetLookupResponse> lookupAsset(int id, {int? siteId}) async {
+    return await _remoteGateway.lookupAsset(id, siteId).getDateOrThrowException();
+  }
+
+  @override
+  Future<GeneralResponse> changeRequestMachine(
+    int requestId, {
+    int? assetId,
+    String? scanToken,
+    String? machineNote,
+  }) async {
+    return await _remoteGateway.changeRequestMachine(requestId, {
+      'asset_id': assetId,
+      if (scanToken != null && scanToken.isNotEmpty) 'scan_token': scanToken,
+      if (machineNote != null && machineNote.isNotEmpty) 'machine_note': machineNote,
+    }).getDateOrThrowException();
+  }
+
+  @override
+  Future<double?> getMachineHours(int assetId) async {
+    return (await _remoteGateway.getMeterReadings(assetId).getDateOrThrowException()).currentHours;
+  }
+
+  @override
+  Future<GeneralResponse> recordMeterReading(int workOrderId, MeterReadingDto reading) async {
+    return await _remoteGateway
+        .recordMeterReading(reading.assetId, reading.toBody(workOrderId: workOrderId))
+        .getDateOrThrowException();
   }
 }

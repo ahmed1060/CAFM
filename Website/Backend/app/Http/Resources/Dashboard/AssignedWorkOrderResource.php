@@ -23,6 +23,11 @@ class AssignedWorkOrderResource extends JsonResource
             'ppm_plan_id' => $this->ppm_plan_id,
             'ppm_due_date' => $this->ppm_due_date?->toDateString(),
             'ppm_name' => $this->whenLoaded('ppmPlan', fn () => $this->ppmPlan?->getTranslations('name')),
+            // V7 S4: the phone asks for the counter when a running-hours PPM is finished.
+            'ppm_plan' => $this->whenLoaded('ppmPlan', fn () => $this->ppmPlan ? [
+                'id' => $this->ppmPlan->id,
+                'hours_interval' => $this->ppmPlan->hours_interval,
+            ] : null),
             'is_overdue' => (int) $this->work_order_type === WorkOrderTypeEnum::PPM && $this->ppm_plan_id
                 ? $this->isPpmScheduleOverdue()
                 : null,

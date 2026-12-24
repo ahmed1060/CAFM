@@ -24,6 +24,7 @@ use App\Models\WorkOrder;
 use App\Services\SystemLogService;
 use App\Services\WorkOrderService;
 use App\Support\AssetCategoryHierarchy;
+use App\Support\ClientTime;
 use App\Support\PpmDueWindow;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -161,7 +162,7 @@ class RunningHoursSchedule
     public function record(Asset $asset, float $reading, ?User $user, array $options = []): AssetMeterReading
     {
         $machine = $this->machineOf($asset);
-        $readAt = isset($options['read_at']) && $options['read_at'] ? Carbon::parse($options['read_at']) : now();
+        $readAt = ClientTime::parse($options['read_at'] ?? null) ?? now();
         $replaced = (bool) ($options['meter_replaced'] ?? false);
         $workOrderId = $options['work_order_id'] ?? null;
 
@@ -388,7 +389,8 @@ class RunningHoursSchedule
         $this->computeDue($schedule);
         $schedule->save();
 
-        // V7-TEMP(mobile): the app sends no reading yet; the log says when the last one on record was used.
+        // The app asks for the reading (Q4). An app build from before it sends none; the log then
+        // says that the last one on record was used.
         $this->systemLog->recordForSubject(
             SystemLogAction::PPM_MACHINE_COUNT_RESTARTED,
             $workOrder,

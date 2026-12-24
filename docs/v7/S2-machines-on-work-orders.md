@@ -1,6 +1,6 @@
 # S2: Machines on work orders: design for review
 
-Status: **approved by Moez on 2026-12-13** (Q1–Q4 as recommended; mobile after the web). He also asked that the parts waiting for Phase 1 be built now in a simple form and marked temporary (`V7-TEMP`, table in `WORKLOG.md`). **Parts 1–3 done on the backend and the web** (status and dates; options, QR lookup, request form, staff correction; per-site "Require machine scan"). The mobile part is still open. Fix plan 2.C (CLS-09, G11); decisions M1 and M2 in `docs/v2/DECISIONS.md` are settled and not re-opened here.
+Status: **approved by Moez on 2026-12-13** (Q1–Q4 as recommended; mobile after the web). He also asked that the parts waiting for Phase 1 be built now in a simple form and marked temporary (`V7-TEMP`, table in `WORKLOG.md`). **Parts 1–3 done on the backend and the web** (status and dates; options, QR lookup, request form, staff correction; per-site "Require machine scan"). The mobile part is built too (new request 2026-12-22, Change machine 2026-12-24), not tested on a device yet. Fix plan 2.C (CLS-09, G11); decisions M1 and M2 in `docs/v2/DECISIONS.md` are settled and not re-opened here.
 
 ## Goal and how we check it
 

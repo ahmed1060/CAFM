@@ -129,6 +129,15 @@ class TechnicianOfflineStore {
     await overwritePendingOperations(ops);
   }
 
+  /// Rewrites one queued change in place, reading the queue fresh; does nothing if it is gone.
+  Future<void> updatePendingOperation(Map<String, dynamic> operation) async {
+    final ops = readPendingOperations();
+    final index = ops.indexWhere((op) => op['id'] == operation['id']);
+    if (operation['id'] == null || index < 0) return;
+    ops[index] = operation;
+    await overwritePendingOperations(ops);
+  }
+
   /// Moves a queued change the server refused for good to the failed list, with the reason.
   Future<void> markOperationFailed(Map<String, dynamic> operation, String reason) async {
     final failed = readFailedOperations()

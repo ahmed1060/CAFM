@@ -5,6 +5,7 @@ import 'package:json_annotation/json_annotation.dart';
 
 import '../../../core/utils/enums.dart';
 import '../orders/order.dart';
+import 'asset_option.dart';
 import 'department_response.dart';
 
 part 'request_order.g.dart';
@@ -47,6 +48,13 @@ class RequestOrder {
   final Name? departmentName;
   @JsonKey(name: 'department_category')
   final DepartmentCategory? departmentCategory;
+  // V7 S2: the machine, and how it was chosen (1 scanned, 2 picked from the list).
+  @JsonKey(fromJson: AssetOption.fromJsonOrNull)
+  final AssetOption? asset;
+  @JsonKey(name: 'machine_source')
+  final int? machineSource;
+  @JsonKey(name: 'machine_note')
+  final String? machineNote;
 
   const RequestOrder({
     this.id,
@@ -72,6 +80,9 @@ class RequestOrder {
     this.department,
     this.departmentName,
     this.departmentCategory,
+    this.asset,
+    this.machineSource,
+    this.machineNote,
   });
 
   factory RequestOrder.fromJson(Map<String, dynamic> json) =>

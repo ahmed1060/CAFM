@@ -69,6 +69,10 @@ class AssetOption {
   factory AssetOption.fromJson(Map<String, dynamic> json) =>
       _$AssetOptionFromJson(json);
 
+  /// A request with no machine sends null.
+  static AssetOption? fromJsonOrNull(Object? json) =>
+      json is Map<String, dynamic> ? AssetOption.fromJson(json) : null;
+
   Map<String, dynamic> toJson() => _$AssetOptionToJson(this);
 }
 
