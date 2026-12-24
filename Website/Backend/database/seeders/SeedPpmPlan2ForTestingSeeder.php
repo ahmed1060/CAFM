@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\FrequencyEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Models\Asset;
+use App\Models\Checklist;
 use App\Models\PpmPlan;
 
 class SeedPpmPlan2ForTestingSeeder extends DemoSeeder
@@ -73,6 +74,17 @@ class SeedPpmPlan2ForTestingSeeder extends DemoSeeder
             $this->command->info("Linked assets " . implode(', ', $assetsToAttach) . " to PPM plan ID = 2");
         } else {
             $this->command->info("PPM plan ID = 2 is already linked to assets 1, 2, 3");
+        }
+
+        // Without a checklist the generated work orders have no tasks to do.
+        if (! $plan->checklists()->exists()) {
+            $checklist = Checklist::query()->where('site_id', $siteId)->whereHas('maintenanceTasks')->first();
+            if ($checklist) {
+                $plan->checklists()->attach($checklist->id);
+                $this->command->info("Linked checklist {$checklist->id} to PPM plan ID = 2");
+            } else {
+                $this->command->warn('No checklist with tasks found for this site. Please run ChecklistSeeder and MaintenanceTaskSeeder first.');
+            }
         }
 
         // Display summary - reload plan to get fresh relationships

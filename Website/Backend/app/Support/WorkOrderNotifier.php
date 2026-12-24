@@ -28,6 +28,22 @@ use Illuminate\Support\Facades\Mail;
  */
 final class WorkOrderNotifier
 {
+    /**
+     * The text a technician gets when an order is assigned to them. The services that assign send
+     * it themselves.
+     *
+     * @return array{en: string, ar: string}
+     */
+    public static function assignedText(WorkOrder $workOrder, bool $onHold = false): array
+    {
+        return [
+            'en' => 'You have been assigned work order ' . $workOrder->wo_number
+                . ($onHold ? '. It is on hold until a supervisor resumes it.' : ''),
+            'ar' => 'تم إسناد أمر العمل ' . $workOrder->wo_number . ' إليك'
+                . ($onHold ? '. وهو متوقف مؤقتًا حتى يستأنفه المشرف.' : ''),
+        ];
+    }
+
     public static function pendingReview(WorkOrder $workOrder, ?int $actorId = null): void
     {
         self::send(

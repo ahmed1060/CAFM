@@ -55,6 +55,8 @@ final class PpmGenerationDigest
             $count = count($group['numbers']);
             $siteName = $site->getTranslation('name', 'en') ?: (string) $site->id;
             $departmentName = $department?->getTranslation('name', 'en');
+            $siteNameAr = $site->getTranslation('name', 'ar') ?: $siteName;
+            $departmentNameAr = $department?->getTranslation('name', 'ar') ?: $departmentName;
 
             $receivers = SiteNotificationRecipients::withPermission(
                 SiteNotificationRecipients::queryForSiteAndDepartment($group['site_id'], $group['department_id']),
@@ -65,14 +67,24 @@ final class PpmGenerationDigest
                 event(new NotificationEvent(
                     receiver: $receiver,
                     sender: $sender,
-                    title: 'New PPM work orders',
-                    content: sprintf(
-                        '%d new PPM work order%s%s at %s are ready to assign.',
-                        $count,
-                        $count === 1 ? '' : 's',
-                        $departmentName ? ' for '.$departmentName : '',
-                        $siteName,
-                    ),
+                    // The web app reads this English title to open the site's open PPM list.
+                    title: ['en' => 'New PPM work orders', 'ar' => 'أوامر عمل PPM جديدة'],
+                    content: [
+                        'en' => sprintf(
+                            '%d new PPM work order%s%s at %s %s ready to assign.',
+                            $count,
+                            $count === 1 ? '' : 's',
+                            $departmentName ? ' for '.$departmentName : '',
+                            $siteName,
+                            $count === 1 ? 'is' : 'are',
+                        ),
+                        'ar' => sprintf(
+                            'عدد أوامر عمل PPM الجديدة الجاهزة للإسناد في %s%s: %d.',
+                            $siteNameAr,
+                            $departmentNameAr ? ' ('.$departmentNameAr.')' : '',
+                            $count,
+                        ),
+                    ],
                     reference: $site,
                 ));
                 $sent++;

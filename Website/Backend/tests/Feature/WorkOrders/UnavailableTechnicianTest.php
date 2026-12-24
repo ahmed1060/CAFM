@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAssignment;
 use App\Services\UserService;
+use App\Support\OpenPpmExportQuery;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -134,6 +135,10 @@ class UnavailableTechnicianTest extends TestCase
 
         $this->assertSame([$held->id, $running->id], $ids(''));
         $this->assertSame([$held->id], $ids('?status='.WorkOrderStatusEnum::ON_HOLD));
+
+        // The Excel export and the dashboard's Open PPMs card count the same work.
+        $this->assertEqualsCanonicalizing([$held->id, $running->id], OpenPpmExportQuery::build($this->supervisor, [])->pluck('id')->all());
+        $this->getJson('/api/v1/reports/dashboard')->assertOk()->assertJsonPath('kpis.open_ppms_pending', 2);
     }
 
     public function test_a_hold_rejected_before_the_re_assign_sends_the_ppm_to_the_queue(): void
@@ -210,6 +215,23 @@ class UnavailableTechnicianTest extends TestCase
             $this->assertFalse($wo->needsReassign());
             $this->assertSame($this->other->id, (int) WorkOrderAssignment::query()->where('work_order_id', $wo->id)->value('assigned_to'));
         }
+    }
+
+    /** The Deactivate button on the user's page has its own endpoint, which used to skip the rule. */
+    public function test_the_deactivate_button_flags_the_technicians_work(): void
+    {
+        $open = $this->order(WorkOrderTypeEnum::PPM);
+        $held = $this->order(WorkOrderTypeEnum::PPM);
+        $this->holdPpm($held, PpmHoldReasonEnum::SPARE_PART);
+
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN));
+        $this->patchJson("/api/v1/users/{$this->tech->id}/status", ['status' => UserStatusEnum::INACTIVE])->assertOk();
+
+        foreach ([$open, $held] as $workOrder) {
+            $this->assertNull($workOrder->refresh()->assigned_to);
+            $this->assertSame($this->tech->id, (int) $workOrder->unavailable_technician_id);
+        }
+        $this->assertSame(WorkOrderStatusEnum::ON_HOLD, (int) $held->status);
     }
 
     public function test_a_plan_moved_to_another_department_keeps_the_hold_and_asks_for_a_technician(): void

@@ -75,8 +75,8 @@ class WorkOrderService extends BaseService
                         event(new NotificationEvent(
                             receiver: $assignee,
                             sender: $creator,
-                            title: 'New work order assigned',
-                            content: 'You have been assigned work order ' . $workOrder->wo_number,
+                            title: ['en' => 'New work order assigned', 'ar' => 'تم إسناد أمر عمل جديد إليك'],
+                            content: WorkOrderNotifier::assignedText($workOrder),
                             reference: $workOrder
                         ));
                     }
@@ -230,8 +230,8 @@ class WorkOrderService extends BaseService
             event(new NotificationEvent(
                 receiver: $receiver,
                 sender: $sender,
-                title: 'Work order assigned',
-                content: 'You have been assigned work order ' . $workOrder->wo_number . ($onHold ? '. It is on hold until a supervisor resumes it.' : ''),
+                title: ['en' => 'Work order assigned', 'ar' => 'تم إسناد أمر عمل إليك'],
+                content: WorkOrderNotifier::assignedText($workOrder, $onHold),
                 reference: $workOrder
             ));
         }
@@ -311,8 +311,11 @@ class WorkOrderService extends BaseService
                     event(new NotificationEvent(
                         receiver: $technician,
                         sender: $actor,
-                        title: 'Work order unassigned',
-                        content: 'Work order '.$after->wo_number.' moved to another department and is no longer assigned to you.',
+                        title: ['en' => 'Work order unassigned', 'ar' => 'تم إلغاء إسناد أمر عمل إليك'],
+                        content: [
+                            'en' => 'Work order '.$after->wo_number.' moved to another department and is no longer assigned to you.',
+                            'ar' => 'تم نقل أمر العمل '.$after->wo_number.' إلى قسم آخر ولم يعد مسندًا إليك.',
+                        ],
                         reference: $after
                     ));
                 }
@@ -486,8 +489,8 @@ class WorkOrderService extends BaseService
             event(new NotificationEvent(
                 receiver: $newTechnician,
                 sender: $sender,
-                title: 'Work order assigned',
-                content: 'You have been assigned work order ' . $fresh->wo_number,
+                title: ['en' => 'Work order assigned', 'ar' => 'تم إسناد أمر عمل إليك'],
+                content: WorkOrderNotifier::assignedText($fresh),
                 reference: $fresh
             ));
         }

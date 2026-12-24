@@ -45,6 +45,18 @@ class WorkOrderStatusEnum
         ];
     }
 
+    /** Statuses of a PPM that is still open: the Open PPMs list, its export and the dashboard cards. */
+    public static function openPpmStatuses(): array
+    {
+        return [
+            self::SUBMITTED,
+            self::ASSIGNED,
+            self::RESPONDING,
+            self::IN_PROGRESS,
+            self::ON_HOLD,
+        ];
+    }
+
     /**
      * Human-readable labels for API / UI (value => label).
      *

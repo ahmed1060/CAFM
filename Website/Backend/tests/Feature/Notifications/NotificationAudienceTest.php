@@ -16,12 +16,14 @@ use App\Enums\UserStatusEnum;
 use App\Enums\WorkOrderPriorityEnum;
 use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
+use App\Events\CorrectiveWorkOrderCreated;
 use App\Events\ImportBatchStatusUpdated;
 use App\Events\NotificationEvent;
 use App\Imports\IncidentTemplateImport;
 use App\Imports\SiteTemplateImport;
 use App\Jobs\SendDailySummaryNotifications;
 use App\Listeners\NotificationListener;
+use App\Listeners\SendCorrectiveWorkOrderCreatedNotifications;
 use App\Mail\SparePartsRequestMail;
 use App\Models\Company;
 use App\Models\Department;
@@ -35,10 +37,12 @@ use App\Services\CorrectiveWorkOrderService;
 use App\Services\ImportBatchCompletionService;
 use App\Services\IncidentService;
 use App\Services\SiteService;
+use App\Services\UserService;
 use App\Services\WorkOrderService;
 use App\Support\ActiveExists;
 use App\Support\MaintenanceDepartment;
 use App\Support\NotificationSettings;
+use App\Support\PpmGenerationDigest;
 use App\Support\SiteNotificationRecipients;
 use Carbon\Carbon;
 use Database\Seeders\RolePermissionSeeder;
@@ -449,10 +453,68 @@ class NotificationAudienceTest extends TestCase
         app(ImportBatchCompletionService::class)->complete($batch, $result);
 
         $this->assertSame([$supervisor->id], $this->receiverIds());
-        $this->assertStringContainsString('3 incidents were imported', $this->events()->first()->content);
+        $this->assertStringContainsString('3 incidents were imported', $this->events()->first()->content['en']);
     }
 
     // ---- helpers ----
+
+    // ---- Every notification is written in English and Arabic ----
+
+    public function test_an_assignment_is_told_in_both_languages(): void
+    {
+        $technician = $this->makeUser(UserRoleEnum::TECHNICIAN);
+        $other = $this->makeUser(UserRoleEnum::TECHNICIAN);
+        $supervisor = $this->makeUser(UserRoleEnum::SUPERVISOR);
+        $corrective = $this->makeOrder();
+        $ppm = $this->makeOrder(['work_order_type' => WorkOrderTypeEnum::PPM]);
+
+        app(CorrectiveWorkOrderService::class)->assign($corrective, $technician->id, $supervisor->id);
+        app(CorrectiveWorkOrderService::class)->reassign($corrective->fresh(), $other->id, $supervisor->id);
+        app(WorkOrderService::class)->assign($ppm, $technician->id, $supervisor->id);
+        app(WorkOrderService::class)->reassign($ppm->fresh(), $other->id, $supervisor->id);
+
+        $this->assertNotEmpty($this->events());
+        $this->assertBothLanguages();
+    }
+
+    public function test_requests_accounts_incidents_and_ppm_notices_are_told_in_both_languages(): void
+    {
+        $supervisor = $this->makeUser(UserRoleEnum::SUPERVISOR);
+        $admin = $this->makeUser(UserRoleEnum::ADMIN);
+        $order = $this->makeOrder();
+
+        (new SendCorrectiveWorkOrderCreatedNotifications())->handle(new CorrectiveWorkOrderCreated($order, null));
+        app(IncidentService::class)->create($this->incidentData(['reported_by_id' => $supervisor->id]));
+        app(IncidentService::class)->notifyImported(Incident::query()->pluck('id')->map(fn ($id) => (int) $id)->all(), null);
+        $digest = new PpmGenerationDigest();
+        $digest->add($order);
+        $digest->send($admin);
+        $this->actingAs($admin);
+        foreach ([UserStatusEnum::SUSPENDED, UserStatusEnum::ACTIVE, UserStatusEnum::INACTIVE] as $status) {
+            app(UserService::class)->updateUser($supervisor->fresh(), ['status' => $status]);
+        }
+
+        $titles = $this->events()->map(fn (NotificationEvent $event) => $this->titleOf($event))->unique()->values()->all();
+        foreach ([
+            'New corrective request created', 'New incident reported', 'Incidents imported', 'New PPM work orders',
+            'Your account status was suspended', 'Your account status was activated', 'Your account status was deactivated',
+        ] as $title) {
+            $this->assertContains($title, $titles);
+        }
+        $this->assertBothLanguages();
+    }
+
+    /** Every event sent so far has its own Arabic title and text. */
+    private function assertBothLanguages(): void
+    {
+        foreach ($this->events() as $event) {
+            foreach ([$event->title, $event->content] as $text) {
+                $this->assertIsArray($text);
+                $this->assertNotSame('', trim($text['en']));
+                $this->assertMatchesRegularExpression('/\p{Arabic}/u', $text['ar']);
+            }
+        }
+    }
 
     /**
      * @param  list<int>  $ids

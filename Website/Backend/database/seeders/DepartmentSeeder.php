@@ -2,85 +2,58 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ServiceClassEnum;
+use App\Models\Company;
 use App\Models\Department;
+use App\Support\MaintenanceDepartment;
 
 class DepartmentSeeder extends DemoSeeder
 {
+    /** The demo departments of a company, by code. Maintenance is made by the app itself. */
+    private const DEPARTMENTS = [
+        'HK' => [
+            'name' => ['en' => 'House Keeping', 'ar' => 'النظافة'],
+            'description' => ['en' => 'Responsible for cleaning and sanitation services', 'ar' => 'مسؤول عن خدمات النظافة'],
+        ],
+        'SEC' => [
+            'name' => ['en' => 'Security', 'ar' => 'الأمن'],
+            'description' => ['en' => 'Security and safety management', 'ar' => 'إدارة الأمن والسلامة'],
+        ],
+        'IT' => [
+            'name' => ['en' => 'IT Support', 'ar' => 'الدعم الفني'],
+            'description' => ['en' => 'Information technology support and infrastructure', 'ar' => 'دعم تكنولوجيا المعلومات والبنية التحتية'],
+        ],
+        'FM' => [
+            'name' => ['en' => 'Facilities Management', 'ar' => 'إدارة المرافق'],
+            'description' => ['en' => 'General facilities and building management', 'ar' => 'إدارة المرافق والمباني العامة'],
+        ],
+    ];
+
     /**
-     * Run the database seeds.
+     * Run the database seeds. A department belongs to one company (D2), so each company gets its own.
      */
     public function run(): void
     {
         $this->ensureNotProduction();
 
-        $maintenance = Department::create([
-            'name' => [
-                'en' => 'Maintenance',
-                'ar' => 'الصيانة',
-            ],
-            'description' => [
-                'en' => 'Handles all maintenance operations and repairs',
-                'ar' => 'يتولى جميع عمليات الصيانة والإصلاح',
-            ],
-            'active' => true,
-        ]);
+        $companies = Company::all();
+        if ($companies->isEmpty()) {
+            $this->command?->warn('No companies found. Please run CompanySeeder first.');
 
-        $cleaning = Department::create([
-            'name' => [
-                'en' => 'Cleaning',
-                'ar' => 'النظافة',
-            ],
-            'description' => [
-                'en' => 'Responsible for cleaning and sanitation services',
-                'ar' => 'مسؤول عن خدمات التنظيف والصرف الصحي',
-            ],
-            'active' => true,
-        ]);
+            return;
+        }
 
-        $security = Department::create([
-            'name' => [
-                'en' => 'Security',
-                'ar' => 'الأمن',
-            ],
-            'description' => [
-                'en' => 'Security and safety management',
-                'ar' => 'إدارة الأمن والسلامة',
-            ],
-            'active' => true,
-        ]);
+        foreach ($companies as $company) {
+            MaintenanceDepartment::id((int) $company->id);
 
-        $it = Department::create([
-            'name' => [
-                'en' => 'IT Support',
-                'ar' => 'الدعم الفني',
-            ],
-            'description' => [
-                'en' => 'Information technology support and infrastructure',
-                'ar' => 'دعم تكنولوجيا المعلومات والبنية التحتية',
-            ],
-            'active' => true,
-        ]);
+            foreach (self::DEPARTMENTS as $code => $department) {
+                Department::firstOrCreate(
+                    ['company_id' => $company->id, 'code' => $code],
+                    [...$department, 'service_class' => ServiceClassEnum::SOFT, 'active' => true],
+                );
+            }
 
-        $facilities = Department::create([
-            'name' => [
-                'en' => 'Facilities Management',
-                'ar' => 'إدارة المرافق',
-            ],
-            'description' => [
-                'en' => 'General facilities and building management',
-                'ar' => 'إدارة المرافق والمباني العامة',
-            ],
-            'active' => true,
-        ]);
-
-        $this->command->info('Sample departments created successfully!');
-        $this->command->info('');
-        $this->command->info('=== Created Departments ===');
-        $this->command->info('1. Maintenance (الصيانة)');
-        $this->command->info('2. Cleaning (النظافة)');
-        $this->command->info('3. Security (الأمن)');
-        $this->command->info('4. IT Support (الدعم الفني)');
-        $this->command->info('5. Facilities Management (إدارة المرافق)');
-        $this->command->info('');
+            $this->command?->info("Departments ready for {$company->name}: Maintenance, House Keeping, Security, IT Support, Facilities Management.");
+        }
     }
 }

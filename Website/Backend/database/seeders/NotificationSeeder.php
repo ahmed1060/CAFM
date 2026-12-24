@@ -35,8 +35,8 @@ class NotificationSeeder extends DemoSeeder
         // Create a few visible notifications.
         Notification::query()->create([
             'user_id' => $user->id,
-            'title' => ['en' => 'Welcome', 'ar' => 'Welcome'],
-            'content' => ['en' => 'Your local dev notifications are working.', 'ar' => 'Your local dev notifications are working.'],
+            'title' => ['en' => 'Welcome', 'ar' => 'مرحبًا'],
+            'content' => ['en' => 'Your local dev notifications are working.', 'ar' => 'الإشعارات تعمل على نسختك المحلية.'],
             'status' => NotificationStatusEnum::VISIBLE,
             'is_global' => false,
             'delivery_statuses' => [
@@ -46,8 +46,8 @@ class NotificationSeeder extends DemoSeeder
 
         Notification::query()->create([
             'user_id' => $user->id,
-            'title' => ['en' => 'Import status', 'ar' => 'Import status'],
-            'content' => ['en' => 'When an import starts/finishes, you will receive realtime updates on import-batches.{userId}.', 'ar' => 'When an import starts/finishes, you will receive realtime updates on import-batches.{userId}.'],
+            'title' => ['en' => 'Import status', 'ar' => 'حالة الاستيراد'],
+            'content' => ['en' => 'When an import starts/finishes, you will receive realtime updates on import-batches.{userId}.', 'ar' => 'عند بدء الاستيراد أو انتهائه ستصلك التحديثات مباشرة على import-batches.{userId}.'],
             'status' => NotificationStatusEnum::VISIBLE,
             'is_global' => false,
             'delivery_statuses' => [
@@ -57,8 +57,8 @@ class NotificationSeeder extends DemoSeeder
 
         Notification::query()->create([
             'user_id' => $user->id,
-            'title' => ['en' => 'Global notice', 'ar' => 'Global notice'],
-            'content' => ['en' => 'This is a global notification (shows for all users).', 'ar' => 'This is a global notification (shows for all users).'],
+            'title' => ['en' => 'Global notice', 'ar' => 'إشعار عام'],
+            'content' => ['en' => 'This is a global notification (shows for all users).', 'ar' => 'هذا إشعار عام.'],
             'status' => NotificationStatusEnum::VISIBLE,
             'is_global' => true,
             'delivery_statuses' => [

@@ -599,13 +599,7 @@ class OpenPpmController extends Controller
             $query->where('status', $request->input('status'));
         } else {
             $query->whereNull('completed_at')
-                ->whereIn('status', [
-                    \App\Enums\WorkOrderStatusEnum::SUBMITTED,
-                    \App\Enums\WorkOrderStatusEnum::ASSIGNED,
-                    \App\Enums\WorkOrderStatusEnum::RESPONDING,
-                    \App\Enums\WorkOrderStatusEnum::IN_PROGRESS,
-                    \App\Enums\WorkOrderStatusEnum::ON_HOLD,
-                ]);
+                ->whereIn('status', \App\Enums\WorkOrderStatusEnum::openPpmStatuses());
         }
 
         if ($request->filled('frequency')) {

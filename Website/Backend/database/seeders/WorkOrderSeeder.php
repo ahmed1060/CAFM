@@ -16,6 +16,7 @@ use App\Models\WorkOrderMedia;
 use App\Models\WorkOrderSparePartsRequest;
 use App\Models\WorkOrderStatusHistory;
 use App\Services\CorrectiveWorkOrderService;
+use App\Support\LegacyServiceTypes;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -26,7 +27,7 @@ class WorkOrderSeeder extends DemoSeeder
      * Run the database seeds.
      * Creates corrective work orders matching the dashboard list/detail UI examples:
      * - Pending Assignment (1), Open Requests (3), Pending Review (1), Closed (1)
-     * - WO-2026-002 Security/Assigned, WO-2026-003 Cleaning/In Progress, WO-2026-004 Maintenance/On Hold with spare parts and SLA times.
+     * - WO-2026-002 Security/Assigned, WO-2026-003 House Keeping/In Progress, WO-2026-004 Maintenance/On Hold with spare parts and SLA times.
      */
     public function run(): void
     {
@@ -40,7 +41,14 @@ class WorkOrderSeeder extends DemoSeeder
         }
 
         $buildings = $this->ensureBuildingsAndFloors($site);
-        $users = $this->ensureDemoUsers($site);
+        // P1-31 (D1): a request belongs to a department of the site's company.
+        $companyId = (int) $site->company_id;
+        $departments = [
+            'maintenance' => LegacyServiceTypes::departmentId($companyId, ServiceTypeEnum::MAINTENANCE),
+            'security' => LegacyServiceTypes::departmentId($companyId, ServiceTypeEnum::SECURITY),
+            'cleaning' => LegacyServiceTypes::departmentId($companyId, ServiceTypeEnum::CLEANING),
+        ];
+        $users = $this->ensureDemoUsers($site, $departments);
 
         Auth::login($users['admin']);
 
@@ -49,7 +57,6 @@ class WorkOrderSeeder extends DemoSeeder
         $base = [
             'work_order_type' => WorkOrderTypeEnum::CORRECTIVE,
             'site_id' => $site->id,
-            'maintenance_category' => null,
             'created_by' => $users['reporter1']->id,
             'reported_by' => $users['reporter1']->id,
         ];
@@ -59,7 +66,7 @@ class WorkOrderSeeder extends DemoSeeder
             'building_id' => $buildings['A']->id,
             'floor_id' => $buildings['A_floor1']->id,
             'sub_location' => 'Reception',
-            'service_type' => ServiceTypeEnum::MAINTENANCE,
+            'department_id' => $departments['maintenance'],
             'priority' => WorkOrderPriorityEnum::HIGH,
             'description' => 'Urgent repair required at reception area.',
             'location' => 'Building A, Floor 1 - Reception',
@@ -70,7 +77,7 @@ class WorkOrderSeeder extends DemoSeeder
             'building_id' => $buildings['C']->id,
             'floor_id' => $buildings['C_ground']->id,
             'sub_location' => 'Main Entrance',
-            'service_type' => ServiceTypeEnum::SECURITY,
+            'department_id' => $departments['security'],
             'priority' => WorkOrderPriorityEnum::HIGH,
             'description' => 'Security camera malfunction at main entrance. No video feed.',
             'location' => 'Building C, Ground Floor - Main Entrance',
@@ -85,7 +92,7 @@ class WorkOrderSeeder extends DemoSeeder
             'building_id' => $buildings['B']->id,
             'floor_id' => $buildings['B_floor1']->id,
             'sub_location' => 'Cafeteria',
-            'service_type' => ServiceTypeEnum::CLEANING,
+            'department_id' => $departments['cleaning'],
             'priority' => WorkOrderPriorityEnum::MEDIUM,
             'description' => 'Deep cleaning required in cafeteria after equipment maintenance.',
             'location' => 'Building B, Floor 1 - Cafeteria',
@@ -101,7 +108,7 @@ class WorkOrderSeeder extends DemoSeeder
             'building_id' => $buildings['A']->id,
             'floor_id' => $buildings['A_floor1']->id,
             'sub_location' => 'Assembly Line 3',
-            'service_type' => ServiceTypeEnum::MAINTENANCE,
+            'department_id' => $departments['maintenance'],
             'priority' => WorkOrderPriorityEnum::HIGH,
             'description' => 'Conveyor belt motor needs replacement. Currently non-operational.',
             'location' => 'Building A, Floor 1 - Assembly Line 3',
@@ -150,7 +157,7 @@ class WorkOrderSeeder extends DemoSeeder
             'building_id' => $buildings['B']->id,
             'floor_id' => $buildings['B_floor1']->id,
             'sub_location' => 'Corridor',
-            'service_type' => ServiceTypeEnum::MAINTENANCE,
+            'department_id' => $departments['maintenance'],
             'priority' => WorkOrderPriorityEnum::MEDIUM,
             'description' => 'Light fixture replacement in corridor.',
             'location' => 'Building B, Floor 1 - Corridor',
@@ -173,7 +180,7 @@ class WorkOrderSeeder extends DemoSeeder
             'building_id' => $buildings['A']->id,
             'floor_id' => $buildings['A_floor1']->id,
             'sub_location' => 'Server Room',
-            'service_type' => ServiceTypeEnum::MAINTENANCE,
+            'department_id' => $departments['maintenance'],
             'priority' => WorkOrderPriorityEnum::MEDIUM,
             'description' => 'AC filter replacement in server room completed.',
             'location' => 'Building A, Floor 1 - Server Room',
@@ -235,8 +242,11 @@ class WorkOrderSeeder extends DemoSeeder
         return $out;
     }
 
-    /** @return array<string, User> */
-    private function ensureDemoUsers(Site $site): array
+    /**
+     * @param  array<string, int>  $departments
+     * @return array<string, User>
+     */
+    private function ensureDemoUsers(Site $site, array $departments): array
     {
         $admin = User::whereHas('roles', fn ($q) => $q->where('name', UserRoleEnum::SITE_MANAGER))
             ->whereHas('assignedSites', fn ($q) => $q->where('sites.id', $site->id))
@@ -246,11 +256,12 @@ class WorkOrderSeeder extends DemoSeeder
             $admin = User::whereHas('assignedSites', fn ($q) => $q->where('sites.id', $site->id))->first();
         }
 
-        $createUser = function (string $firstName, string $lastName, string $email, string $role) use ($site): User {
+        $createUser = function (string $firstName, string $lastName, string $email, string $role, array $departmentIds = []) use ($site): User {
             $user = User::firstOrCreate(
                 ['email' => $email],
                 [
-                    'department_id' => null,
+                    'department_id' => $departmentIds[0] ?? null,
+                    'current_site_id' => $site->id,
                     'first_name' => $firstName,
                     'middle_name' => null,
                     'last_name' => $lastName,
@@ -266,6 +277,8 @@ class WorkOrderSeeder extends DemoSeeder
                 $site->id => ['is_primary' => true, 'joined_at' => now()],
             ]);
 
+            $user->assignedDepartments()->syncWithoutDetaching(array_unique($departmentIds));
+
             return $user;
         };
 
@@ -276,9 +289,9 @@ class WorkOrderSeeder extends DemoSeeder
         ];
 
         $techs = [
-            'tech1' => $createUser('Omar', 'Abdullah', 'omar.abdullah@tameer.com', UserRoleEnum::TECHNICIAN),
-            'tech2' => $createUser('Khalid', 'Ibrahim', 'khalid.ibrahim@tameer.com', UserRoleEnum::TECHNICIAN),
-            'tech3' => $createUser('Youssef', 'Ahmed', 'youssef.ahmed@tameer.com', UserRoleEnum::TECHNICIAN),
+            'tech1' => $createUser('Omar', 'Abdullah', 'omar.abdullah@tameer.com', UserRoleEnum::TECHNICIAN, [$departments['security'], $departments['maintenance']]),
+            'tech2' => $createUser('Khalid', 'Ibrahim', 'khalid.ibrahim@tameer.com', UserRoleEnum::TECHNICIAN, [$departments['cleaning'], $departments['maintenance']]),
+            'tech3' => $createUser('Youssef', 'Ahmed', 'youssef.ahmed@tameer.com', UserRoleEnum::TECHNICIAN, [$departments['maintenance']]),
         ];
 
         return array_merge(
