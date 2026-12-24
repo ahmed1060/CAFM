@@ -53,6 +53,8 @@ class CorrectiveWorkOrderListResource extends JsonResource
                 'full_name' => $this->reportedBy->full_name,
             ]),
             'assigned_to' => $this->assigned_to,
+            // CC-28: set while the work waits for a new technician because the last one is not available.
+            'technician_unavailable' => $this->technicianUnavailableSummary(),
             'assignedTo' => $this->whenLoaded('assignedTo', fn () => $this->assignedTo ? [
                 'id' => $this->assignedTo->id,
                 'full_name' => $this->assignedTo->full_name,

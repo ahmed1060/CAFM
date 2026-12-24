@@ -56,6 +56,8 @@
     "ppm_checklist": "PPM Checklist ({{count}} Items)",
     "completed_by": "Completed by {{name}}",
     "assign_button": "Assign Technician",
+    "change_technician": "Change technician",
+    "stays_on_hold": "The PPM stays on hold with the new technician, and its time stays as it is, until a supervisor resumes it.",
     "assign_success": "Technician Assigned Successfully",
     "empty_technicians_title": "No Technicians Found",
     "empty_technicians_desc": "Try adjusting your search or filters to find a technician.",

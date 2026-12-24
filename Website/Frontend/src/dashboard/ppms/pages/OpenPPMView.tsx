@@ -1,3 +1,4 @@
+import { TechnicianUnavailableAlert } from "@/core/components/ui/Alerts/TechnicianUnavailable";
 import {
   Button,
   Container,
@@ -49,7 +50,10 @@ export default function OpenPPMView() {
   const { mutate: holdAction, isPending: isResuming } = usePpmHoldAction(Number(id));
   const canExecute = checkPermission("work_orders.execute");
   const canHold = canExecute && [2, 3, 4].includes(ppm?.status ?? 0);
-  const canResume = checkPermission("work_orders.resume") && ppm?.status === 5;
+  const canResume =
+    checkPermission("work_orders.resume") && ppm?.status === 5 && !ppm.technician_unavailable;
+  // CC-28: on hold, another technician can take the PPM; it stays on hold.
+  const canChangeTechnician = isAssigned && ppm?.status === 5;
 
   // P1-32: an order in a department or site the user doesn't work in says so.
   if (error) {
@@ -69,13 +73,15 @@ export default function OpenPPMView() {
         </Button>
         {!isLoadingPPM && (
           <HStack gap={2}>
-            {checkPermission("work_orders.assign") && !isAssigned && (
+            {checkPermission("work_orders.assign") && (!isAssigned || canChangeTechnician) && (
               <Button asChild
                   disabled={!assignAvalibality}
                   loading={isLoadingPPM}
                   size={"sm"}
                   colorPalette="brand"><Link to={`/open-ppms/assign/${id}`}>
-                  {t("view.assign_button") || "Assign Technician"}
+                  {canChangeTechnician && ppm?.assigned_to_user
+                    ? t("view.change_technician")
+                    : t("view.assign_button")}
                 </Link></Button>
             )}
 
@@ -101,6 +107,11 @@ export default function OpenPPMView() {
         )}
       </HStack>
       <PPMTopbar />
+      {ppm?.technician_unavailable && (
+        <Box mb={4}>
+          <TechnicianUnavailableAlert value={ppm.technician_unavailable} onHold={ppm.status === 5} />
+        </Box>
+      )}
       <PpmHoldDialog ppmId={Number(id)} open={openHold} onClose={() => setOpenHold(false)} />
 
       <Grid templateColumns={{ base: "1fr", lg: "2fr 1fr" }} gap={6}>

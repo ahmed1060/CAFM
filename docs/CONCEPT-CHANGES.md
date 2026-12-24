@@ -85,6 +85,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-25](#cc-25) | Moving a corrective request to another department or technician | 24 Dec 2026 | 🟢 |
 | [CC-26](#cc-26) | A required drop-down with one choice fills itself | 24 Dec 2026 | 🟢 |
 | [CC-27](#cc-27) | Each site has its own list of asset categories | 24 Dec 2026 | 🟢 |
+| [CC-28](#cc-28) | Work whose technician is no longer available | 24 Dec 2026 | 🟢 |
 
 ---
 
@@ -248,6 +249,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 - **SLA alerts** are quiet only while time is stopped. A hold that waits for approval, or whose end passed, still raises them.
 - **"Time" means both** the SLA deadlines (response and resolution) **and** the date that marks the PPM Overdue. While time is stopped, the PPM can't turn Overdue.
 - **Resuming needs its own permission, and the technician doesn't have it:** CC-24.
+- **The Open PPMs list shows PPMs on hold** with the rest of the open work (Moez, 24 Dec). Before, they only showed when the Status filter was set to On Hold, so a supervisor could miss a hold that waits for their approval. The Excel export follows the list.
 - Resuming ends the hold. The minutes it stopped are kept on the work order (`ppm_due_shift_minutes`).
 - **Corrective requests** keep their own hold: it stops time at once, with no approval or expected end. Resuming them follows CC-24.
 
@@ -375,7 +377,7 @@ A request always has a department. When none is chosen it gets Maintenance, and 
 - The person who resumes doesn't have to be the assigned technician, but must see the work order (its site and department).
 - **Changing the technician doesn't end the hold.** Work on hold goes to its new technician (`work_orders.assign`) still on hold: time stays as it was, and the new technician can't start until someone resumes it. The notice to them says so. Before, assigning ended the hold, so an admin or a site manager, who have no Resume, could take work out of hold by giving it to someone else.
 - On a PPM, the open hold and any decision it waits for carry on (CC-23). If the hold is then rejected, the work goes back to Assigned, since the new technician hasn't started it.
-- Still ends the hold: the system taking the technician off the work, because they left the site, their account was closed, or the PPM plan moved to a department they don't work in. The work goes back to the queue with nobody assigned.
+- When the system takes the technician off the work, because they left the site, their account was closed, or the PPM plan moved to a department they don't work in, the hold goes on too, and the work asks for a new technician (CC-28). Until 24 Dec this ended the hold.
 - When a corrective request is put on hold, the supervisors of its department get a notice (a PPM's supervisors already do, CC-23). When work is resumed, its technician gets one.
 
 **Why.** Moez: "Resume must not be with the technician in any form. It is with whoever has the permission." It closes the way to stop a PPM's time again and again, and the supervisor decides when the work can go on.
@@ -566,11 +568,40 @@ Only the super admin sees the archive, restores, or deletes for good. A company 
 
 **Before.** Their open work orders stayed with them and nobody was told.
 
-**Now.** Suspending, deactivating or deleting a technician, changing their role, or taking a site off them **sends their open work orders back to the queue** (Submitted, no technician), written in the history. A technician or client user belongs to one site.
+**Now.** Suspending, deactivating or deleting a technician, changing their role, or taking a site off them **sends their open work orders back to the queue** (Submitted, no technician), written in the history. Since 24 Dec work on hold stays on hold instead, and all of it shows that it needs a new technician (CC-28). A technician or client user belongs to one site.
 
 **Where.** `WorkOrderService::returnAssignedOrdersToQueue`. Commit 038f6e1.
 
 **Going back.** Assign the orders again: the history shows who had them.
+
+<a id="cc-28"></a>
+## CC-28 · Work whose technician is no longer available
+
+**Changed** 24 Dec 2026, asked for by Moez. For PPMs and corrective requests alike. 🟢
+
+**Before.** The system took the technician off (CC-18, or the PPM plan moved to another department) and the work went to the queue looking like any new one. Work on hold lost its hold: its time ran again, and an approval it had was gone. On the web, the technician of a PPM on hold could only be changed with Bulk Assign from the Open PPMs list.
+
+**Now.**
+
+- **Work on hold stays on hold**, with its reason, its approval and its stopped time as they were. Only the technician is taken off.
+- Other work goes back to Submitted, as before.
+- Both show a **flag**: "The technician is no longer available. This needs a new technician", with who it was and why, on the page, and a badge in the list where the technician's name would be. It goes away when someone is assigned.
+- **Work on hold can't be resumed, started or finished until it has a technician.** Then whoever has `work_orders.resume` resumes it (CC-24).
+- A PPM hold rejected before that sends the PPM to the queue (Submitted), still flagged.
+- A PPM on hold has a **Change technician** button on its own page (`work_orders.assign`), as corrective requests have (CC-25). It stays on hold.
+
+**Why.** Moez: the hold shouldn't end because the technician left; the request or the PPM should say clearly that it needs a re-assign, so the work can go on.
+
+**Flow.**
+
+```
+On hold ─ technician leaves ─> On hold, no technician, flagged ─ assign ─> On hold, with the new one ─ resume (CC-24) ─> In progress
+Assigned / Responding / In progress ─ technician leaves ─> Submitted, no technician, flagged ─ assign ─> Assigned
+```
+
+**Where.** `WorkOrderService::takeTechnicianOff()`, `WorkOrder::needsReassign()`, `PpmHoldService::technicianRemoved()`, `WorkOrderTransitions`. Columns `technician_unavailable_at`, `technician_unavailable_reason` and `unavailable_technician_id` on `work_orders` (migration `2026_12_24_140000`). In the API: `technician_unavailable`. Web: `TechnicianUnavailable.tsx`, `OpenPPMView.tsx`, `CorrectiveDetails.tsx` and the two lists. Tests: `UnavailableTechnicianTest`, `TechnicianUnavailable.test.tsx`.
+
+**Going back.** Revert the pull request; the columns can stay, nothing else reads them.
 
 <a id="cc-19"></a>
 ## CC-19 · Using an email or serial number again

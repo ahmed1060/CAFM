@@ -1,3 +1,4 @@
+import type { TechnicianUnavailableType } from "@/core/components/ui/Alerts/TechnicianUnavailable";
 import type { AssetsType } from "@/dashboard/assets/types/assets.types";
 import type { UserType } from "@/dashboard/safety/types/safety.types";
 import type { SiteType } from "@/dashboard/sites/types/sites.types";
@@ -116,6 +117,7 @@ export interface CorrectiveRequestType {
   createdBy: UserType;
   reportedBy: UserType;
   assignedTo: UserType;
+  technician_unavailable?: TechnicianUnavailableType | null;
   asset_id: number | null;
   asset: AssetsType | null;
   external_request_id: number | null;

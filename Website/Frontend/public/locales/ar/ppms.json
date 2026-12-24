@@ -56,6 +56,8 @@
     "ppm_checklist": "قائمة المهام ({{count}} عناصر)",
     "completed_by": "أكملها {{name}}",
     "assign_button": "تعيين فني",
+    "change_technician": "تغيير الفني",
+    "stays_on_hold": "تظل الصيانة متوقفة مؤقتًا مع الفني الجديد، ويظل احتساب الوقت كما هو، حتى يستأنفها المشرف.",
     "assign_success": "تم تعيين الفني بنجاح",
     "empty_technicians_title": "لم يتم العثور على فنيين",
     "empty_technicians_desc": "حاول تعديل البحث أو الفلاتر للعثور على فني.",

@@ -55,6 +55,9 @@ class WorkOrder extends Model
         'created_by',
         'reported_by',
         'assigned_to',
+        'technician_unavailable_at',
+        'technician_unavailable_reason',
+        'unavailable_technician_id',
         'asset_id',
         'external_request_id',
         'external_source',
@@ -117,6 +120,7 @@ class WorkOrder extends Model
         'status' => 'integer',
         'ppm_due_date' => 'date',
         'assignment_expires_at' => 'datetime',
+        'technician_unavailable_at' => 'datetime',
         'ppm_due_shift_minutes' => 'integer',
         'ppm_due_frozen_since' => 'datetime',
         'target_response_at' => 'datetime',
@@ -155,6 +159,15 @@ class WorkOrder extends Model
             }
             if ($workOrder->isDirty('target_resolution_at') && ! $workOrder->isDirty('sla_resolution_breach_notified_at')) {
                 $workOrder->sla_resolution_breach_notified_at = null;
+            }
+        });
+
+        // CC-28: a new technician, whichever path gives one, answers "needs re-assign".
+        static::updating(function (WorkOrder $workOrder): void {
+            if ($workOrder->isDirty('assigned_to') && $workOrder->assigned_to !== null) {
+                $workOrder->technician_unavailable_at = null;
+                $workOrder->technician_unavailable_reason = null;
+                $workOrder->unavailable_technician_id = null;
             }
         });
 
@@ -272,6 +285,38 @@ class WorkOrder extends Model
     public function assignedTo(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    /** CC-28: who had the work before the system took them off it, also when deleted since. */
+    public function unavailableTechnician(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'unavailable_technician_id')->withTrashed();
+    }
+
+    /** CC-28: the technician was taken off by the system and nobody has the work yet. */
+    public function needsReassign(): bool
+    {
+        return $this->technician_unavailable_at !== null
+            && $this->assigned_to === null
+            && $this->completed_at === null
+            && (int) $this->status !== \App\Enums\WorkOrderStatusEnum::CLOSED;
+    }
+
+    /**
+     * What the screens show about it. The name only where one order is shown.
+     *
+     * @return array{reason: string|null, since: string|null, technician_name?: string|null}|null
+     */
+    public function technicianUnavailableSummary(bool $withName = false): ?array
+    {
+        if (! $this->needsReassign()) {
+            return null;
+        }
+
+        return [
+            'reason' => $this->technician_unavailable_reason,
+            'since' => $this->technician_unavailable_at?->toDateTimeString(),
+        ] + ($withName ? ['technician_name' => $this->unavailableTechnician?->full_name] : []);
     }
 
     public function asset(): BelongsTo

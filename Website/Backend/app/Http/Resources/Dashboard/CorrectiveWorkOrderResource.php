@@ -48,6 +48,8 @@ class CorrectiveWorkOrderResource extends JsonResource
             'created_by' => $this->created_by,
             'reported_by' => $this->reported_by,
             'assigned_to' => $this->assigned_to,
+            // CC-28: set while the work waits for a new technician because the last one is not available.
+            'technician_unavailable' => $this->technicianUnavailableSummary(withName: true),
             'createdBy' => UserResource::make($this->whenLoaded('createdBy')),
             'reportedBy' => UserResource::make($this->whenLoaded('reportedBy')),
             'assignedTo' => UserResource::make($this->whenLoaded('assignedTo')),

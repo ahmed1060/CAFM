@@ -47,6 +47,8 @@ class OpenPpmFromWorkOrderResource extends JsonResource
             ] : null),
             'department_category_id' => $this->department_category_id,
             'assigned_to' => $this->assigned_to,
+            // CC-28: set while the work waits for a new technician because the last one is not available.
+            'technician_unavailable' => $this->technicianUnavailableSummary(),
             'assigned_to_user' => UserResource::make($this->whenLoaded('assignedTo')),
             // CC-23: the open hold (reason, state, expected end) and whether this user may decide on it.
             'current_hold' => $this->whenLoaded('openPpmHold', fn () => $this->openPpmHold?->summary()),

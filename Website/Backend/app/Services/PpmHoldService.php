@@ -104,6 +104,18 @@ class PpmHoldService
     }
 
     /**
+     * CC-28: the system took the technician off a PPM on hold. The hold goes on as it is; if it is
+     * rejected before someone else has the work, the PPM goes back to the queue.
+     */
+    public function technicianRemoved(WorkOrder $workOrder): void
+    {
+        PpmHold::query()
+            ->where('work_order_id', $workOrder->id)
+            ->whereNull('ended_at')
+            ->update(['previous_status' => WorkOrderStatusEnum::SUBMITTED]);
+    }
+
+    /**
      * A supervisor approves or rejects the open hold. When the time is running (another reason,
      * or a hold whose expected end passed), an approval needs an expected end in the future and
      * covers the whole hold: the time stops from when it was asked for.

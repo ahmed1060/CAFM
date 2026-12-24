@@ -604,6 +604,7 @@ class OpenPpmController extends Controller
                     \App\Enums\WorkOrderStatusEnum::ASSIGNED,
                     \App\Enums\WorkOrderStatusEnum::RESPONDING,
                     \App\Enums\WorkOrderStatusEnum::IN_PROGRESS,
+                    \App\Enums\WorkOrderStatusEnum::ON_HOLD,
                 ]);
         }
 

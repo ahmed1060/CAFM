@@ -1,3 +1,4 @@
+import { TechnicianUnavailableAlert } from "@/core/components/ui/Alerts/TechnicianUnavailable";
 import {
   Box,
   Button,
@@ -98,6 +99,10 @@ export default function CorrectiveDetails() {
       </HStack>
       <CorrectiveDetailsHeader request={request} isLoading={isLoading} />
       <VStack align="stretch" gap={6}>
+        <TechnicianUnavailableAlert
+          value={request?.technician_unavailable}
+          onHold={status === 5}
+        />
         <MainInfoSection
           request={request}
           isLoading={isLoading}
@@ -144,7 +149,9 @@ export default function CorrectiveDetails() {
         {/* on hold: another technician can take the work (CC-25) */}
         {request?.status === 5 && checkPermission("corrective_requests.assign") && (
           <Button variant="outline" size="lg" onClick={() => navigate("assign")}>
-            {t("corrective.details.actions.change_technician")}
+            {request.technician_unavailable
+              ? t("corrective.assign.assign_button")
+              : t("corrective.details.actions.change_technician")}
             <Icon as={LuArrowRight} size="xs" />
           </Button>
         )}
