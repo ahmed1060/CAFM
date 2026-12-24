@@ -12,6 +12,7 @@ use App\Http\Resources\Dashboard\AssetCategoryResource;
 use App\Models\AssetCategory;
 use App\Services\AssetCategoryService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class AssetCategoryController extends Controller
 {
@@ -34,9 +35,19 @@ class AssetCategoryController extends Controller
      * Query params:
      * - level: category | sub_category | type
      * - parent_id: filter children of specific parent
+     * - site_ids[]: only the categories used at every one of these sites (CC-27)
      */
     public function index(Request $request)
     {
+        $scope = $request->validate([
+            'site_ids' => ['sometimes', 'array'],
+            'site_ids.*' => ['integer'],
+        ]);
+        $siteIds = array_values(array_unique(array_map('intval', $scope['site_ids'] ?? [])));
+        foreach ($siteIds as $siteId) {
+            Gate::authorize('access-site', $siteId);
+        }
+
         $levelParam = $request->query('level');
         $parentId = $request->query('parent_id');
 
@@ -72,6 +83,10 @@ class AssetCategoryController extends Controller
         } elseif ($level === AssetCategoryLevelEnum::CATEGORY) {
             // For top-level categories, ensure parent_id is null
             $query->whereNull('parent_id');
+        }
+
+        if ($siteIds !== []) {
+            $query->offeredAt($siteIds);
         }
 
         $categories = $query

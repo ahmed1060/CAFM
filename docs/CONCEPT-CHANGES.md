@@ -84,6 +84,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-24](#cc-24) | Who resumes work on hold | 24 Dec 2026 | 🟢 |
 | [CC-25](#cc-25) | Moving a corrective request to another department or technician | 24 Dec 2026 | 🟢 |
 | [CC-26](#cc-26) | A required drop-down with one choice fills itself | 24 Dec 2026 | 🟢 |
+| [CC-27](#cc-27) | Each site has its own list of asset categories | 24 Dec 2026 | 🟢 |
 
 ---
 
@@ -511,6 +512,31 @@ Only the super admin sees the archive, restores, or deletes for good. A company 
 **Where.** Migration `2026_12_23_100000`. Commit 25c4093.
 
 **Going back.** Untick `sites.view_list` for the two roles on the Roles screen.
+
+<a id="cc-27"></a>
+## CC-27 · Each site has its own list of asset categories
+
+**Changed** 24 Dec 2026, asked for by Moez. 🟢 Lists on the web, rules for everyone.
+
+**Before.** One tree of Category → Sub Category → Type for the whole system. Every site saw all of it, in every form and Excel template.
+
+**Now.** The tree is still one, kept by the super admin in System Configuration. Each site **ticks the part it uses**, in **Site Settings → "Asset categories used"**, the same idea as the departments a site offers.
+
+- **Every site starts with the whole tree.** Nothing changes for a site until someone edits its list. A new site also starts with all of it.
+- Ticking a row ticks what is under it and what is above it. Unticking takes off what is under it.
+- A **new asset, checklist or work permit** can only use the site's list: in the forms, in the API and in the Excel import. A checklist for several sites needs a category all of them use.
+- The Excel templates of assets, checklists and work permits list the categories of the site the file is for.
+- **What is already saved stays.** An asset whose category was unticked keeps it and can still be edited; it just can't be chosen again.
+- A category added later goes to every site, or, when it is under another one, to the sites that use its parent.
+- The filters on the lists still show the whole tree, so older assets can still be found.
+
+**Why.** A compound and a factory don't share the same equipment. A short list is faster to fill and has fewer mistakes.
+
+**Who.** Seeing the list needs `sites.view_details`, changing it `sites.edit`, and only for a site the user belongs to: the same as the site's departments.
+
+**Where.** Table `asset_category_site` (migrations `2026_12_24_130000` and `_130100`), `App\Support\SiteAssetCategories` (all the rules), `SiteAssetCategoryController` (`GET`/`PUT sites/{id}/asset-categories`), `asset-categories?site_ids[]=`. Web: `SiteAssetCategoriesCard.tsx`, `categoryTree.ts`, `siteCategories.ts`. Tests: `SiteAssetCategoriesTest`, `categoryTree.test.ts`, `siteCategories.test.ts`.
+
+**Going back.** For one site, tick everything. For all of them, revert the pull request; the table can stay, nothing else reads it.
 
 ---
 

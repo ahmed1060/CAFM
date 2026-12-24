@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Support\SiteAssetCategories;
 use App\Traits\UseBaseQueryBuilder;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Translatable\HasTranslations;
@@ -91,6 +94,29 @@ class AssetCategory extends Model
     }
 
     /**
+     * CC-27 (D19): the sites that use this category.
+     */
+    public function sites(): BelongsToMany
+    {
+        return $this->belongsToMany(Site::class, 'asset_category_site')->withTimestamps();
+    }
+
+    /**
+     * CC-27 (D19): only the categories used at every one of these sites.
+     *
+     * @param  list<int>  $siteIds
+     */
+    public function scopeOfferedAt(Builder $query, array $siteIds): void
+    {
+        foreach ($siteIds as $siteId) {
+            $query->whereExists(fn ($offer) => $offer
+                ->from('asset_category_site')
+                ->whereColumn('asset_category_site.asset_category_id', 'asset_categories.id')
+                ->where('asset_category_site.site_id', $siteId));
+        }
+    }
+
+    /**
      * Boot the model.
      *
      * Automatically generate a unique code from the English name on create
@@ -134,6 +160,14 @@ class AssetCategory extends Model
             }
 
             $category->code = $code;
+        });
+
+        // CC-27 (D19): each site has its own list out of this tree.
+        static::created(fn (AssetCategory $category) => SiteAssetCategories::offerNew($category));
+        static::updated(function (AssetCategory $category) {
+            if ($category->wasChanged('parent_id')) {
+                SiteAssetCategories::offerParentsOf($category);
+            }
         });
     }
 }

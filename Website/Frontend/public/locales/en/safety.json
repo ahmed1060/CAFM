@@ -206,6 +206,7 @@
     "title": "Create Work Permit",
     "description": "Create a new work permit checklist and set approval requirements",
     "basic_info": "Basic Information",
+    "category_not_at_site": "Not in this site's list. A saved record can keep it; a new one needs another category.",
     "name_en": "Checklist Name (EN)",
     "name_ar": "Checklist Name (AR)",
     "description_en": "Description (EN)",

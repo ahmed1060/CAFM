@@ -3,6 +3,7 @@
 namespace App\Traits;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -83,6 +84,19 @@ trait HandlesSiteScoping
         }
 
         return null;
+    }
+
+    /**
+     * CC-27: the site an Excel template is for: site_id when sent, or the user's current site.
+     * Null lists every asset category.
+     */
+    protected function siteIdForTemplate(Request $request): ?int
+    {
+        if (! $request->filled('site_id') && $request->user()?->current_site_id === null) {
+            return null;
+        }
+
+        return $this->resolveAuthorizedSiteId($request->filled('site_id') ? $request->integer('site_id') : null);
     }
 
     protected function authorizeDestinationSite(array $data): void
