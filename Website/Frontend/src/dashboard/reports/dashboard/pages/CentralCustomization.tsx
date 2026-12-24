@@ -109,7 +109,7 @@ export default function CentralCustomization() {
           boxShadow="0px 4px 24px 0px #1018280D"
           bg="white">
           <Text display={{ base: "none", md: "block" }} fontWeight="semibold">
-            Filters:
+            {t("filters.filters")}:
           </Text>
           {/*  */}
           <HStack
@@ -148,10 +148,10 @@ export default function CentralCustomization() {
                 setCompanyId(nextCompanyId);
                 setSiteId(undefined);
               }}
-              placeholder="All Clients"
+              placeholder={t("reports_dashboard.filters.all_clients")}
               options={[
                 {
-                  label: "All Clients",
+                  label: t("reports_dashboard.filters.all_clients"),
                   value: "",
                 },
                 ...companiesOptions,

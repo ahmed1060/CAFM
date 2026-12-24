@@ -287,11 +287,11 @@ export default function IncidentDetails() {
                 <VStack align="stretch" gap={4} py={2}>
                   <HStack
                     gap={3}
-                    as="button"
-                    onClick={() => {
-                      navigate(`/sites/${incident.site.id}`);
-                    }}
-                    cursor={"pointer"}
+                    {...(incident.site?.id && {
+                      as: "button" as const,
+                      cursor: "pointer",
+                      onClick: () => navigate(`/sites/${incident.site.id}`),
+                    })}
                     py={2}
                     pl={1}
                     rounded={"md"}

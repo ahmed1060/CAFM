@@ -626,7 +626,7 @@ class OpenPpmController extends Controller
             return;
         }
 
-        $query->whereHas('ppmPlan', fn ($q) => $q->where('service_class', $serviceClass));
+        $query->whereHas('ppmPlan', fn ($q) => $q->ofServiceClass($serviceClass));
     }
 
     /**

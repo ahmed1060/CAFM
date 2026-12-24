@@ -13,6 +13,11 @@ class OpenPpmFromWorkOrderResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        // A plan with no service takes its department's (PpmPlan::scopeOfServiceClass).
+        $serviceClass = $this->relationLoaded('ppmPlan')
+            ? ($this->ppmPlan?->service_class ?? ($this->relationLoaded('department') ? $this->department?->service_class : null))
+            : null;
+
         return [
             'id' => $this->id,
             'wo_number' => $this->wo_number,
@@ -20,10 +25,8 @@ class OpenPpmFromWorkOrderResource extends JsonResource
             'ppm_plan_id' => $this->ppm_plan_id,
             'ppm_due_date' => $this->ppm_due_date?->toDateString(),
             'ppm_name' => $this->whenLoaded('ppmPlan', fn () => $this->ppmPlan?->getTranslations('name')),
-            'service_class' => $this->relationLoaded('ppmPlan') ? $this->ppmPlan?->service_class : null,
-            'service_class_label' => $this->relationLoaded('ppmPlan') && $this->ppmPlan?->service_class !== null
-                ? (ServiceClassEnum::labels()[(int) $this->ppmPlan->service_class] ?? null)
-                : null,
+            'service_class' => $serviceClass,
+            'service_class_label' => $serviceClass !== null ? (ServiceClassEnum::labels()[(int) $serviceClass] ?? null) : null,
             'frequency' => $this->relationLoaded('ppmPlan') ? $this->ppmPlan?->frequency : null,
             'opened_date' => $this->created_at?->toDateTimeString(),
             'due_by_date' => $this->target_resolution_at?->toDateTimeString(),

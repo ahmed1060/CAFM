@@ -47,6 +47,7 @@ Source: the review conversation and documents of 23 Nov – 10 Dec 2026 (`PROJEC
 |---|---|---|
 | R0 | The seeded role lists (`PermissionEnum::for*Role()`) **mirror the production Roles screen of 26 Nov 2026**, except that client users don't have `work_orders.edit` (R8). Matrix: `docs/review/13-roles-and-permissions.md`. | 26–30 Nov |
 | R1–R7, R9, R10 | These production role settings are **intended** (owner, 29 Nov):<ul><li>technicians can't create correctives or report incidents</li><li>technicians can edit correctives</li><li>site managers can't view sites or users</li><li>admins can list but not open sites</li><li>only supervisors create PPM plans</li><li>only the super admin manages users, sites, companies and departments</li><li>technicians have no dashboard home page</li><li>clients can't close, reopen or edit requests, nor view assets, sites or PPMs</li></ul> | 29 Nov |
+| R11 | **Site managers and client users can list sites** (`sites.view_list`; owner, 7 Dec). This replaces R1–R7 for the site list only: they see the sites they belong to, so they can pick one on a request, and still can't open a site's page. | 7 Dec |
 | R8 | **Client users must not complete PPMs:** `work_orders.edit` is removed from client_user (unticked in production 30 Nov; removed from the seed). | 29–30 Nov |
 | R-mig | **Role and permission changes ship as idempotent migrations** that add or remove specific permissions. They never re-sync whole roles over customisations. | 26 Nov |
 

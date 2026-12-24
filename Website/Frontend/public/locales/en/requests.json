@@ -159,6 +159,8 @@
     },
     "details": {
       "not_available": "N/A",
+      "assignment_timeline": "Assignment & Timeline",
+      "not_assigned": "Not Assigned",
       "status_history": "Status History",
       "audit_trail": "Audit Trail",
       "corrective_type": "Corrective Type",

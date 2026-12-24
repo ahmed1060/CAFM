@@ -72,8 +72,7 @@ export default function ScheduleInformation() {
                   >
                     <Card.Body p={2}>
                       <Text fontSize="xs">
-                        This PPM is{" "}
-                        {ppmDetails?.is_overdue ? "overdue" : "not overdue"}
+                        {t("view.this_ppm_is_overdue")}
                       </Text>
                     </Card.Body>
                   </Card.Root>
