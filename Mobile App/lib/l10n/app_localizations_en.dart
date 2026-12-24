@@ -1295,4 +1295,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enumMaintenanceCategoryHvac => 'HVAC';
+
+  @override
+  String get ppmHoldReasonSparePart => 'Waiting for a spare part';
+
+  @override
+  String get ppmHoldReasonProduction => 'Operations will not release the asset';
+
+  @override
+  String get ppmHoldReasonSiteAccess => 'Site closed or needs a permit';
+
+  @override
+  String get ppmHoldReasonContractor => 'Waiting for a contractor';
+
+  @override
+  String get ppmHoldReasonOther => 'Other reason';
+
+  @override
+  String get ppmHoldExpectedEnd => 'Expected end';
+
+  @override
+  String get ppmHoldPickExpectedEnd => 'Pick the expected end';
+
+  @override
+  String get ppmHoldStopsNow => 'A spare part stops the SLA and due date at once. A supervisor can still reject it.';
+
+  @override
+  String get ppmHoldNeedsApproval => 'Time keeps counting until a supervisor approves this hold.';
 }

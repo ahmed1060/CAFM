@@ -270,7 +270,13 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
     try {
       emit(OrdersLoadingState());
       if (event.workType == 1) {
-        await repository.holdPpmOrder(event.id, event.reason, event.remarks);
+        await repository.holdPpmOrder(
+          event.id,
+          event.reason,
+          event.remarks,
+          reasonCode: event.reasonCode,
+          expectedUntil: event.expectedUntil,
+        );
       } else {
         await repository.holdCorrectiveOrder(
           event.id,

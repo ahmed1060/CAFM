@@ -75,6 +75,9 @@ class PermissionEnum
 
     public const PPM_CREATE_PLAN = 'ppm.create_plan';
 
+    /** CC-23: approve or reject a PPM hold and its extension. */
+    public const PPM_HOLDS_DECIDE = 'ppm_holds.decide';
+
     public const CORRECTIVE_VIEW_LIST = 'corrective_requests.view_list';
 
     public const CORRECTIVE_VIEW_DETAILS = 'corrective_requests.view_details';
@@ -254,6 +257,7 @@ class PermissionEnum
             self::PPM_VIEW_LIST,
             self::PPM_VIEW_DETAILS,
             self::PPM_CREATE_PLAN,
+            self::PPM_HOLDS_DECIDE,
             self::CORRECTIVE_VIEW_LIST,
             self::CORRECTIVE_VIEW_DETAILS,
             self::CORRECTIVE_CREATE,
@@ -561,6 +565,7 @@ class PermissionEnum
             self::PPM_VIEW_LIST,
             self::PPM_VIEW_DETAILS,
             self::PPM_CREATE_PLAN,
+            self::PPM_HOLDS_DECIDE,
             self::CORRECTIVE_VIEW_LIST,
             self::CORRECTIVE_VIEW_DETAILS,
             self::CORRECTIVE_CREATE,

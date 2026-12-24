@@ -2312,7 +2312,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineChangesFailed.
   ///
   /// In en, this message translates to:
-  /// **'Changes made offline that couldn't be sent'**
+  /// **'Changes made offline that couldn\'t be sent'**
   String get offlineChangesFailed;
 
   /// No description provided for @offlineChangesFailedHint.
@@ -2662,6 +2662,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'HVAC'**
   String get enumMaintenanceCategoryHvac;
+
+  /// No description provided for @ppmHoldReasonSparePart.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a spare part'**
+  String get ppmHoldReasonSparePart;
+
+  /// No description provided for @ppmHoldReasonProduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations will not release the asset'**
+  String get ppmHoldReasonProduction;
+
+  /// No description provided for @ppmHoldReasonSiteAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Site closed or needs a permit'**
+  String get ppmHoldReasonSiteAccess;
+
+  /// No description provided for @ppmHoldReasonContractor.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a contractor'**
+  String get ppmHoldReasonContractor;
+
+  /// No description provided for @ppmHoldReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other reason'**
+  String get ppmHoldReasonOther;
+
+  /// No description provided for @ppmHoldExpectedEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected end'**
+  String get ppmHoldExpectedEnd;
+
+  /// No description provided for @ppmHoldPickExpectedEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the expected end'**
+  String get ppmHoldPickExpectedEnd;
+
+  /// No description provided for @ppmHoldStopsNow.
+  ///
+  /// In en, this message translates to:
+  /// **'A spare part stops the SLA and due date at once. A supervisor can still reject it.'**
+  String get ppmHoldStopsNow;
+
+  /// No description provided for @ppmHoldNeedsApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Time keeps counting until a supervisor approves this hold.'**
+  String get ppmHoldNeedsApproval;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -18,6 +18,27 @@ class OpenPpmsApi extends HttpClient {
   finishOpenPPM(ppmId: number | string, data: any) {
     return this.post(`/${ppmId}/complete`, data);
   }
+
+  // PPM hold rules (CC-23)
+  setOnHold(ppmId: number | string, data: { reason_code: string; expected_until: string; remarks: string }) {
+    return this.post(`/${ppmId}/set-on-hold`, data);
+  }
+
+  resume(ppmId: number | string) {
+    return this.post(`/${ppmId}/set-on-progress`, {});
+  }
+
+  decideHold(ppmId: number | string, data: { approve: boolean; note?: string; expected_until?: string }) {
+    return this.post(`/${ppmId}/hold/decide`, data);
+  }
+
+  extendHold(ppmId: number | string, data: { expected_until: string; note: string }) {
+    return this.post(`/${ppmId}/hold/extend`, data);
+  }
+
+  decideHoldExtension(ppmId: number | string, data: { approve: boolean; note?: string }) {
+    return this.post(`/${ppmId}/hold/extension/decide`, data);
+  }
 }
 
 class PpmsApi extends HttpClient {

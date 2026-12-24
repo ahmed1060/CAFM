@@ -1295,4 +1295,31 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get enumMaintenanceCategoryHvac => 'تكييف وتهوية';
+
+  @override
+  String get ppmHoldReasonSparePart => 'انتظار قطعة غيار';
+
+  @override
+  String get ppmHoldReasonProduction => 'التشغيل لا يسمح بإيقاف الأصل';
+
+  @override
+  String get ppmHoldReasonSiteAccess => 'الموقع مغلق أو يحتاج تصريحًا';
+
+  @override
+  String get ppmHoldReasonContractor => 'انتظار مقاول';
+
+  @override
+  String get ppmHoldReasonOther => 'سبب آخر';
+
+  @override
+  String get ppmHoldExpectedEnd => 'الانتهاء المتوقع';
+
+  @override
+  String get ppmHoldPickExpectedEnd => 'اختر وقت الانتهاء المتوقع';
+
+  @override
+  String get ppmHoldStopsNow => 'قطعة الغيار توقف الـ SLA وموعد الاستحقاق فورًا، ويمكن للمشرف رفضها.';
+
+  @override
+  String get ppmHoldNeedsApproval => 'يستمر احتساب الوقت حتى يوافق المشرف على هذا الإيقاف.';
 }

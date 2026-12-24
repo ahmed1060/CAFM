@@ -329,6 +329,10 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
   ) {
     final TextEditingController remarkController = TextEditingController();
     final TextEditingController reasonController = TextEditingController();
+    // CC-23: a PPM is held with a reason from the list and an expected end.
+    final isPpm = order.workOrderType == 1;
+    String reasonCode = 'spare_part';
+    DateTime? expectedUntil;
     var showErrors = false;
     String? requiredError(BuildContext context, TextEditingController controller) =>
         showErrors && controller.text.trim().isEmpty
@@ -340,69 +344,141 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
       builder: (context) {
         // Both fields are required by the backend (P1-23, FRM-04).
         return StatefulBuilder(
-          builder: (context, setDialogState) => AlertDialog(
-          title: Text("Enter Details"),
-          content: Builder(
-            builder: (context) {
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // 🔽 Reason Dropdown
-                  const SizedBox(height: 12),
+          builder: (context, setDialogState) {
+            final l10n = AppLocalizations.of(context)!;
+            final reasons = <String, String>{
+              'spare_part': l10n.ppmHoldReasonSparePart,
+              'production': l10n.ppmHoldReasonProduction,
+              'site_access': l10n.ppmHoldReasonSiteAccess,
+              'contractor': l10n.ppmHoldReasonContractor,
+              'other': l10n.ppmHoldReasonOther,
+            };
 
-                  // 📝 Remark Field
-                  TextField(
-                    controller: reasonController,
-                    decoration: InputDecoration(
-                      labelText: AppLocalizations.of(context)!.reason,
-                      border: OutlineInputBorder(),
-                      errorText: requiredError(context, reasonController),
-                    ),
-                    maxLines: 3,
-                  ),
-                  const SizedBox(height: 12),
-                  // 📝 Remark Field
-                  TextField(
-                    controller: remarkController,
-                    decoration: InputDecoration(
-                      labelText: AppLocalizations.of(context)!.remark,
-                      border: OutlineInputBorder(),
-                      errorText: requiredError(context, remarkController),
-                    ),
-                    maxLines: 3,
-                  ),
-                ],
+            Future<void> pickExpectedEnd() async {
+              final now = DateTime.now();
+              final date = await showDatePicker(
+                context: context,
+                initialDate: expectedUntil ?? now,
+                firstDate: now,
+                lastDate: now.add(const Duration(days: 90)),
               );
-            },
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(AppLocalizations.of(context)!.cancel),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (reasonController.text.trim().isEmpty ||
-                    remarkController.text.trim().isEmpty) {
-                  setDialogState(() => showErrors = true);
-                  return;
-                }
-                ordersBloc.add(
-                  HoldOrderEvent(
-                    order.id ?? 0,
-                    order.workOrderType ?? 0,
-                    reasonController.text,
-                    remarkController.text,
-                  ),
-                );
-                Navigator.pop(context);
-              },
-              child: Text(AppLocalizations.of(context)!.submit),
-            ),
-          ],
-          ),
+              if (date == null || !context.mounted) return;
+              final time = await showTimePicker(
+                context: context,
+                initialTime: TimeOfDay.fromDateTime(
+                  expectedUntil ?? now.add(const Duration(hours: 1)),
+                ),
+              );
+              if (time == null) return;
+              final picked = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+              setDialogState(() => expectedUntil = picked.isAfter(now) ? picked : null);
+            }
+
+            return AlertDialog(
+              title: Text("Enter Details"),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 12),
+                    if (isPpm) ...[
+                      DropdownButtonFormField<String>(
+                        initialValue: reasonCode,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: l10n.reason,
+                          border: const OutlineInputBorder(),
+                        ),
+                        items: reasons.entries
+                            .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+                            .toList(),
+                        onChanged: (v) => setDialogState(() => reasonCode = v ?? reasonCode),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        reasonCode == 'spare_part' ? l10n.ppmHoldStopsNow : l10n.ppmHoldNeedsApproval,
+                        style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: pickExpectedEnd,
+                        icon: const Icon(Icons.event),
+                        label: Text(
+                          expectedUntil == null
+                              ? l10n.ppmHoldExpectedEnd
+                              : '${l10n.ppmHoldExpectedEnd}: ${_formatHoldTime(expectedUntil!)}',
+                        ),
+                      ),
+                      if (showErrors && expectedUntil == null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            l10n.ppmHoldPickExpectedEnd,
+                            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.error),
+                          ),
+                        ),
+                    ] else
+                      TextField(
+                        controller: reasonController,
+                        decoration: InputDecoration(
+                          labelText: l10n.reason,
+                          border: const OutlineInputBorder(),
+                          errorText: requiredError(context, reasonController),
+                        ),
+                        maxLines: 3,
+                      ),
+                    const SizedBox(height: 12),
+                    // 📝 Remark Field
+                    TextField(
+                      controller: remarkController,
+                      decoration: InputDecoration(
+                        labelText: l10n.remark,
+                        border: const OutlineInputBorder(),
+                        errorText: requiredError(context, remarkController),
+                      ),
+                      maxLines: 3,
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(l10n.cancel),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    final missingReason = !isPpm && reasonController.text.trim().isEmpty;
+                    final missingEnd = isPpm && expectedUntil == null;
+                    if (missingReason || missingEnd || remarkController.text.trim().isEmpty) {
+                      setDialogState(() => showErrors = true);
+                      return;
+                    }
+                    ordersBloc.add(
+                      HoldOrderEvent(
+                        order.id ?? 0,
+                        order.workOrderType ?? 0,
+                        isPpm ? reasons[reasonCode]! : reasonController.text,
+                        remarkController.text,
+                        reasonCode: isPpm ? reasonCode : null,
+                        expectedUntil: isPpm ? expectedUntil : null,
+                      ),
+                    );
+                    Navigator.pop(context);
+                  },
+                  child: Text(l10n.submit),
+                ),
+              ],
+            );
+          },
         );
       },
     );
+  }
+
+  String _formatHoldTime(DateTime t) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${t.year}-${two(t.month)}-${two(t.day)} ${two(t.hour)}:${two(t.minute)}';
   }
 }

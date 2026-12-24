@@ -64,11 +64,14 @@ abstract class TechnicianWorkOrdersRepository {
 
   Future<CompleteOrderResponse> completePpmOrder(int id, CompleteOrderDto dto);
 
+  /// [reasonCode] and [expectedUntil] follow the PPM hold rules (CC-23); older calls leave them out.
   Future<CompleteOrderResponse> holdPpmOrder(
     int id,
     String reason,
-    String remark,
-  );
+    String remark, {
+    String? reasonCode,
+    DateTime? expectedUntil,
+  });
 
   Future<CompleteOrderResponse> holdCorrectiveOrder(
     int id,
@@ -341,6 +344,11 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
             payload!['orderId'] as int,
             payload['reason'] as String,
             payload['remark'] as String,
+            // Holds queued by an older build have neither field.
+            reasonCode: payload['reasonCode'] as String?,
+            expectedUntil: payload['expectedUntil'] == null
+                ? null
+                : DateTime.tryParse(payload['expectedUntil'] as String),
           );
           return const ReplayOutcome.synced();
         case TechnicianPendingMutationTypes.progressCorrective:
@@ -597,14 +605,28 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
   Future<CompleteOrderResponse> holdPpmOrder(
     int id,
     String reason,
-    String remark,
-  ) async {
+    String remark, {
+    String? reasonCode,
+    DateTime? expectedUntil,
+  }) async {
     if (await _online()) {
-      return _remote.holdPpmOrder(id, reason, remark);
+      return _remote.holdPpmOrder(
+        id,
+        reason,
+        remark,
+        reasonCode: reasonCode,
+        expectedUntil: expectedUntil,
+      );
     }
     await _enqueue(
       TechnicianPendingMutationTypes.holdPpm,
-      {'orderId': id, 'reason': reason, 'remark': remark},
+      {
+        'orderId': id,
+        'reason': reason,
+        'remark': remark,
+        if (reasonCode != null) 'reasonCode': reasonCode,
+        if (expectedUntil != null) 'expectedUntil': expectedUntil.toUtc().toIso8601String(),
+      },
     );
     final base = _baselineOrder(id);
     if (base != null) {

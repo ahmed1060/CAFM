@@ -24,6 +24,27 @@ void main() {
     expect(body['remarks'], 'Bearing on order');
     expect(body['reason'], 'Waiting for parts');
     expect(body.containsKey('on_hold_comments'), isFalse);
+    // An older call sends no reason code; the backend counts it as "other" (CC-23).
+    expect(body.containsKey('reason_code'), isFalse);
+  });
+
+  test('a PPM hold sends the reason code and the expected end (CC-23)', () async {
+    final adapter = _RecordingAdapter();
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.example.test'))..httpClientAdapter = adapter;
+    final repository = RequestRepositoryImpl(RemoteGateway(dio), _NoLocation());
+
+    await repository.holdPpmOrder(
+      5,
+      'Waiting for a spare part',
+      'Bearing on order',
+      reasonCode: 'spare_part',
+      expectedUntil: DateTime.utc(2026, 12, 30, 9),
+    );
+
+    final body = adapter.requests.single.data as Map;
+    expect(body['reason_code'], 'spare_part');
+    expect(body['expected_until'], '2026-12-30T09:00:00.000Z');
+    expect(body['remarks'], 'Bearing on order');
   });
 
   group('password length (FRM-07)', () {

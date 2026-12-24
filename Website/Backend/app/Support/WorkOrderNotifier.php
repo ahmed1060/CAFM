@@ -90,6 +90,99 @@ final class WorkOrderNotifier
         );
     }
 
+    /**
+     * A PPM was put on hold for a reason other than a spare part: its time keeps running
+     * until a supervisor of its department approves the hold.
+     */
+    public static function ppmHoldNeedsDecision(WorkOrder $workOrder, string $reasonEn, string $reasonAr, ?int $actorId = null): void
+    {
+        self::send(
+            self::departmentSupervisors($workOrder),
+            $workOrder,
+            ['en' => 'A PPM hold needs your approval', 'ar' => 'إيقاف PPM مؤقت بانتظار موافقتك'],
+            [
+                'en' => 'PPM ' . $workOrder->wo_number . ' was put on hold (' . $reasonEn . '). Its time keeps running until you approve.',
+                'ar' => 'تم إيقاف الـ PPM ' . $workOrder->wo_number . ' مؤقتًا (' . $reasonAr . '). يستمر احتساب الوقت حتى موافقتك.',
+            ],
+            $actorId,
+        );
+    }
+
+    public static function ppmHoldDecided(WorkOrder $workOrder, bool $approved, ?string $note = null, ?int $actorId = null): void
+    {
+        $noteText = $note !== null && trim($note) !== '' ? ': ' . trim($note) : '';
+
+        self::send(
+            self::users([$workOrder->assigned_to]),
+            $workOrder,
+            $approved
+                ? ['en' => 'Your hold was approved', 'ar' => 'تمت الموافقة على الإيقاف المؤقت']
+                : ['en' => 'Your hold was rejected', 'ar' => 'تم رفض الإيقاف المؤقت'],
+            $approved
+                ? [
+                    'en' => 'The hold on PPM ' . $workOrder->wo_number . ' was approved. Its time is stopped' . $noteText . '.',
+                    'ar' => 'تمت الموافقة على إيقاف الـ PPM ' . $workOrder->wo_number . '. تم إيقاف احتساب الوقت' . $noteText . '.',
+                ]
+                : [
+                    'en' => 'The hold on PPM ' . $workOrder->wo_number . ' was rejected and its time counts as if it had not stopped' . $noteText . '.',
+                    'ar' => 'تم رفض إيقاف الـ PPM ' . $workOrder->wo_number . ' ويُحتسب الوقت كأنه لم يتوقف' . $noteText . '.',
+                ],
+            $actorId,
+        );
+    }
+
+    public static function ppmHoldExtensionRequested(WorkOrder $workOrder, \DateTimeInterface $until, ?string $note = null, ?int $actorId = null): void
+    {
+        $noteText = $note !== null && trim($note) !== '' ? ' (' . trim($note) . ')' : '';
+        $date = $until->format('Y-m-d H:i');
+
+        self::send(
+            self::departmentSupervisors($workOrder),
+            $workOrder,
+            ['en' => 'More hold time is asked for', 'ar' => 'طلب مدة إيقاف إضافية'],
+            [
+                'en' => 'More hold time is asked for on PPM ' . $workOrder->wo_number . ', until ' . $date . $noteText . '.',
+                'ar' => 'مطلوب مدة إيقاف إضافية للـ PPM ' . $workOrder->wo_number . ' حتى ' . $date . $noteText . '.',
+            ],
+            $actorId,
+        );
+    }
+
+    public static function ppmHoldExtensionDecided(WorkOrder $workOrder, bool $approved, ?string $note = null, ?int $actorId = null): void
+    {
+        $noteText = $note !== null && trim($note) !== '' ? ': ' . trim($note) : '';
+
+        self::send(
+            self::users([$workOrder->assigned_to]),
+            $workOrder,
+            $approved
+                ? ['en' => 'More hold time was approved', 'ar' => 'تمت الموافقة على مدة الإيقاف الإضافية']
+                : ['en' => 'More hold time was rejected', 'ar' => 'تم رفض مدة الإيقاف الإضافية'],
+            [
+                'en' => 'PPM ' . $workOrder->wo_number . ($approved ? ': the longer hold was approved' : ': the longer hold was rejected') . $noteText . '.',
+                'ar' => 'الـ PPM ' . $workOrder->wo_number . ($approved ? ': تمت الموافقة على تمديد الإيقاف' : ': تم رفض تمديد الإيقاف') . $noteText . '.',
+            ],
+            $actorId,
+        );
+    }
+
+    /**
+     * The expected hold time passed: the PPM's time counts again.
+     */
+    public static function ppmHoldLapsed(WorkOrder $workOrder): void
+    {
+        self::send(
+            self::users([$workOrder->assigned_to])->concat(self::departmentSupervisors($workOrder)),
+            $workOrder,
+            ['en' => 'A PPM hold time passed', 'ar' => 'انتهت مدة إيقاف PPM'],
+            [
+                'en' => 'The expected hold time on PPM ' . $workOrder->wo_number . ' passed. Its time counts again until more time is approved.',
+                'ar' => 'انتهت مدة الإيقاف المتوقعة للـ PPM ' . $workOrder->wo_number . '. عاد احتساب الوقت حتى تتم الموافقة على مدة إضافية.',
+            ],
+            User::systemAccountId(),
+        );
+    }
+
     public static function closed(WorkOrder $workOrder, ?int $actorId = null): void
     {
         self::send(

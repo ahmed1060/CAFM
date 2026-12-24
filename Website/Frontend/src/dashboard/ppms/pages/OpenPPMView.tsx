@@ -24,6 +24,10 @@ import PPMTopbar from "../components/openPPMsView/PPMTopbar";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import FinshOpenPPM from "../components/FinshOpenPPM";
+import PpmHoldCard from "../components/openPPMsView/PpmHoldCard";
+import PpmHoldDialog from "../components/openPPMsView/PpmHoldDialog";
+import { usePpmHoldAction } from "../hooks/ppmsMutations";
+import { useState } from "react";
 
 export default function OpenPPMView() {
   const { checkPermission } = usePermissions();
@@ -40,6 +44,12 @@ export default function OpenPPMView() {
     ppm?.checklist_progress.required_items;
   // assign expiered (estimated time allocated for the technician has elapsed expire)
   const assignAvalibality = ppm?.schedule?.can_assign;
+  // CC-23: hold and resume an assigned PPM from the web too.
+  const [openHold, setOpenHold] = useState(false);
+  const { mutate: holdAction, isPending: isResuming } = usePpmHoldAction(Number(id));
+  const canExecute = checkPermission("work_orders.execute");
+  const canHold = canExecute && [2, 3, 4].includes(ppm?.status ?? 0);
+  const canResume = canExecute && ppm?.status === 5;
 
   // P1-32: an order in a department or site the user doesn't work in says so.
   if (error) {
@@ -76,10 +86,22 @@ export default function OpenPPMView() {
             )}
 
             {isAssignedStatus && isCompleteTasks && <FinshOpenPPM />}
+
+            {canHold && (
+              <Button size={"sm"} variant="outline" colorPalette="purple" onClick={() => setOpenHold(true)}>
+                {t("hold.actions.hold")}
+              </Button>
+            )}
+            {canResume && (
+              <Button size={"sm"} colorPalette="blue" loading={isResuming} onClick={() => holdAction({ action: "resume" })}>
+                {t("hold.actions.resume")}
+              </Button>
+            )}
           </HStack>
         )}
       </HStack>
       <PPMTopbar />
+      <PpmHoldDialog ppmId={Number(id)} open={openHold} onClose={() => setOpenHold(false)} />
 
       <Grid templateColumns={{ base: "1fr", lg: "2fr 1fr" }} gap={6}>
         <Box>
@@ -90,6 +112,8 @@ export default function OpenPPMView() {
           </VStack>
         </Box>
         <Box spaceY={4}>
+          <PpmHoldCard />
+
           <AssetInformation />
 
           <ScheduleInformation />

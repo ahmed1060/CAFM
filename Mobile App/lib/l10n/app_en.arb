@@ -439,5 +439,14 @@
   "enumMaintenanceCategoryPlumbing": "Plumbing",
   "enumMaintenanceCategoryFireFighting": "Fire Fighting",
   "enumMaintenanceCategoryFireAlarm": "Fire Alarm",
-  "enumMaintenanceCategoryHvac": "HVAC"
+  "enumMaintenanceCategoryHvac": "HVAC",
+  "ppmHoldReasonSparePart": "Waiting for a spare part",
+  "ppmHoldReasonProduction": "Operations will not release the asset",
+  "ppmHoldReasonSiteAccess": "Site closed or needs a permit",
+  "ppmHoldReasonContractor": "Waiting for a contractor",
+  "ppmHoldReasonOther": "Other reason",
+  "ppmHoldExpectedEnd": "Expected end",
+  "ppmHoldPickExpectedEnd": "Pick the expected end",
+  "ppmHoldStopsNow": "A spare part stops the SLA and due date at once. A supervisor can still reject it.",
+  "ppmHoldNeedsApproval": "Time keeps counting until a supervisor approves this hold."
 }

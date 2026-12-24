@@ -22,6 +22,7 @@ use App\Http\Resources\Dashboard\WorkOrderSparePartsRequestResource;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\CorrectiveWorkOrderService;
+use App\Services\WorkOrderService;
 use App\Support\AssignableTechnicianList;
 use App\Support\CorrectiveAssignableTechnicians;
 use App\Support\CorrectiveWorkOrderDepartmentScope;
@@ -388,6 +389,21 @@ class CorrectiveWorkOrderController extends Controller
         $this->authorizeSiteAccessFor($workOrder);
         $this->authorizeDepartmentAccessFor($workOrder);
         app(WorkOrderExecution::class)->authorize(request(), $workOrder);
+
+        // CC-23: a PPM with a plan follows the PPM hold rules (its free text counts as "other",
+        // so its time keeps running until a supervisor approves).
+        if ((int) $workOrder->work_order_type === WorkOrderTypeEnum::PPM && $workOrder->ppm_plan_id !== null) {
+            $workOrder = app(WorkOrderService::class)->setOnHoldOpenPpm(
+                $workOrder,
+                $request->validated()['reason'],
+                $request->validated()['remarks']
+            );
+
+            return $this->responseResource(
+                CorrectiveWorkOrderResource::make($workOrder),
+                ['message' => 'Open PPM set on hold']
+            );
+        }
 
         $workOrder = $this->correctiveWorkOrderService->setOnHold(
             $workOrder,

@@ -59,6 +59,19 @@ class SystemLogAction
 
     public const WORK_ORDER_OPEN_PPM_RESUMED = 'work_order_open_ppm_resumed';
 
+    /** CC-23: a supervisor approved or rejected a PPM hold, or its expected time passed. */
+    public const WORK_ORDER_PPM_HOLD_APPROVED = 'work_order_ppm_hold_approved';
+
+    public const WORK_ORDER_PPM_HOLD_REJECTED = 'work_order_ppm_hold_rejected';
+
+    public const WORK_ORDER_PPM_HOLD_LAPSED = 'work_order_ppm_hold_lapsed';
+
+    public const WORK_ORDER_PPM_HOLD_EXTENSION_REQUESTED = 'work_order_ppm_hold_extension_requested';
+
+    public const WORK_ORDER_PPM_HOLD_EXTENSION_APPROVED = 'work_order_ppm_hold_extension_approved';
+
+    public const WORK_ORDER_PPM_HOLD_EXTENSION_REJECTED = 'work_order_ppm_hold_extension_rejected';
+
     public const WORK_ORDER_SPARE_PARTS_REQUESTED = 'work_order_spare_parts_requested';
 
     public const WORK_ORDER_SLA_FROZEN = 'work_order_sla_frozen';
@@ -109,6 +122,12 @@ class SystemLogAction
             self::WORK_ORDER_OPEN_PPM_COMPLETED,
             self::WORK_ORDER_OPEN_PPM_ON_HOLD,
             self::WORK_ORDER_OPEN_PPM_RESUMED,
+            self::WORK_ORDER_PPM_HOLD_APPROVED,
+            self::WORK_ORDER_PPM_HOLD_REJECTED,
+            self::WORK_ORDER_PPM_HOLD_LAPSED,
+            self::WORK_ORDER_PPM_HOLD_EXTENSION_REQUESTED,
+            self::WORK_ORDER_PPM_HOLD_EXTENSION_APPROVED,
+            self::WORK_ORDER_PPM_HOLD_EXTENSION_REJECTED,
             self::WORK_ORDER_SPARE_PARTS_REQUESTED,
             self::WORK_ORDER_SLA_FROZEN,
             self::WORK_ORDER_SLA_RESUMED,

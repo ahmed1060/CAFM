@@ -439,5 +439,14 @@
   "enumMaintenanceCategoryPlumbing": "سباكة",
   "enumMaintenanceCategoryFireFighting": "مكافحة الحرائق",
   "enumMaintenanceCategoryFireAlarm": "إنذار الحريق",
-  "enumMaintenanceCategoryHvac": "تكييف وتهوية"
+  "enumMaintenanceCategoryHvac": "تكييف وتهوية",
+  "ppmHoldReasonSparePart": "انتظار قطعة غيار",
+  "ppmHoldReasonProduction": "التشغيل لا يسمح بإيقاف الأصل",
+  "ppmHoldReasonSiteAccess": "الموقع مغلق أو يحتاج تصريحًا",
+  "ppmHoldReasonContractor": "انتظار مقاول",
+  "ppmHoldReasonOther": "سبب آخر",
+  "ppmHoldExpectedEnd": "الانتهاء المتوقع",
+  "ppmHoldPickExpectedEnd": "اختر وقت الانتهاء المتوقع",
+  "ppmHoldStopsNow": "قطعة الغيار توقف الـ SLA وموعد الاستحقاق فورًا، ويمكن للمشرف رفضها.",
+  "ppmHoldNeedsApproval": "يستمر احتساب الوقت حتى يوافق المشرف على هذا الإيقاف."
 }

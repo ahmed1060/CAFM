@@ -10,6 +10,8 @@ use App\Enums\WorkOrderTypeEnum;
 use App\Exports\OpenPpmDataExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\OpenPpms\BulkOpenPpmRequest;
+use App\Http\Requests\Dashboard\OpenPpms\DecidePpmHoldRequest;
+use App\Http\Requests\Dashboard\OpenPpms\ExtendPpmHoldRequest;
 use App\Http\Requests\Dashboard\WorkOrders\CompleteOpenPpmWorkOrderRequest;
 use App\Http\Requests\Dashboard\WorkOrders\SetOnHoldOpenPpmWorkOrderRequest;
 use App\Http\Resources\Dashboard\OpenPpmDetailResource;
@@ -18,13 +20,16 @@ use App\Jobs\GenerateOpenPpmExportJob;
 use App\Models\ExportBatch;
 use App\Models\WorkOrder;
 use App\QueryBuilders\BaseQueryBuilder;
+use App\Services\PpmHoldService;
 use App\Services\WorkOrderService;
 use App\Support\AssignableTechnicianList;
 use App\Support\CorrectiveAssignableTechnicians;
 use App\Support\DashboardDateRange;
 use App\Support\OpenPpmExportQuery;
 use App\Support\WorkOrderExecution;
+use App\Support\WorkOrderVisibility;
 use App\Traits\HandlesSiteScoping;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -44,7 +49,8 @@ class OpenPpmController extends Controller
     ) {
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_LIST)->only(['index', 'stats', 'export']);
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_DETAILS)->only(['show']);
-        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['complete', 'setOnHold', 'setOnProgress']);
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['complete', 'setOnHold', 'setOnProgress', 'extendHold']);
+        $this->middleware('permission:'.PermissionEnum::PPM_HOLDS_DECIDE)->only(['decideHold', 'decideHoldExtension']);
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_ASSIGN)->only(['technicians', 'techniciansForWorkOrder']);
     }
 
@@ -197,6 +203,7 @@ class OpenPpmController extends Controller
                 'site',
                 'department',
                 'assignedTo',
+                'openPpmHold',
             ])
             ->find($id);
 
@@ -460,8 +467,10 @@ class OpenPpmController extends Controller
 
         $workOrder = $this->workOrderService->setOnHoldOpenPpm(
             $workOrder,
-            $validated['reason'],
-            $validated['remarks']
+            $request->reasonText(),
+            $validated['remarks'],
+            $validated['reason_code'] ?? null,
+            isset($validated['expected_until']) ? Carbon::parse($validated['expected_until']) : null,
         );
 
         $this->workOrderService->loadRelations($workOrder, [
@@ -472,11 +481,107 @@ class OpenPpmController extends Controller
             'ppmPlan',
             'asset',
             'systemLogs.actor.roles',
+            'openPpmHold',
         ]);
 
         return $this->responseResource(
             OpenPpmFromWorkOrderResource::make($workOrder),
             ['message' => 'Open PPM set on hold']
+        );
+    }
+
+    /**
+     * A supervisor approves or rejects the open hold of a PPM (CC-23). Approving a reason other
+     * than a spare part stops its time from now; rejecting counts as if there had been no hold.
+     */
+    public function decideHold(DecidePpmHoldRequest $request, string $id): JsonResponse
+    {
+        $workOrder = $this->findHoldWorkOrder($id);
+        $validated = $request->validated();
+
+        $workOrder = app(PpmHoldService::class)->decide(
+            $workOrder,
+            (bool) $validated['approve'],
+            $validated['note'] ?? null,
+            isset($validated['expected_until']) ? Carbon::parse($validated['expected_until']) : null,
+            $request->user(),
+        );
+
+        return $this->holdResponse($workOrder, (bool) $validated['approve'] ? 'Hold approved' : 'Hold rejected');
+    }
+
+    /** The technician asks for more hold time; a supervisor has to approve it. */
+    public function extendHold(ExtendPpmHoldRequest $request, string $id): JsonResponse
+    {
+        $workOrder = $this->findHoldWorkOrder($id, false);
+        app(WorkOrderExecution::class)->authorize($request, $workOrder);
+        $validated = $request->validated();
+
+        $workOrder = app(PpmHoldService::class)->requestExtension(
+            $workOrder,
+            Carbon::parse($validated['expected_until']),
+            $validated['note'],
+            $request->user(),
+        );
+
+        return $this->holdResponse($workOrder, 'More hold time asked for');
+    }
+
+    /** A supervisor approves or rejects more hold time. */
+    public function decideHoldExtension(DecidePpmHoldRequest $request, string $id): JsonResponse
+    {
+        $workOrder = $this->findHoldWorkOrder($id);
+        $validated = $request->validated();
+
+        $workOrder = app(PpmHoldService::class)->decideExtension(
+            $workOrder,
+            (bool) $validated['approve'],
+            $validated['note'] ?? null,
+            $request->user(),
+        );
+
+        return $this->holdResponse($workOrder, (bool) $validated['approve'] ? 'More hold time approved' : 'More hold time rejected');
+    }
+
+    /**
+     * An open PPM the user may act on: in their sites, and for a decision, in a department they see.
+     */
+    private function findHoldWorkOrder(string $id, bool $forDecision = true): WorkOrder
+    {
+        $workOrder = WorkOrder::query()
+            ->whereKey($id)
+            ->where('work_order_type', WorkOrderTypeEnum::PPM)
+            ->whereNotNull('ppm_plan_id')
+            ->first();
+
+        if (! $workOrder) {
+            abort(404, 'Open PPM not found');
+        }
+
+        $this->authorizeSiteAccessFor($workOrder);
+
+        if ($forDecision && ! WorkOrderVisibility::canSee(request()->user(), $workOrder)) {
+            abort(404, 'Open PPM not found');
+        }
+
+        return $workOrder;
+    }
+
+    private function holdResponse(WorkOrder $workOrder, string $message): JsonResponse
+    {
+        $this->workOrderService->loadRelations($workOrder, [
+            'site',
+            'building',
+            'floor',
+            'assignedTo',
+            'ppmPlan',
+            'asset',
+            'openPpmHold',
+        ]);
+
+        return $this->responseResource(
+            OpenPpmFromWorkOrderResource::make($workOrder),
+            ['message' => $message]
         );
     }
 

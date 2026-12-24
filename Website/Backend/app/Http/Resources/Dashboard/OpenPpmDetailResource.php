@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Dashboard;
 
+use App\Enums\PermissionEnum;
 use App\Support\AssetCategoryHierarchy;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -85,6 +86,10 @@ class OpenPpmDetailResource extends JsonResource
             ] : null),
             'department_category_id' => $this->department_category_id,
             'assigned_to_user' => UserResource::make($this->whenLoaded('assignedTo')),
+            // CC-23: the open hold (reason, state, expected end) and whether this user may decide on it.
+            'current_hold' => $this->whenLoaded('openPpmHold', fn () => $this->openPpmHold?->summary()),
+            'can_decide_hold' => (bool) $request->user()?->can(PermissionEnum::PPM_HOLDS_DECIDE),
+            'ppm_due_shift_minutes' => (int) ($this->ppm_due_shift_minutes ?? 0),
 
             'schedule' => [
                 'opened_date' => $this->created_at?->toDateTimeString(),
