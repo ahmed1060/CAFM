@@ -17,6 +17,7 @@ use App\Enums\UserStatusEnum;
 use App\Enums\WorkOrderPriorityEnum;
 use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
+use App\Enums\WorkPermitWorkTypeEnum;
 use App\Models\Asset;
 use App\Models\Building;
 use App\Models\Checklist;
@@ -849,7 +850,7 @@ class SiteScopedFullDataExport
         return $this->streamChunkedSheet(
             $writer,
             'Work Permits',
-            ['Site', 'Checklist Number', 'Name', 'Description', 'Assets Count', 'Created By', 'Created At'],
+            ['Site', 'Checklist Number', 'Name', 'Description', 'Assets Count', 'Created By', 'Created At', 'Permit Type'],
             WorkPermit::query()
                 ->with(['createdBy:id,first_name,middle_name,last_name'])
                 ->withCount('assets')
@@ -866,6 +867,7 @@ class SiteScopedFullDataExport
                     (int) ($wp->assets_count ?? 0),
                     $wp->createdBy?->full_name,
                     $wp->created_at?->format('Y-m-d H:i:s'),
+                    WorkPermitWorkTypeEnum::labels()[$wp->work_type] ?? '',
                 ];
             }
         );

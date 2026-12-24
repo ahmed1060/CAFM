@@ -110,6 +110,39 @@ Moez gave these on calls on 2026-12-22, while v2 (Phase 1) was merged into this 
 - **Home screens by permission.** The supervisor and site manager homes check permissions, not role names ("ماشي اعملها"). Each home has its own permission ("صلاحية لكل هوم"): `mobile.supervisor_home` and `mobile.site_manager_home`, granted by migration to the supervisor and site manager roles only. Admin has no home tab in the app.
 - **Checklist required on machine plans.** A running-hours or calendar-limit plan must have a checklist ("لازم التشيك ليست يبقى اجباري"). The server refuses the plan on save, edit and Excel import. The generator makes no work order for a machine that no checklist covers. Classic (Facility) plans keep Phase 1's rules.
 
+## Upgrades to try on the laptop before their PR is merged (2026-12-25)
+
+Moez, 25 Dec: the project's packages are installed and tried on his laptop only. So a PR with a migration or a data change stays open until its upgrade has run there on a copy of the real data. CI has already run the tests; this is about the old rows. **For Claude Code on the laptop:** one PR at a time, on the local database only (never a server), and write the result in the table: counts only, no names or client data. If a count is off, stop, roll back and write what was off.
+
+| PR | Branch | Result | Date |
+|---|---|---|---|
+| Checklists' frequency and permits' type | `claude/v7-checklists-permits` | not tried yet | — |
+
+### Checklists' frequency and permits' type
+
+What it does to old rows: `ppm_checklists.frequency` may be empty, and no saved value changes. `work_permits` gets a new column, filled only where the permit's tasks agree on one type.
+
+1. Back up first (MySQL port and database as in `LOCAL-SETUP.md`):
+   `mysqldump -h 127.0.0.1 -P 3307 -u root --single-transaction --routines tameer_v7 > before-checklists-permits.sql`
+2. Count before, and keep the results:
+   `SELECT frequency, COUNT(*) FROM ppm_checklists GROUP BY frequency ORDER BY 1;`
+   `SELECT COUNT(*) FROM work_permits;`
+   `SELECT work_type, COUNT(*) FROM work_permit_tasks GROUP BY work_type ORDER BY 1;`
+   and the number of permits that should get a type, **N**:
+   `SELECT COUNT(*) FROM (SELECT work_permit_id FROM work_permit_tasks WHERE deleted_at IS NULL AND work_type IS NOT NULL GROUP BY work_permit_id HAVING COUNT(DISTINCT work_type) = 1) t;`
+3. Take the branch:
+   `git fetch origin claude/v7-checklists-permits` then `git checkout claude/v7-checklists-permits`
+4. In `Website/Backend`: `php artisan migrate:status` (write down anything else that is pending), then
+   `php artisan migrate --pretend`, then `php artisan migrate`
+5. Count after: the first three queries of step 2 give **the same** results, and
+   `SELECT COUNT(work_type) FROM work_permits;` gives **N**.
+6. On the web (`npm run build` or `npm run dev` in `Website/Frontend`): the checklists list shows the plans' frequency, or "Not on a plan"; a new checklist saves with no Frequency field. Open an old permit with no type, change its name and save. Make a new permit: it asks for the type.
+7. Try the way back once, newest first:
+   `php artisan migrate:rollback --path=database/migrations/2026_12_25_120000_add_work_type_to_work_permits.php`
+   `php artisan migrate:rollback --path=database/migrations/2026_12_25_110000_make_checklist_frequency_nullable.php`
+   Run the first three queries of step 2 again: the same results, except that a checklist made in step 6 now has a frequency. Then `php artisan migrate`.
+   If the rollback itself fails, restore the backup: `mysql -h 127.0.0.1 -P 3307 -u root tameer_v7 < before-checklists-permits.sql`
+
 ## Branches waiting for v7 (2026-12-22)
 
 **Status (24 Dec 2026, checked on `v7-industrial` eafbe93):** every branch in this table, and `claude/parts-catalog`, `claude/parts-web`, `claude/parts-mobile` and `claude/parts-fixes`, is merged into `v7-industrial` (each tip is in its history). The text below is kept as it was written on 2026-12-22.
@@ -475,6 +508,7 @@ Merge order (`docs/v2/BRANCHING.md`): `v2-phase1` → `main` first (Moez reviews
 
 | Date | Who | What | Commit | Left |
 |---|---|---|---|---|
+| 2026-12-25 | Moez / Claude | **Checklists take their frequency from the PPM plans, and a work permit has its own type** (`claude/v7-checklists-permits`, CLS-06 and CLS-07, IC-13 and IC-14; item 3 of 4 in "ابدأ بالأربعة"). For the whole system. **Checklists:** no Frequency field on the form or in the template; the list, filter, cards and exports show the plans' frequency. **Permits:** one of eight types on the permit, asked for on a new one, with a column, a filter, the template and the exports; the asset category on the form is no longer labelled from the "work type" text. Fixed on the way: attaching an asset that is already linked to a permit failed with a server error. **Migrations:** `2026_12_25_110000_make_checklist_frequency_nullable`, `2026_12_25_120000_add_work_type_to_work_permits`. Tests: `ChecklistFrequencyTest`, `WorkPermitTypeTest`, `PermitTypeBadge.test.tsx`, run by CI | (this commit) | The upgrade on the laptop (section above), then the merge |
 | 2026-12-24 | Moez / Claude | **App: Change machine on a request (S2) and the counter when a PPM is finished (S4)** (`claude/v7-mobile-machine-meter`; Moez, 25 Dec: "ابدأ بالأربعة", item 1 of 4). **Change machine:** the request details show the machine, scanned or picked, and the note, as the web does (a Facility request with an asset shows it too). A user with `corrective_requests.edit` changes or removes it until the request is closed, from the request's own site, with the same scan rule as the new-request form. **Counter:** a PPM of a running-hours plan asks for the running hours, shows the last reading, and sends it before the finish; offline it is queued with the finish. Server: `ppm_plan` (`id`, `hours_interval`) on the technician's list. Fixed on the way: a reading's `read_at` sent in UTC was saved two hours early (`ClientTime`, as PPM hold); refreshing the app's list wiped the checklist cached for offline work, and a change made offline dropped the order's department and sub-location. No migration. Tests: `v7_request_machine_and_counter_test.dart`, `RunningHoursPpmTest` (2 new), run by CI | (this commit) | Test on a device; a reading outside a PPM in the app (optional) |
 | 2026-12-24 | Claude (Moez: mark what is checked as done) | **Status check of this log against the code on `v7-industrial` eafbe93.** Every feature and parts branch is in v7's history, so the "not merged" headings and the "Branches waiting for v7" table now say so. Built: the parts catalog and the app's parts screen. Still open, from the code: the S2 supervisor Change machine in the app, the S4 counter on finishing a PPM in the app, the store keeper, and S7's rehearsal on the VM. In `S7-qa-and-demo.md`, TC-20 and TC-22 are marked as clicked on 2026-12-23. Docs only; the log rows below are kept as written. | (this commit) | S2 and S4 mobile parts; store keeper; S7 VM rehearsal |
 | 2026-12-24 | Moez / Claude | **PR 105 (`claude/v7-trial-merge`) merged into `v7-industrial`** (Moez, 24 Dec: "Et2akd el 2awel 2abl el merge en mafesh 7aga m7taga tt3eml w b3den e3mllo"). This replaces the "not to be merged" in the trial row below. Before the merge, `v2` was brought in again up to c01a5bb (PRs 103 and 104, no conflicts). `v7-industrial` before the merge: **2ac0746**; to undo, revert the merge commit with `-m 1`. **Rule note:** the Rules above say `v2` comes in only at a Phase 1 stage signed off in `PHASE-1-LOG.md`, and no stage is signed off yet (one test after all of Phase 1, owner 2026-12-15). Moez, as owner, asked for this merge, as he did for the one of 2026-12-22; the fixes from the Phase 1 test on the dev server come in with the next merge of `v2` or `main`. Checked on the merge head: the 11 conflict files again (the lines v7 lost there are v2's own changes: Support tab removed, resume behind `work_orders.resume`), migrations from empty with the seeders, and on top of a seeded `v7-industrial` database (6 new v2 migrations, rollback and again), backend full suite, Pint, app tests and analyze, CI. Nothing deploys `v7-industrial` (`deploy.yml` runs on `v2` only). | merge commit of PR 105 | Device test of the app (postponed, see "Who is on what"); bring in `v2` or `main` again after the Phase 1 test |

@@ -1,5 +1,22 @@
 {
   "work_permit": {
+    "permit_type": {
+      "label": "نوع التصريح",
+      "select": "اختر نوع التصريح",
+      "filter": "تصفية حسب نوع التصريح",
+      "all": "كل أنواع التصاريح",
+      "not_set": "غير محدد",
+      "types": {
+        "hot_work": "أعمال ساخنة",
+        "confined_space_entry": "دخول أماكن مغلقة",
+        "working_at_heights": "العمل على ارتفاعات",
+        "electrical_work": "أعمال كهربائية",
+        "excavation": "حفر",
+        "chemical_handling": "التعامل مع مواد كيميائية",
+        "heavy_lifting": "رفع أحمال ثقيلة",
+        "general_maintenance": "صيانة عامة"
+      }
+    },
     "header": {
       "title": "تصاريح العمل",
       "incidents": "الحوادث",
@@ -204,6 +221,7 @@
     }
   },
   "create_work_permit": {
+    "asset_category": "فئة الأصل",
     "title": "إنشاء تصريح عمل",
     "description": "إنشاء قائمة مرجعية جديدة لتصريح العمل وتحديد متطلبات الموافقة",
     "basic_info": "المعلومات الأساسية",

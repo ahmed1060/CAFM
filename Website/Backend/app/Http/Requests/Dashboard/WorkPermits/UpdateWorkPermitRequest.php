@@ -40,6 +40,7 @@ class UpdateWorkPermitRequest extends FormRequest
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'category' => ['sometimes', 'required', 'integer', Rule::in(SafetyCategoryEnum::all())],
+            'work_type' => ['sometimes', 'nullable', 'integer', Rule::in(WorkPermitWorkTypeEnum::all())],
             'mandatory' => ['sometimes', 'boolean'],
             'last_updated' => ['nullable', 'date'],
             'tasks' => ['sometimes', 'array'],

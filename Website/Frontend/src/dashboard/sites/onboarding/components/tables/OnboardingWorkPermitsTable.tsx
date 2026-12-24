@@ -5,6 +5,7 @@ import { Badge, Button, HStack, Text, VStack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { LuPencil, LuTrash2 } from "react-icons/lu";
 import type { WorkPermitType } from "@/dashboard/safety/types/safety.types";
+import PermitTypeBadge from "@/dashboard/safety/components/PermitTypeBadge";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { a11yLabel } from "@/core/utils/a11y";
 
@@ -60,6 +61,11 @@ export default function OnboardingWorkPermitsTable({
           </Text>
         </VStack>
       ),
+    },
+    {
+      id: "permit_type",
+      name: t("work_permit.permit_type.label"),
+      render: (item) => <PermitTypeBadge permit={item} />,
     },
     {
       id: "category",

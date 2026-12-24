@@ -417,7 +417,7 @@ No addendum finding belongs to Phase 3. Its prerequisites from this plan:
 | 1.H | [ ] CLS-11 · [ ] CLS-13 · [ ] WO-10 |
 | 1.I | [ ] PROD-08 own repo, pipeline and accounts · [ ] PROD-02 PHP only via index.php · [ ] PROD-01 no public phpMyAdmin · [ ] PROD-05 real client IPs · [ ] PROD-06 TLS and Cloudflare-only access · [ ] PROD-09 backups · [ ] PROD-07 one queue consumer |
 | 2.A | [ ] CLS-12 · [ ] INT-20 |
-| 2.B | [ ] CLS-05 · [ ] CLS-06 · [ ] CLS-07 |
+| 2.B | [ ] CLS-05 · [ ] CLS-06 · [ ] CLS-07 (both built on `claude/v7-checklists-permits`; its PR waits for the upgrade on the laptop) |
 | 2.C | [x] CLS-09 (on `v7-industrial`, Industrial assets only) · [x] Machine on corrective requests (G11, web and app; app not tested on a device) |
 | 2.D | [x] CLS-10 (on `v7-industrial`) |
 

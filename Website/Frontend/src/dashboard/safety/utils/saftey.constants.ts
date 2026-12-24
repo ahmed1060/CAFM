@@ -33,3 +33,15 @@ export const safetyCategoryOptions = [
   { value: 5, label: "safety_isolation", color: "purple" },
   { value: 6, label: "emergency", color: "yellow" },
 ];
+
+/** CLS-07: what kind of work a permit covers (WorkPermitWorkTypeEnum on the server). */
+export const permitTypeOptions = [
+  { value: 1, label: "hot_work" },
+  { value: 2, label: "confined_space_entry" },
+  { value: 3, label: "working_at_heights" },
+  { value: 4, label: "electrical_work" },
+  { value: 5, label: "excavation" },
+  { value: 6, label: "chemical_handling" },
+  { value: 7, label: "heavy_lifting" },
+  { value: 8, label: "general_maintenance" },
+];
