@@ -6,6 +6,7 @@ use App\Enums\MaintenanceCategoryEnum;
 use App\Enums\PermissionEnum;
 use App\Enums\ServiceTypeEnum;
 use App\Enums\WorkOrderPriorityEnum;
+use App\Enums\WorkOrderStatusEnum;
 use App\Http\Requests\Concerns\MapsLegacyServiceType;
 use App\Models\Department;
 use App\Models\Site;
@@ -126,6 +127,8 @@ class UpdateCorrectiveWorkOrderRequest extends FormRequest
      * P1-29 (WO-04b, FRM-26): a department-scoped user (company admin, supervisor) may only move
      * a request into one of their own departments, and only users who hold
      * corrective_requests.change_priority may change the priority.
+     * CC-25: while the request is still waiting for a technician it may go to any department
+     * the site offers, so a request raised to the wrong department reaches the right one.
      */
     private function validateDepartmentAndPriority(Validator $validator): void
     {
@@ -136,6 +139,7 @@ class UpdateCorrectiveWorkOrderRequest extends FormRequest
         $user = $this->user();
 
         if ($this->filled('department_id') && (int) $this->input('department_id') !== (int) $order->department_id
+            && (int) $order->status !== WorkOrderStatusEnum::SUBMITTED
             && CorrectiveWorkOrderDepartmentScope::mustScopeByDepartment($user)
             && ! in_array((int) $this->input('department_id'), $user->getAssignedDepartmentIds(), true)) {
             $validator->errors()->add('department_id', 'You can only move a request to one of your own departments.');

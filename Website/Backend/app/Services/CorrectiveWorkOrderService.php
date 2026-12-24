@@ -141,23 +141,28 @@ class CorrectiveWorkOrderService extends BaseService
 
     private function applyAssign(WorkOrder $workOrder, int $assignedToUserId, int $assignedByUserId): WorkOrder
     {
-        // P1-25: assigning an order on hold ends the hold, so the SLA freeze is closed first.
-        if ($workOrder->status === WorkOrderStatusEnum::ON_HOLD) {
-            $this->resumeSlaIfOnHold($workOrder);
-            $workOrder = $workOrder->fresh();
-        }
-
         $prevAssignedTo = $workOrder->assigned_to;
         $prevStatus = $workOrder->status;
 
+        // CC-24: work on hold stays on hold with its new technician, and its time stays stopped,
+        // until someone with work_orders.resume resumes it.
+        $onHold = (int) $prevStatus === WorkOrderStatusEnum::ON_HOLD;
+        $status = $onHold ? WorkOrderStatusEnum::ON_HOLD : WorkOrderStatusEnum::ASSIGNED;
+
         $updates = [
             'assigned_to' => $assignedToUserId,
-            'status' => WorkOrderStatusEnum::ASSIGNED,
+            'status' => $status,
         ];
 
         // Treat assignment as "responded" for SLA tracking (first technician acknowledgement point).
         if (! $workOrder->responded_at) {
             $updates['responded_at'] = now();
+        }
+
+        // CC-25: finished work sent to another technician is open again, as with the same one.
+        if ((int) $prevStatus === WorkOrderStatusEnum::PENDING_REVIEW) {
+            $updates['completed_at'] = null;
+            $updates['closed_at'] = null;
         }
 
         $this->workOrderRepository->update($workOrder, $updates);
@@ -171,12 +176,17 @@ class CorrectiveWorkOrderService extends BaseService
         ]);
         $assignment->save();
 
+        // A PPM can come through the corrective endpoints too; a corrective has no such hold.
+        if ($onHold && (int) $prevAssignedTo !== $assignedToUserId) {
+            app(PpmHoldService::class)->technicianChanged($workOrder);
+        }
+
         // Create status history entry
         WorkOrderStatusHistory::create([
             'work_order_id' => $workOrder->id,
-            'status' => WorkOrderStatusEnum::ASSIGNED,
+            'status' => $status,
             'changed_by' => $assignedByUserId,
-            'comments' => null,
+            'comments' => $onHold ? 'Assigned to a technician while on hold' : null,
             'created_at' => now(),
         ]);
 
@@ -187,7 +197,7 @@ class CorrectiveWorkOrderService extends BaseService
                 receiver: $receiver,
                 sender: $sender,
                 title: 'Corrective work order assigned',
-                content: 'You have been assigned work order ' . $workOrder->wo_number,
+                content: 'You have been assigned work order ' . $workOrder->wo_number . ($onHold ? '. It is on hold until a supervisor resumes it.' : ''),
                 reference: $workOrder
             ));
         }
@@ -953,6 +963,10 @@ class CorrectiveWorkOrderService extends BaseService
                 $old,
                 $new
             );
+        }
+
+        if ((int) $workOrder->department_id !== $slaKeysBefore['department_id']) {
+            WorkOrderNotifier::movedToDepartment($workOrder);
         }
 
         return $workOrder;

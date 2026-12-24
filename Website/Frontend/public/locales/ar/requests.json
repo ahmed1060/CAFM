@@ -75,6 +75,8 @@
         "department": "القسم",
         "all_departments": "جميع الأقسام"
       },
+      "stays_on_hold": "يظل العمل متوقفًا مع الفني الجديد، ويظل احتساب الوقت متوقفًا، حتى يستأنفه المشرف.",
+      "current_technician": "الفني الحالي",
       "success_title": "تم التكليف بنجاح",
       "assign_button": "تكليف الفني",
       "empty_state": {
@@ -209,9 +211,18 @@
           }
         }
       },
+      "change_department": {
+        "title": "تغيير القسم",
+        "description": "ينتقل الطلب إلى القسم الذي تختاره، ويُعاد حساب الـ SLA من وقت تسجيل الطلب.",
+        "none": "لا يوجد قسم آخر في هذا الموقع.",
+        "cancel": "إلغاء",
+        "submit": "إرسال"
+      },
       "actions": {
         "approve_and_close": "إعتماد وإغلاق",
         "reassign": "إعادة تعيين لنفس الفني",
+        "reassign_different": "إعادة تعيين لفني آخر",
+        "change_technician": "تغيير الفني",
         "start_implement": "بدء التنفيذ",
         "complete_order": "إكمال أمر الصيانة"
       }
