@@ -26,6 +26,7 @@ class UpdateCompanyRequest extends FormRequest
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'admin_id' => ['nullable', 'integer', ActiveExists::live('users')],
             'two_factor_required' => ['sometimes', 'boolean'],
+            'lock_late_ppm_assignment' => ['sometimes', 'boolean'],
             'type' => ['sometimes', 'required', 'integer', 'in:' . implode(',', \App\Enums\CompanyTypeEnum::all())],
             'industry' => ['nullable', 'integer', 'in:' . implode(',', \App\Enums\CompanyIndustryEnum::all())],
             'headquarters' => ['nullable', 'string'],

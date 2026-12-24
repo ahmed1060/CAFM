@@ -118,7 +118,7 @@ function TechnicianCard({
           </VStack>
           <VStack alignItems="start">
             <Text color="gray.500" fontSize="xs">
-              Complition Rate
+              Completion Rate
             </Text>
             <Text>{technician?.corrective_completion_rate || "- - -"}</Text>
           </VStack>

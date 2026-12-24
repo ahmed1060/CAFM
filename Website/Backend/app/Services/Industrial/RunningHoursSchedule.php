@@ -24,6 +24,7 @@ use App\Models\WorkOrder;
 use App\Services\SystemLogService;
 use App\Services\WorkOrderService;
 use App\Support\AssetCategoryHierarchy;
+use App\Support\PpmDueWindow;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -552,10 +553,7 @@ class RunningHoursSchedule
 
         $buildingId = Building::query()->where('site_id', $siteId)->orderBy('id')->value('id');
         $floorId = $buildingId ? Floor::query()->where('building_id', $buildingId)->orderBy('id')->value('id') : null;
-        $dueAt = Carbon::parse($dueDate)->startOfDay();
-        $assignExpires = $plan->assign_due_days !== null
-            ? $dueAt->copy()->addDays((int) $plan->assign_due_days)->addMinute()
-            : null;
+        $deadline = PpmDueWindow::deadline($dueDate, $plan->assign_due_days);
         $name = $plan->getTranslation('name', 'en') ?: $plan->plan_number;
         $why = $reason === 'hours'
             ? sprintf('due at %s h', rtrim(rtrim(number_format((float) $schedule->due_hours, 1, '.', ''), '0'), '.'))
@@ -591,8 +589,8 @@ class RunningHoursSchedule
             'description' => "PPM: {$plan->plan_number} – {$name} ({$why})",
             'created_by' => $createdBy,
             'asset_id' => $asset->id,
-            'target_resolution_at' => $assignExpires ?? $dueAt->copy()->addMinute(),
-            'assignment_expires_at' => $assignExpires,
+            'target_resolution_at' => $deadline,
+            'assignment_expires_at' => $plan->assign_due_days !== null ? $deadline : null,
         ];
 
         $workOrder = $this->workOrders->createPpm($data, array_fill_keys($taskIds, [

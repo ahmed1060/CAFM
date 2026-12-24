@@ -99,7 +99,7 @@ class OpenPpmDataExport
                 'ppmPlan' => fn ($q) => $q->withTrashed()->select('id', 'plan_number', 'name', 'frequency', 'service_class'),
                 'asset:id,name,serial_number',
                 'site:id,name,site_code',
-                'department' => fn ($q) => $q->withTrashed()->select('id', 'name'),
+                'department' => fn ($q) => $q->withTrashed()->select('id', 'name', 'service_class'),
                 'assignedTo:id,first_name,middle_name,last_name',
             ])
             ->withCount('workOrderSpareParts')
@@ -230,7 +230,7 @@ class OpenPpmDataExport
 
         $status = (int) ($workOrder->status ?? 0);
         $frequency = (int) ($plan?->frequency ?? 0);
-        $serviceClass = (int) ($plan?->service_class ?? 0);
+        $serviceClass = (int) ($plan?->service_class ?? $workOrder->department?->service_class ?? 0);
 
         return [
             $workOrder->id,

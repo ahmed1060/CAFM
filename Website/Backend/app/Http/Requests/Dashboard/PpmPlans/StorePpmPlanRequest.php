@@ -5,6 +5,7 @@ namespace App\Http\Requests\Dashboard\PpmPlans;
 use App\Enums\FrequencyEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Enums\ServiceClassEnum;
+use App\Rules\FitsPpmCycle;
 use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -45,7 +46,7 @@ class StorePpmPlanRequest extends FormRequest
             'next_due' => ['nullable', 'date'],
             'last_completed' => ['nullable', 'date'],
             'estimated_duration' => ['nullable', 'numeric', 'min:0'],
-            'assign_due_days' => ['nullable', 'integer', 'min:0', 'max:3660'],
+            'assign_due_days' => ['nullable', 'integer', 'min:1', new FitsPpmCycle()],
             'description' => ['nullable', 'array'],
             'description.en' => ['required_with:description', 'string'],
             'description.ar' => ['required_with:description', 'string'],

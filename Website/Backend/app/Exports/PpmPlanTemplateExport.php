@@ -50,7 +50,7 @@ class PpmPlanTemplateExport
             'G1' => 'Asset Serial Number (optional - text; matches asset serial number)',
             'H1' => 'Checklist ID (optional - select from dropdown; see Checklists sheet)',
             'I1' => 'Service (optional)',
-            'J1' => 'Assign Due Days (optional - days after open when assign is allowed; e.g. 30)',
+            'J1' => 'Due Within Days (optional - days to finish after the PPM opens; empty = the due day itself)',
             'K1' => 'Department * (name or code, e.g. Maintenance or MNT)',
             // V7 / CAFM Industrial (S6): a plan counted per machine (empty L and M = a classic plan).
             // Merge #9: Department stays in K (Phase 1), so the machine columns sit in L-O.
@@ -214,7 +214,7 @@ class PpmPlanTemplateExport
         $sheet->setCellValue('A' . $row, 'Checklist ID: select from dropdown in "PPM Plans" sheet column H (display shows EN/AR name; importer stores the ID).');
         $sheet->getStyle('A' . $row)->getFont()->setBold(true);
         $row++;
-        $sheet->setCellValue('A' . $row, 'Assign Due Days (column J): optional integer. Days after Open PPM open date during which technician assign is allowed. Empty = no assign expiry.');
+        $sheet->setCellValue('A' . $row, 'Due Within Days (column J): optional whole number, 1 or more. Days to finish the PPM after it opens; it is overdue from the next day. 1 or empty = the due day itself. At most: Daily 1, Weekly 7, Monthly 30, Quarterly 90, Yearly 365. Suggested: Daily 1, Weekly 1, Monthly 3, Quarterly 9, Yearly 36. A machine plan may use up to its calendar limit (column M), or 365 when it has running hours only.');
         $sheet->getStyle('A' . $row)->getFont()->setBold(true);
         $row++;
         $sheet->setCellValue('A' . $row, 'Department (column K): required. The English or Arabic name, or the code, of a department that the upload site offers.');

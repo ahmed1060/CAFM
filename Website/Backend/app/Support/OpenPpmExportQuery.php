@@ -31,16 +31,7 @@ final class OpenPpmExportQuery
         if ($status !== null && $status !== '' && (int) $status === WorkOrderStatusEnum::OVERDUE) {
             $query->whereNull('completed_at')
                 ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
-                ->where(function ($q) {
-                    $q->where(function ($inner) {
-                        $inner->whereNotNull('assignment_expires_at')
-                            ->where('assignment_expires_at', '<', now());
-                    })->orWhere(function ($inner) {
-                        $inner->whereNull('assignment_expires_at')
-                            ->whereNotNull('ppm_due_date')
-                            ->where('ppm_due_date', '<', now());
-                    });
-                });
+                ->pastPpmDeadline();
         } elseif ($status !== null && $status !== '') {
             $query->where('status', $status);
         } else {
@@ -59,7 +50,7 @@ final class OpenPpmExportQuery
 
         $serviceClass = self::resolveServiceClass($options['service_class'] ?? null);
         if ($serviceClass !== null) {
-            $query->whereHas('ppmPlan', fn ($q) => $q->where('service_class', $serviceClass));
+            $query->whereHas('ppmPlan', fn ($q) => $q->ofServiceClass($serviceClass));
         }
 
         $dateRange = self::resolveDateRange($options);

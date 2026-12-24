@@ -133,6 +133,13 @@
       "delete_confirmation": "Are you sure you want to delete \"{{name}}\"? This will remove it from the system."
     }
   },
+  "ppm": {
+    "title": "PPM Settings",
+    "lock_late": "Stop assigning late PPMs",
+    "lock_late_description": "On: a technician can't be assigned to a PPM once it is overdue. Off: it is marked overdue and can still be assigned.",
+    "save": "Save",
+    "applies_to": "Applies to {{company}}."
+  },
   "default_sla": {
     "title": "Default SLA",
     "description": "Used for a site that has no SLA of its own for a request's priority. A priority that is switched off has no SLA.",

@@ -16,6 +16,7 @@ use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
 use App\Models\Asset;
 use App\Models\Company;
+use App\Models\Department;
 use App\Models\PpmPlan;
 use App\Models\Site;
 use App\Models\User;
@@ -92,16 +93,66 @@ class DashboardCardsTest extends TestCase
         $this->getJson('/api/v1/reports/dashboard')
             ->assertOk()
             ->assertJsonPath('cards.soft_services_ppm.count', 1)
-            ->assertJsonPath('cards.hard_services_ppm.count', 1)
+            // The plan with no service takes its department's: Maintenance is Hard.
+            ->assertJsonPath('cards.hard_services_ppm.count', 2)
             ->assertJsonPath('cards.open_corrective.count', 2)
             ->assertJsonPath('cards.completed_corrective.count', 1)
             ->assertJsonPath('cards.completed_ppm.count', 0)
             ->assertJsonPath('cards.corrective_sla_breaches.count', 1)
             ->assertJsonPath('cards.ppm_sla_breaches.count', 0)
             ->assertJsonPath('cards.active_assets.count', 1)
-            ->assertJsonPath('kpis.open_ppms_pending', 2)
+            ->assertJsonPath('kpis.open_ppms_pending', 3)
             ->assertJsonPath('filters.applied.date_preset', 'month')
             ->assertJsonPath('filters.applied.custom_override', false);
+    }
+
+    public function test_a_plan_with_no_service_takes_its_departments_and_the_total_counts_every_open_ppm(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+
+        $site = $this->makeSite();
+        $super = $this->makeSuperAdmin($site);
+        Sanctum::actingAs($super);
+
+        $department = fn (string $name, ?int $class) => Department::query()->create([
+            'company_id' => $site->company_id,
+            'name' => ['en' => $name, 'ar' => $name],
+            'service_class' => $class,
+            'active' => true,
+        ])->id;
+
+        $numbers = [];
+        foreach (['soft' => ServiceClassEnum::SOFT, 'hard' => ServiceClassEnum::HARD, 'none' => null] as $name => $class) {
+            $plan = $this->makePpmPlan($site, null);
+            $plan->update(['department_id' => $department($name, $class)]);
+            $numbers[$name] = $this->makeWorkOrder($super, $site, [
+                'work_order_type' => WorkOrderTypeEnum::PPM,
+                'ppm_plan_id' => $plan->id,
+                'department_id' => $plan->department_id,
+            ])->id;
+        }
+        // The plan's own service comes before its department's.
+        $own = $this->makePpmPlan($site, ServiceClassEnum::SOFT);
+        $own->update(['department_id' => $department('hard 2', ServiceClassEnum::HARD)]);
+        $numbers['own'] = $this->makeWorkOrder($super, $site, [
+            'work_order_type' => WorkOrderTypeEnum::PPM,
+            'ppm_plan_id' => $own->id,
+            'department_id' => $own->department_id,
+        ])->id;
+
+        $this->getJson('/api/v1/reports/dashboard')
+            ->assertOk()
+            ->assertJsonPath('cards.soft_services_ppm.count', 2)
+            ->assertJsonPath('cards.hard_services_ppm.count', 1)
+            ->assertJsonPath('kpis.open_ppms_pending', 4);
+
+        $ids = fn (string $query) => collect($this->getJson('/api/v1/open-ppms?'.$query)->assertOk()->json('data'))->pluck('id')->all();
+        $this->assertEqualsCanonicalizing([$numbers['soft'], $numbers['own']], $ids('service_class=soft'));
+        $this->assertEqualsCanonicalizing([$numbers['hard']], $ids('service_class=hard'));
+
+        $labels = collect($this->getJson('/api/v1/open-ppms')->json('data'))->pluck('service_class', 'id')->all();
+        $this->assertSame(ServiceClassEnum::HARD, $labels[$numbers['hard']]);
+        $this->assertNull($labels[$numbers['none']]);
     }
 
     public function test_dashboard_cards_support_custom_date_override(): void

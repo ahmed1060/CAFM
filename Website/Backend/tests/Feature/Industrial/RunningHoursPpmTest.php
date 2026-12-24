@@ -195,6 +195,49 @@ class RunningHoursPpmTest extends TestCase
         $this->assertCount(0, $this->ppmsOf($sixMonths));
     }
 
+    /** CC-1 / IC-4: a machine PPM has its whole due day, or the plan's days counting it. */
+    public function test_a_machine_ppm_is_not_overdue_on_the_day_it_is_made(): void
+    {
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN, $site));
+        $plain = $this->plan($site, [$machine], ['hours_interval' => 500]);
+        $days = $this->plan($site, [$machine], ['hours_interval' => 500, 'assign_due_days' => 5]);
+
+        $this->read($machine, 1000)->assertCreated();
+        $this->read($machine, 1500)->assertCreated();
+
+        $order = WorkOrder::query()->where('ppm_plan_id', $plain->id)->sole();
+        $this->assertSame('2026-12-14 00:01:00', $order->target_resolution_at->toDateTimeString());
+        $this->assertNull($order->assignment_expires_at);
+        $withDays = WorkOrder::query()->where('ppm_plan_id', $days->id)->sole();
+        $this->assertSame('2026-12-18 00:01:00', $withDays->target_resolution_at->toDateTimeString());
+
+        $this->assertSame(0, WorkOrder::query()->pastPpmDeadline()->count());
+        Carbon::setTestNow('2026-12-14 10:00:00');
+        $this->assertSame([$order->id], WorkOrder::query()->pastPpmDeadline()->pluck('id')->all());
+    }
+
+    /** IC-4: the most days follow the calendar limit; running hours alone may allow up to a year. */
+    public function test_the_days_of_a_machine_plan_fit_its_own_schedule(): void
+    {
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN, $site));
+        $hours = $this->plan($site, [$machine], ['hours_interval' => 3000, 'start_date' => '2026-12-01']);
+        $both = $this->plan($site, [$machine], ['hours_interval' => 3000, 'calendar_every' => 6, 'start_date' => '2026-12-01']);
+        $url = fn (PpmPlan $plan) => "/api/v1/ppm-plans/{$plan->id}";
+
+        $this->putJson($url($hours), ['assign_due_days' => 365])->assertOk();
+        $this->putJson($url($hours), ['assign_due_days' => 366])->assertUnprocessable()->assertJsonValidationErrors('assign_due_days');
+        $this->putJson($url($both), ['assign_due_days' => 180])->assertOk();
+        $this->putJson($url($both), ['assign_due_days' => 181])->assertUnprocessable()->assertJsonValidationErrors('assign_due_days');
+
+        // A shorter calendar limit sent alone is checked against the 180 days the plan has.
+        $this->putJson($url($both), ['calendar_every' => 1])->assertUnprocessable()->assertJsonValidationErrors('assign_due_days');
+        $this->putJson($url($both), ['calendar_every' => 7])->assertOk();
+    }
+
     public function test_a_unit_on_a_plan_runs_on_its_machines_counter(): void
     {
         $site = $this->makeSite();

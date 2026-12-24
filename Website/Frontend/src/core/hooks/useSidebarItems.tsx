@@ -73,7 +73,7 @@ export default function useSidebarItems() {
         path: "open-ppms",
         label: t("open_ppms"),
         icon: <LuFileText />,
-        permission: "work_orders.view",
+        permission: "ppm.view_list",
       },
       {
         id: "ppm",

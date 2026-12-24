@@ -237,16 +237,7 @@ class OpenPpmController extends Controller
         $completed = (clone $base)->whereNotNull('completed_at')->count();
         $overdue = (clone $base)->whereNull('completed_at')
             ->where('status', '!=', \App\Enums\WorkOrderStatusEnum::CLOSED)
-            ->where(function ($q) {
-                $q->where(function ($inner) {
-                    $inner->whereNotNull('assignment_expires_at')
-                        ->where('assignment_expires_at', '<', now());
-                })->orWhere(function ($inner) {
-                    $inner->whereNull('assignment_expires_at')
-                        ->whereNotNull('ppm_due_date')
-                        ->where('ppm_due_date', '<', now());
-                });
-            })
+            ->pastPpmDeadline()
             ->count();
         $total = (clone $base)->count();
 
@@ -506,16 +497,7 @@ class OpenPpmController extends Controller
         if ($request->filled('status') && (int) $request->input('status') === \App\Enums\WorkOrderStatusEnum::OVERDUE) {
             $query->whereNull('completed_at')
                 ->where('status', '!=', \App\Enums\WorkOrderStatusEnum::CLOSED)
-                ->where(function ($q) {
-                    $q->where(function ($inner) {
-                        $inner->whereNotNull('assignment_expires_at')
-                            ->where('assignment_expires_at', '<', now());
-                    })->orWhere(function ($inner) {
-                        $inner->whereNull('assignment_expires_at')
-                            ->whereNotNull('ppm_due_date')
-                            ->where('ppm_due_date', '<', now());
-                    });
-                });
+            ->pastPpmDeadline();
         } elseif ($request->filled('status')) {
             $query->where('status', $request->input('status'));
         } else {
@@ -626,7 +608,7 @@ class OpenPpmController extends Controller
             return;
         }
 
-        $query->whereHas('ppmPlan', fn ($q) => $q->where('service_class', $serviceClass));
+        $query->whereHas('ppmPlan', fn ($q) => $q->ofServiceClass($serviceClass));
     }
 
     /**

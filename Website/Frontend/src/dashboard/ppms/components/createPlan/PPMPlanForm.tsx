@@ -29,6 +29,7 @@ import {
   planNeedsStartDate,
   type PlanFormErrorField,
 } from "../../utils/planFormErrors";
+import { dueDaysFor } from "../../utils/dueDays";
 import { useGetAllAssets } from "@/dashboard/assets/hooks/assetsQueries";
 import { useGetTaskGroups } from "@/dashboard/settings/hooks/taskGroupsQueries";
 import {
@@ -108,7 +109,7 @@ export default function PPMPlanForm({
     setValue,
     setError,
     trigger,
-    formState: { errors, isSubmitting: isFormSubmitting },
+    formState: { errors, dirtyFields, isSubmitting: isFormSubmitting },
   } = useForm<PPMPlanFormValues>({
     defaultValues: {
       name: { en: "", ar: "" },
@@ -123,7 +124,7 @@ export default function PPMPlanForm({
       checklist_ids: [],
       status: 1,
       service_class: null,
-      assign_due_days: null,
+      assign_due_days: dueDaysFor(3).suggested,
       hours_interval: null,
       calendar_every: null,
     },
@@ -167,6 +168,19 @@ export default function PPMPlanForm({
     onLoadingChange?.(isSubmitting);
   }, [isSubmitting, onLoadingChange]);
 
+  const dueDays = dueDaysFor(watch("frequency"), {
+    hours: watch("hours_interval"),
+    every: watch("calendar_every"),
+  });
+  // A new plan gets the days suggested for its schedule until the user types their own. A saved
+  // plan keeps its days.
+  const suggestedDays = dueDays.suggested;
+  const daysTyped = !!dirtyFields.assign_due_days;
+  useEffect(() => {
+    if (!id && !daysTyped) {
+      setValue("assign_due_days", suggestedDays);
+    }
+  }, [id, daysTyped, suggestedDays, setValue]);
   const selectedSiteId = watch("site_id");
   const { data: departments, isLoading: isLoadingDepartments } = useGetDepartmentOptions();
   const selectedDepartmentId = watch("department_id");
@@ -666,7 +680,10 @@ export default function PPMPlanForm({
                   <BaseField label={t("form.frequency")}>
                     <BaseRadioCardRoot
                       value={String(field.value)}
-                      onValueChange={(e) => field.onChange(Number(e.value))}
+                      onValueChange={(e) => {
+                        field.onChange(Number(e.value));
+                        void trigger("assign_due_days");
+                      }}
                       w="full">
                       <SimpleGrid columns={{ base: 1, sm: 2 }} gap={4} w="full">
                         {frequencyOptions.map((opt) => (
@@ -750,30 +767,25 @@ export default function PPMPlanForm({
               </BaseField>
               <BaseField
                 label={t("form.assign_due_days")}
-                helperText={t("form.assign_due_days_helper")}
+                helperText={t("form.assign_due_days_helper", { max: dueDays.max })}
                 error={errors.assign_due_days?.message}>
                 <HStack w="full">
                   <Box flex={1}>
                     <Input
                       type="number"
-                      placeholder={t("form.assign_due_days_placeholder")}
-                      min={0}
-                      max={360}
+                      placeholder={t("form.assign_due_days_placeholder", {
+                        days: dueDays.suggested,
+                      })}
+                      min={1}
+                      max={dueDays.max}
                       step={1}
                       {...register("assign_due_days", {
                         setValueAs: (v) =>
                           v === "" || v === null || v === undefined
                             ? null
                             : Number(v),
-                        min: {
-                          value: 0,
-                          message: t("form.errors.assign_due_days_min"),
-                        },
-                        max: {
-                          value: 360,
-                          message: t("form.errors.assign_due_days_max"),
-                        },
-                        validate: (value) => {
+                        // The limit follows the schedule, so it is read when the field is checked.
+                        validate: (value, values) => {
                           if (value === null || value === undefined) {
                             return true;
                           }
@@ -782,11 +794,15 @@ export default function PPMPlanForm({
                           if (!Number.isInteger(num)) {
                             return t("form.errors.assign_due_days_integer");
                           }
-                          if (num < 0) {
+                          if (num < 1) {
                             return t("form.errors.assign_due_days_min");
                           }
-                          if (num > 360) {
-                            return t("form.errors.assign_due_days_max");
+                          const { max } = dueDaysFor(values.frequency, {
+                            hours: values.hours_interval,
+                            every: values.calendar_every,
+                          });
+                          if (num > max) {
+                            return t("form.errors.assign_due_days_max", { max });
                           }
                           return true;
                         },
