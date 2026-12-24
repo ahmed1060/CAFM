@@ -75,7 +75,7 @@
         "department": "Department",
         "all_departments": "All Departments"
       },
-      "ends_hold": "Assigning a technician ends the hold, and the time starts counting again.",
+      "stays_on_hold": "The work stays on hold with the new technician, and its time stays stopped, until a supervisor resumes it.",
       "current_technician": "Current technician",
       "success_title": "Assignment Successful",
       "assign_button": "Assign to Technician",

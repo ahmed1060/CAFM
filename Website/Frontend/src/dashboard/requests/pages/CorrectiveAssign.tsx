@@ -84,7 +84,7 @@ export default function CorrectiveAssign() {
 
         {request?.status === 5 && (
           <Text fontSize="sm" color="fg.muted">
-            {t("corrective.assign.ends_hold")}
+            {t("corrective.assign.stays_on_hold")}
           </Text>
         )}
 

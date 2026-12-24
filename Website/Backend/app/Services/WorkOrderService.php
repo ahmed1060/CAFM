@@ -183,18 +183,17 @@ class WorkOrderService extends BaseService
 
     private function applyAssign(WorkOrder $workOrder, int $assignedToUserId, int $assignedByUserId): WorkOrder
     {
-        // P1-25: assigning an order on hold ends the hold, so the SLA freeze is closed first.
-        if ($workOrder->status === WorkOrderStatusEnum::ON_HOLD) {
-            $this->resumeSlaIfOnHold($workOrder);
-            $workOrder = $workOrder->fresh();
-        }
-
         $prevAssignedTo = $workOrder->assigned_to;
         $prevStatus = $workOrder->status;
 
+        // CC-24: work on hold stays on hold with its new technician, and its time stays stopped,
+        // until someone with work_orders.resume resumes it.
+        $onHold = (int) $prevStatus === WorkOrderStatusEnum::ON_HOLD;
+        $status = $onHold ? WorkOrderStatusEnum::ON_HOLD : WorkOrderStatusEnum::ASSIGNED;
+
         $updates = [
             'assigned_to' => $assignedToUserId,
-            'status' => WorkOrderStatusEnum::ASSIGNED,
+            'status' => $status,
         ];
 
         // For SLA tracking (Open PPM): treat assignment as responded when first technician is assigned.
@@ -213,12 +212,16 @@ class WorkOrderService extends BaseService
         ]);
         $assignment->save();
 
+        if ($onHold && (int) $prevAssignedTo !== $assignedToUserId) {
+            app(PpmHoldService::class)->technicianChanged($workOrder);
+        }
+
         // Create status history entry
         WorkOrderStatusHistory::create([
             'work_order_id' => $workOrder->id,
-            'status' => WorkOrderStatusEnum::ASSIGNED,
+            'status' => $status,
             'changed_by' => $assignedByUserId,
-            'comments' => null,
+            'comments' => $onHold ? 'Assigned to a technician while on hold' : null,
             'created_at' => now(),
         ]);
 
@@ -230,7 +233,7 @@ class WorkOrderService extends BaseService
                 receiver: $receiver,
                 sender: $sender,
                 title: 'Work order assigned',
-                content: 'You have been assigned work order ' . $workOrder->wo_number,
+                content: 'You have been assigned work order ' . $workOrder->wo_number . ($onHold ? '. It is on hold until a supervisor resumes it.' : ''),
                 reference: $workOrder
             ));
         }
