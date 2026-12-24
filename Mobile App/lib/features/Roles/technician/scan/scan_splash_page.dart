@@ -239,7 +239,6 @@ class _ScanSplashPageState extends State<ScanSplashPage>
                           letterSpacing: 0.2,
                         ),
                       ),
-                      ),
                     ],
                   ),
                 ),
