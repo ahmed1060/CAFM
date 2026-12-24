@@ -157,7 +157,7 @@ class SignInAndPasswordFlowTest extends TestCase
             'current_password' => self::PASSWORD,
             'password' => self::NEW_PASSWORD,
             'password_confirmation' => self::NEW_PASSWORD,
-        ])->assertOk();
+        ])->assertOk()->assertJson(['success' => true]);
         $this->assertTrue(Hash::check(self::NEW_PASSWORD, $user->fresh()->password));
     }
 
