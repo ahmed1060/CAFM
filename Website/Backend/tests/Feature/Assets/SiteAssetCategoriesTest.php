@@ -270,7 +270,7 @@ class SiteAssetCategoriesTest extends TestCase
         $this->assertStringContainsString('not used at the site: Gardenia', $result['errors'][0]['message']);
 
         $checklists = app(ChecklistTemplateExport::class)->build(['site_id' => $this->siteA->id]);
-        $this->fill($checklists, 'Checklists', ['A2' => 'Check', 'B2' => 'فحص', 'C2' => $this->plumbing->id . ' - Plumbing', 'D2' => 'Monthly']);
+        $this->fill($checklists, 'Checklists', ['A2' => 'Check', 'B2' => 'فحص', 'C2' => $this->plumbing->id . ' - Plumbing']);
         $result = app(ChecklistTemplateImport::class)->import($checklists, ['site_id' => $this->siteA->id]);
         $this->assertSame([], $result['created'], json_encode($result));
         $this->assertStringContainsString('not used at the site: Gardenia', $result['errors'][0]['message']);

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\FrequencyEnum;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -44,7 +45,6 @@ class Checklist extends Model
         'category_id',
         'asset_id',
         'name',
-        'frequency',
         'duration',
         'safety_notes',
         'description',
@@ -59,7 +59,6 @@ class Checklist extends Model
     public $filterable = [
         'category_id',
         'asset_id',
-        'frequency',
         'site_id',
     ];
 
@@ -78,7 +77,6 @@ class Checklist extends Model
      * @var array<string, string>
      */
     protected $casts = [
-        'frequency' => 'integer',
         'required_tools' => 'array',
     ];
 
@@ -125,6 +123,32 @@ class Checklist extends Model
     public function ppmPlans(): BelongsToMany
     {
         return $this->belongsToMany(PpmPlan::class, 'ppm_plan_checklist');
+    }
+
+    /**
+     * CLS-06: how often the checklist runs is the frequency of the PPM plans that use it. Reads the
+     * loaded ppmPlans, so load them with the plans the user may see.
+     *
+     * @return list<int>
+     */
+    public function planFrequencies(): array
+    {
+        return $this->ppmPlans
+            ->pluck('frequency')
+            ->filter()
+            ->map(fn ($frequency) => (int) $frequency)
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+    }
+
+    /** The same frequencies as text for the Excel exports; empty when no plan uses the checklist. */
+    public function planFrequencyLabels(): string
+    {
+        $labels = FrequencyEnum::labels();
+
+        return implode(', ', array_map(fn (int $frequency) => $labels[$frequency] ?? (string) $frequency, $this->planFrequencies()));
     }
 
     /**

@@ -176,7 +176,9 @@ export interface ChecklistType {
     ar: string;
     en: string;
   };
-  frequency: number;
+  // CLS-06: read only, from the PPM plans that use the checklist.
+  frequencies?: number[];
+  frequency?: number | null;
   duration: string;
   safety_notes: string;
   description: string;
@@ -431,7 +433,6 @@ export interface ChecklistTaskFormValues {
 export interface ChecklistFormValues {
   name: { en: string; ar: string };
   description: string;
-  frequency: number;
   duration: number;
   asset_assignment_type: "category" | "specific";
   category_id: number | undefined | null | string;

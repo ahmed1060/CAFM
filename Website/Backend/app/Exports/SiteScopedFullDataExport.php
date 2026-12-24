@@ -795,13 +795,17 @@ class SiteScopedFullDataExport
             $writer,
             'Checklists',
             ['Site', 'Name EN', 'Name AR', 'Category', 'Frequency', 'Duration', 'Safety Notes', 'Created At'],
-            Checklist::query()->with('category:id,name')->whereHas('sites', fn ($sites) => $sites->whereIn('sites.id', $siteIds)),
+            Checklist::query()->with([
+                'category:id,name',
+                // CLS-06: how often a checklist runs comes from the PPM plans that use it.
+                'ppmPlans' => fn ($plans) => $plans->whereIn('ppm_plans.site_id', $siteIds)->select(['ppm_plans.id', 'ppm_plans.frequency']),
+            ])->whereHas('sites', fn ($sites) => $sites->whereIn('sites.id', $siteIds)),
             fn (Checklist $c) => [
                 $this->siteNameById($c->site_id),
                 $this->t($c, 'name', 'en'),
                 $this->t($c, 'name', 'ar'),
                 $this->t($c->category, 'name', 'en'),
-                FrequencyEnum::labels()[(int) $c->frequency] ?? (string) $c->frequency,
+                $c->planFrequencyLabels(),
                 $c->duration,
                 $c->safety_notes,
                 $c->created_at?->format('Y-m-d H:i:s'),
