@@ -45,7 +45,7 @@ export default function IncidentLinkFields({ control, setValue, errors, incident
 
   // The server lets these two read a site's buildings.
   const readsBuildings =
-    checkPermission("sites.view_list") || checkPermission("corrective.view_list");
+    checkPermission("sites.view_list") || checkPermission("corrective_requests.view_list");
   const { data: buildings, isLoading: loadingBuildings } = useGetBuildings(
     readsBuildings && siteId ? { site_id: siteId } : {},
   );

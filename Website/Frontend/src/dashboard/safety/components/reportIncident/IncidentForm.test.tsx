@@ -24,10 +24,13 @@ afterEach(() => {
   mocks.incident = undefined;
 });
 
-vi.mock("react-i18next", () => {
+vi.mock("react-i18next", async (importOriginal) => {
   const t = (key: string) => key;
   const i18n = { language: "en" };
-  return { useTranslation: () => ({ t, i18n }) };
+  return {
+    ...(await importOriginal<typeof import("react-i18next")>()),
+    useTranslation: () => ({ t, i18n }),
+  };
 });
 vi.mock("@/core/hooks/usePermissions", () => ({
   usePermissions: () => ({ checkPermission: () => true }),
