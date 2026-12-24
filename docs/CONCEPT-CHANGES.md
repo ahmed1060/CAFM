@@ -233,9 +233,9 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 
 **Now.**
 
-- **Reason from a list, expected end and remarks are all required.** The list: waiting for a spare part, operations will not release the asset, site closed or needs a permit, waiting for a contractor, other reason. The expected end is at most 90 days ahead.
+- **Two reasons only:** waiting for a spare part, or other reason. The reason, an expected end and remarks are all required; the remarks say what the other reason is. The expected end is at most 90 days ahead.
 - **Spare part is the only reason that stops time by itself.** A supervisor can still reject it.
-- **Any other reason:** the work order is On hold, but time keeps running until a **supervisor** of its department approves. The approval stops time from that moment; the time before it still counts. A company admin cannot decide; a super admin can.
+- **Other reason:** the work order is On hold, but time keeps running until a **supervisor** of its department approves. The approval stops time from that moment; the time before it still counts. A company admin cannot decide; a super admin can.
 - **Nobody decides on a hold they asked for themselves**, unless they are super admin.
 - **Rejected:** counts as if there had been no hold. Any minutes already stopped are taken back, and the work order goes back to the status it had before.
 - **The expected end passes:** time runs again on its own, and the technician and the supervisors get a notice. The technician can ask for more time; a supervisor approves or rejects it. An approval stops time again from that moment, not from when the end passed.
@@ -243,7 +243,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 - Resuming ends the hold. The minutes it stopped are kept on the work order (`ppm_due_shift_minutes`).
 - **Corrective requests are unchanged:** their hold still stops time at once, as before.
 
-**Why.** A hold stopped the clock with no check, so it could be used to hide late work. Moez: a spare part is a real outside wait; anything else needs a supervisor's word.
+**Why.** A hold stopped the clock with no check, so it could be used to hide late work. Moez: a spare part is a real outside wait; anything else needs a supervisor's word. A first version had five reasons (operations, site access and contractor besides these two); Moez cut it to two on 24 Dec ("اتنين بس"), since they all waited for approval anyway and the remarks carry the detail.
 
 **Flow.**
 

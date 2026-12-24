@@ -5,18 +5,12 @@ namespace App\Enums;
 /**
  * Why a PPM is on hold (docs/CONCEPT-CHANGES.md, CC-23).
  *
- * Only a spare part stops the PPM's time on its own. Every other reason waits for a supervisor:
- * the time keeps running until one approves.
+ * Two reasons only (Moez, 24 Dec): a spare part stops the PPM's time on its own; "other"
+ * waits for a supervisor, and the time keeps running until one approves. The remarks say why.
  */
 final class PpmHoldReasonEnum
 {
     public const SPARE_PART = 'spare_part';
-
-    public const PRODUCTION = 'production';
-
-    public const SITE_ACCESS = 'site_access';
-
-    public const CONTRACTOR = 'contractor';
 
     public const OTHER = 'other';
 
@@ -25,9 +19,6 @@ final class PpmHoldReasonEnum
 
     private const LABELS = [
         self::SPARE_PART => ['en' => 'Waiting for a spare part', 'ar' => 'في انتظار قطعة غيار'],
-        self::PRODUCTION => ['en' => 'Operations will not release the asset', 'ar' => 'التشغيل لا يسمح بإيقاف الأصل'],
-        self::SITE_ACCESS => ['en' => 'Site closed or a permit is needed', 'ar' => 'الموقع مغلق أو يحتاج تصريحًا'],
-        self::CONTRACTOR => ['en' => 'Waiting for an outside contractor', 'ar' => 'في انتظار مقاول خارجي'],
         self::OTHER => ['en' => 'Other reason', 'ar' => 'سبب آخر'],
     ];
 

@@ -457,9 +457,6 @@
     "note_required": "اكتب ملاحظة",
     "reasons": {
       "spare_part": "انتظار قطعة غيار",
-      "production": "التشغيل لا يسمح بإيقاف الأصل",
-      "site_access": "الموقع مغلق أو يحتاج تصريحًا",
-      "contractor": "انتظار مقاول",
       "other": "سبب آخر"
     },
     "states": {

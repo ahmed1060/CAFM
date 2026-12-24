@@ -457,9 +457,6 @@
     "note_required": "Write a note",
     "reasons": {
       "spare_part": "Waiting for a spare part",
-      "production": "Operations will not release the asset",
-      "site_access": "Site closed or needs a permit",
-      "contractor": "Waiting for a contractor",
       "other": "Other reason"
     },
     "states": {

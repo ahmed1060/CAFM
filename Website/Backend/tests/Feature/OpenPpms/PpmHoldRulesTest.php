@@ -109,7 +109,7 @@ class PpmHoldRulesTest extends TestCase
         $wo = $this->ppm();
 
         Sanctum::actingAs($this->tech);
-        $this->hold($wo, PpmHoldReasonEnum::CONTRACTOR, now()->addDay())->assertOk()
+        $this->hold($wo, PpmHoldReasonEnum::OTHER, now()->addDay())->assertOk()
             ->assertJsonPath('data.current_hold.state', 'waiting_for_approval');
 
         $wo->refresh();
@@ -294,6 +294,11 @@ class PpmHoldRulesTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('expected_until');
 
         $this->hold($wo, 'coffee_break', now()->addDay())
+            ->assertStatus(422)->assertJsonValidationErrors('reason_code');
+
+        // Two reasons only: spare part and other (Moez, 24 Dec).
+        $this->assertSame([PpmHoldReasonEnum::SPARE_PART, PpmHoldReasonEnum::OTHER], PpmHoldReasonEnum::all());
+        $this->hold($wo, 'contractor', now()->addDay())
             ->assertStatus(422)->assertJsonValidationErrors('reason_code');
     }
 

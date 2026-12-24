@@ -1,14 +1,8 @@
 import moment from "moment";
 import type { PpmHoldReason } from "../types/ppms.types";
 
-/** The hold reasons, in the order the form shows them. Spare part is the only one that stops time at once (CC-23). */
-export const PPM_HOLD_REASONS: PpmHoldReason[] = [
-  "spare_part",
-  "production",
-  "site_access",
-  "contractor",
-  "other",
-];
+/** The two hold reasons (CC-23). Spare part stops time at once; "other" waits for a supervisor, and the remarks say why. */
+export const PPM_HOLD_REASONS: PpmHoldReason[] = ["spare_part", "other"];
 
 /** A hold can run at most this many days (the backend checks the same limit). */
 export const PPM_HOLD_MAX_DAYS = 90;

@@ -1300,15 +1300,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ppmHoldReasonSparePart => 'Waiting for a spare part';
 
   @override
-  String get ppmHoldReasonProduction => 'Operations will not release the asset';
-
-  @override
-  String get ppmHoldReasonSiteAccess => 'Site closed or needs a permit';
-
-  @override
-  String get ppmHoldReasonContractor => 'Waiting for a contractor';
-
-  @override
   String get ppmHoldReasonOther => 'Other reason';
 
   @override

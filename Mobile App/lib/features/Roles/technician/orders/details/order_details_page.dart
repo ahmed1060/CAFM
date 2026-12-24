@@ -329,7 +329,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
   ) {
     final TextEditingController remarkController = TextEditingController();
     final TextEditingController reasonController = TextEditingController();
-    // CC-23: a PPM is held with a reason from the list and an expected end.
+    // CC-23: a PPM is held as spare part or other reason, with an expected end.
     final isPpm = order.workOrderType == 1;
     String reasonCode = 'spare_part';
     DateTime? expectedUntil;
@@ -348,9 +348,6 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
             final l10n = AppLocalizations.of(context)!;
             final reasons = <String, String>{
               'spare_part': l10n.ppmHoldReasonSparePart,
-              'production': l10n.ppmHoldReasonProduction,
-              'site_access': l10n.ppmHoldReasonSiteAccess,
-              'contractor': l10n.ppmHoldReasonContractor,
               'other': l10n.ppmHoldReasonOther,
             };
 

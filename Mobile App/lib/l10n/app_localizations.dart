@@ -2669,24 +2669,6 @@ abstract class AppLocalizations {
   /// **'Waiting for a spare part'**
   String get ppmHoldReasonSparePart;
 
-  /// No description provided for @ppmHoldReasonProduction.
-  ///
-  /// In en, this message translates to:
-  /// **'Operations will not release the asset'**
-  String get ppmHoldReasonProduction;
-
-  /// No description provided for @ppmHoldReasonSiteAccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Site closed or needs a permit'**
-  String get ppmHoldReasonSiteAccess;
-
-  /// No description provided for @ppmHoldReasonContractor.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting for a contractor'**
-  String get ppmHoldReasonContractor;
-
   /// No description provided for @ppmHoldReasonOther.
   ///
   /// In en, this message translates to:

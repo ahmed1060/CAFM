@@ -1300,15 +1300,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ppmHoldReasonSparePart => 'انتظار قطعة غيار';
 
   @override
-  String get ppmHoldReasonProduction => 'التشغيل لا يسمح بإيقاف الأصل';
-
-  @override
-  String get ppmHoldReasonSiteAccess => 'الموقع مغلق أو يحتاج تصريحًا';
-
-  @override
-  String get ppmHoldReasonContractor => 'انتظار مقاول';
-
-  @override
   String get ppmHoldReasonOther => 'سبب آخر';
 
   @override

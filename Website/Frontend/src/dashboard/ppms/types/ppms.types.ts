@@ -206,12 +206,7 @@ interface AssetTypes {
   location_details: string;
 }
 
-export type PpmHoldReason =
-  | "spare_part"
-  | "production"
-  | "site_access"
-  | "contractor"
-  | "other";
+export type PpmHoldReason = "spare_part" | "other";
 
 export type PpmHoldState =
   | "waiting_for_approval"
