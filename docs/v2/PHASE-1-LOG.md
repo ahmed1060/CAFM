@@ -292,8 +292,8 @@ Recorded by Moez on 25 Dec 2026, from the rows of "Dev-server test results" belo
 |---|---|---|---|---|---|
 | All | Deploy to the development server, then the smoke test: `/health` and `/login` answer 200 | Passed | Deploy workflow | 20 to 24 Dec 2026 | 19 Deploy runs on `v2`, all successful; the first (91058b0, 20 Dec) and the last (60b767d, 24 Dec) show both answers 200 |
 | 6 | Scheduler runs on the development server (`schedule:run` finishes) | Passed | Moez | 24 Dec 2026 | Log row "Scheduler service on SELinux (OPS-10)" |
-| 0, 1 | Roles, another company's records, pages while signed out, `/horizon` while signed out: no access where there should be none, no server error | Passed | Claude, at Moez's request | 24 Dec 2026 | "Dev-server test results", Stage 1 row |
-| 1 | Mobile: a suspended user is signed out | Passed | Claude, at Moez's request | 24 Dec 2026 | "Dev-server test results", row "Mobile: sign-in" |
+| 1 | Roles, another company's records, pages while signed out, `/horizon` (all roles, API): no access where there should be none, no server error | Passed | Claude, at Moez's request | 24 Dec 2026 | "Dev-server test results", Stage 1 row |
+| 2 | Mobile: a suspended user is signed out | Passed | Claude, at Moez's request | 24 Dec 2026 | "Dev-server test results", row "Mobile: sign-in" |
 | 2 | Mobile: staff sign-in | Passed | Claude, at Moez's request | 24 Dec 2026 | "Dev-server test results", row "Mobile: sign-in" |
 | 2 | Mobile: a technician can't report an incident (no permission, as intended) | Passed | Claude, at Moez's request | 24 Dec 2026 | "Dev-server test results", row "Mobile: report an incident" |
 | 2 | Mobile: Arabic, kept after a restart | Passed | Claude, at Moez's request | 24 Dec 2026 | "Dev-server test results", row "Mobile: Arabic" |
