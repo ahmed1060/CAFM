@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -61,6 +62,7 @@ void main() async {
   }
   getIt<TechnicianOfflineSyncCoordinator>().initialize();
   _keepDeviceTokenRegistered();
+  unawaited(getIt<AuthRepository>().loadEnumCatalog());
 
   // Set system UI overlay style
   SystemChrome.setSystemUIOverlayStyle(

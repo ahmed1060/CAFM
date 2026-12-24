@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
 import 'package:tameer_client/core/theme/app_spacing.dart';
+import 'package:tameer_client/core/utils/enum_catalog.dart';
 import 'package:tameer_client/core/utils/enums.dart';
+
 class StatusWidget extends StatelessWidget {
   final int id;
   final bool? isBold;
@@ -23,12 +25,16 @@ class StatusWidget extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadii.md),
         border: Border.all(color: colors.border),
       ),
-      child: Text(_getText(context), style: _getTextStyle(colors.text)),
+      child: EnumLabel(
+        EnumGroup.workOrderStatus,
+        id,
+        style: _getTextStyle(colors.text),
+      ),
     );
   }
 
   WorkOrderStatusPalette _paletteForStatus(int statusId) {
-    switch (WorkOrderStatusEnum.fromId(statusId)) {
+    switch (WorkOrderStatusEnum.fromIdOrNull(statusId)) {
       case WorkOrderStatusEnum.submitted:
       case WorkOrderStatusEnum.responding:
         return WorkOrderStatusPalette.pending;
@@ -43,6 +49,9 @@ class StatusWidget extends StatelessWidget {
         return WorkOrderStatusPalette.onHold;
       case WorkOrderStatusEnum.closed:
         return WorkOrderStatusPalette.completed;
+      case null:
+        // Added on the server after this build: its label, in gray.
+        return WorkOrderStatusPalette.onHold;
     }
   }
 
@@ -61,9 +70,5 @@ class StatusWidget extends StatelessWidget {
       height: 1.5,
       fontWeight: FontWeight.w400,
     );
-  }
-
-  String _getText(BuildContext context) {
-    return WorkOrderStatusEnum.fromId(id).getName(context);
   }
 }

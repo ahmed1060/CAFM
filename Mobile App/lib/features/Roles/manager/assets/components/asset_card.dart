@@ -2,7 +2,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tameer_client/core/routes/app_router.dart';
-import 'package:tameer_client/core/utils/enums.dart';
+import 'package:tameer_client/core/utils/enum_catalog.dart';
 import 'package:tameer_client/domain/entities/manager/assets_response.dart';
 import 'package:tameer_client/features/general_components/card_view.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
@@ -37,7 +37,7 @@ class AsssetCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                _buildStatus(context, AssetStatusEnum.fromId(asset.status ?? 0)),
+                _buildStatus(asset.status),
               ],
             ),
             const SizedBox(height: 4),
@@ -71,15 +71,16 @@ class AsssetCard extends StatelessWidget {
     );
   }
 
-  _buildStatus(BuildContext context, AssetStatusEnum status) {
+  Widget _buildStatus(int? status) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: AppColors.priorityHighBg,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Text(
-        status.getName(context),
+      child: EnumLabel(
+        EnumGroup.assetStatus,
+        status,
         style: TextStyle(color: AppColors.error),
       ),
     );

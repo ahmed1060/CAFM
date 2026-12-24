@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tameer_client/core/di/injection_container.dart';
 import 'package:tameer_client/core/utils/app_constants.dart';
+import 'package:tameer_client/core/utils/enum_catalog.dart';
 import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/core/utils/time_date_helpers.dart';
 import 'package:tameer_client/domain/entities/requests/request_order.dart';
@@ -392,8 +393,9 @@ class _RequestDetailsPageState extends State<RequestDetailsPage> {
       "${item.createdAt}",
       AppLocalizations.of(context)!.localeName,
     );
-    final status = WorkOrderStatusEnum.fromId(item.status ?? 0);
-    title = status.getName(context);
+    final statusId = item.status ?? WorkOrderStatusEnum.submitted.id;
+    final status = WorkOrderStatusEnum.fromIdOrNull(statusId);
+    title = enumLabelById(context, EnumGroup.workOrderStatus, statusId) ?? '';
     IconData icon = Icons.access_time_outlined;
     if (status == WorkOrderStatusEnum.submitted) {
       icon = Icons.add;

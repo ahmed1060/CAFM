@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
+import 'package:tameer_client/core/utils/enum_catalog.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
 class PriorityShip extends StatelessWidget {
@@ -45,7 +46,8 @@ class PriorityShip extends StatelessWidget {
       case 4:
         return AppLocalizations.of(context)!.low;
       default:
-        return AppLocalizations.of(context)!.low;
+        // Added on the server after this build: its own label, not "Low".
+        return enumLabelById(context, EnumGroup.workOrderPriority, priority) ?? '—';
     }
   }
 }

@@ -1297,6 +1297,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enumMaintenanceCategoryHvac => 'HVAC';
 
   @override
+  String get frequency => 'Frequency';
+
+  @override
+  String get enumFrequencyDaily => 'Daily';
+
+  @override
+  String get enumFrequencyWeekly => 'Weekly';
+
+  @override
+  String get enumFrequencyMonthly => 'Monthly';
+
+  @override
+  String get enumFrequencyQuarterly => 'Quarterly';
+
+  @override
+  String get enumFrequencyYearly => 'Yearly';
+
+  @override
   String get machineOptional => 'Machine (optional)';
 
   @override

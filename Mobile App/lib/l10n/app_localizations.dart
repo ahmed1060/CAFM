@@ -2663,6 +2663,42 @@ abstract class AppLocalizations {
   /// **'HVAC'**
   String get enumMaintenanceCategoryHvac;
 
+  /// No description provided for @frequency.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency'**
+  String get frequency;
+
+  /// No description provided for @enumFrequencyDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get enumFrequencyDaily;
+
+  /// No description provided for @enumFrequencyWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get enumFrequencyWeekly;
+
+  /// No description provided for @enumFrequencyMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get enumFrequencyMonthly;
+
+  /// No description provided for @enumFrequencyQuarterly.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarterly'**
+  String get enumFrequencyQuarterly;
+
+  /// No description provided for @enumFrequencyYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get enumFrequencyYearly;
+
   /// No description provided for @machineOptional.
   ///
   /// In en, this message translates to:
