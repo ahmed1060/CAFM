@@ -199,8 +199,8 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Test:** after a password change, the old token gets 401. After suspension, every token gets 401.
 - **Effort:** M.
 
-### [ ] P1-15 Patch vulnerable dependencies
-- **Checked 24 Dec 2026 (code and tests on `v2` 396df9c):** done in the end merge (#65, Track B's P1-15); the blocking `composer audit` step passes. **Still open:** `npm audit --omit=dev` now shows one High, `es-toolkit` (through `recharts`), which came after P1-15 and is not listed with a reason.
+### [x] P1-15 Patch vulnerable dependencies
+- **Checked 24 Dec 2026 (code and tests on `v2` 396df9c):** done in the end merge (#65, Track B's P1-15); the blocking `composer audit` step passes. The one High npm advisory that came later, `es-toolkit` through `recharts` (GHSA-mc5p-3gj7-h877, fixed in 1.53.1), is fixed by a lockfile update to `es-toolkit` 1.54.0, inside `recharts`' own range (`^1.39.3`); no package.json change. `npm audit --omit=dev` now shows no High or Critical (left: `i18next` moderate and `i18next-http-backend` low, both need a major version).
 - **Closes:** SEC-10, DEP-02, DEP-03 (the in-place patch half of G4).
 - **Do:**
   - Run `composer update phpoffice/phpspreadsheet laravel/framework league/commonmark symfony/* phpseclib/phpseclib guzzlehttp/* --with-all-dependencies` within the current constraints.
