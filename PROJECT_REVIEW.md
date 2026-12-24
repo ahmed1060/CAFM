@@ -207,81 +207,81 @@ For V2 (the team): the Horizon files copied from the server on 29 Nov go into th
 |---|---|---|---|
 | [x] | **Delete the unauthenticated test routes** (`test-notification-mail`, the broadcast test) from `routes/api/v1/api.php`. | BE-02, SEC-16, OPS-04, API-21 | S |
 | [x] | **Remove `role` from `RegisterRequest`** and assign `client_user` on the server. Notify active approvers of pending registrations. | SEC-06, BE-07 (registration), API-20, INT-24 | S |
-| [ ] | **Mobile hotfix release:** delete `MyHttpOverrides` / `HttpOverrides.global` in `lib/main.dart`. | MOB-01 | S |
+| [x] | **Mobile hotfix release:** delete `MyHttpOverrides` / `HttpOverrides.global` in `lib/main.dart`. | MOB-01 | S |
 | [x] | **Role hierarchy and tenant check for user management.** Use a `UserPolicy` (or `authorize()` in the FormRequests): an actor can only touch users in their own company/sites and can't assign a role above their own. Only `super_admin` can create or edit `admin`/`super_admin` or change another user's email/password. | SEC-01 | M |
 | [x] | **Tenant scoping on every object endpoint.** Apply the existing `AuthorizesSiteAccess` / `HandlesSiteScoping` traits (already used correctly by about 13 controllers) to the remaining controllers: Incidents, Checklists, MaintenanceTasks, WorkPermit tasks, AssetMedia, Users, the Companies export, and the rest listed in SEC-02. On create and import, derive `site_id`/`company_id` from the authenticated user, or validate them against the user's allowed sites. Add a cross-tenant feature test per controller. | SEC-02, SEC-08, part of TEST-03 | L |
 | [x] | **Add permission middleware to unprotected controllers** (AssetCategory, department assignment, and the rest listed in SEC-03). | SEC-03 | M |
 | [x] | **Enforce 2FA on the server.** At login, issue a token with only a `2fa:pending` ability. Swap it for a full token after `/2fa/verify`. Add middleware on the protected group that rejects pending tokens. Throttle OTP attempts per user (for example 5 per 15 minutes) and expire the code. Then make the mobile app handle `two_factor_required`. | SEC-05, FE-01, MOB-05, API-06, SEC-14 (OTP only) | M |
-| [ ] | **Lock down uploads.** Use an allowlist of mimes/extensions, save under a server-generated name with a server-chosen extension, keep files on a private disk and serve them through an authorized controller or temporary signed URLs. | SEC-04 | M |
+| [x] | **Lock down uploads.** Use an allowlist of mimes/extensions, save under a server-generated name with a server-chosen extension, keep files on a private disk and serve them through an authorized controller or temporary signed URLs. | SEC-04 | M |
 | [x] | **Token lifecycle.** Set `sanctum.expiration`. Revoke all tokens on suspend, deactivate, password change and reset. On mobile, move the token to `flutter_secure_storage` and set `android:allowBackup="false"`. On the web, stop exposing the query cache on `window`. Longer term, move to Sanctum's cookie-based SPA auth instead of a bearer token in `localStorage` (not done in P1-14). | SEC-07, MOB-02, FE-13 | M |
 | [ ] | **Patch dependencies within the current constraints.** Run `composer update phpoffice/phpspreadsheet laravel/framework league/commonmark symfony/* phpseclib/phpseclib guzzlehttp/* nette/utils nette/schema --with-all-dependencies` and re-run `composer audit`. Run `npm audit fix` for runtime `axios`/`react-router`/`zod`. Remove unused devtools packages from `dependencies`. | SEC-10, DEP-02, DEP-03, DEP-04 | S |
 | [x] | **Guard dev-only commands and seeders** (`seed:super-admin`, demo/debug seeders) with `app()->isProduction()` checks. Generate random passwords instead of fixed ones. | SEC-09, DB-02, BE-22, PROD-03 (V2 seed tooling) | S |
 | [x] | **Preserve custom role grants when reseeding.** Add missing defaults and reserve a full reset for an explicit option on existing installations. | DB-10 | S |
-| [ ] | **Remaining Medium security items:** per-account login/reset throttling, unauthenticated tenant/user enumeration, quota/licence self-edit, formula injection in exports (prefix `= + - @` cells with `'`), plaintext passwords in emails, raw error messages, CORS/websocket origins. | SEC-12, SEC-13, SEC-14, SEC-15, SEC-17, SEC-18, SEC-19 | S each |
+| [x] | **Remaining Medium security items:** per-account login/reset throttling, unauthenticated tenant/user enumeration, quota/licence self-edit, formula injection in exports (prefix `= + - @` cells with `'`), plaintext passwords in emails, raw error messages, CORS/websocket origins. | SEC-12, SEC-13, SEC-14, SEC-15, SEC-17, SEC-18, SEC-19 | S each |
 
 ### Phase 2 — Weeks 2–3: fix broken features and data integrity
 
 **Mobile app**
 
-- [ ] Add a corrective-assignment path. Either let `assign` accept corrective WOs, or point the app at the corrective assign endpoint. *(API-01)* · S
-- [ ] Map 422 to a validation exception that shows the server's `errors`. Only 401 should log the user out. *(MOB-03, API-02)* · S–M
-- [ ] Send DELETE for delete-account. *(MOB-04, API-03)* · S
+- [x] Add a corrective-assignment path. Either let `assign` accept corrective WOs, or point the app at the corrective assign endpoint. *(API-01)* · S
+- [x] Map 422 to a validation exception that shows the server's `errors`. Only 401 should log the user out. *(MOB-03, API-02)* · S–M
+- [x] Send DELETE for delete-account. *(MOB-04, API-03)* · S
 - [ ] Send the incident classification as the field the backend expects. *(API-04)* · S
-- [ ] Align login outcomes for inactive and no-site accounts. The backend and app should agree on status codes and payload. *(API-05, MOB-19)* · S
-- [ ] Harden the offline queue. A 401 must not wipe it, syncs must merge instead of overwrite, and permanently failing items must be shown to the user. *(MOB-06)* · M
-- [ ] Fix logout and push. Make logout work offline, clear state, and unregister the FCM token. Handle token refresh. *(MOB-07, MOB-08, MOB-09, API-18)* · M · *API-18 server side done in P1-21 (15 Dec 2026); mobile side open.*
-- [ ] Save the chosen language and send it as `Accept-Language`. *(MOB-11)* · S
+- [x] Align login outcomes for inactive and no-site accounts. The backend and app should agree on status codes and payload. *(API-05, MOB-19)* · S
+- [x] Harden the offline queue. A 401 must not wipe it, syncs must merge instead of overwrite, and permanently failing items must be shown to the user. *(MOB-06)* · M
+- [x] Fix logout and push. Make logout work offline, clear state, and unregister the FCM token. Handle token refresh. *(MOB-07, MOB-08, MOB-09, API-18)* · M · *API-18 server side done in P1-21 (15 Dec 2026); mobile side open.*
+- [x] Save the chosen language and send it as `Accept-Language`. *(MOB-11)* · S
 
 **Web app**
 
 - [x] Fix import-path casing (`@/core/theme` → `@/core/Theme`, `layout/sidebar` → the real case) and delete the six `* (2).ts(x)` duplicates. Add a Linux build to CI so this can't come back. *(FE-02)* · S
-- [ ] Call `queryClient.clear()` and disconnect Echo on logout. *(FE-03)* · S
-- [ ] Create the Echo client lazily with the current token, reconnect on login, and `leave()` channels on logout. *(FE-04, API-08)* · M
-- [ ] Use the real permission names (`work_permits.view_list`, `incidents.view_list`, …). Generate a shared permission-name list from `PermissionEnum` so they can't drift again. *(FE-05)* · S–M
-- [ ] Add route `errorElement`s or error boundaries, plus error states in tables and lists. *(FE-06)* · M
-- [ ] Make the axios interceptor handle missing `response`, add timeouts, and map 422 `errors` to form fields. *(FE-07, FE-09, API-12)* · M
-- [ ] Fix the optimistic "mark as read" for notifications. *(FE-11)* · S
+- [x] Call `queryClient.clear()` and disconnect Echo on logout. *(FE-03)* · S
+- [x] Create the Echo client lazily with the current token, reconnect on login, and `leave()` channels on logout. *(FE-04, API-08)* · M
+- [x] Use the real permission names (`work_permits.view_list`, `incidents.view_list`, …). Generate a shared permission-name list from `PermissionEnum` so they can't drift again. *(FE-05)* · S–M
+- [x] Add route `errorElement`s or error boundaries, plus error states in tables and lists. *(FE-06)* · M
+- [x] Make the axios interceptor handle missing `response`, add timeouts, and map 422 `errors` to form fields. *(FE-07, FE-09, API-12)* · M
+- [x] Fix the optimistic "mark as read" for notifications. *(FE-11)* · S
 
 **Backend**
 
-- [ ] Add `lang/ar/validation.php`. Parse `Accept-Language` with `$request->getPreferredLanguage(['en','ar'])`. Set `fallback_locale` to `en` unless Arabic must be the default. *(BE-06, API-07)* · S
-- [ ] Add a work-order state machine: an allowed-transitions table, `DB::transaction` plus `lockForUpdate()` around each transition, and idempotent hold/resume for the SLA timer. *(BE-03, PERF-10)* · M
-- [ ] Wrap multi-step writes in `DB::transaction`: user create, register, asset + media + QR, company create, PPM task linking. Move file moves to after commit. *(BE-04, DB-06, BE-21)* · M
-- [ ] Generate numbers safely with a per-year counter row updated under `lockForUpdate()`, or retry on unique violation. In the PPM generator, tell a real duplicate from a number collision, log skips, and don't advance `next_due` when creation failed. *(BE-05, PERF-04)* · M
-- [ ] Propagate soft deletes. Stop PPM generation for deleted sites, and change history-bearing FKs from `cascade` to `restrict`. *(DB-04, BE-20, DB-01)* · M
+- [x] Add `lang/ar/validation.php`. Parse `Accept-Language` with `$request->getPreferredLanguage(['en','ar'])`. Set `fallback_locale` to `en` unless Arabic must be the default. *(BE-06, API-07)* · S
+- [x] Add a work-order state machine: an allowed-transitions table, `DB::transaction` plus `lockForUpdate()` around each transition, and idempotent hold/resume for the SLA timer. *(BE-03, PERF-10)* · M
+- [x] Wrap multi-step writes in `DB::transaction`: user create, register, asset + media + QR, company create, PPM task linking. Move file moves to after commit. *(BE-04, DB-06, BE-21)* · M
+- [x] Generate numbers safely with a per-year counter row updated under `lockForUpdate()`, or retry on unique violation. In the PPM generator, tell a real duplicate from a number collision, log skips, and don't advance `next_due` when creation failed. *(BE-05, PERF-04)* · M
+- [x] Propagate soft deletes. Stop PPM generation for deleted sites, and change history-bearing FKs from `cascade` to `restrict`. *(DB-04, BE-20, DB-01)* · M
 - [ ] Make import chunks idempotent with an upsert keyed on the row number, and parse the workbook once. *(BE-14, PERF-05)* · M
-- [ ] Remaining data-integrity items. *(DB-05, DB-07, DB-08, DB-09)* · S–M each
+- [x] Remaining data-integrity items. *(DB-05, DB-07, DB-08, DB-09)* · S–M each
 
 ### Phase 3 — Weeks 2–4, in parallel: tests, CI and safe deploys
 
-- [ ] **Make the suite runnable.** Use a MySQL 8 service in CI (the migrations are MySQL-only). Commit the Horizon files (Phase 0). Build or stub the Vite manifest for `Feature\ExampleTest`. Make `migrate:fresh` and rollbacks reproducible from an empty database, adding a schema dump if needed. *(TEST-01, DB-11)* · S–M
+- [x] **Make the suite runnable.** Use a MySQL 8 service in CI (the migrations are MySQL-only). Commit the Horizon files (Phase 0). Build or stub the Vite manifest for `Feature\ExampleTest`. Make `migrate:fresh` and rollbacks reproducible from an empty database, adding a schema dump if needed. *(TEST-01, DB-11)* · S–M
   - [x] **TEST-01 (P1-00 portion).** Run the suite on MySQL 8 in Codex Cloud, record the baseline, and guard the test database before migrations.
   - [x] **BE-01, OPS-03, DEP-04 and TEST-01 (P1-01 portion).** Track Horizon's configuration and provider, restrict the dashboard to super admins, update the withdrawn dependency versions, and run `Feature\ExampleTest` without a Vite manifest.
   - [x] **TEST-01 (P1-02 portion).** Run the suite on MySQL 8 in pull-request CI, upload the JUnit report and reject new failures against the Phase 1 baseline.
-- [ ] **Factories** for the models the new tests need. *(DB-14)* · M
-- [ ] **Regression tests for Phase 1.** Login, register, 2FA, reset, logout, token revocation, cross-tenant access per controller, role escalation, and channel authorization. *(TEST-02, TEST-03)* · M–L
-- [ ] **Tests for core workflows.** Corrective WO lifecycle and SLA, incidents, work permits, exports, media, notifications. *(TEST-04, TEST-07)* · M
-- [ ] **CI gates before deploy.** `composer validate`, `pint --test`, `phpunit`, `composer audit`, frontend `eslint` + `tsc -b` + `vite build` on Linux, `flutter analyze` + `flutter test`. Deploy only from a green `main` or a tag, with a manual approval step. Move the pipeline to the monorepo root. *(OPS-01, OPS-12, OPS-13, HYG-02)* · M
+- [x] **Factories** for the models the new tests need. *(DB-14)* · M
+- [x] **Regression tests for Phase 1.** Login, register, 2FA, reset, logout, token revocation, cross-tenant access per controller, role escalation, and channel authorization. *(TEST-02, TEST-03)* · M–L
+- [x] **Tests for core workflows.** Corrective WO lifecycle and SLA, incidents, work permits, exports, media, notifications. *(TEST-04, TEST-07)* · M
+- [x] **CI gates before deploy.** `composer validate`, `pint --test`, `phpunit`, `composer audit`, frontend `eslint` + `tsc -b` + `vite build` on Linux, `flutter analyze` + `flutter test`. Deploy only from a green `main` or a tag, with a manual approval step. Move the pipeline to the monorepo root. *(OPS-01, OPS-12, OPS-13, HYG-02)* · M
   - [x] **OPS-01, OPS-12, OPS-13 and HYG-02 (P1-02 CI portion).** Add a root GitHub Actions workflow for backend, frontend and mobile checks on pull requests. Backend tests and the Linux web build block regressions. Audit, formatting, lint and mobile checks report their results.
-- [ ] **Safer deploys.** Use release directories with an atomic symlink switch (Deployer/Envoyer style). Back up before migrations, `php artisan down` around non-trivial migrations, run `horizon:terminate` / `queue:restart` and restart Reverb, and keep a rollback command. *(OPS-02, OPS-05, OPS-07)* · M
-- [ ] **Harden the pipeline's SSH and sudo setup.** Pin the server host key instead of `StrictHostKeyChecking=no`, stop printing key lines to the log, and narrow the sudo rules. *(SEC-11, OPS-06)* · S
-- [ ] **Scheduler and jobs.** Add `onOneServer()` + `withoutOverlapping()`, idempotent summary jobs, and a documented cron. *(BE-13, OPS-10, PERF-12)* · S–M
-- [ ] **Configuration.** Move `env()` calls into `config/` files and complete `.env.example`. *(BE-17, OPS-08, OPS-11, OPS-14)* · S
-- [ ] **Observability.** Add error tracking, a `/health` endpoint, rotating logs and structured log context. *(OPS-09, BE-23)* · S
-- [ ] **Front-end test tooling.** Add Vitest + Testing Library for the web app, and replace the Flutter counter test with real bloc and widget tests. *(TEST-05, TEST-06, MOB-21)* · M
+- [x] **Safer deploys.** Use release directories with an atomic symlink switch (Deployer/Envoyer style). Back up before migrations, `php artisan down` around non-trivial migrations, run `horizon:terminate` / `queue:restart` and restart Reverb, and keep a rollback command. *(OPS-02, OPS-05, OPS-07)* · M
+- [x] **Harden the pipeline's SSH and sudo setup.** Pin the server host key instead of `StrictHostKeyChecking=no`, stop printing key lines to the log, and narrow the sudo rules. *(SEC-11, OPS-06)* · S
+- [x] **Scheduler and jobs.** Add `onOneServer()` + `withoutOverlapping()`, idempotent summary jobs, and a documented cron. *(BE-13, OPS-10, PERF-12)* · S–M
+- [x] **Configuration.** Move `env()` calls into `config/` files and complete `.env.example`. *(BE-17, OPS-08, OPS-11, OPS-14)* · S
+- [x] **Observability.** Add error tracking, a `/health` endpoint, rotating logs and structured log context. *(OPS-09, BE-23)* · S
+- [x] **Front-end test tooling.** Add Vitest + Testing Library for the web app, and replace the Flutter counter test with real bloc and widget tests. *(TEST-05, TEST-06, MOB-21)* · M
 - [ ] **Mobile build setup.** Separate dev and prod flavors, and make Gradle work without `key.properties` for debug builds. *(MOB-17, MOB-22)* · M
 
 ### Phase 4 — Month 2: performance and scale
 
-- [ ] Add indexes on `work_orders(status, work_order_type, created_at, completed_at)` plus the composite list filters, `notifications(user_id, read_at)` and `assets(status)`. *(DB-03)* · S
-- [ ] Always paginate lists, with a default `per_page` and a hard cap (for example 100). *(PERF-01, BE-10, SEC-19)* · S
-- [ ] Remove N+1 queries. Eager-load in list endpoints, drop the full audit log from list rows, and enable `Model::preventLazyLoading()` outside production. *(PERF-02)* · M
-- [ ] Batch-load the PPM generator's checklists and category trees, and use a per-year counter instead of a full scan. *(PERF-03)* · M
-- [ ] Aggregate analytics with grouped queries, cap date ranges, and cache with short TTLs. *(PERF-06)* · M
-- [ ] Fix the hot queries: drop `OR is_global` (it's never set) and add a generated column or index for the JSON-path lookup. *(PERF-07)* · S
-- [ ] Remaining backend performance items: search, queued exports, push token caching, the dead `Redis::keys()` cache layer and repeated queries. *(PERF-08, PERF-09, BE-16, PERF-11, BE-12, PERF-13, PERF-14, BE-15)* · S–M each
-- [ ] Frontend: remove the catch-all `vendor-main` `manualChunks` rule, lazy-load the four statically imported pages, and fix the building/floor N+1 requests. *(PERF-FE-01, PERF-FE-02, PERF-FE-03, PERF-FE-05, PERF-FE-06)* · S–M
-- [ ] Mobile: resize photos before upload, fix list pagination, and stop fetching data in `build()`. *(MOB-20, MOB-14, MOB-13)* · S–M
+- [x] Add indexes on `work_orders(status, work_order_type, created_at, completed_at)` plus the composite list filters, `notifications(user_id, read_at)` and `assets(status)`. *(DB-03)* · S
+- [x] Always paginate lists, with a default `per_page` and a hard cap (for example 100). *(PERF-01, BE-10, SEC-19)* · S
+- [x] Remove N+1 queries. Eager-load in list endpoints, drop the full audit log from list rows, and enable `Model::preventLazyLoading()` outside production. *(PERF-02)* · M
+- [x] Batch-load the PPM generator's checklists and category trees, and use a per-year counter instead of a full scan. *(PERF-03)* · M
+- [x] Aggregate analytics with grouped queries, cap date ranges, and cache with short TTLs. *(PERF-06)* · M
+- [x] Fix the hot queries: drop `OR is_global` (it's never set) and add a generated column or index for the JSON-path lookup. *(PERF-07)* · S
+- [x] Remaining backend performance items: search, queued exports, push token caching, the dead `Redis::keys()` cache layer and repeated queries. *(PERF-08, PERF-09, BE-16, PERF-11, BE-12, PERF-13, PERF-14, BE-15)* · S–M each
+- [x] Frontend: remove the catch-all `vendor-main` `manualChunks` rule, lazy-load the four statically imported pages, and fix the building/floor N+1 requests. *(PERF-FE-01, PERF-FE-02, PERF-FE-03, PERF-FE-05, PERF-FE-06)* · S–M
+- [x] Mobile: resize photos before upload, fix list pagination, and stop fetching data in `build()`. *(MOB-20, MOB-14, MOB-13)* · S–M
 
 ### Phase 5 — Months 2–3: platform upgrade
 
