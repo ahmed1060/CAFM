@@ -162,6 +162,22 @@ class WorkOrderTransitionsTest extends TestCase
         $this->assertSame(20, (int) $fresh->sla_frozen_minutes);
     }
 
+    // CC-25: finished work the reviewer gives to another technician counts as open again.
+    public function test_work_in_review_can_go_to_another_technician(): void
+    {
+        $wo = $this->corrective(WorkOrderStatusEnum::PENDING_REVIEW);
+        $wo->update(['completed_at' => now()]);
+        $other = $this->makeUser(UserRoleEnum::TECHNICIAN);
+
+        Sanctum::actingAs($this->admin);
+        $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/assign", ['assigned_to' => $other->id])->assertOk();
+
+        $fresh = $wo->fresh();
+        $this->assertSame(WorkOrderStatusEnum::ASSIGNED, (int) $fresh->status);
+        $this->assertSame($other->id, (int) $fresh->assigned_to);
+        $this->assertNull($fresh->completed_at);
+    }
+
     public function test_every_action_in_the_table_refuses_closed_orders(): void
     {
         foreach (array_keys(WorkOrderTransitions::ALLOWED) as $action) {

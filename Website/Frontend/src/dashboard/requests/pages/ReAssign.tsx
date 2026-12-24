@@ -39,7 +39,7 @@ export default function ReAssign() {
   return (
     <VStack align="start" m={6}>
       <TopBar
-        title="Re-assign to Same Tech"
+        title="Re-assign to Same Technician"
         description={`Work order: ${request?.wo_number || "N/A"} `}
         props={{ flexDir: { base: "column", md: "row" } }}
       />

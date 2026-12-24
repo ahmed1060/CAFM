@@ -160,6 +160,12 @@ class CorrectiveWorkOrderService extends BaseService
             $updates['responded_at'] = now();
         }
 
+        // CC-25: finished work sent to another technician is open again, as with the same one.
+        if ((int) $prevStatus === WorkOrderStatusEnum::PENDING_REVIEW) {
+            $updates['completed_at'] = null;
+            $updates['closed_at'] = null;
+        }
+
         $this->workOrderRepository->update($workOrder, $updates);
 
         // Create or update assignment record (single record per work order)
@@ -953,6 +959,10 @@ class CorrectiveWorkOrderService extends BaseService
                 $old,
                 $new
             );
+        }
+
+        if ((int) $workOrder->department_id !== $slaKeysBefore['department_id']) {
+            WorkOrderNotifier::movedToDepartment($workOrder);
         }
 
         return $workOrder;

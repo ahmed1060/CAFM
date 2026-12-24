@@ -6,6 +6,7 @@ import {
   SimpleGrid,
   Button,
   Flex,
+  Text,
 } from "@chakra-ui/react";
 import { useState } from "react";
 import { useParams } from "react-router";
@@ -40,7 +41,8 @@ export default function CorrectiveAssign() {
   const { data: availableTechnicians, isLoading: isTechniciansLoading } =
     useGetAvailableTechnicians({
       search_key: params.search,
-      department_id: params.department_id || undefined,
+      // The server lists the technicians of the request's own department (P1-32).
+      work_order_id: id,
       page: params.page,
       per_page: params.per_page,
     });
@@ -48,7 +50,8 @@ export default function CorrectiveAssign() {
   const { mutate: assign, isPending: isAssigning } = useAssignTechnician();
 
   const request = requestResponse?.data;
-  const technicians = availableTechnicians?.data?.technicians || [];
+  const technicians: UsersType[] = availableTechnicians?.data?.technicians || [];
+  const currentTechnicianId = request?.assignedTo?.id;
   const meta = availableTechnicians?.data?.meta;
 
   const handleFiltersChange = (newFilters: Partial<typeof params>) => {
@@ -76,7 +79,14 @@ export default function CorrectiveAssign() {
           onFiltersChange={handleFiltersChange}
           count={technicians.length}
           total={meta?.total || 0}
+          fixedDepartment
         />
+
+        {request?.status === 5 && (
+          <Text fontSize="sm" color="fg.muted">
+            {t("corrective.assign.ends_hold")}
+          </Text>
+        )}
 
         {isTechniciansLoading ? (
           <SimpleGrid columns={{ base: 1, md: 2 }} gap={6}>
@@ -88,6 +98,7 @@ export default function CorrectiveAssign() {
           <TechnicianGrid
             technicians={technicians}
             selectedId={selectedTechnician?.id || null}
+            currentId={currentTechnicianId}
             onSelect={setSelectedTechnician}
           />
         ) : (

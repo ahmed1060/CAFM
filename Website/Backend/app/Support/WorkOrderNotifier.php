@@ -60,6 +60,30 @@ final class WorkOrderNotifier
         );
     }
 
+    /**
+     * CC-25: a request came from another department: the new one's supervisors and company
+     * admins hear, as they do for a new request.
+     */
+    public static function movedToDepartment(WorkOrder $workOrder, ?int $actorId = null): void
+    {
+        if ($workOrder->site_id === null || $workOrder->department_id === null) {
+            return;
+        }
+
+        self::send(
+            SiteNotificationRecipients::queryForSiteAndDepartment((int) $workOrder->site_id, (int) $workOrder->department_id)
+                ->whereHas('roles', fn ($r) => $r->whereIn('name', [UserRoleEnum::SUPERVISOR, UserRoleEnum::ADMIN]))
+                ->get(),
+            $workOrder,
+            ['en' => 'Request moved to your department', 'ar' => 'تم نقل طلب إلى قسمك'],
+            [
+                'en' => 'Request ' . $workOrder->wo_number . ' was moved to your department and is waiting for a technician.',
+                'ar' => 'تم نقل الطلب ' . $workOrder->wo_number . ' إلى قسمك وهو في انتظار تكليف فني.',
+            ],
+            $actorId,
+        );
+    }
+
     public static function sentBack(WorkOrder $workOrder, string $remarks, ?int $actorId = null): void
     {
         self::send(

@@ -12,6 +12,7 @@ use App\Enums\UserStatusEnum;
 use App\Enums\WorkOrderPriorityEnum;
 use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
+use App\Events\NotificationEvent;
 use App\Models\Company;
 use App\Models\CompanyDefaultSla;
 use App\Models\Department;
@@ -24,6 +25,7 @@ use Carbon\Carbon;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -94,16 +96,54 @@ class CorrectiveDepartmentIntegrityTest extends TestCase
         $this->assertSame($this->maintenance->id, (int) $order->fresh()->department_id);
     }
 
-    public function test_a_department_scoped_user_cannot_move_a_request_to_another_department(): void
+    // CC-25: before a technician is chosen, a request raised to the wrong department can be moved.
+    public function test_a_supervisor_moves_a_request_waiting_for_assignment_to_another_department(): void
+    {
+        Event::fake([NotificationEvent::class]);
+        $supervisor = $this->makeUser(UserRoleEnum::SUPERVISOR, [$this->maintenance->id]);
+        $sameDepartment = $this->makeUser(UserRoleEnum::SUPERVISOR, [$this->maintenance->id]);
+        $newSupervisor = $this->makeUser(UserRoleEnum::SUPERVISOR, [$this->cleaning->id]);
+        $newAdmin = $this->makeUser(UserRoleEnum::ADMIN, [$this->cleaning->id]);
+        $this->siteSla(WorkOrderPriorityEnum::MEDIUM, 60, 120, $this->cleaning->id);
+        $order = $this->makeOrder(['department_category_id' => $this->civil->id]);
+
+        Carbon::setTestNow('2026-12-15 10:30:00');
+        Sanctum::actingAs($supervisor);
+        $this->putJson("/api/v1/corrective-work-orders/{$order->id}", ['department_id' => $this->cleaning->id])
+            ->assertSuccessful();
+
+        $fresh = $order->fresh();
+        $this->assertSame($this->cleaning->id, (int) $fresh->department_id);
+        $this->assertNull($fresh->department_category_id);
+        $this->assertSame(WorkOrderStatusEnum::SUBMITTED, (int) $fresh->status);
+        $this->assertSame('2026-12-15 12:00:00', $fresh->target_resolution_at->format('Y-m-d H:i:s'), 'The new department\'s SLA, from when it was raised.');
+
+        $told = Event::dispatched(NotificationEvent::class)->map(fn (array $args) => $args[0]->receiver->id)->all();
+        $this->assertEqualsCanonicalizing([$newSupervisor->id, $newAdmin->id], $told);
+        $this->assertNotContains($sameDepartment->id, $told);
+
+        // It is the other department's request now.
+        $this->putJson("/api/v1/corrective-work-orders/{$order->id}", ['department_id' => $this->maintenance->id, 'department_category_id' => $this->civil->id])
+            ->assertForbidden();
+    }
+
+    public function test_the_department_can_only_be_changed_while_the_request_waits_for_assignment(): void
     {
         Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPERVISOR, [$this->maintenance->id]));
-        $order = $this->makeOrder();
 
-        $this->putJson("/api/v1/corrective-work-orders/{$order->id}", ['department_id' => $this->cleaning->id])
+        $held = $this->makeOrder(['status' => WorkOrderStatusEnum::ON_HOLD]);
+        $this->putJson("/api/v1/corrective-work-orders/{$held->id}", ['department_id' => $this->cleaning->id])
             ->assertStatus(422)
             ->assertJsonValidationErrors('department_id');
 
-        $this->assertSame($this->maintenance->id, (int) $order->fresh()->department_id);
+        $technician = $this->makeUser(UserRoleEnum::TECHNICIAN, [$this->maintenance->id]);
+        $assigned = $this->makeOrder(['status' => WorkOrderStatusEnum::ASSIGNED, 'assigned_to' => $technician->id]);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN));
+        $this->putJson("/api/v1/corrective-work-orders/{$assigned->id}", ['department_id' => $this->cleaning->id])
+            ->assertForbidden();
+
+        $this->assertSame($this->maintenance->id, (int) $held->fresh()->department_id);
+        $this->assertSame($this->maintenance->id, (int) $assigned->fresh()->department_id);
     }
 
     public function test_the_backfill_gives_old_requests_and_staff_a_department(): void
@@ -432,11 +472,11 @@ class CorrectiveDepartmentIntegrityTest extends TestCase
         ];
     }
 
-    private function siteSla(int $priority, int $response, int $resolution): SiteServiceSla
+    private function siteSla(int $priority, int $response, int $resolution, ?int $departmentId = null): SiteServiceSla
     {
         return SiteServiceSla::query()->create([
             'site_id' => $this->site->id,
-            'department_id' => $this->maintenance->id,
+            'department_id' => $departmentId ?? $this->maintenance->id,
             'priority' => $priority,
             'response_time_during_minutes' => $response,
             'resolution_time_during_minutes' => $resolution,

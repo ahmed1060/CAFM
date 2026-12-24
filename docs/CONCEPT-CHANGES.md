@@ -29,9 +29,10 @@ It is not a list of every fix. Fixes are in `docs/v2/PHASE-1-LOG.md`, the owner'
 Request raised (site, department, priority) ── SLA times set from the site, or the company default, or none
    Submitted ─ assign ─> Assigned ─ respond ─> Responding ─ start ─> In progress ─ complete ─> Pending review ─ close ─> Closed
                                                        │   ▲                                        │
-                                                    hold   resume, supervisor (CC-24; SLA moves)    └─ send back ─> Reassigned ─> start again
+                                                    hold   resume, supervisor (CC-24; SLA moves)    ├─ same technician ─> Reassigned ─> start again
                                                        ▼   │
                                                       On hold
+   While Submitted, the department can change. On hold or in review, another technician can be assigned (CC-25).
 ```
 
 **PPM (planned maintenance)**
@@ -81,6 +82,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-22](#cc-22) | How a change reaches the development server | 20 Dec 2026 | 🟢 |
 | [CC-23](#cc-23) | Putting a PPM on hold | 24 Dec 2026 | 🟡 |
 | [CC-24](#cc-24) | Who resumes work on hold | 24 Dec 2026 | 🟢 |
+| [CC-25](#cc-25) | Moving a corrective request to another department or technician | 24 Dec 2026 | 🟢 |
 
 ---
 
@@ -387,6 +389,40 @@ Technician: hold ─> On hold ─> the department's supervisors are notified
 **Where.** `App\Support\WorkOrderTransitions::assertMayLeaveHold()` (the one check, on every status change), `OpenPpmController` and `CorrectiveWorkOrderController` (`setOnProgress`), `WorkOrderNotifier::onHoldNeedsResume()` and `resumed()`. Migration `2026_12_24_120200_grant_work_order_resume_permission`. Web: Resume in `OpenPPMView.tsx` and `CorrectiveRequestTable.tsx` (it was called "Re Open" there). Mobile: `on_hold_notice.dart`. Tests: `PpmHoldRulesTest`, `WorkOrderExecutionTest`, `WorkOrderTransitionsTest`, `NotificationAudienceTest`, mobile `fields_agree_test.dart`.
 
 **Going back.** Give the technician role `work_orders.resume` on the role permissions page. No code change is needed on the server or the web; the app shows no Resume button.
+
+<a id="cc-25"></a>
+## CC-25 · Moving a corrective request to another department or technician
+
+**Changed** 24 Dec 2026, by Moez's decision. 🟢
+
+**Before.** The web had no way to change a request's department. The server let supervisors and company admins move one only between their own departments, so a request raised to the wrong department stayed there. After review, the only choice was the same technician. On hold, the web offered no way to change the technician.
+
+**Now.**
+
+| Status | What can be done | Permission |
+|---|---|---|
+| Pending Assignment (the first status) | **Change the department**, and its category when it has any | `corrective_requests.edit` |
+| On hold | **Change the technician.** This ends the hold, as before (CC-24) | `corrective_requests.assign` on the web, `work_orders.assign` on the server |
+| Pending review | **Re-assign to the same technician** (with a reason), or **to a different technician** | the same; sending back to the same technician needs `corrective_requests.change_status` on the server |
+
+- While a request waits for assignment, it can go to **any** department its site offers, not only the user's own. Whoever moves it out of their departments stops seeing it (CC-10).
+- The new department's supervisors and company admins get a notice. The SLA is worked out again from when the request was raised (CC-11).
+- Once a technician is assigned, the department doesn't change.
+- Finished work given to a different technician counts as open again: its completion time is cleared, as with the same technician. The technician taken off is told.
+- The technician page lists the technicians of the request's own department. The current one is marked and can't be chosen.
+
+**Flow.**
+
+```
+Pending Assignment ─ change department ─> Pending Assignment, in the new department (its people are notified)
+On hold ─ change technician ─> Assigned to the new one (the hold ends, deadlines moved by the stopped time)
+Pending review ─ same technician, with a reason ─> Reassigned
+               └ different technician ─> Assigned to the new one
+```
+
+**Where.** `UpdateCorrectiveWorkOrderRequest`, `CorrectiveWorkOrderService` (`update`, `applyAssign`), `WorkOrderNotifier::movedToDepartment()`. Web: `ChangeDepartmentDialog.tsx`, `CorrectiveDetails.tsx`, `CorrectiveAssign.tsx`. Tests: `CorrectiveDepartmentIntegrityTest`, `WorkOrderTransitionsTest`.
+
+**Going back.** Remove the status check in `UpdateCorrectiveWorkOrderRequest::validateDepartmentAndPriority()`, and supervisors and admins are limited to their own departments again.
 
 <a id="cc-13"></a>
 ## CC-13 · Who carries out a work order
