@@ -62,6 +62,22 @@ void main() {
     expect(MachineRules.showsPicker(null), isFalse);
   });
 
+  // IC-11 (owner, 24 Dec): a client user picks only Industrial machines (the server's list holds no
+  // other), so on a Facility site the field is hidden from the client, as in v2. Staff are unchanged.
+  test('a client gets the machine field on Industrial and mixed sites only', () {
+    bool client(int siteDomain) =>
+        MachineRules.showsPicker(hard, siteDomain: siteDomain, industrialOnly: true);
+    expect(client(MachineRules.siteIndustrial), isTrue);
+    expect(client(MachineRules.siteBoth), isTrue);
+    expect(client(MachineRules.siteFacility), isFalse);
+    expect(MachineRules.showsPicker(soft, siteDomain: MachineRules.siteIndustrial, industrialOnly: true), isFalse);
+    // Staff keep the field on a Facility site.
+    expect(MachineRules.showsPicker(hard, siteDomain: MachineRules.siteFacility), isTrue);
+    // The server's flag is read from /assets/options.
+    expect(AssetOptionsMeta.fromJson({'site_domain': 1, 'industrial_only': true}).industrialOnly, isTrue);
+    expect(AssetOptionsMeta.fromJson({}).industrialOnly, isNull);
+  });
+
   test('a request sends the machine fields only when set', () {
     final none = const RequestDto(departmentId: 1, description: 'x').toJson();
     expect(none.containsKey('asset_id'), isFalse);

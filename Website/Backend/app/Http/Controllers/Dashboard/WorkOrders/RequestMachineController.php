@@ -56,6 +56,8 @@ class RequestMachineController extends Controller
         }
 
         $this->guard->assertAtSite($data['asset_id'], (int) $workOrder->site_id);
+        // IC-11: if a client role is ever given this permission, it still picks only an Industrial machine.
+        $this->guard->assertClientMayPick($data['asset_id'], $request->user());
 
         // Decision M2: on a scan-only site a staff correction picked from the list needs a note.
         $change = [

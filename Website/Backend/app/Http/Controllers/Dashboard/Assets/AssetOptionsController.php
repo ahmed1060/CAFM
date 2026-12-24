@@ -41,8 +41,12 @@ class AssetOptionsController extends Controller
         ]);
         $siteId = $this->siteFor($request);
 
+        // IC-11 (owner, 24 Dec): a client user sees only the site's Industrial machines.
+        $industrialOnly = $this->guard->industrialOnly($request->user());
+
         $query = Asset::query()
             ->where('site_id', $siteId)
+            ->when($industrialOnly, fn (Builder $q) => $q->where('asset_domain', \App\Enums\AssetDomainEnum::INDUSTRIAL))
             ->with('parent:id,name,serial_number,industrial_level,parent_id', 'parent.parent:id,name,serial_number')
             ->orderBy('serial_number');
 
@@ -69,6 +73,8 @@ class AssetOptionsController extends Controller
                 'require_machine_scan' => (bool) \App\Models\Site::query()->whereKey($siteId)->value('require_machine_scan'),
                 // Owner decision #11 (Dec 22): the form asks Facility or Industrial only on a Both site with no asset.
                 'site_domain' => app(\App\Services\Industrial\SiteDomainGuard::class)->siteDomain($siteId !== null ? (int) $siteId : null),
+                // IC-11: the list holds Industrial machines only; on a Facility site the form shows no picker.
+                'industrial_only' => $industrialOnly,
             ],
         ]);
     }
@@ -89,6 +95,8 @@ class AssetOptionsController extends Controller
 
         $asset = Asset::query()
             ->where('site_id', $siteId)
+            // IC-11: a client user finds only Industrial machines; any other sticker says nothing.
+            ->when($this->guard->industrialOnly($request->user()), fn (Builder $q) => $q->where('asset_domain', \App\Enums\AssetDomainEnum::INDUSTRIAL))
             ->with('parent:id,name,serial_number,industrial_level,parent_id', 'parent.parent:id,name,serial_number')
             ->find($data['id']);
 

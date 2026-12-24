@@ -117,7 +117,12 @@ class AssetOptionsMeta {
   @JsonKey(name: 'site_domain')
   final int? siteDomain;
 
-  const AssetOptionsMeta({this.requireMachineScan, this.siteDomain});
+  /// IC-11 (owner, 24 Dec): the list holds Industrial machines only (a client user), so on a
+  /// Facility site the form shows no machine field, as in v2.
+  @JsonKey(name: 'industrial_only')
+  final bool? industrialOnly;
+
+  const AssetOptionsMeta({this.requireMachineScan, this.siteDomain, this.industrialOnly});
 
   factory AssetOptionsMeta.fromJson(Map<String, dynamic> json) =>
       _$AssetOptionsMetaFromJson(json);

@@ -169,6 +169,35 @@ class MachineOnRequestGuard
         return $industrial && $hard;
     }
 
+    /**
+     * Owner, 24 Dec 2026 (M1 on V7, IC-11): a client user may put only an Industrial machine on a
+     * request. Facility requests stay as in V2, where the client picks no asset (PR 101). Staff
+     * are unchanged and may pick any asset at the site.
+     */
+    public function industrialOnly(User $user): bool
+    {
+        return $user->hasRole(\App\Enums\UserRoleEnum::CLIENT_USER);
+    }
+
+    /**
+     * The asset a client user sends on a request must be Industrial (IC-11).
+     *
+     * @throws ValidationException
+     */
+    public function assertClientMayPick(mixed $assetId, User $user): void
+    {
+        if ($assetId === null || $assetId === '' || ! $this->industrialOnly($user)) {
+            return;
+        }
+
+        $industrial = (int) Asset::query()->whereKey((int) $assetId)->value('asset_domain') === \App\Enums\AssetDomainEnum::INDUSTRIAL;
+        if (! $industrial) {
+            throw ValidationException::withMessages([
+                'asset_id' => 'A client can put only an Industrial machine on a request.',
+            ]);
+        }
+    }
+
     /** Staff may pick the machine from the list on a scan-only site (damaged sticker), with a note. */
     public function isStaff(User $user): bool
     {
