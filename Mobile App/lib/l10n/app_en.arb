@@ -160,7 +160,6 @@
   "view_tasks": "View tasks",
   "scan_qr_code": "Scan QR Code",
   "scan_hint": "Point your camera at a QR code",
-  "scan_hint_tap": "Tap the viewfinder to simulate a scan",
   "code_detected": "Code detected",
   "proceed": "Proceed",
   "scan_again": "Scan Again",
@@ -385,7 +384,7 @@
   "offlineChangesFailedHint": "The server refused them. Tap to see why, then redo them online.",
   "offlineChangesDismiss": "Dismiss",
   "fieldRequired": "This field is required",
-  "departmentCategory": "Category (optional)",
+  "departmentCategory": "Category",
   "enumAssetStatusOperational": "Operational",
   "enumAssetStatusUnderMaintenance": "Under Maintenance",
   "enumAssetStatusOffline": "Offline",
@@ -449,5 +448,7 @@
   "workOnHoldWaiting": "This work is on hold. A supervisor has to resume it before you can go on.",
   "ppmHoldAskMoreTime": "Ask for more time",
   "ppmHoldNewEnd": "New expected end",
-  "ppmHoldMoreTimeSent": "Your request for more time was sent to the supervisor"
+  "ppmHoldMoreTimeSent": "Your request for more time was sent to the supervisor",
+  "orderSentForReview": "The work is done and sent for review",
+  "completeTasksFirst": "Please complete the required tasks first"
 }

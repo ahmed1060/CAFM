@@ -88,6 +88,8 @@ class MaintenanceTasks {
   final Name? name;
   final String? description;
   final bool? required;
+  // The server has sent both 0/1 and false/true.
+  @JsonKey(fromJson: MaintenanceTasks.flag)
   final int? completed;
   final int? order;
 
@@ -103,6 +105,12 @@ class MaintenanceTasks {
 
   factory MaintenanceTasks.fromJson(Map<String, dynamic> json) =>
       _$MaintenanceTasksFromJson(json);
+
+  static int? flag(Object? value) => switch (value) {
+    final bool done => done ? 1 : 0,
+    final num done => done.toInt(),
+    _ => null,
+  };
 
   Map<String, dynamic> toJson() => _$MaintenanceTasksToJson(this);
 }

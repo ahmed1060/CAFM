@@ -239,14 +239,6 @@ class _ScanSplashPageState extends State<ScanSplashPage>
                           letterSpacing: 0.2,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        AppLocalizations.of(context)!.scan_hint_tap,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.white.withOpacity(0.38),
-                          fontSize: 11.sp,
-                        ),
                       ),
                     ],
                   ),

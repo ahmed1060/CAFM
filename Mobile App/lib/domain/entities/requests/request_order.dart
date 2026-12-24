@@ -1,9 +1,11 @@
 import 'dart:developer';
 
+import 'package:flutter/widgets.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 import '../../../core/utils/enums.dart';
 import '../orders/order.dart';
+import 'department_response.dart';
 
 part 'request_order.g.dart';
 
@@ -38,6 +40,13 @@ class RequestOrder {
   final List<RequestMedia>? media;
   @JsonKey(name: 'created_at')
   final String? createdAt;
+  @JsonKey(fromJson: WorkOrderDepartment.fromJsonOrNull)
+  final WorkOrderDepartment? department;
+  // The list sends the department's name alone.
+  @JsonKey(name: 'department_name', fromJson: Name.fromJsonOrNull)
+  final Name? departmentName;
+  @JsonKey(name: 'department_category')
+  final DepartmentCategory? departmentCategory;
 
   const RequestOrder({
     this.id,
@@ -60,6 +69,9 @@ class RequestOrder {
     this.assignmentHistory,
     this.media,
     this.createdAt,
+    this.department,
+    this.departmentName,
+    this.departmentCategory,
   });
 
   factory RequestOrder.fromJson(Map<String, dynamic> json) =>
@@ -69,6 +81,19 @@ class RequestOrder {
 
   MaintenanceCategoryEnum? get maintenanceCategory => MaintenanceCategoryEnum.fromIdOrNull(maintenanceCategoryId);
   ServiceTypeEnum? get serviceType => ServiceTypeEnum.fromIdOrNull(serviceTypeId);
+
+  /// Department and category; requests made before departments show their old type.
+  String categoryText(BuildContext context) {
+    final names = [
+      (department?.name ?? departmentName)?.getName(context),
+      departmentCategory?.name?.getName(context),
+    ].where((name) => name != null && name.isNotEmpty);
+    if (names.isNotEmpty) return names.join(' • ');
+    return [
+      serviceType?.getName(context),
+      maintenanceCategory?.getName(context),
+    ].whereType<String>().join(' • ');
+  }
 }
 
 @JsonSerializable()
@@ -80,6 +105,7 @@ class Site {
   @JsonKey(name: 'site_type')
   final int? siteType;
   final int? status;
+  @JsonKey(fromJson: Address.fromJsonOrNull)
   final Address? address;
   final String? city;
   final String? country;
@@ -117,6 +143,10 @@ class Address {
 
   factory Address.fromJson(Map<String, dynamic> json) =>
       _$AddressFromJson(json);
+
+  /// A site without an address comes from the server as `[]`, not null.
+  static Address? fromJsonOrNull(Object? json) =>
+      json is Map<String, dynamic> ? Address.fromJson(json) : null;
 
   Map<String, dynamic> toJson() => _$AddressToJson(this);
 }

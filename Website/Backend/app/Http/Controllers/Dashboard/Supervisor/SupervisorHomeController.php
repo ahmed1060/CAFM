@@ -57,7 +57,7 @@ class SupervisorHomeController extends Controller
         $unassignedTasks = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
             ->whereNull('assigned_to')
-            ->with('site')
+            ->with(['site', 'department'])
             ->orderByDesc('updated_at')
             ->orderByDesc('created_at')
             ->limit(5)
@@ -211,7 +211,7 @@ class SupervisorHomeController extends Controller
 
         $query = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
-            ->with(['site', 'assignedTo'])
+            ->with(['site', 'department', 'assignedTo'])
             ->orderByDesc('updated_at')
             ->orderByDesc('created_at');
 
@@ -303,7 +303,7 @@ class SupervisorHomeController extends Controller
         }
 
         $workOrder = WorkOrder::query()->departmentVisibleTo()
-            ->with(['site', 'assignedTo'])
+            ->with(['site', 'department', 'assignedTo'])
             ->find($id);
 
         if (! $workOrder) {

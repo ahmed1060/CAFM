@@ -36,6 +36,12 @@ class WorkTypeInfoWidget extends StatelessWidget {
           _row(AppLocalizations.of(context)!.service_type, order.orderType?.getName(context)??''),
           _row(AppLocalizations.of(context)!.asset_equipment, order.asset?.name?.getName(context)??''),
           _row(AppLocalizations.of(context)!.site, order.site?.name?.getName(context)??''),
+          for (final (label, value) in [
+            (AppLocalizations.of(context)!.location, order.subLocation),
+            (AppLocalizations.of(context)!.department, order.department?.name?.getName(context)),
+            (AppLocalizations.of(context)!.description, order.description),
+          ])
+            if (value != null && value.isNotEmpty) _row(label, value),
 
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

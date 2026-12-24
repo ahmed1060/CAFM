@@ -26,7 +26,6 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
   static const Color primaryGreen  = AppColors.success;
   static const Color lightGreen    = AppColors.successLight;
   static const Color lightBlue     = AppColors.secondarySurface;
-  static const Color primaryRed    = AppColors.error;
   static const Color textPrimary   = AppColors.gray900;
   static const Color textSecondary = AppColors.textSecondary;
   static const Color pageBg        = AppColors.gray50;
@@ -79,48 +78,6 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Two-Factor Authentication ──
-          _SectionCard(
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: const BoxDecoration(
-                      color: AppColors.statusInProgressBg, shape: BoxShape.circle),
-                  child: const Icon(Icons.shield_outlined,
-                      color: AppColors.statusInProgressText, size: 22),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(l10n.twoFactorAuth,
-                          style: TextStyle(
-                              fontSize: 15.sp,
-                              fontWeight: FontWeight.w700,
-                              color: textPrimary)),
-                      const SizedBox(height: 3),
-                      Text(l10n.twoFactorSubtitle,
-                          style: TextStyle(
-                              fontSize: 13.sp, color: textSecondary)),
-                    ],
-                  ),
-                ),
-                Switch(
-                  value: overview.twoFactor?.enabled == true,
-                  onChanged: (val) {},
-                  activeColor: primaryGreen,
-                  inactiveThumbColor: AppColors.white,
-                  inactiveTrackColor: AppColors.gray300,
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
           // ── Account Credentials ──
           _SectionCard(
             child: Column(
@@ -135,7 +92,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                 _CredentialRow(
                   icon: Icons.lock_outline_rounded,
                   title: l10n.password,
-                  subtitle: l10n.passwordLastChanged,
+                  subtitle: '',
                   onTap: () {
                     context.router.push(const ChangePasswordRoute());
                   },
@@ -189,11 +146,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                     badge: value.isCurrent == true? _Badge(
                         label: l10n.current,
                         color: primaryGreen,
-                        bg: lightGreen) : Text(l10n.revoke,
-                        style: TextStyle(
-                            color: primaryRed,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15.sp)),
+                        bg: lightGreen) : const SizedBox.shrink(),
                   );
                 }),
               ],
@@ -229,7 +182,6 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                 const SizedBox(height: 12),
                 ...[
                   l10n.tip1,
-                  l10n.tip2,
                   l10n.tip3,
                   l10n.tip4,
                 ].map(

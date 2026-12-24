@@ -110,13 +110,9 @@ class _ManagerAnalyticsPageState extends State<ManagerAnalyticsPage> {
                   children: [
                     _statItem(
                       AppLocalizations.of(context)!.avg_response,
-                      "${analyticesResponse.avgResponse}h",
+                      // The server's text already has its unit ("1.5h").
+                      analyticesResponse.avgResponse ?? '',
                       AppColors.secondary,
-                    ),
-                    _statItem(
-                      AppLocalizations.of(context)!.uptime,
-                      "0%",
-                      AppColors.success,
                     ),
                   ],
                 ),
@@ -154,48 +150,6 @@ class _ManagerAnalyticsPageState extends State<ManagerAnalyticsPage> {
                   "${analyticesResponse.workDistribution?.correctiveMaintenance?.count ?? 0} (${analyticesResponse.workDistribution?.correctiveMaintenance?.percentage ?? 0}%)",
                   (analyticesResponse.workDistribution?.correctiveMaintenance?.percentage??0)/100,
                   AppColors.warning,
-                ),
-
-                _progressItem(
-                  AppLocalizations.of(context)!.emergency,
-                  "0 (0.0%)",
-                  0.0,
-                  AppColors.error,
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          /// COST TRENDS
-          _card(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                 Text(
-                  AppLocalizations.of(context)!.cost_trends,
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.darkText,
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                _progressItem(
-                  AppLocalizations.of(context)!.labor,
-                  AppLocalizations.of(context)!.eGP(0.0),
-                  0.0,
-                  AppColors.primary,
-                ),
-
-                _progressItem(
-                  AppLocalizations.of(context)!.parts_materials,
-                  AppLocalizations.of(context)!.eGP(0.0),
-                  0.0,
-                  AppColors.textSecondary,
                 ),
               ],
             ),

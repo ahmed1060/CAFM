@@ -88,6 +88,21 @@ class TechnicianDepartmentsTest extends TestCase
         $this->assertArrayHasKey('specialty', $technician);
     }
 
+    public function test_supervisor_tasks_say_which_department_they_belong_to(): void
+    {
+        Sanctum::actingAs($this->supervisor);
+        $order = $this->makeOrder();
+        $order->forceFill(['assigned_to' => null, 'department_id' => $this->maintenance->id])->save();
+        $department = ['id' => $this->maintenance->id, 'name' => ['en' => 'Maintenance', 'ar' => 'الصيانة']];
+
+        $home = collect($this->getJson('/api/v1/supervisor/home')->assertOk()->json('unassigned_tasks'))->firstWhere('id', $order->id);
+        $task = collect($this->getJson('/api/v1/supervisor/tasks')->assertOk()->json('data'))->firstWhere('id', $order->id);
+
+        $this->assertEquals($department, $home['department']);
+        $this->assertEquals($department, $task['department']);
+        $this->assertEquals($department, $this->getJson("/api/v1/supervisor/task-details/{$order->id}")->assertOk()->json('task.department'));
+    }
+
     public function test_members_list_every_department_of_each_technician(): void
     {
         Sanctum::actingAs($this->supervisor);

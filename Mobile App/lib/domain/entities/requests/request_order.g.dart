@@ -43,6 +43,13 @@ RequestOrder _$RequestOrderFromJson(Map<String, dynamic> json) => RequestOrder(
       ?.map((e) => RequestMedia.fromJson(e as Map<String, dynamic>))
       .toList(),
   createdAt: json['created_at'] as String?,
+  department: WorkOrderDepartment.fromJsonOrNull(json['department']),
+  departmentName: Name.fromJsonOrNull(json['department_name']),
+  departmentCategory: json['department_category'] == null
+      ? null
+      : DepartmentCategory.fromJson(
+          json['department_category'] as Map<String, dynamic>,
+        ),
 );
 
 Map<String, dynamic> _$RequestOrderToJson(RequestOrder instance) =>
@@ -67,6 +74,9 @@ Map<String, dynamic> _$RequestOrderToJson(RequestOrder instance) =>
       'status_history': instance.assignmentHistory,
       'media': instance.media,
       'created_at': instance.createdAt,
+      'department': instance.department,
+      'department_name': instance.departmentName,
+      'department_category': instance.departmentCategory,
     };
 
 Site _$SiteFromJson(Map<String, dynamic> json) => Site(
@@ -77,9 +87,7 @@ Site _$SiteFromJson(Map<String, dynamic> json) => Site(
       : Name.fromJson(json['name'] as Map<String, dynamic>),
   siteType: (json['site_type'] as num?)?.toInt(),
   status: (json['status'] as num?)?.toInt(),
-  address: json['address'] == null
-      ? null
-      : Address.fromJson(json['address'] as Map<String, dynamic>),
+  address: Address.fromJsonOrNull(json['address']),
   city: json['city'] as String?,
   country: json['country'] as String?,
   latitude: (json['latitude'] as num?)?.toDouble(),

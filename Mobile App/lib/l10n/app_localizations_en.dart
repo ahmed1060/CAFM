@@ -492,9 +492,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scan_hint => 'Point your camera at a QR code';
 
   @override
-  String get scan_hint_tap => 'Tap the viewfinder to simulate a scan';
-
-  @override
   String get code_detected => 'Code detected';
 
   @override
@@ -1132,7 +1129,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldRequired => 'This field is required';
 
   @override
-  String get departmentCategory => 'Category (optional)';
+  String get departmentCategory => 'Category';
 
   @override
   String get enumAssetStatusOperational => 'Operational';
@@ -1325,4 +1322,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ppmHoldMoreTimeSent => 'Your request for more time was sent to the supervisor';
+
+  @override
+  String get orderSentForReview =>
+      'The work is done and sent for review';
+
+  @override
+  String get completeTasksFirst =>
+      'Please complete the required tasks first';
 }

@@ -41,6 +41,8 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
   List<CheckListItem> checkListTasks = [];
   bool allCheckListCompleted = false;
   final List<String> _uploadedPhotos = [];
+  // From the page that opened this one: the details answer did not always say it.
+  bool get _isPpm => widget.workType == 1;
 
   @override
   void initState() {
@@ -158,9 +160,9 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                     ),
                   ),
                   onPressed: () {
-                    if (!allCheckListCompleted && order.workOrderType == 1) {
+                    if (!allCheckListCompleted && _isPpm) {
                       AlertMessages(context).showWarningDialog(
-                        AppLocalizations.of(context)!.enter_description_message,
+                        AppLocalizations.of(context)!.completeTasksFirst,
                       );
                       return;
                     }
@@ -170,7 +172,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                       );
                       return;
                     }
-                    if (order.workOrderType == 1) {
+                    if (_isPpm) {
                       ordersBloc.add(
                         CompletePpmOrderEvent(
                           order.id ?? 0,
@@ -230,7 +232,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
             ],
             if (order.status == WorkOrderStatusEnum.onHold.id)
               OnHoldNotice(
-                isPpm: order.workOrderType == 1,
+                isPpm: _isPpm,
                 onAskMoreTime: () => _showMoreTimeDialog(context, order),
               ),
           ],
@@ -246,7 +248,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
       loading.hide();
       AlertMessages(
         context,
-      ).showAlertSuccess(AppLocalizations.of(context)!.request_created_message);
+      ).showAlertSuccess(AppLocalizations.of(context)!.orderSentForReview);
     } else if (state is OrderHoldLoaded) {
       loading.hide();
       AlertMessages(
@@ -311,7 +313,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
     final TextEditingController remarkController = TextEditingController();
     final TextEditingController reasonController = TextEditingController();
     // CC-23: a PPM is held as spare part or other reason, with an expected end.
-    final isPpm = order.workOrderType == 1;
+    final isPpm = _isPpm;
     String reasonCode = 'spare_part';
     DateTime? expectedUntil;
     var showErrors = false;

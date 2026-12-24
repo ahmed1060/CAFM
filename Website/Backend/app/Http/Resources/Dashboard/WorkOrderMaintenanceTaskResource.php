@@ -45,7 +45,8 @@ class WorkOrderMaintenanceTaskResource extends JsonResource
             'description' => $this->onWorkOrder('description'),
             'required' => (bool) $this->onWorkOrder('required'),
             'order' => $this->onWorkOrder('order'),
-            'completed' => $this->pivot->completed ?? false,
+            // 0 or 1, never true/false: the published mobile apps read a number and can't open the PPM otherwise.
+            'completed' => (int) ($this->pivot->completed ?? 0),
             'completed_at' => $completedAt,
             'completed_by' => $this->pivot->completed_by ?? null,
             'completed_by_user' => $this->when($this->pivot && $this->pivot->completed_by, function () {

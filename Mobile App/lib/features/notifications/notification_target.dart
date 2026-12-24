@@ -5,7 +5,7 @@ import '../../core/utils/enums.dart';
 
 /// Where tapping a notification goes, from its reference kind (P1-35, contract C5).
 /// Null means the notification opens nothing: the app has no screen for it
-/// (incidents and sites are on the web only, `other` points at nothing).
+/// (incidents, sites and users are on the web only, `other` points at nothing).
 PageRouteInfo? notificationTarget({
   required String? kind,
   required int? referenceId,
@@ -23,9 +23,6 @@ PageRouteInfo? notificationTarget({
       return role == UserRoleEnum.clientUser
           ? null
           : OrderDetailsRoute(orderId: id, workType: 1);
-    case 'user':
-      // A user waiting for approval: the user list, for those who manage users.
-      return role == UserRoleEnum.admin ? const UserManagementRoute() : null;
     default:
       return null;
   }

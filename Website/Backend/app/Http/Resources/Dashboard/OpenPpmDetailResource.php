@@ -43,6 +43,8 @@ class OpenPpmDetailResource extends JsonResource
         return [
             'id' => $this->id,
             'wo_number' => $this->wo_number,
+            // The mobile app chooses the PPM or the corrective address by it.
+            'work_order_type' => $this->work_order_type,
             'ppm_plan_id' => $this->ppm_plan_id,
             'ppm_due_date' => $this->ppm_due_date?->toDateString(),
             'status' => $this->status,
