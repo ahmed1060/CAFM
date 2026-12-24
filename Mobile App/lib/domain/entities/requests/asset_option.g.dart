@@ -67,12 +67,14 @@ AssetOptionsMeta _$AssetOptionsMetaFromJson(Map<String, dynamic> json) =>
     AssetOptionsMeta(
       requireMachineScan: json['require_machine_scan'] as bool?,
       siteDomain: (json['site_domain'] as num?)?.toInt(),
+      industrialOnly: json['industrial_only'] as bool?,
     );
 
 Map<String, dynamic> _$AssetOptionsMetaToJson(AssetOptionsMeta instance) =>
     <String, dynamic>{
       'require_machine_scan': instance.requireMachineScan,
       'site_domain': instance.siteDomain,
+      'industrial_only': instance.industrialOnly,
     };
 
 AssetOptionsResponse _$AssetOptionsResponseFromJson(

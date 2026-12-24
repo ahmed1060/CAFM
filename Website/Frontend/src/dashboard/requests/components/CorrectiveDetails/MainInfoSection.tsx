@@ -7,7 +7,9 @@ import {
   SimpleGrid,
   VStack,
 } from "@chakra-ui/react";
+import { useState } from "react";
 import { Link } from "react-router";
+import { ChangeDepartmentDialog } from "./ChangeDepartmentDialog";
 import { useTranslation } from "react-i18next";
 import { DetailRow } from "./DetailRow";
 import type { CorrectiveRequestType } from "../../types/requests.types";
@@ -32,6 +34,7 @@ export const MainInfoSection = ({
 }: MainInfoSectionProps) => {
   const { checkPermission } = usePermissions();
   const { t } = useTranslation("requests");
+  const [isChangingDepartment, setIsChangingDepartment] = useState(false);
   const typeData = workOrderTypes.find(
     (t) => t.value === String(request?.service_type),
   );
@@ -145,6 +148,22 @@ export const MainInfoSection = ({
             </VStack>
           </VStack>
         </GridItem>
+
+        {request?.status === 1 &&
+          !request.assignedTo &&
+          checkPermission("corrective_requests.edit") && (
+            <GridItem colSpan={{ base: 1, md: 2 }}>
+              <Button w="full" size="lg" variant="outline" onClick={() => setIsChangingDepartment(true)}>
+                {t("corrective.details.change_department.title")}
+              </Button>
+              {isChangingDepartment && (
+                <ChangeDepartmentDialog
+                  request={request}
+                  onClose={() => setIsChangingDepartment(false)}
+                />
+              )}
+            </GridItem>
+          )}
 
         {request?.status === 1 &&
           checkPermission("corrective_requests.assign") && (

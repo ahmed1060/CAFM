@@ -244,6 +244,15 @@
       "none_selected": "No department is ticked, so no new request can be raised at this site.",
       "inactive": "Inactive",
       "save": "Save departments"
+    },
+    "asset_categories": {
+      "title": "Asset categories used",
+      "description": "New assets, checklists and work permits at this site can only use the categories, sub categories and types ticked here. What is already saved stays as it is.",
+      "none": "No asset category has been added to the system yet.",
+      "none_selected": "No category is ticked, so no asset with a category can be added at this site.",
+      "expand": "Show what is under {{name}}",
+      "collapse": "Hide what is under {{name}}",
+      "save": "Save categories"
     }
   },
   "messages": {

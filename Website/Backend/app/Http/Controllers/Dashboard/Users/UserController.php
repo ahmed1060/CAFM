@@ -631,7 +631,8 @@ class UserController extends Controller
         abort_if($user->is_system, 404, 'User not found');
         $this->authorize('manage', $user);
         $data = $request->validated();
-        $user = $this->userService->update($user, ['status' => $data['status']]);
+        // CC-28: the same path as the edit form, so a technician's open work is handed back or flagged.
+        $user = $this->userService->updateUser($user, ['status' => $data['status']]);
 
         return $this->responseResource(
             UserResource::make($user),

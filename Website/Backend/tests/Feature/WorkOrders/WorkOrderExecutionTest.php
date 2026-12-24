@@ -73,7 +73,16 @@ class WorkOrderExecutionTest extends TestCase
 
         $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/start")->assertOk();
         $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/set-on-hold", ['reason' => 'Waiting for part', 'remarks' => 'Ordered'])->assertOk();
+        // CC-24: on hold, only someone with work_orders.resume goes on.
+        $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/set-on-progress")->assertForbidden();
+        $this->postJson("/api/v1/work-orders/{$wo->id}/set-on-progress")->assertForbidden();
+        $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/start")->assertForbidden();
+        $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/complete", [])->assertForbidden();
+        $this->assertSame(WorkOrderStatusEnum::ON_HOLD, (int) $wo->fresh()->status);
+
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPERVISOR));
         $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/set-on-progress")->assertOk();
+        Sanctum::actingAs($tech);
         // Reaches the completion rules (photo required), not the permission layer.
         $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/complete", [])->assertStatus(422);
     }
@@ -89,7 +98,10 @@ class WorkOrderExecutionTest extends TestCase
         $this->putJson("/api/v1/work-orders/{$wo->id}/tasks/{$task->id}")->assertOk();
         $this->postJson("/api/v1/work-orders/{$wo->id}/spare-parts", ['part_name' => 'Filter', 'quantity' => 1])->assertSuccessful();
         $this->postJson("/api/v1/open-ppms/{$wo->id}/set-on-hold", ['reason' => 'No access', 'remarks' => 'Locked room'])->assertOk();
+        $this->postJson("/api/v1/open-ppms/{$wo->id}/set-on-progress")->assertForbidden();
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPERVISOR));
         $this->postJson("/api/v1/open-ppms/{$wo->id}/set-on-progress")->assertOk();
+        Sanctum::actingAs($tech);
         // Reaches the completion rules (photo required), not the permission layer.
         $this->postJson("/api/v1/open-ppms/{$wo->id}/complete", [])->assertStatus(422);
     }

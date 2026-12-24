@@ -6,6 +6,7 @@ use App\Models\Asset;
 use App\Models\Checklist;
 use App\Models\PpmPlan;
 use App\Repositories\ChecklistRepository;
+use App\Support\SiteAssetCategories;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -91,6 +92,16 @@ class ChecklistService extends BaseService
 
         foreach (array_diff($siteIds, $currentSiteIds) as $siteId) {
             Gate::authorize('access-site', (int) $siteId);
+        }
+
+        // CC-27: a new category must be used at every site; the same category only at added sites.
+        if ($assetId === null) {
+            $categoryId = array_key_exists('category_id', $data) ? $data['category_id'] : $checklist?->category_id;
+            $sameCategory = $checklist !== null && (int) $categoryId === (int) $checklist->category_id;
+            SiteAssetCategories::assertOffered(
+                $categoryId !== null ? (int) $categoryId : null,
+                array_values($sameCategory ? array_diff($siteIds, $currentSiteIds) : $siteIds)
+            );
         }
 
         if ($checklist !== null) {

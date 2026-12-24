@@ -10,6 +10,20 @@
     "per_page": "عدد العناصر",
     "showing": "عرض"
   },
+  "technician_unavailable": {
+    "badge": "الفني غير متاح، أعد التكليف",
+    "title": "الفني لم يعد متاحًا، ويلزم تكليف فني آخر.",
+    "assign": "كلّف فنيًا حتى يستمر العمل.",
+    "on_hold": "يظل العمل متوقفًا مؤقتًا. كلّف فنيًا ثم استأنف العمل.",
+    "reasons": {
+      "technician_left_site": "لم يعد يعمل في هذا الموقع.",
+      "technician_not_active": "الحساب لم يعد نشطًا.",
+      "technician_deleted": "تم حذف الحساب.",
+      "technician_role_changed": "لم يعد فنيًا.",
+      "plan_moved_department": "انتقلت خطة الصيانة الوقائية إلى قسم لا يعمل به.",
+      "other": "لم يعد بإمكانه تنفيذ هذا العمل."
+    }
+  },
   "table": {
     "actions": "الإجراءات",
     "selected_count": "تم تحديد {{count}}",

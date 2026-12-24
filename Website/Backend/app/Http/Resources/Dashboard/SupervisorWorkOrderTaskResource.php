@@ -28,6 +28,10 @@ class SupervisorWorkOrderTaskResource extends JsonResource
                     'name' => $this->site->getTranslations('name'),
                 ];
             }),
+            'department' => $this->whenLoaded('department', fn () => $this->department ? [
+                'id' => $this->department->id,
+                'name' => $this->department->getTranslations('name'),
+            ] : null),
             'priority' => [
                 'value' => $this->priority,
                 'label' => WorkOrderPriorityEnum::labels()[$this->priority] ?? null,

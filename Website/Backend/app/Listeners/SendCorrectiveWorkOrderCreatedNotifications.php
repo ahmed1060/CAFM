@@ -48,8 +48,11 @@ class SendCorrectiveWorkOrderCreatedNotifications implements ShouldQueue
             event(new NotificationEvent(
                 receiver: $receiver,
                 sender: $creator ?? $receiver,
-                title: 'New corrective request created',
-                content: 'A new corrective work order ' . $workOrder->wo_number . ' has been created for your site.',
+                title: ['en' => 'New corrective request created', 'ar' => 'تم إنشاء طلب تصحيحي جديد'],
+                content: [
+                    'en' => 'A new corrective work order ' . $workOrder->wo_number . ' has been created for your site.',
+                    'ar' => 'تم إنشاء أمر عمل تصحيحي جديد ' . $workOrder->wo_number . ' في موقعك.',
+                ],
                 reference: $workOrder,
                 sendEmail: true
             ));

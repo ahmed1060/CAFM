@@ -47,10 +47,15 @@ class Kpis {
   final int? openPpmsPending;
   @JsonKey(name: 'open_corrective_pending')
   final int? openCorrectivePending;
-  @JsonKey(name: 'completed_this_month')
-  final int? completedThisMonth;
-  @JsonKey(name: 'sla_breaches')
-  final int? slaBreaches;
+  // The server counts PPM and corrective apart, for this month by default.
+  @JsonKey(name: 'completed_ppm')
+  final int? completedPpm;
+  @JsonKey(name: 'completed_corrective')
+  final int? completedCorrective;
+  @JsonKey(name: 'ppm_sla_breaches')
+  final int? ppmSlaBreaches;
+  @JsonKey(name: 'corrective_sla_breaches')
+  final int? correctiveSlaBreaches;
   @JsonKey(name: 'active_assets')
   final int? activeAssets;
   @JsonKey(name: 'active_users')
@@ -59,11 +64,22 @@ class Kpis {
   const Kpis({
     this.openPpmsPending,
     this.openCorrectivePending,
-    this.completedThisMonth,
-    this.slaBreaches,
+    this.completedPpm,
+    this.completedCorrective,
+    this.ppmSlaBreaches,
+    this.correctiveSlaBreaches,
     this.activeAssets,
     this.activeUsers,
   });
+
+  /// Open work: PPMs and corrective requests, the same pair as the web dashboard's open cards.
+  int? get pending => _sum(openPpmsPending, openCorrectivePending);
+
+  int? get completedThisMonth => _sum(completedPpm, completedCorrective);
+
+  int? get slaBreaches => _sum(ppmSlaBreaches, correctiveSlaBreaches);
+
+  static int? _sum(int? a, int? b) => a == null && b == null ? null : (a ?? 0) + (b ?? 0);
 
   factory Kpis.fromJson(Map<String, dynamic> json) =>
       _$KpisFromJson(json);

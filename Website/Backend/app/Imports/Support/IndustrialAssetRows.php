@@ -195,7 +195,7 @@ class IndustrialAssetRows
             return null;
         }
         $rowData = $importer->readRow($sheet, $row);
-        $data = $importer->mapRowToAssetData($rowData);
+        $data = $importer->mapRowToAssetData($rowData, $options['site_id'] ?? null);
         if (isset($options['site_id'])) {
             $data['site_id'] = $options['site_id'];
         }

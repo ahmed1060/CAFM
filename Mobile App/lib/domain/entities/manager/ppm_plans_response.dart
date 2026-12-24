@@ -34,6 +34,7 @@ class PpmPlan {
   final Completion? completion;
   @JsonKey(name: 'estimated_duration')
   final int? estimatedDuration;
+  @JsonKey(fromJson: Name.fromJsonOrNull)
   final Name? description;
   @JsonKey(name: 'site_id')
   final int? siteId;
@@ -92,7 +93,7 @@ class Site {
   @JsonKey(name: 'company_id')
   final int? companyId;
   final Name? name;
-  @JsonKey(name: 'client_name')
+  @JsonKey(name: 'client_name', fromJson: Name.fromJsonOrNull)
   final Name? clientName;
 
   const Site({

@@ -50,6 +50,8 @@ class _AddRequestPageState extends State<AddRequestPage> {
   // Site domain (Dec 22): read once from /assets/options; a Both site asks for the request's
   // domain when no machine is chosen.
   int? _siteDomain;
+  // IC-11: the server lists only Industrial machines for this user (a client).
+  bool _industrialOnly = false;
   int? _requestDomain;
 
   @override
@@ -63,7 +65,12 @@ class _AddRequestPageState extends State<AddRequestPage> {
   Future<void> _loadSiteDomain() async {
     try {
       final response = await getIt<RequestRepository>().getAssetOptions(limit: 1);
-      if (mounted) setState(() => _siteDomain = response.meta?.siteDomain);
+      if (mounted) {
+        setState(() {
+          _siteDomain = response.meta?.siteDomain;
+          _industrialOnly = response.meta?.industrialOnly ?? false;
+        });
+      }
     } catch (_) {
       // The server applies the rule on submit either way.
     }
@@ -465,7 +472,9 @@ class _AddRequestPageState extends State<AddRequestPage> {
   /// The machine field, for departments that work on assets (not Soft), as on the web.
   Widget _buildMachine(BuildContext context) {
     final department = selectedDepartment;
-    if (!MachineRules.showsPicker(department)) return const SizedBox.shrink();
+    if (!MachineRules.showsPicker(department, siteDomain: _siteDomain, industrialOnly: _industrialOnly)) {
+      return const SizedBox.shrink();
+    }
     return MachinePickerWidget(
       key: ValueKey('machine-${department!.id}'),
       department: department,

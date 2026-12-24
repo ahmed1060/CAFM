@@ -133,7 +133,10 @@ class OpenPpmDetailTaskGroupsTest extends TestCase
         $this->assertCount(1, $response->json('data.task_groups'));
         $this->assertSame($group->id, $response->json('data.task_groups.0.id'));
         $this->assertSame($groupedTask->id, $response->json('data.task_groups.0.maintenance_tasks.0.id'));
-        $this->assertFalse((bool) $response->json('data.task_groups.0.maintenance_tasks.0.completed'));
+        // Numbers, as the published mobile apps read them.
+        $this->assertSame(0, $response->json('data.task_groups.0.maintenance_tasks.0.completed'));
+        $this->assertSame(1, collect($response->json('data.tasks'))->firstWhere('id', $ungroupedTask->id)['completed']);
+        $this->assertSame(WorkOrderTypeEnum::PPM, $response->json('data.work_order_type'));
 
         $ungroupedIds = collect($response->json('data.ungrouped_tasks'))->pluck('id')->all();
         $this->assertContains($ungroupedTask->id, $ungroupedIds);

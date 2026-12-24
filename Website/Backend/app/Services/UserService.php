@@ -93,8 +93,11 @@ class UserService extends BaseService
             event(new NotificationEvent(
                 receiver: $user,
                 sender: auth()->user(),
-                title: 'Welcome to '.config('app.name'),
-                content: 'Your account has been created. Sign in to get started: '.$loginUrl,
+                title: ['en' => 'Welcome to '.config('app.name'), 'ar' => 'مرحبًا بك في '.config('app.name')],
+                content: [
+                    'en' => 'Your account has been created. Sign in to get started: '.$loginUrl,
+                    'ar' => 'تم إنشاء حسابك. سجّل الدخول للبدء: '.$loginUrl,
+                ],
                 reference: $user,
                 sendEmail: true
             ));
@@ -308,19 +311,22 @@ class UserService extends BaseService
         }
 
         if (array_key_exists('status', $data) && $oldStatus !== $user->status) {
-            $statusLabel = match ($user->status) {
-                UserStatusEnum::ACTIVE => 'activated',
-                UserStatusEnum::INACTIVE => 'deactivated',
-                UserStatusEnum::SUSPENDED => 'suspended',
-                default => 'updated',
+            [$statusLabel, $statusTextAr] = match ($user->status) {
+                UserStatusEnum::ACTIVE => ['activated', 'تم تفعيل حسابك'],
+                UserStatusEnum::INACTIVE => ['deactivated', 'تم إلغاء تفعيل حسابك'],
+                UserStatusEnum::SUSPENDED => ['suspended', 'تم تعليق حسابك'],
+                default => ['updated', 'تم تحديث حالة حسابك'],
             };
 
             if ($user->email) {
                 event(new NotificationEvent(
                     receiver: $user,
                     sender: auth()->user() ?? $user,
-                    title: 'Your account status was ' . $statusLabel,
-                    content: 'Your account status has been changed to ' . $statusLabel . '.',
+                    title: ['en' => 'Your account status was ' . $statusLabel, 'ar' => $statusTextAr],
+                    content: [
+                        'en' => 'Your account status has been changed to ' . $statusLabel . '.',
+                        'ar' => $statusTextAr . '.',
+                    ],
                     reference: $user,
                     sendEmail: true
                 ));

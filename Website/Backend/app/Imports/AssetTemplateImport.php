@@ -66,7 +66,7 @@ class AssetTemplateImport
                 continue;
             }
 
-            $data = $this->mapRowToAssetData($rowData);
+            $data = $this->mapRowToAssetData($rowData, $options['site_id'] ?? null);
             if (isset($options['site_id'])) {
                 $data['site_id'] = $options['site_id'];
             }
@@ -190,12 +190,12 @@ class AssetTemplateImport
         return implode('', $trimmed) === '';
     }
 
-    public function mapRowToAssetData(array $row): array
+    public function mapRowToAssetData(array $row, ?int $siteId = null): array
     {
         $serialNumber = $this->trim($row[0]);
         $nameEn = $this->trim($row[1]);
         $nameAr = $this->trim($row[2]);
-        $categoryId = $this->mapCategoryId($row[3] ?? null);
+        $categoryId = $this->mapCategoryId($row[3] ?? null, $siteId);
         $manufacturer = $this->trim($row[4]);
         $model = $this->trim($row[5]);
         $locationDetails = $this->trim($row[6]);
@@ -227,7 +227,7 @@ class AssetTemplateImport
         return array_filter($data, fn ($v) => $v !== null && $v !== '' && $v !== []);
     }
 
-    private function mapCategoryId(mixed $raw): ?int
+    private function mapCategoryId(mixed $raw, ?int $siteId): ?int
     {
         $int = $this->toInt($raw);
         if ($int !== null) {
@@ -247,10 +247,16 @@ class AssetTemplateImport
             return null;
         }
 
+        // CC-27: two branches of the tree may hold the same name; the site's own one comes first.
+        $categories = fn () => \App\Models\AssetCategory::query()->when($siteId, fn ($query) => $query->orderByRaw(
+            'exists (select 1 from asset_category_site where asset_category_site.asset_category_id = asset_categories.id and asset_category_site.site_id = ?) desc',
+            [$siteId]
+        ))->orderBy('id');
+
         // Prefer exact EN+AR match when both exist, but allow matching either language
         // to support inputs like "Plumbing | سباكة" even if only one side matches DB.
         if ($en !== '' && $ar !== '') {
-            $exact = \App\Models\AssetCategory::query()
+            $exact = $categories()
                 ->where('name->en', $en)
                 ->where('name->ar', $ar)
                 ->value('id');
@@ -260,7 +266,7 @@ class AssetTemplateImport
             }
         }
 
-        return \App\Models\AssetCategory::query()
+        return $categories()
             ->where(function ($q) use ($en, $ar) {
                 if ($en !== '') {
                     $q->orWhere('name->en', $en);

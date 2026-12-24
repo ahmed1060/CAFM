@@ -241,6 +241,7 @@ export default function MaintenanceTasksSection() {
               label={`${t("tasks.task_group", { defaultValue: "Task Group" })} *`}
               error={groupError || undefined}>
               <BaseSelect
+                autoSelectSingle
                 options={groupOptions}
                 loading={loadingGroups}
                 placeholder={t("tasks.select_group", {

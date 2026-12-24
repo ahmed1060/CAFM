@@ -35,6 +35,12 @@ class _TechnicianProfilePageState extends State<TechnicianProfilePage> {
   }
 
   @override
+  void dispose() {
+    loading.hide();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.white,
@@ -323,10 +329,6 @@ class MonthlyStatsCard extends StatelessWidget {
                     title: AppLocalizations.of(context)!.avg_time,
                     value: '${technicianDashboard.thisMonth?.avgTimeHours}h',
                   ),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: StatBox(title: "Rating", value: "0.0 ⭐"),
                 ),
               ],
             ),

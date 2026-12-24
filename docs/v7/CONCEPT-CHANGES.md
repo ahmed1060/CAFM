@@ -37,6 +37,7 @@ A work order In progress or On hold ─> the machine shows Under maintenance ─
 | [IC-8](#ic-8) | Where a part's name comes from | 23 Dec 2026 | 🟡 |
 | [IC-9](#ic-9) | The machine's ID | 23 Dec 2026 | 🟢 |
 | [IC-10](#ic-10) | Who may use the mobile app | 22 Dec 2026 | 🟢 |
+| [IC-11](#ic-11) | Which machines a client may put on a request | 24 Dec 2026 | 🟢 |
 
 ---
 
@@ -203,3 +204,18 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 **Where.** `mobile.access`, `mobile.supervisor_home`, `mobile.site_manager_home`.
 
 **Going back.** Tick or untick them on the Roles screen.
+
+<a id="ic-11"></a>
+## IC-11 · Which machines a client may put on a request
+
+**Changed** 24 Dec 2026 (owner, Moez: "Industrial بس"). 🟢
+
+**Before.** Two rules met in the trial merge of v2 into v7. On v2 the client user had no asset picker on a request (PR 101), because the client can't list assets. On v7 (IC-6, decision M1) everyone who can raise a request, the client included, could pick or scan **any** asset at the site, Facility ones too.
+
+**Now.** A client user picks or scans **only Industrial machines**. On a Facility site the client sees no machine field, as on v2. On an Industrial or Both site the client's list and QR scan hold Industrial machines only; a Facility sticker finds nothing. The server refuses a Facility asset sent by a client on a new request, an edit or a machine correction. Every other role is unchanged and may pick any asset at the site. On a Both site with no machine, the client still chooses Facility or Industrial (decision #11).
+
+**Why.** The owner's rule that Industrial must not change Facility: a Facility request by a client stays exactly as on v2.
+
+**Where.** `MachineOnRequestGuard::industrialOnly` and `assertClientMayPick` (the client is the `client_user` role); `/assets/options` (its `meta.industrial_only`) and `/assets/lookup`; `CorrectiveWorkOrderController` store and update; `RequestMachineController`; the web `DetailInputs.tsx`; the app's `MachineRules.showsPicker`.
+
+**Going back.** Make `industrialOnly()` return false: the client picks any asset again, as in IC-6.

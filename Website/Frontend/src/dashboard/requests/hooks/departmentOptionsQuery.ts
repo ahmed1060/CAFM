@@ -27,14 +27,18 @@ export function localizedName(name: LocalizedName | undefined, language: string)
 /**
  * The departments a request can go to: active, of the user's company, offered at the user's
  * site (P1-19, contract C2). Every role that can create a request may call it; `/departments`
- * needs departments.view_list.
+ * needs departments.view_list. With a siteId: the departments of that site.
  */
-export function useGetDepartmentOptions() {
+export function useGetDepartmentOptions(siteId?: number, enabled = true) {
   const { i18n } = useTranslation();
   return useQuery<DepartmentOption[]>({
-    queryKey: ["departments", "options", i18n.language],
+    queryKey: ["departments", "options", i18n.language, siteId ?? null],
+    enabled,
     queryFn: async () => {
-      const res = await departmentApi.get<{ data: { data: DepartmentOption[] } }>("/options");
+      const res = await departmentApi.get<{ data: { data: DepartmentOption[] } }>(
+        "/options",
+        siteId ? { site_id: siteId } : undefined,
+      );
       return res.data.data;
     },
   });

@@ -148,6 +148,7 @@ export default function SLAModal({
                   invalid={!!errors.department_id}
                 >
                   <BaseSelect
+                    autoSelectSingle
                     options={departmentOptions}
                     placeholder={t("overview.select_department")}
                     value={field.value ? [String(field.value)] : []}

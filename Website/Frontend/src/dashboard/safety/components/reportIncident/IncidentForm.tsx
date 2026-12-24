@@ -482,6 +482,7 @@ export default function IncidentForm({
                 rules={{ required: t("report_incident.errors.site_required") }}
                 render={({ field }) => (
                   <BaseSelect
+                    autoSelectSingle
                     placeholder={t("report_incident.fields.site")}
                     options={siteOptions}
                     loading={isLoadingSites}

@@ -13,6 +13,7 @@ Order _$OrderFromJson(Map<String, dynamic> json) => Order(
   status: (json['status'] as num?)?.toInt(),
   priority: (json['priority'] as num?)?.toInt(),
   description: json['description'] as String?,
+  subLocation: json['sub_location'] as String?,
   site: json['site'] == null
       ? null
       : Site.fromJson(json['site'] as Map<String, dynamic>),
@@ -36,6 +37,7 @@ Map<String, dynamic> _$OrderToJson(Order instance) => <String, dynamic>{
   'status': instance.status,
   'priority': instance.priority,
   'description': instance.description,
+  'sub_location': instance.subLocation,
   'site': instance.site?.toJson(),
   'created_at': instance.createdAt,
   'asset': instance.asset?.toJson(),

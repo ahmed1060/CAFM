@@ -50,6 +50,14 @@ class RequestsApi extends HttpClient {
     });
   }
 
+  // CC-25: move a request to another department while it waits for a technician
+  changeDepartment(
+    requestId: number | string,
+    data: { department_id: number; department_category_id: number | null },
+  ) {
+    return this.put(`/${requestId}`, data);
+  }
+
   createWorkOrder(data: CorrectiveRequestType | []) {
     return this.post("/", data);
   }

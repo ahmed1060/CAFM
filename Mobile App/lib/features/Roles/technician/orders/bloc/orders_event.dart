@@ -40,10 +40,33 @@ class HoldOrderEvent extends OrdersEvent {
   final String reason;
   final String remarks;
 
-  const HoldOrderEvent(this.id, this.workType, this.reason, this.remarks);
+  /// PPM hold rules (CC-23): a reason from the list and the expected end.
+  final String? reasonCode;
+  final DateTime? expectedUntil;
+
+  const HoldOrderEvent(
+    this.id,
+    this.workType,
+    this.reason,
+    this.remarks, {
+    this.reasonCode,
+    this.expectedUntil,
+  });
 
   @override
-  List<Object?> get props => [id, workType, reason, remarks];
+  List<Object?> get props => [id, workType, reason, remarks, reasonCode, expectedUntil];
+}
+
+/// CC-23: ask the supervisor for more time on a PPM hold.
+class ExtendPpmHoldEvent extends OrdersEvent {
+  final int id;
+  final DateTime expectedUntil;
+  final String note;
+
+  const ExtendPpmHoldEvent(this.id, this.expectedUntil, this.note);
+
+  @override
+  List<Object?> get props => [id, expectedUntil, note];
 }
 
 class ProgressOrderEvent extends OrdersEvent {

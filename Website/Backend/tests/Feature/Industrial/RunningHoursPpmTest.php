@@ -218,6 +218,32 @@ class RunningHoursPpmTest extends TestCase
         $this->assertSame([$order->id], WorkOrder::query()->pastPpmDeadline()->pluck('id')->all());
     }
 
+    /** Trial merge of v2 (CC-23): hold time moves a machine PPM's deadline as it does a classic one. */
+    public function test_hold_time_moves_a_machine_ppms_deadline(): void
+    {
+        $site = $this->makeSite();
+        $machine = $this->makeMachine($site);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN, $site));
+        $plain = $this->plan($site, [$machine], ['hours_interval' => 500]);
+        $days = $this->plan($site, [$machine], ['hours_interval' => 500, 'assign_due_days' => 5]);
+        $this->read($machine, 1000)->assertCreated();
+        $this->read($machine, 1500)->assertCreated();
+        $order = WorkOrder::query()->where('ppm_plan_id', $plain->id)->sole();
+        $withDays = WorkOrder::query()->where('ppm_plan_id', $days->id)->sole();
+
+        // Two days on hold, as PpmHoldService adds them.
+        WorkOrder::query()->whereKey([$order->id, $withDays->id])->update(['ppm_due_shift_minutes' => 2 * 24 * 60]);
+        $order->refresh();
+        $withDays->refresh();
+
+        $this->assertSame('2026-12-16 00:01:00', $order->ppmEffectiveDueAt()->toDateTimeString());
+        $this->assertSame('2026-12-20 00:01:00', $withDays->ppmEffectiveDueAt()->toDateTimeString());
+        Carbon::setTestNow('2026-12-15 10:00:00');
+        $this->assertSame(0, WorkOrder::query()->pastPpmDeadline()->count());
+        Carbon::setTestNow('2026-12-16 10:00:00');
+        $this->assertSame([$order->id], WorkOrder::query()->pastPpmDeadline()->pluck('id')->all());
+    }
+
     /** IC-4: the most days follow the calendar limit; running hours alone may allow up to a year. */
     public function test_the_days_of_a_machine_plan_fit_its_own_schedule(): void
     {

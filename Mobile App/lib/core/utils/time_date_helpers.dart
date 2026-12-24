@@ -43,6 +43,8 @@ class TimeDateHelper {
         .format(now);
   }
 
+  /// The server sends local times without a zone ("2026-12-24 16:23:18"); those stay as they
+  /// are. A time that carries a zone (Z or +02:00) is moved to the phone's.
   static DateTime? safeParseDate(String? time, bool isUtc) {
     if (time == null || time.isEmpty) return null;
 
@@ -58,11 +60,8 @@ class TimeDateHelper {
       try {
         String datetime = time;
         if (isUtc) {
-          if (!time.contains("Z") && !time.contains("+")) {
-            datetime = '${time}Z';
-          }
-          final date = DateTime.parse(datetime);
-          return isUtc ? date.toLocal() : date;
+          // toLocal() changes only a time that carried a zone.
+          return DateTime.parse(datetime).toLocal();
         } else {
           final date = DateFormat(f).parse(datetime);
           return isUtc ? date.toLocal() : date;

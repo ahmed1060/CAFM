@@ -7,6 +7,7 @@ use App\Imports\Concerns\ImportsRowRange;
 use App\Models\Asset;
 use App\Services\ChecklistService;
 use App\Support\ActiveExists;
+use App\Support\SiteAssetCategories;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -97,6 +98,10 @@ class ChecklistTemplateImport
             }
 
             try {
+                SiteAssetCategories::assertOffered(
+                    isset($data['category_id']) ? (int) $data['category_id'] : null,
+                    isset($data['site_id']) ? [(int) $data['site_id']] : []
+                );
                 $checklist = $this->checklistService->create($validator->validated());
                 $created[] = [
                     'id' => $checklist->id,

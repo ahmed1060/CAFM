@@ -29,6 +29,7 @@ use App\Http\Controllers\Dashboard\Reports\AnalyticsController;
 use App\Http\Controllers\Dashboard\Roles\RolePermissionController;
 use App\Http\Controllers\Dashboard\Settings\SettingsController;
 use App\Http\Controllers\Dashboard\Sites\SiteArchiveController;
+use App\Http\Controllers\Dashboard\Sites\SiteAssetCategoryController;
 use App\Http\Controllers\Dashboard\Sites\SiteController;
 use App\Http\Controllers\Dashboard\Sites\SiteDepartmentController;
 use App\Http\Controllers\Dashboard\Sites\SiteServiceSlaController;
@@ -143,6 +144,8 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'mobile.access', '
     // P1-31 (D1): the departments a site offers.
     Route::get('sites/{id}/departments', [SiteDepartmentController::class, 'index']);
     Route::put('sites/{id}/departments', [SiteDepartmentController::class, 'update']);
+    Route::get('sites/{id}/asset-categories', [SiteAssetCategoryController::class, 'index']);
+    Route::put('sites/{id}/asset-categories', [SiteAssetCategoryController::class, 'update']);
     Route::patch('sites/{id}/deactivate', [SiteController::class, 'deactivate']);
     Route::post('sites/{id}/assign-manager', [SiteController::class, 'assignManager']);
     Route::apiResource('site-service-slas', SiteServiceSlaController::class);
@@ -240,6 +243,9 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'mobile.access', '
     Route::post('open-ppms/{id}/complete', [OpenPpmController::class, 'complete']);
     Route::post('open-ppms/{id}/set-on-hold', [OpenPpmController::class, 'setOnHold']);
     Route::post('open-ppms/{id}/set-on-progress', [OpenPpmController::class, 'setOnProgress']);
+    Route::post('open-ppms/{id}/hold/decide', [OpenPpmController::class, 'decideHold']);
+    Route::post('open-ppms/{id}/hold/extend', [OpenPpmController::class, 'extendHold']);
+    Route::post('open-ppms/{id}/hold/extension/decide', [OpenPpmController::class, 'decideHoldExtension']);
     Route::get('open-ppms/{id}', [OpenPpmController::class, 'show']);
 
 

@@ -167,6 +167,41 @@ export function useCompletePPMTasks() {
   });
 }
 
+// PPM hold rules (CC-23): put on hold, resume, decide, ask for more time.
+export type PpmHoldAction =
+  | { action: "hold"; data: { reason_code: string; expected_until: string; remarks: string } }
+  | { action: "resume" }
+  | { action: "decide"; data: { approve: boolean; note?: string; expected_until?: string } }
+  | { action: "extend"; data: { expected_until: string; note: string } }
+  | { action: "decide_extension"; data: { approve: boolean; note?: string } };
+
+export function usePpmHoldAction(ppmId: number | string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: PpmHoldAction) => {
+      switch (input.action) {
+        case "hold":
+          return openPpmsApi.setOnHold(ppmId, input.data);
+        case "resume":
+          return openPpmsApi.resume(ppmId);
+        case "decide":
+          return openPpmsApi.decideHold(ppmId, input.data);
+        case "extend":
+          return openPpmsApi.extendHold(ppmId, input.data);
+        case "decide_extension":
+          return openPpmsApi.decideHoldExtension(ppmId, input.data);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["open-ppm"] });
+      queryClient.invalidateQueries({ queryKey: ["open-ppms"] });
+      queryClient.invalidateQueries({ queryKey: ["open-ppms-stats"] });
+      toaster.create({ title: i18n.t("hold.saved", { ns: "ppms" }), type: "success" });
+    },
+  });
+}
+
 // finsh work order
 export function useFinishPPMTasks() {
   const queryClient = useQueryClient();

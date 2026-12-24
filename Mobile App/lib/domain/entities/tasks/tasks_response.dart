@@ -91,6 +91,10 @@ class Name {
   factory Name.fromJson(Map<String, dynamic> json) =>
       _$NameFromJson(json);
 
+  /// An empty translation comes from the server as `[]`, not null.
+  static Name? fromJsonOrNull(Object? json) =>
+      json is Map<String, dynamic> ? Name.fromJson(json) : null;
+
   Map<String, dynamic> toJson() => _$NameToJson(this);
 
   String getName(BuildContext context) {

@@ -56,8 +56,9 @@ export default function ImportWorkPermitsModal({
     useImportWorkPermits();
 
   const handleDownloadTemplate = () => {
+    // CC-27: the template lists the categories of the site the file is for.
     downloadTemplate(
-      {},
+      { site_id: selectedSiteId[0] },
       {
         onSuccess: (response: any) => {
           const url = window.URL.createObjectURL(new Blob([response.data]));
@@ -161,6 +162,7 @@ export default function ImportWorkPermitsModal({
 
               {!id && (
                 <BaseSelect
+                  autoSelectSingle
                   options={siteOptions}
                   label={t("create_work_permit.sites")}
                   placeholder={t("create_work_permit.placeholders.sites")}

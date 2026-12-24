@@ -37,7 +37,7 @@
       "assigned_to": "Assigned To",
       "time": "Time",
       "actions": "Actions",
-      "reopen": "Re Open",
+      "resume": "Resume work",
       "wo_number": "Wo Number",
       "on_hold": "On Hold"
     },
@@ -75,6 +75,8 @@
         "department": "Department",
         "all_departments": "All Departments"
       },
+      "stays_on_hold": "The work stays on hold with the new technician, and its time stays stopped, until a supervisor resumes it.",
+      "current_technician": "Current technician",
       "success_title": "Assignment Successful",
       "assign_button": "Assign to Technician",
       "empty_state": {
@@ -209,9 +211,18 @@
           }
         }
       },
+      "change_department": {
+        "title": "Change Department",
+        "description": "The request goes to the department you choose. Its SLA is worked out again from when it was raised.",
+        "none": "This site has no other department.",
+        "cancel": "Cancel",
+        "submit": "Submit"
+      },
       "actions": {
         "approve_and_close": "Approve & Close",
-        "reassign": "Re-assign to Same Tech",
+        "reassign": "Re-assign to Same Technician",
+        "reassign_different": "Re-assign to Different Technician",
+        "change_technician": "Change Technician",
         "start_implement": "Start Implement",
         "complete_order": "Complete Order"
       }

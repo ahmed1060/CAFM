@@ -492,9 +492,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scan_hint => 'Point your camera at a QR code';
 
   @override
-  String get scan_hint_tap => 'Tap the viewfinder to simulate a scan';
-
-  @override
   String get code_detected => 'Code detected';
 
   @override
@@ -1132,7 +1129,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldRequired => 'This field is required';
 
   @override
-  String get departmentCategory => 'Category (optional)';
+  String get departmentCategory => 'Category';
 
   @override
   String get enumAssetStatusOperational => 'Operational';
@@ -1491,4 +1488,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noMatchingParts => 'No part on this machine matches your search.';
+
+  @override
+  String get ppmHoldReasonSparePart => 'Waiting for a spare part';
+
+  @override
+  String get ppmHoldReasonOther => 'Other reason';
+
+  @override
+  String get ppmHoldExpectedEnd => 'Expected end';
+
+  @override
+  String get ppmHoldPickExpectedEnd => 'Pick the expected end';
+
+  @override
+  String get ppmHoldStopsNow => 'A spare part stops the SLA and due date at once. A supervisor can still reject it.';
+
+  @override
+  String get ppmHoldNeedsApproval => 'Time keeps counting until a supervisor approves this hold. Then it stops from when the hold was asked for.';
+
+  @override
+  String get workOnHoldWaiting => 'This work is on hold. A supervisor has to resume it before you can go on.';
+
+  @override
+  String get ppmHoldAskMoreTime => 'Ask for more time';
+
+  @override
+  String get ppmHoldNewEnd => 'New expected end';
+
+  @override
+  String get ppmHoldMoreTimeSent => 'Your request for more time was sent to the supervisor';
+
+  @override
+  String get orderSentForReview => 'The work is done and sent for review';
+
+  @override
+  String get completeTasksFirst => 'Please complete the required tasks first';
 }

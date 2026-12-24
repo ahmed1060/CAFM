@@ -1,3 +1,4 @@
+import type { TechnicianUnavailableType } from "@/core/components/ui/Alerts/TechnicianUnavailable";
 import type { AssetsType } from "@/dashboard/assets/types/assets.types";
 
 export interface PPMPlanType {
@@ -134,6 +135,7 @@ export interface OpenPPMType {
     id: number;
     full_name: string;
   } | null;
+  technician_unavailable?: TechnicianUnavailableType | null;
   status: string;
   schedule: {
     opened_date: string;
@@ -207,6 +209,36 @@ interface AssetTypes {
     ar: string;
   };
   location_details: string;
+}
+
+export type PpmHoldReason = "spare_part" | "other";
+
+export type PpmHoldState =
+  | "waiting_for_approval"
+  | "frozen"
+  | "time_passed"
+  | "ended";
+
+/** A PPM hold as the API sends it (current_hold). */
+export interface PpmHoldType {
+  id: number;
+  reason: PpmHoldReason;
+  reason_label: { en: string; ar: string };
+  remarks: string | null;
+  state: PpmHoldState;
+  needs_approval: boolean;
+  decision: "approved" | "rejected" | null;
+  decision_note: string | null;
+  decided_at: string | null;
+  decided_by: number | null;
+  requested_by: number | null;
+  expected_until: string | null;
+  frozen_since: string | null;
+  lapsed_at: string | null;
+  extension_until: string | null;
+  extension_requested_by: number | null;
+  stopped_minutes: number;
+  created_at: string | null;
 }
 
 export interface OpenPPMDetailsType {
@@ -297,6 +329,14 @@ export interface OpenPPMDetailsType {
     schedule_status: string;
     system_logs: [];
   };
+
+  /** The open hold, if any (CC-23). */
+  current_hold?: PpmHoldType | null;
+  technician_unavailable?: TechnicianUnavailableType | null;
+  /** The user may approve or reject holds and more hold time. */
+  can_decide_hold?: boolean;
+  /** Minutes the due date and SLA were pushed by holds so far. */
+  ppm_due_shift_minutes?: number;
 
   /** Present when the work order includes recorded spare parts */
   spare_parts?: OpenPPMSparePartType[];

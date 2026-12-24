@@ -1,7 +1,9 @@
+import { TechnicianUnavailableAlert } from "@/core/components/ui/Alerts/TechnicianUnavailable";
 import {
   Box,
   Button,
   Container,
+  Flex,
   HStack,
   Icon,
   Text,
@@ -97,6 +99,10 @@ export default function CorrectiveDetails() {
       </HStack>
       <CorrectiveDetailsHeader request={request} isLoading={isLoading} />
       <VStack align="stretch" gap={6}>
+        <TechnicianUnavailableAlert
+          value={request?.technician_unavailable}
+          onHold={status === 5}
+        />
         <MainInfoSection
           request={request}
           isLoading={isLoading}
@@ -105,31 +111,49 @@ export default function CorrectiveDetails() {
         />
 
         {request?.status === 6 && (
-          <HStack justify="flex-end" mt={4} mb={10} gap={4} flex={1}>
+          <Flex justify="flex-end" mt={4} mb={10} gap={4} flexWrap="wrap">
             {checkPermission("corrective_requests.close") && (
               <Button
                 colorPalette="green"
                 loading={isApproving}
                 onClick={() => id && approveAndClose(id)}
-                w="49%">
+                flex="1 0 auto">
                 <Icon as={LuCircleCheck} size="xs" />
                 {t("corrective.details.actions.approve_and_close") ||
                   "Approve & Close"}
               </Button>
             )}
             {checkPermission("corrective_requests.assign") && (
-              <Button
-                loading={isApproving}
-                w={
-                  checkPermission("corrective_requests.close") ? "49%" : "100%"
-                }
-                variant="outline"
-                onClick={() => navigate("re-assign")}>
-                <Icon as={LuArrowRight} size="xs" />
-                {t("corrective.details.actions.reassign")}
-              </Button>
+              <>
+                <Button
+                  loading={isApproving}
+                  flex="1 0 auto"
+                  variant="outline"
+                  onClick={() => navigate("re-assign")}>
+                  <Icon as={LuArrowRight} size="xs" />
+                  {t("corrective.details.actions.reassign")}
+                </Button>
+                <Button
+                  loading={isApproving}
+                  flex="1 0 auto"
+                  variant="outline"
+                  onClick={() => navigate("assign")}>
+                  <Icon as={LuArrowRight} size="xs" />
+                  {t("corrective.details.actions.reassign_different")}
+                </Button>
+              </>
             )}
-          </HStack>
+          </Flex>
+        )}
+
+        {/* on hold: another technician can take the work (CC-25) */}
+        {request?.status === 5 && checkPermission("corrective_requests.assign") && (
+          <Button variant="outline" size="lg" onClick={() => navigate("assign")}>
+            {request.technician_unavailable
+              ? t("corrective.assign.assign_button")
+              : t("corrective.details.actions.change_technician")}
+            <Icon as={LuArrowRight} size="xs" />
+          </Button>
         )}
         {/* corrective description */}
         {

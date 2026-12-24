@@ -24,7 +24,11 @@ export interface AssetOption {
 export function useGetAssetOptions(siteId?: string | number | null, enabled = true) {
   return useQuery<{
     // site_domain (Dec 22): 1 Facility, 2 Industrial, 3 Both
-    data: { data: AssetOption[]; meta?: { require_machine_scan?: boolean; site_domain?: number } };
+    // industrial_only (IC-11, 24 Dec): the list holds Industrial machines only (a client user).
+    data: {
+      data: AssetOption[];
+      meta?: { require_machine_scan?: boolean; site_domain?: number; industrial_only?: boolean };
+    };
   }>({
     enabled,
     queryKey: ["asset-options", String(siteId ?? "")],

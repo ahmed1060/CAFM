@@ -18,6 +18,8 @@ class Order {
   final int? status;
   final int? priority;
   final String? description;
+  @JsonKey(name: 'sub_location')
+  final String? subLocation;
   final Site? site;
   @JsonKey(name: 'created_at')
   final String? createdAt;
@@ -33,6 +35,7 @@ class Order {
     this.status,
     this.priority,
     this.description,
+    this.subLocation,
     this.site,
     this.createdAt,
     this.asset,
@@ -98,6 +101,10 @@ class Name {
   const Name({this.ar, this.en});
 
   factory Name.fromJson(Map<String, dynamic> json) => _$NameFromJson(json);
+
+  /// An empty translation comes from the server as `[]`, not null.
+  static Name? fromJsonOrNull(Object? json) =>
+      json is Map<String, dynamic> ? Name.fromJson(json) : null;
 
   Map<String, dynamic> toJson() => _$NameToJson(this);
 

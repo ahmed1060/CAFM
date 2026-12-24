@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Enums\ServiceTypeEnum;
 use App\Models\Site;
 use App\Models\SiteServiceSla;
 
@@ -15,15 +14,13 @@ class SiteServiceSlaSeeder extends DemoSeeder
     {
         $this->ensureNotProduction();
 
-        $sites = Site::all();
+        $sites = Site::with('departments')->get();
 
         if ($sites->isEmpty()) {
             $this->command?->warn('No sites found. Please run SiteSeeder first.');
 
             return;
         }
-
-        $serviceTypes = ServiceTypeEnum::all();
 
         // Numeric mapping for priority levels
         // 1 = emergency, 2 = high, 3 = medium, 4 = low
@@ -63,12 +60,13 @@ class SiteServiceSlaSeeder extends DemoSeeder
         ];
 
         foreach ($sites as $site) {
-            foreach ($serviceTypes as $serviceType) {
+            // P1-31 (D1): the SLA is set per department the site offers.
+            foreach ($site->departments as $department) {
                 foreach ($priorityConfigs as $priorityKey => $config) {
                     SiteServiceSla::updateOrCreate(
                         [
                             'site_id' => $site->id,
-                            'service_type' => $serviceType,
+                            'department_id' => $department->id,
                             'priority' => $priorityMap[$priorityKey],
                         ],
                         [
@@ -82,6 +80,6 @@ class SiteServiceSlaSeeder extends DemoSeeder
             }
         }
 
-        $this->command?->info('Site service SLA configurations created successfully for each site, service, and priority.');
+        $this->command?->info('Site service SLA configurations created successfully for each site, department and priority.');
     }
 }

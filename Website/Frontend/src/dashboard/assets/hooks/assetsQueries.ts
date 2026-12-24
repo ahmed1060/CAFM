@@ -57,6 +57,20 @@ export function useGetAssetCategories(
   });
 }
 
+/**
+ * The ids of the categories used at every one of the chosen sites (CC-27); null while no site is
+ * chosen or the list is loading.
+ */
+export function useSiteCategoryIds(siteIds: (string | number | null | undefined)[]) {
+  const ids = siteIds.filter((id) => id !== null && id !== undefined && id !== "").map(String).sort();
+  const { data, isLoading } = useGetAssetCategories({ site_ids: ids }, ids.length > 0);
+  const rows = data?.data?.data;
+  return {
+    offered: ids.length > 0 && rows ? new Set(rows.map((category) => Number(category.id))) : null,
+    isLoading: ids.length > 0 && isLoading,
+  };
+}
+
 /** Every asset matching the filters, for a picker (all pages, not the first 100). */
 export function useGetAllAssets(params: AxiosRequestConfig["params"], options = {}) {
   return useQuery<GeneralResponseType<{ data: AssetsType[]; meta: MetaType }>>({

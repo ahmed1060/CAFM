@@ -8,6 +8,7 @@ import {
   Flex,
   HStack,
   Icon,
+  Text,
 } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
@@ -115,7 +116,9 @@ export default function PPMAssign() {
     <Container fluid pb={10} py={4}>
       <VStack alignItems="stretch" gap={6}>
         <Button
-          onClick={() => navigate("/open-ppms", { replace: true, state: null })}
+          onClick={() =>
+            navigate(isSingleAssign ? `/open-ppms/${id}` : "/open-ppms", { replace: true, state: null })
+          }
           variant="outline"
           alignSelf="start">
           <Icon as={BsArrowLeft} />
@@ -149,6 +152,12 @@ export default function PPMAssign() {
           fixedDepartment={!!orderDepartmentId}
         />
 
+        {isSingleAssign && request?.status === 5 && (
+          <Text fontSize="sm" color="fg.muted">
+            {t("view.stays_on_hold")}
+          </Text>
+        )}
+
         {isTechniciansLoading ? (
           <SimpleGrid columns={{ base: 1, md: 2 }} gap={6}>
             {[Array(8)].map((_, i) => (
@@ -159,6 +168,7 @@ export default function PPMAssign() {
           <TechnicianGrid
             technicians={technicians}
             selectedId={selectedTechnician?.id || null}
+            currentId={isSingleAssign ? request?.assigned_to_user?.id : undefined}
             onSelect={setSelectedTechnician}
           />
         ) : (

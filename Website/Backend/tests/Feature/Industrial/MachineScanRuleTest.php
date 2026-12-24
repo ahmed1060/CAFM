@@ -118,8 +118,10 @@ class MachineScanRuleTest extends TestCase
             'description' => 'Spill',
         ])->assertSuccessful();
 
-        // A Facility asset needs no scan, even in a Hard department.
+        // A Facility asset needs no scan, even in a Hard department. Staff send it: since IC-11
+        // (owner, 24 Dec) a client puts only an Industrial machine on a request.
         $facility = $this->makeAsset($scanOnly, ['asset_domain' => \App\Enums\AssetDomainEnum::FACILITY, 'status' => \App\Enums\AssetStatusEnum::OPERATIONAL]);
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPERVISOR, $scanOnly));
         $this->postJson('/api/v1/corrective-work-orders', $this->maintenance($scanOnly, ['asset_id' => $facility->id]))
             ->assertSuccessful();
 

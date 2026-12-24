@@ -23,6 +23,29 @@ export function useAssignTechnician() {
   });
 }
 
+// change the department of a request that waits for a technician (CC-25)
+export function useChangeRequestDepartment() {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  return useMutation({
+    mutationFn: ({
+      requestId,
+      ...data
+    }: {
+      requestId: number | string;
+      department_id: number;
+      department_category_id: number | null;
+    }) => requestsApi.changeDepartment(requestId, data),
+    onSuccess: () => {
+      // The user may not work in the new department, so go to the list, not back to the request.
+      navigate("/corrective-requests");
+      queryClient.invalidateQueries({ queryKey: ["corrective-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["corrective-request"], refetchType: "none" });
+    },
+  });
+}
+
 // create work order (corrective request)
 export function useCreateWorkOrder() {
   const queryClient = useQueryClient();

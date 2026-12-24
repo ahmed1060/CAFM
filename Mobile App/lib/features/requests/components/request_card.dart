@@ -70,12 +70,9 @@ class RequestCard extends StatelessWidget {
   }
 
   _buildCategory(BuildContext context) {
-    String text = "${requestOrder.woNumber} • ";
-    if (requestOrder.maintenanceCategory != null) {
-      text = "$text${requestOrder.serviceType?.getName(context)} • ${requestOrder.maintenanceCategory?.getName(context)}" ;
-    } else {
-      text = "$text${requestOrder.serviceType?.getName(context)}" ;
-    }
+    final text = [requestOrder.woNumber ?? '', requestOrder.categoryText(context)]
+        .where((part) => part.isNotEmpty)
+        .join(' • ');
     return Text(text, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
       color: AppColors.textSecondary,
     ));

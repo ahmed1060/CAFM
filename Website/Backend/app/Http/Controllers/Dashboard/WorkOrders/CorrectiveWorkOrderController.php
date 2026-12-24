@@ -24,6 +24,7 @@ use App\Models\WorkOrder;
 use App\Services\CorrectiveWorkOrderService;
 use App\Services\Industrial\MachineOnRequestGuard;
 use App\Services\Industrial\SiteDomainGuard;
+use App\Services\WorkOrderService;
 use App\Support\AssignableTechnicianList;
 use App\Support\CorrectiveAssignableTechnicians;
 use App\Support\CorrectiveWorkOrderDepartmentScope;
@@ -32,6 +33,7 @@ use App\Support\LocationHierarchy;
 use App\Support\PublicErrorMessage;
 use App\Support\WorkOrderExecution;
 use App\Support\WorkOrderLocationSearch;
+use App\Support\WorkOrderTransitions;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -52,7 +54,9 @@ class CorrectiveWorkOrderController extends Controller
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_DELETE)->only(['destroy']);
         // P1-18 (D6): one assign and one execute permission for correctives and PPMs.
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_ASSIGN)->only(['assign', 'technicians', 'techniciansForWorkOrder']);
-        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['responding', 'start', 'complete', 'setOnHold', 'setOnProgress', 'createSparePartsRequest']);
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['responding', 'start', 'complete', 'setOnHold', 'createSparePartsRequest']);
+        // CC-24: resuming is not the technician's; it has its own permission.
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_RESUME)->only(['setOnProgress']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_CHANGE_STATUS)->only(['reassignSameTechnician']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_CLOSE)->only(['close']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_VIEW_DETAILS)->only(['getSparePartsRequests']);
@@ -149,6 +153,8 @@ class CorrectiveWorkOrderController extends Controller
 
         // V7 / CAFM Industrial (S2, decision M2): scan-only sites; records how the machine was given.
         // Merge #10: the request sets site_id and ActiveExists::asset($siteId) checks the machine's site (Phase 1).
+        // IC-11 (owner, 24 Dec): a client user puts only an Industrial machine on a request.
+        app(MachineOnRequestGuard::class)->assertClientMayPick($data['asset_id'] ?? null, $request->user());
         app(MachineOnRequestGuard::class)->applyScanRule($data, $request->user(), $request->input('scan_token'), $request->input('machine_note'));
         // Owner decision #11 (Dec 22): the request's domain; an Industrial one on a Hard department needs its asset.
         app(SiteDomainGuard::class)->applyToRequest($data, $request->input('request_domain'));
@@ -238,6 +244,7 @@ class CorrectiveWorkOrderController extends Controller
         if (array_key_exists('asset_id', $data)) {
             // V7 / CAFM Industrial (S2, decision M2)
             if ((int) ($data['asset_id'] ?? 0) !== (int) $workOrder->asset_id) {
+                app(MachineOnRequestGuard::class)->assertClientMayPick($data['asset_id'] ?? null, $request->user());
                 $scanData = $data + ['site_id' => $workOrder->site_id, 'department_id' => $workOrder->department_id];
                 app(MachineOnRequestGuard::class)->applyScanRule($scanData, $request->user(), $request->input('scan_token'), $request->input('machine_note'));
                 $data['machine_source'] = $scanData['machine_source'];
@@ -387,6 +394,9 @@ class CorrectiveWorkOrderController extends Controller
             return $this->openPpmController->complete($ppmRequest, $id);
         }
 
+        // Before the photos are attached: work on hold is resumed first.
+        WorkOrderTransitions::assertMayLeaveHold(WorkOrderTransitions::COMPLETE, $workOrder);
+
         $data = $request->validated();
 
         if (! empty($data['photos']) && is_array($data['photos'])) {
@@ -421,6 +431,21 @@ class CorrectiveWorkOrderController extends Controller
         $this->authorizeDepartmentAccessFor($workOrder);
         app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
+        // CC-23: a PPM with a plan follows the PPM hold rules (its free text counts as "other",
+        // so its time keeps running until a supervisor approves).
+        if ((int) $workOrder->work_order_type === WorkOrderTypeEnum::PPM && $workOrder->ppm_plan_id !== null) {
+            $workOrder = app(WorkOrderService::class)->setOnHoldOpenPpm(
+                $workOrder,
+                $request->validated()['reason'],
+                $request->validated()['remarks']
+            );
+
+            return $this->responseResource(
+                CorrectiveWorkOrderResource::make($workOrder),
+                ['message' => 'Open PPM set on hold']
+            );
+        }
+
         $workOrder = $this->correctiveWorkOrderService->setOnHold(
             $workOrder,
             $request->validated()['reason'],
@@ -447,7 +472,6 @@ class CorrectiveWorkOrderController extends Controller
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
         $this->authorizeDepartmentAccessFor($workOrder);
-        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $workOrder = $this->correctiveWorkOrderService->setOnProgress($workOrder);
 

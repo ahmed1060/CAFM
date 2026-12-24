@@ -91,7 +91,8 @@
       "asset_photos": "Asset Photos",
       "asset_documents": "Asset Documents",
       "uploaded_media": "Uploaded Media",
-      "site_locked": "An asset stays at its site. The site can't be changed."
+      "site_locked": "An asset stays at its site. The site can't be changed.",
+      "category_not_at_site": "Not in this site's list. A saved record can keep it; a new one needs another category."
     },
     "import_assets": {
       "title": "Import Assets",

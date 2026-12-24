@@ -111,7 +111,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-17, any user on web. Open the app normally and expect it to work (no CORS errors in the browser console) and live updates to arrive. From another site's origin (for example a local HTML page calling the API), expect the browser to block the call. Mobile keeps working because it sends no origin.
 - P1-17, any user on web. Open a long list with `per_page=1000` in the request and expect at most 100 rows a page.
 - P1-17 follow-up, no sign-in. Open `/api-docs/` and `/api-docs/openapi.json` on the dev server and expect not found. Call `GET /api/v1/auth/sites` and `POST /api/v1/auth/register` and expect not found. A super admin can still create users and activate existing pending users.
-- P1-18, technician on mobile. Start, put on hold, resume and complete a corrective assigned to you, and tick the tasks of a PPM assigned to you. Expect all to work.
+- P1-18, technician on mobile. Start, put on hold and complete a corrective assigned to you, and tick the tasks of a PPM assigned to you. Expect all to work. While it is on hold there is no Resume or Complete for you: a supervisor resumes it (CC-24).
 - P1-18, technician on mobile. Try to start or tick tasks on a work order assigned to another technician, or not assigned at all. Expect 403 (not allowed).
 - P1-18, supervisor on web. Start, hold or tick tasks on a technician's work order. Expect it to work with no reason asked, and the history to show "By <supervisor> on behalf of <technician>".
 - P1-18, client user. Close a request you reported (if the role has close) and expect it to work; try someone else's request and expect 403.
@@ -150,7 +150,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-23, supervisor with two sites. Create an asset and pick the site that isn't your current one: it's created there.
 - P1-23, technician on mobile. Add notes to a PPM task on the web, then tick the task on mobile: the notes stay.
 - P1-23, any user. Try a 7-character new password: refused with a message on web and mobile; an 8-character one works.
-- P1-25, technician on mobile. Put a work order on hold, wait a few minutes, tap Hold again: the SLA time shown doesn't jump. Resume it twice: the order stays In progress and the frozen time counts once.
+- P1-25, technician on mobile. Put a work order on hold, wait a few minutes, tap Hold again: the SLA time shown doesn't jump. A supervisor resumes it twice: the order stays In progress and the frozen time counts once.
 - P1-25, admin on the web. Try to close a request that isn't in Pending review (for example with an old open tab): refused with a message, the status doesn't change. A closed request can't be started or assigned again.
 - P1-25, admin. Create an asset with a photo: the asset, its photo and its QR code all show; download the QR code.
 - P1-25, admin. Create a user with sites and departments: the user shows with all of them. Assign a technician a work order: the push and the in-app notification arrive.
@@ -332,17 +332,17 @@ Run this once, before the Full Phase 1 regression, to prove that the real databa
    - `php artisan work-orders:department-mismatches` and keep its report.
    - `php artisan health:lifecycle`, then `php artisan health:lifecycle --fix` if it lists rows to fix.
    - `php artisan permission:cache-reset`.
-7. **Count rows after.** Run the second line of step 3 again into `after.tsv`, then compare:
+7. **Count rows after.** Run both lines of step 3 again, the second one into `after.tsv`. Run the first line too: the `counts.sql` it wrote before the upgrade lists only the old tables, so the new ones would not be counted. Then compare:
 
    ```sh
    LC_ALL=C join -a1 -a2 -e 0 -o 0,1.2,2.2 <(LC_ALL=C sort before.tsv) <(LC_ALL=C sort after.tsv) | awk '$2 != $3'
    ```
 
    - **Must not change:** `users`, `companies`, `sites`, `buildings`, `floors`, `units`, `assets`, `ppm_plans`, `ppm_checklists`, `work_orders`, `work_order_status_history`, `incidents`, `work_permits`, `notifications` and the media tables.
-   - **May grow:** `departments` (a copy per company, Maintenance where missing), `department_user`, `department_categories`, `department_site`, `permissions`, `role_has_permissions`, `migrations`, and the new tables (`number_sequences`, `company_default_slas`, `checklist_site`, `work_order_department_mismatches`, `scheduled_summary_sends`).
+   - **May grow:** `departments` (a copy per company, Maintenance where missing), `department_user`, `department_categories`, `department_site`, `permissions`, `role_has_permissions`, `migrations`, and the new tables (`number_sequences`, `company_default_slas`, `checklist_site`, `asset_category_site`, `ppm_holds`, `work_order_department_mismatches`, `scheduled_summary_sends`). `asset_category_site` gets a row for each asset category a site already uses (CC-27).
    - **May shrink:** `site_service_slas`, only by rows that were already soft-deleted duplicates. Compare its live rows (`deleted_at IS NULL`): they must match.
    - Any other change goes under "Dev-server test results" as a problem.
-8. **Checks after.** Run the server checks of P1-30, P1-31 and P1-33 (Stage 4 and Stage 5 checks) against `<rehearsal-db-name>`: the queries there that should return 0 return 0, and `checklist_site` holds as many rows as there were checklists with a site. `php artisan ppm:departments` and `php artisan health:lifecycle` show nothing left to fix.
+8. **Checks after.** Run the server checks of P1-30, P1-31 and P1-33 (Stage 4 and Stage 5 checks) against `<rehearsal-db-name>`: the queries there that should return 0 return 0, and `checklist_site` holds as many rows as there were checklists with a site. `php artisan ppm:departments` shows nothing left to fix. `php artisan health:lifecycle` may still list incidents with no site: `--fix` gives an incident its reporter's site only when the reporter has exactly one site, so an incident a super admin reported stays without one. Write those incident ids in the record for the owner; they are not a failure of the upgrade.
 9. **Record.** Write the migrate time, the data-step results and the table diff under "Dev-server test results" in `PHASE-1-LOG.md`, with the date.
 10. **Clean up.** Drop `<rehearsal-db-name>` and delete `<rehearsal-release-dir>`. Keep the backup until the production upgrade is done.
 
@@ -420,7 +420,7 @@ Mobile:
 
 Mobile:
 - Signs in and sees the work list; the app refuses a Wi-Fi that intercepts HTTPS; `adb logcat` shows no tokens or passwords (P1-16).
-- Starts, holds, resumes and completes their own corrective; ticks the tasks of their own PPM; another technician's order gives 403 (P1-18). Holding twice doesn't jump the SLA time (P1-25).
+- Starts, holds and completes their own corrective, and can't resume it (CC-24); ticks the tasks of their own PPM; another technician's order gives 403 (P1-18). Holding twice doesn't jump the SLA time (P1-25).
 - Ticking a task after sending the order for review is refused (P1-33).
 - Puts a PPM on hold with a reason and a remark; the remark shows on the web (P1-23).
 - Offline: tick tasks and complete an order with a photo, then go online and the changes are sent; a change the server refuses shows on the home screen (P1-21).

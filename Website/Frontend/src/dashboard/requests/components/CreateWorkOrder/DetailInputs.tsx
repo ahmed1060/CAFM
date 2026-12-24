@@ -36,6 +36,7 @@ import { usePermissions } from "@/core/hooks/usePermissions";
 import { validateCategory } from "../../utils/categoryRequired";
 
 // Site domain values (Dec 22), as on the server's SiteDomainEnum.
+const SITE_DOMAIN_FACILITY = 1;
 const SITE_DOMAIN_INDUSTRIAL = 2;
 const SITE_DOMAIN_BOTH = 3;
 
@@ -94,6 +95,8 @@ export default function DetailInputs() {
   // Hard-service departments (maintenance) work on an asset; soft ones don't (contract C3).
   // The API sends service_class as a number; a department with no class set still may pick an
   // asset, since the asset is optional.
+  // The client has no asset-list permission: the picker reads /assets/options (V7 S2, M1), which every
+  // role that can create a request may call, so no call is refused (v2 PR 101) and no permission changes.
   const worksOnAssets = worksOnAssetsFor(selectedDepartment);
 
   const hasLocationSelection = Boolean(building_id || floor_id || unit_id);
@@ -197,6 +200,11 @@ export default function DetailInputs() {
     : siteDomain === SITE_DOMAIN_INDUSTRIAL ||
       (siteDomain === SITE_DOMAIN_BOTH && Number(chosenDomain) === ASSET_DOMAIN.INDUSTRIAL);
   const machineRequired = industrialRequest && selectedDepartment?.service_class === 2;
+  // IC-11 (owner, 24 Dec): the server lists only Industrial machines for a client user, so on a
+  // Facility site the client gets no picker, as in v2 (PR 101). Staff are unchanged.
+  const industrialOnly = !!assets?.data?.meta?.industrial_only;
+  const showsMachinePicker =
+    worksOnAssets && !(industrialOnly && siteDomain === SITE_DOMAIN_FACILITY);
   const assetsOptions = (assets?.data?.data ?? []).map((asset) => ({
     label: assetOptionLabel(asset, i18n.language as "en" | "ar"),
     value: String(asset.id),
@@ -205,14 +213,14 @@ export default function DetailInputs() {
   useEffect(() => {
     // A new department: its own categories, so the old choice goes.
     setValue("department_category_id", null);
-    if (!worksOnAssets) {
+    if (!showsMachinePicker) {
       setValue("asset_id", 0);
       unregister("asset_id");
       if (current_site_id && !isSuperAdmin) {
         setValue("site_id", current_site_id);
       }
     }
-  }, [departmentId, worksOnAssets, unregister, current_site_id, isSuperAdmin]);
+  }, [departmentId, showsMachinePicker, unregister, current_site_id, isSuperAdmin]);
 
   useEffect(() => {
     // The asset decides the domain, so a choice made before it is dropped.
@@ -259,6 +267,7 @@ export default function DetailInputs() {
             label={t("corrective.create.form.department")}
             error={errors.department_id?.message}>
             <BaseSelect
+              autoSelectSingle
               loading={loadingDepartments}
               placeholder={t(
                 "corrective.create.form.placeholders.select_department",
@@ -292,6 +301,7 @@ export default function DetailInputs() {
               label={t("corrective.create.form.category")}
               error={errors.department_category_id?.message}>
               <BaseSelect
+                autoSelectSingle
                 placeholder={t("corrective.create.form.placeholders.select_category")}
                 options={categoryOptions}
                 value={field.value ? [String(field.value)] : []}
@@ -305,7 +315,7 @@ export default function DetailInputs() {
       )}
 
       {/*  Asset and serial number, for departments that work on assets */}
-      {worksOnAssets && (
+      {showsMachinePicker && (
         <HStack w="full" alignItems="start">
           {/*  Asset itemsand & serial number */}
           <BaseField
@@ -374,7 +384,7 @@ export default function DetailInputs() {
 
       {/* Merge decision (Dec 22): an Industrial machine with work In progress or On hold gets a
           warning; the user may still send the request or pick another machine. */}
-      {worksOnAssets && selectedAsset?.open_work_order && (
+      {showsMachinePicker && selectedAsset?.open_work_order && (
         <BaseAlert status="warning">
           {t("assets:industrial.open_work_warning", {
             number:
@@ -425,6 +435,7 @@ export default function DetailInputs() {
               label={t("corrective.create.form.all_sites")}
               error={errors.site_id?.message}>
               <BaseSelect
+                autoSelectSingle
                 loading={isFetchingSites}
                 placeholder={t(
                   "corrective.create.form.placeholders.select_site",

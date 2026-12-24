@@ -26,6 +26,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
   @override
   void dispose() {
+    loading.hide();
     currentPasswordController.dispose();
     newPasswordController.dispose();
     confirmPasswordController.dispose();

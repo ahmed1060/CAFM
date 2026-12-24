@@ -20,13 +20,8 @@ void main() {
     expect((staff! as OrderDetailsRoute).args?.workType, 2);
   });
 
-  test('a user waiting for approval opens user management for an admin only', () {
-    expect(notificationTarget(kind: 'user', referenceId: 9, role: UserRoleEnum.admin), isA<UserManagementRoute>());
-    expect(notificationTarget(kind: 'user', referenceId: 9, role: UserRoleEnum.technician), isNull);
-  });
-
   test('kinds without a screen open nothing', () {
-    for (final kind in ['incident', 'other', 'work_order', 'site', null]) {
+    for (final kind in ['incident', 'other', 'work_order', 'site', 'user', null]) {
       expect(notificationTarget(kind: kind, referenceId: 5, role: UserRoleEnum.admin), isNull, reason: '$kind');
     }
     expect(notificationTarget(kind: 'open_ppm_work_order', referenceId: null, role: UserRoleEnum.admin), isNull);

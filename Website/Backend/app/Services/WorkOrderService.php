@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\PpmHoldReasonEnum;
 use App\Enums\SystemLogAction;
 use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
@@ -74,8 +75,8 @@ class WorkOrderService extends BaseService
                         event(new NotificationEvent(
                             receiver: $assignee,
                             sender: $creator,
-                            title: 'New work order assigned',
-                            content: 'You have been assigned work order ' . $workOrder->wo_number,
+                            title: ['en' => 'New work order assigned', 'ar' => 'تم إسناد أمر عمل جديد إليك'],
+                            content: WorkOrderNotifier::assignedText($workOrder),
                             reference: $workOrder
                         ));
                     }
@@ -182,18 +183,17 @@ class WorkOrderService extends BaseService
 
     private function applyAssign(WorkOrder $workOrder, int $assignedToUserId, int $assignedByUserId): WorkOrder
     {
-        // P1-25: assigning an order on hold ends the hold, so the SLA freeze is closed first.
-        if ($workOrder->status === WorkOrderStatusEnum::ON_HOLD) {
-            $this->resumeSlaIfOnHold($workOrder);
-            $workOrder = $workOrder->fresh();
-        }
-
         $prevAssignedTo = $workOrder->assigned_to;
         $prevStatus = $workOrder->status;
 
+        // CC-24: work on hold stays on hold with its new technician, and its time stays stopped,
+        // until someone with work_orders.resume resumes it.
+        $onHold = (int) $prevStatus === WorkOrderStatusEnum::ON_HOLD;
+        $status = $onHold ? WorkOrderStatusEnum::ON_HOLD : WorkOrderStatusEnum::ASSIGNED;
+
         $updates = [
             'assigned_to' => $assignedToUserId,
-            'status' => WorkOrderStatusEnum::ASSIGNED,
+            'status' => $status,
         ];
 
         // For SLA tracking (Open PPM): treat assignment as responded when first technician is assigned.
@@ -204,20 +204,22 @@ class WorkOrderService extends BaseService
         $this->workOrderRepository->update($workOrder, $updates);
 
         // Create or update assignment record (single record per work order)
-        $assignment = WorkOrderAssignment::firstOrNew(['work_order_id' => $workOrder->id]);
-        $assignment->fill([
+        WorkOrderAssignment::put((int) $workOrder->id, [
             'assigned_to' => $assignedToUserId,
             'assigned_by' => $assignedByUserId,
             'remarks' => null,
         ]);
-        $assignment->save();
+
+        if ($onHold && (int) $prevAssignedTo !== $assignedToUserId) {
+            app(PpmHoldService::class)->technicianChanged($workOrder);
+        }
 
         // Create status history entry
         WorkOrderStatusHistory::create([
             'work_order_id' => $workOrder->id,
-            'status' => WorkOrderStatusEnum::ASSIGNED,
+            'status' => $status,
             'changed_by' => $assignedByUserId,
-            'comments' => null,
+            'comments' => $onHold ? 'Assigned to a technician while on hold' : null,
             'created_at' => now(),
         ]);
 
@@ -228,8 +230,8 @@ class WorkOrderService extends BaseService
             event(new NotificationEvent(
                 receiver: $receiver,
                 sender: $sender,
-                title: 'Work order assigned',
-                content: 'You have been assigned work order ' . $workOrder->wo_number,
+                title: ['en' => 'Work order assigned', 'ar' => 'تم إسناد أمر عمل إليك'],
+                content: WorkOrderNotifier::assignedText($workOrder, $onHold),
                 reference: $workOrder
             ));
         }
@@ -246,9 +248,8 @@ class WorkOrderService extends BaseService
      * open PPM work orders follow it.
      *
      * - Every open order takes the plan's department and category.
-     * - The technician stays only if they work in the new department. Otherwise the order goes
-     *   back to unassigned (an order on hold is resumed first, so its SLA freeze is closed) and
-     *   the technician is told.
+     * - The technician stays only if they work in the new department. Otherwise they are taken
+     *   off it (CC-28: the order asks for a new technician, and one on hold stays on hold) and told.
      * - Each changed order gets a system log entry.
      *
      * @return array{moved: int, unassigned: int}
@@ -290,20 +291,7 @@ class WorkOrderService extends BaseService
                 $updates = ['department_id' => $departmentId, 'department_category_id' => $categoryId];
 
                 if (! $keepTechnician) {
-                    if ($locked->status === WorkOrderStatusEnum::ON_HOLD) {
-                        $this->resumeSlaIfOnHold($locked);
-                        $locked = $locked->fresh();
-                    }
-                    $updates['assigned_to'] = null;
-                    $updates['status'] = WorkOrderStatusEnum::SUBMITTED;
-                    WorkOrderAssignment::query()->where('work_order_id', $locked->id)->delete();
-                    WorkOrderStatusHistory::create([
-                        'work_order_id' => $locked->id,
-                        'status' => WorkOrderStatusEnum::SUBMITTED,
-                        'changed_by' => $actor?->id,
-                        'comments' => 'Unassigned: the PPM plan moved to another department.',
-                        'created_at' => now(),
-                    ]);
+                    $updates += $this->takeTechnicianOff($locked, 'plan_moved_department', $actor?->id);
                 }
 
                 $this->workOrderRepository->update($locked, $updates);
@@ -323,8 +311,11 @@ class WorkOrderService extends BaseService
                     event(new NotificationEvent(
                         receiver: $technician,
                         sender: $actor,
-                        title: 'Work order unassigned',
-                        content: 'Work order '.$after->wo_number.' moved to another department and is no longer assigned to you.',
+                        title: ['en' => 'Work order unassigned', 'ar' => 'تم إلغاء إسناد أمر عمل إليك'],
+                        content: [
+                            'en' => 'Work order '.$after->wo_number.' moved to another department and is no longer assigned to you.',
+                            'ar' => 'تم نقل أمر العمل '.$after->wo_number.' إلى قسم آخر ولم يعد مسندًا إليك.',
+                        ],
                         reference: $after
                     ));
                 }
@@ -342,7 +333,8 @@ class WorkOrderService extends BaseService
     /**
      * P1-34 (INT-09): when a technician leaves a site, is suspended, deactivated or deleted, or
      * stops being a technician, their open work orders go back to the queue: Submitted, nobody
-     * assigned, with a history row and a system log entry. A held order's SLA clock resumes.
+     * assigned, with a history row and a system log entry. CC-28: they ask for a new technician
+     * until they get one, and work on hold stays on hold with its time as it was.
      *
      * @param  int[]|null  $siteIds  only orders at these sites; null means every site
      * @return int number of orders returned to the queue
@@ -362,9 +354,7 @@ class WorkOrderService extends BaseService
 
         $returned = 0;
         foreach ($orders as $orderId) {
-            // With nobody signed in (a console command), the hidden System account signs the history row.
-            $changedBy = $actor?->id ?? User::systemAccountId();
-            $done = DB::transaction(function () use ($orderId, $technician, $reason, $actor, $changedBy) {
+            $done = DB::transaction(function () use ($orderId, $technician, $reason, $actor) {
                 $locked = WorkOrder::query()->lockForUpdate()->find($orderId);
                 if ($locked === null
                     || (int) $locked->assigned_to !== (int) $technician->id
@@ -373,23 +363,7 @@ class WorkOrderService extends BaseService
                 }
                 $before = $locked->systemLogSnapshot();
 
-                if ((int) $locked->status === WorkOrderStatusEnum::ON_HOLD) {
-                    $this->resumeSlaIfOnHold($locked);
-                    $locked = $locked->fresh();
-                }
-
-                WorkOrderAssignment::query()->where('work_order_id', $locked->id)->delete();
-                WorkOrderStatusHistory::create([
-                    'work_order_id' => $locked->id,
-                    'status' => WorkOrderStatusEnum::SUBMITTED,
-                    'changed_by' => $changedBy,
-                    'comments' => 'Unassigned: '.self::QUEUE_REASONS[$reason],
-                    'created_at' => now(),
-                ]);
-                $this->workOrderRepository->update($locked, [
-                    'assigned_to' => null,
-                    'status' => WorkOrderStatusEnum::SUBMITTED,
-                ]);
+                $this->workOrderRepository->update($locked, $this->takeTechnicianOff($locked, $reason, $actor?->id));
                 $after = $locked->fresh();
 
                 [$old, $new] = $this->systemLogService->diffAttributeSnapshots($before, $after->systemLogSnapshot());
@@ -419,7 +393,43 @@ class WorkOrderService extends BaseService
         'technician_not_active' => 'the technician\'s account is no longer active.',
         'technician_deleted' => 'the technician\'s account was deleted.',
         'technician_role_changed' => 'the user is no longer a technician.',
+        'plan_moved_department' => 'the PPM plan moved to another department.',
     ];
+
+    /**
+     * CC-28: the system takes the technician off an open order. Work on hold stays on hold, its hold
+     * and stopped time untouched; any other work goes back to Submitted. Writes the history and
+     * returns the values to save on the order (the caller holds the row lock).
+     *
+     * @return array<string, mixed>
+     */
+    private function takeTechnicianOff(WorkOrder $workOrder, string $reason, ?int $actorId): array
+    {
+        $onHold = (int) $workOrder->status === WorkOrderStatusEnum::ON_HOLD;
+        $status = $onHold ? WorkOrderStatusEnum::ON_HOLD : WorkOrderStatusEnum::SUBMITTED;
+
+        if ($onHold) {
+            app(PpmHoldService::class)->technicianRemoved($workOrder);
+        }
+
+        WorkOrderAssignment::query()->where('work_order_id', $workOrder->id)->delete();
+        WorkOrderStatusHistory::create([
+            'work_order_id' => $workOrder->id,
+            'status' => $status,
+            // With nobody signed in (a console command), the hidden System account signs the history row.
+            'changed_by' => $actorId ?? User::systemAccountId(),
+            'comments' => 'Unassigned: '.self::QUEUE_REASONS[$reason],
+            'created_at' => now(),
+        ]);
+
+        return [
+            'assigned_to' => null,
+            'status' => $status,
+            'technician_unavailable_at' => now(),
+            'technician_unavailable_reason' => $reason,
+            'unavailable_technician_id' => $workOrder->assigned_to,
+        ];
+    }
 
     /**
      * Reassign work order to another technician.
@@ -443,8 +453,7 @@ class WorkOrderService extends BaseService
         $assignment = $workOrder->assignment;
         if (! $assignment) {
             // Create if doesn't exist
-            $assignment = WorkOrderAssignment::create([
-                'work_order_id' => $workOrder->id,
+            $assignment = WorkOrderAssignment::put($workOrder->id, [
                 'assigned_to' => $assignedToUserId,
                 'assigned_by' => $assignedByUserId,
             ]);
@@ -480,8 +489,8 @@ class WorkOrderService extends BaseService
             event(new NotificationEvent(
                 receiver: $newTechnician,
                 sender: $sender,
-                title: 'Work order assigned',
-                content: 'You have been assigned work order ' . $fresh->wo_number,
+                title: ['en' => 'Work order assigned', 'ar' => 'تم إسناد أمر عمل إليك'],
+                content: WorkOrderNotifier::assignedText($fresh),
                 reference: $fresh
             ));
         }
@@ -708,12 +717,17 @@ class WorkOrderService extends BaseService
     /**
      * Set open PPM work order on hold (mirrors corrective: SLA freeze via on_hold_started_at).
      */
-    public function setOnHoldOpenPpm(WorkOrder $workOrder, string $reason, string $onHoldComments): WorkOrder
+    /**
+     * Put an open PPM on hold. With a plan, the hold follows CC-23 (PpmHoldService): a spare part
+     * stops the time at once, any other reason only once a supervisor approves. $reasonCode is
+     * one of PpmHoldReasonEnum; a call without one (the old free-text hold) counts as "other".
+     */
+    public function setOnHoldOpenPpm(WorkOrder $workOrder, string $reason, string $onHoldComments, ?string $reasonCode = null, ?\Carbon\Carbon $expectedUntil = null): WorkOrder
     {
-        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::HOLD, fn (WorkOrder $locked) => $this->applySetOnHoldOpenPpm($locked, $reason, $onHoldComments));
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::HOLD, fn (WorkOrder $locked) => $this->applySetOnHoldOpenPpm($locked, $reason, $onHoldComments, $reasonCode, $expectedUntil));
     }
 
-    private function applySetOnHoldOpenPpm(WorkOrder $workOrder, string $reason, string $onHoldComments): WorkOrder
+    private function applySetOnHoldOpenPpm(WorkOrder $workOrder, string $reason, string $onHoldComments, ?string $reasonCode = null, ?\Carbon\Carbon $expectedUntil = null): WorkOrder
     {
         $this->assertEligibleOpenPpmWorkOrder($workOrder);
 
@@ -724,12 +738,17 @@ class WorkOrderService extends BaseService
 
         $prevStatus = $workOrder->status;
         $now = now();
+        $holdRules = PpmHoldService::appliesTo($workOrder);
+        $reasonCode ??= PpmHoldReasonEnum::OTHER;
 
         $this->workOrderRepository->update($workOrder, [
             'status' => WorkOrderStatusEnum::ON_HOLD,
             'on_hold_reason' => $reason,
-            'on_hold_started_at' => $now,
-        ]);
+        ] + ($holdRules ? [] : ['on_hold_started_at' => $now]));
+
+        $hold = $holdRules
+            ? app(PpmHoldService::class)->start($workOrder->fresh(), $reasonCode, $onHoldComments, $expectedUntil, (int) $prevStatus, $now)
+            : null;
 
         $workOrder = $workOrder->fresh();
 
@@ -737,8 +756,7 @@ class WorkOrderService extends BaseService
         if ($assignment) {
             $assignment->update(['on_hold_comments' => $onHoldComments]);
         } else {
-            WorkOrderAssignment::create([
-                'work_order_id' => $workOrder->id,
+            WorkOrderAssignment::put($workOrder->id, [
                 'assigned_to' => $workOrder->assigned_to ?? Auth::id(),
                 'assigned_by' => Auth::id(),
                 'on_hold_comments' => $onHoldComments,
@@ -759,24 +777,38 @@ class WorkOrderService extends BaseService
             $fresh,
             ['status' => (int) $prevStatus],
             ['status' => (int) $fresh->status],
-            [
+            array_filter([
                 'reason' => $reason,
                 'remarks' => $onHoldComments,
-            ]
+                'reason_code' => $hold?->reason,
+                'expected_until' => $hold?->expected_until?->toIso8601String(),
+                'needs_approval' => $hold?->needs_approval,
+            ], fn ($v) => $v !== null)
         );
 
-        $this->systemLogService->recordForSubject(
-            SystemLogAction::WORK_ORDER_SLA_FROZEN,
-            $fresh,
-            null,
-            null,
-            [
-                'freeze_started_at' => $now->toIso8601String(),
-                'reason' => $reason,
-            ]
-        );
+        if (! $holdRules) {
+            $this->systemLogService->recordForSubject(
+                SystemLogAction::WORK_ORDER_SLA_FROZEN,
+                $fresh,
+                null,
+                null,
+                [
+                    'freeze_started_at' => $now->toIso8601String(),
+                    'reason' => $reason,
+                ]
+            );
+        }
 
         WorkOrderNotifier::onHold($fresh, $reason);
+        if ($hold?->needs_approval) {
+            WorkOrderNotifier::ppmHoldNeedsDecision(
+                $fresh,
+                PpmHoldReasonEnum::label($hold->reason)['en'],
+                PpmHoldReasonEnum::label($hold->reason)['ar'],
+            );
+        } elseif ($hold !== null) {
+            WorkOrderNotifier::ppmHoldStoppedTime($fresh, $hold->expected_until);
+        }
 
         return $fresh;
     }
@@ -826,6 +858,8 @@ class WorkOrderService extends BaseService
             ['status' => (int) $fresh->status]
         );
 
+        WorkOrderNotifier::resumed($fresh);
+
         return $fresh;
     }
 
@@ -874,6 +908,11 @@ class WorkOrderService extends BaseService
 
     private function resumeSlaIfOnHold(WorkOrder $workOrder): void
     {
+        // A PPM hold under CC-23 keeps its own minutes (PpmHoldService).
+        if (app(PpmHoldService::class)->endOnLeavingHold($workOrder)) {
+            return;
+        }
+
         if (! $workOrder->on_hold_started_at) {
             return;
         }
@@ -938,8 +977,7 @@ class WorkOrderService extends BaseService
             if ($assignment) {
                 $assignment->update(['on_hold_comments' => $remarks]);
             } else {
-                WorkOrderAssignment::create([
-                    'work_order_id' => $workOrder->id,
+                WorkOrderAssignment::put($workOrder->id, [
                     'assigned_to' => $workOrder->assigned_to ?? Auth::id(),
                     'assigned_by' => Auth::id() ?? $workOrder->created_by,
                     'on_hold_comments' => $remarks,

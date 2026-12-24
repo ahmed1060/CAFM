@@ -13,7 +13,10 @@ import type { ChecklistFormValues } from "@/dashboard/ppms/types/ppms.types";
 import {
   useGetAssetCategories,
   useGetAllAssets,
+  useSiteCategoryIds,
 } from "@/dashboard/assets/hooks/assetsQueries";
+import { categoriesForSite, notUsedAtSite } from "@/dashboard/assets/utils/siteCategories";
+import { useAuth } from "@/dashboard/auth/context/AuthProvider";
 import { useTranslation } from "react-i18next";
 import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 
@@ -48,6 +51,24 @@ export default function AssignToAssetsSection({
     name: "asset_id",
   });
 
+  const typeId = useWatch({
+    control,
+    name: "asset_type_id",
+  });
+  const siteIds = useWatch({
+    control,
+    name: "site_ids",
+  });
+
+  // CC-27: only the categories used at every chosen compound. With none chosen, the server
+  // takes the user's current one.
+  const { user } = useAuth();
+  const { offered, isLoading: loadingOffered } = useSiteCategoryIds(
+    siteIds?.length ? siteIds : [user?.data?.current_site_id],
+  );
+  const siteNote = (value?: string | number | null) =>
+    notUsedAtSite(offered, value) ? t("assign_assets.category_not_at_site") : undefined;
+
   // Level-1 categories
   const { data: categoriesData, isLoading: loadingCats } =
     useGetAssetCategories({ level: 1 });
@@ -77,22 +98,22 @@ export default function AssignToAssetsSection({
   const hasAsset = assetId != null && assetId !== 0;
 
   const categoryOptions =
-    categoriesData?.data?.data?.map((c) => ({
+    categoriesForSite(categoriesData?.data?.data, offered, categoryId).map((c) => ({
       label: c.name[lang],
       value: String(c.id),
-    })) || [];
+    }));
 
   const subCategoryOptions =
-    subCategoriesData?.data?.data?.map((c) => ({
+    categoriesForSite(subCategoriesData?.data?.data, offered, subCategoryId).map((c) => ({
       label: c.name[lang],
       value: String(c.id),
-    })) || [];
+    }));
 
   const typeOptions =
-    typesData?.data?.data?.map((c) => ({
+    categoriesForSite(typesData?.data?.data, offered, typeId).map((c) => ({
       label: c.name[lang],
       value: String(c.id),
-    })) || [];
+    }));
 
   const assetOptions =
     assets?.data?.data?.map((a) => ({
@@ -103,6 +124,47 @@ export default function AssignToAssetsSection({
   return (
     <BaseCard title={t("assign_assets.title")}>
       <SimpleGrid columns={{ base: 1, md: 3 }} gap={4} pt="4">
+        {/* compounds (P1-33): an asset checklist follows its asset's compound.
+            They come first: the categories below are the ones these compounds use (CC-27). */}
+        {canPickSites && (
+          <GridItem colSpan={{ base: 1, md: 3 }}>
+            {hasAsset ? (
+              <BaseField label={t("assign_assets.sites")}>
+                <Text fontSize="sm" color="fg.muted">
+                  {t("assign_assets.sites_follow_asset")}
+                </Text>
+              </BaseField>
+            ) : (
+              <Controller
+                control={control}
+                name="site_ids"
+                rules={{
+                  validate: (value) =>
+                    !isEdit ||
+                    (value?.length ?? 0) > 0 ||
+                    t("assign_assets.sites_required"),
+                }}
+                render={({ field }) => (
+                  <BaseField
+                    label={t("assign_assets.sites")}
+                    helperText={isEdit ? undefined : t("assign_assets.sites_hint")}
+                    error={errors.site_ids?.message}>
+                    <BaseSelect
+                      autoSelectSingle={isEdit}
+                      multiple
+                      options={siteOptions}
+                      placeholder={t("assign_assets.select_sites")}
+                      loading={loadingSites}
+                      value={field.value ?? []}
+                      onValueChange={(e) => field.onChange(e.value.map(String))}
+                    />
+                  </BaseField>
+                )}
+              />
+            )}
+          </GridItem>
+        )}
+
         {/* Category dropdown */}
         <Controller
           control={control}
@@ -117,6 +179,7 @@ export default function AssignToAssetsSection({
           render={({ field }) => (
             <BaseField
               label={t("assign_assets.category")}
+              helperText={siteNote(field.value)}
               error={errors.category_id?.message}>
               <BaseSelect
                 options={[
@@ -124,7 +187,7 @@ export default function AssignToAssetsSection({
                   ...categoryOptions,
                 ]}
                 placeholder={t("assign_assets.select_category")}
-                loading={loadingCats}
+                loading={loadingCats || loadingOffered}
                 value={
                   field.value !== undefined && field.value !== null
                     ? [String(field.value)]
@@ -149,11 +212,11 @@ export default function AssignToAssetsSection({
           control={control}
           name="sub_category_id"
           render={({ field }) => (
-            <BaseField label={t("assign_assets.sub_category")}>
+            <BaseField label={t("assign_assets.sub_category")} helperText={siteNote(field.value)}>
               <BaseSelect
                 options={subCategoryOptions}
                 placeholder={t("assign_assets.select_sub_category")}
-                loading={loadingSubs}
+                loading={loadingSubs || loadingOffered}
                 disabled={!categoryId}
                 value={field.value ? [String(field.value)] : []}
                 onValueChange={(e) => {
@@ -171,11 +234,11 @@ export default function AssignToAssetsSection({
           control={control}
           name="asset_type_id"
           render={({ field }) => (
-            <BaseField label={t("assign_assets.type")}>
+            <BaseField label={t("assign_assets.type")} helperText={siteNote(field.value)}>
               <BaseSelect
                 options={typeOptions}
                 placeholder={t("assign_assets.select_type")}
-                loading={loadingTypes}
+                loading={loadingTypes || loadingOffered}
                 disabled={!subCategoryId}
                 value={
                   field.value !== undefined && field.value !== null
@@ -225,45 +288,6 @@ export default function AssignToAssetsSection({
             </BaseField>
           )}
         />
-
-        {/* compounds (P1-33): an asset checklist follows its asset's compound */}
-        {canPickSites && (
-          <GridItem colSpan={{ base: 1, md: 3 }}>
-            {hasAsset ? (
-              <BaseField label={t("assign_assets.sites")}>
-                <Text fontSize="sm" color="fg.muted">
-                  {t("assign_assets.sites_follow_asset")}
-                </Text>
-              </BaseField>
-            ) : (
-              <Controller
-                control={control}
-                name="site_ids"
-                rules={{
-                  validate: (value) =>
-                    !isEdit ||
-                    (value?.length ?? 0) > 0 ||
-                    t("assign_assets.sites_required"),
-                }}
-                render={({ field }) => (
-                  <BaseField
-                    label={t("assign_assets.sites")}
-                    helperText={isEdit ? undefined : t("assign_assets.sites_hint")}
-                    error={errors.site_ids?.message}>
-                    <BaseSelect
-                      multiple
-                      options={siteOptions}
-                      placeholder={t("assign_assets.select_sites")}
-                      loading={loadingSites}
-                      value={field.value ?? []}
-                      onValueChange={(e) => field.onChange(e.value.map(String))}
-                    />
-                  </BaseField>
-                )}
-              />
-            )}
-          </GridItem>
-        )}
 
         {/* assignment preview */}
         {categoryId !== 0 && categoryId !== null && (

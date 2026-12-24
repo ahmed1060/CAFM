@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\ServiceTypeEnum;
+use App\Enums\UserRoleEnum;
 use App\Enums\WorkOrderPriorityEnum;
 use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
@@ -46,9 +47,9 @@ class SeedWorkOrder7TasksSeeder extends DemoSeeder
                 $this->command->warn("PPM plan {$ppmPlan->plan_number} found but has no checklists. Will try to link tasks anyway.");
             }
 
-            $user = User::first();
+            $user = $this->technician();
             if (! $user) {
-                $this->command->warn('No users found. Please run UserSeeder first.');
+                $this->command->warn('No technician found. Please run UserSeeder first.');
 
                 return;
             }
@@ -88,20 +89,20 @@ class SeedWorkOrder7TasksSeeder extends DemoSeeder
         }
 
         // Get all checklists for this PPM plan
-        $checklists = Checklist::where('ppm_plan_id', $ppmPlan->id)->get();
+        $checklists = $ppmPlan->checklists()->get();
 
         if ($checklists->isEmpty()) {
             $this->command->warn("No checklists found for PPM plan {$ppmPlan->plan_number}. Creating sample checklist...");
 
             // Create a sample checklist for this PPM plan
             $checklist = Checklist::create([
-                'ppm_plan_id' => $ppmPlan->id,
+                'site_id' => $ppmPlan->site_id,
                 'category_id' => \App\Models\AssetCategory::first()?->id,
                 'name' => ['en' => 'Monthly Maintenance Checklist', 'ar' => 'قائمة الصيانة الشهرية'],
                 'frequency' => 1,
             ]);
 
-            $checklists = collect([$checklist]);
+            $ppmPlan->checklists()->attach($checklist->id);
             $this->command->info("Created checklist: {$checklist->getTranslation('name', 'en')}");
 
             // Create sample maintenance tasks for this checklist
@@ -110,7 +111,7 @@ class SeedWorkOrder7TasksSeeder extends DemoSeeder
             $maintenanceTaskSeeder->run();
 
             // Reload checklists
-            $checklists = Checklist::where('ppm_plan_id', $ppmPlan->id)->get();
+            $checklists = $ppmPlan->checklists()->get();
         }
 
         // Get all maintenance tasks from these checklists
@@ -124,9 +125,7 @@ class SeedWorkOrder7TasksSeeder extends DemoSeeder
             return;
         }
 
-        // Get a technician user
-        $users = User::all();
-        $technician = $users->where('id', '>', 0)->first();
+        $technician = $this->technician();
 
         // Link all tasks to work order 7
         $syncData = [];
@@ -164,6 +163,11 @@ class SeedWorkOrder7TasksSeeder extends DemoSeeder
         $this->command->info("✅ Linked {$totalLinked} tasks to work order 7 ({$completedCount} completed)");
         $this->command->info("Work order: {$workOrder->wo_number}");
         $this->command->info("PPM Plan: {$ppmPlan->plan_number}");
+    }
+
+    private function technician(): ?User
+    {
+        return User::query()->whereHas('roles', fn ($q) => $q->where('name', UserRoleEnum::TECHNICIAN))->first();
     }
 
     /**

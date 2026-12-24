@@ -1,3 +1,4 @@
+import type { TechnicianUnavailableType } from "@/core/components/ui/Alerts/TechnicianUnavailable";
 import type { AssetsType } from "@/dashboard/assets/types/assets.types";
 import type { UserType } from "@/dashboard/safety/types/safety.types";
 import type { SiteType } from "@/dashboard/sites/types/sites.types";
@@ -89,6 +90,8 @@ export interface CorrectiveRequestType {
   maintenance_category: number | null;
   // Contract C3 (P1-31): the department is the type, with an optional category.
   department?: { id: number; name: string | { en?: string; ar?: string }; code?: string; class?: "soft" | "hard" } | null;
+  // The list sends the department's name on its own.
+  department_name?: { en?: string; ar?: string } | null;
   department_category?: { id: number; name: string | { en?: string; ar?: string } } | null;
   priority: number;
   status: number;
@@ -114,6 +117,7 @@ export interface CorrectiveRequestType {
   createdBy: UserType;
   reportedBy: UserType;
   assignedTo: UserType;
+  technician_unavailable?: TechnicianUnavailableType | null;
   asset_id: number | null;
   asset: AssetsType | null;
   external_request_id: number | null;

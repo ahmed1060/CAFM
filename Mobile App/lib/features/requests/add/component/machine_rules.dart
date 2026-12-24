@@ -18,7 +18,10 @@ class MachineRules {
   static bool isStaff(String? roleId) => roleId != null && staffRoles.contains(roleId);
 
   /// The machine field shows for every department that works on assets (not Soft), as on the web.
-  static bool showsPicker(Department? department) => department?.worksOnAssets == true;
+  /// IC-11 (owner, 24 Dec): a client user's list holds Industrial machines only
+  /// ([industrialOnly] from /assets/options), so on a Facility site the client gets no field.
+  static bool showsPicker(Department? department, {int? siteDomain, bool industrialOnly = false}) =>
+      department?.worksOnAssets == true && !(industrialOnly && siteDomain == siteFacility);
 
   /// The site needs the machine scanned for this request: the site's toggle is on, the
   /// department is Hard and the machine is Industrial. Facility machines are never held to it.

@@ -69,10 +69,20 @@ abstract class RequestRepository {
 
   Future<CompleteOrderResponse> completePpmOrder(int id, CompleteOrderDto dto);
 
+  /// [reasonCode] and [expectedUntil] follow the PPM hold rules (CC-23); older calls leave them out.
   Future<CompleteOrderResponse> holdPpmOrder(
     int id,
     String reason,
-    String remark,
+    String remark, {
+    String? reasonCode,
+    DateTime? expectedUntil,
+  });
+
+  /// CC-23: ask the supervisor for more time on a PPM hold.
+  Future<CompleteOrderResponse> extendPpmHold(
+    int id,
+    DateTime expectedUntil,
+    String note,
   );
 
   Future<CompleteOrderResponse> holdCorrectiveOrder(
@@ -268,12 +278,30 @@ class RequestRepositoryImpl extends RequestRepository {
   Future<CompleteOrderResponse> holdPpmOrder(
     int id,
     String reason,
-    String remark,
-  ) async {
+    String remark, {
+    String? reasonCode,
+    DateTime? expectedUntil,
+  }) async {
     return await _remoteGateway.holdPpmOrder(id, {
       "reason": reason,
       // The backend reads `remarks`; `on_hold_comments` was dropped (P1-23, FRM-04).
       "remarks": remark,
+      // CC-23: a reason from the list and an expected end. Without them the backend treats
+      // the hold as "other", which waits for a supervisor's approval.
+      if (reasonCode != null) "reason_code": reasonCode,
+      if (expectedUntil != null) "expected_until": expectedUntil.toUtc().toIso8601String(),
+    }).getDateOrThrowException();
+  }
+
+  @override
+  Future<CompleteOrderResponse> extendPpmHold(
+    int id,
+    DateTime expectedUntil,
+    String note,
+  ) async {
+    return await _remoteGateway.extendPpmHold(id, {
+      "expected_until": expectedUntil.toUtc().toIso8601String(),
+      "note": note,
     }).getDateOrThrowException();
   }
 

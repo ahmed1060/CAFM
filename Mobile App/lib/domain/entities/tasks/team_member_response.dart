@@ -27,6 +27,7 @@ class TeamMember {
   @JsonKey(name: 'full_name')
   final String? fullName;
   final String? initials;
+  @JsonKey(fromJson: Name.fromJsonOrNull)
   final Name? title;
   final Site? site;
   final int? status;
