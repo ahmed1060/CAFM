@@ -13,6 +13,7 @@ import { siteStatusOptions, siteTypeOptions } from "../utils/sites.constants";
 import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 interface SitesFiltersProps {
   count: number;
@@ -28,6 +29,8 @@ export default function SitesFilters({
   onFiltersChange,
 }: SitesFiltersProps) {
   const { t } = useTranslation("sites");
+  const siteStatuses = useEnumOptions(siteStatusOptions);
+  const siteTypes = useEnumOptions(siteTypeOptions);
   const { checkPermission } = usePermissions();
   
   const { data: companies, isFetching: isFetchingCompanies } = useGetAllCompanies(
@@ -107,10 +110,7 @@ export default function SitesFilters({
           <BaseSelect
             options={[
               { label: t("filters.all_statuses"), value: "" },
-              ...siteStatusOptions.map((opt) => ({
-                label: t(`status.${opt.label.toLowerCase().replace(" ", "_")}`),
-                value: opt.value?.toString(),
-              })),
+              ...siteStatuses,
             ]}
             placeholder={t("filters.status")}
             w="full"
@@ -122,10 +122,7 @@ export default function SitesFilters({
           <BaseSelect
             options={[
               { label: t("filters.all_types"), value: "" },
-              ...siteTypeOptions.map((opt) => ({
-                label: t(`type.${opt.label.toLowerCase().replace(" ", "_")}`),
-                value: opt.value?.toString(),
-              })),
+              ...siteTypes,
             ]}
             placeholder={t("filters.site_type")}
             w="full"

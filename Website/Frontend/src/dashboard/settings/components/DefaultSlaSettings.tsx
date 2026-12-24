@@ -35,10 +35,12 @@ import {
   type DefaultSlaFormRow,
   type SlaMinuteField,
 } from "../utils/defaultSla";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 // P1-29: the company-wide default SLA, used for a site with no SLA of its own.
 export default function DefaultSlaSettings() {
   const { t } = useTranslation("settings");
+  const priorities = useEnumOptions(slaPriorityOptions);
   const { user } = useAuth();
   const { data: me } = useUserQuery();
   const role = (me as { data?: { role?: string } } | undefined)?.data?.role;
@@ -160,7 +162,7 @@ function DefaultSlaForm({ companyId, saved, canEdit }: DefaultSlaFormProps) {
   return (
     <>
       {rows.map((row) => {
-        const option = slaPriorityOptions.find((item) => item.value === String(row.priority));
+        const option = priorities.find((item) => item.value === String(row.priority));
         return (
           <Box key={row.priority} borderWidth="1px" rounded="lg" p={3}>
             <HStack justify="space-between">

@@ -105,7 +105,7 @@ export default function Sites() {
             .find(
               (opt) => opt.value == item.site_type && opt.value !== undefined,
             )
-            ?.label?.replace(" ", "_") || " - - -"}
+            ?.label || " - - -"}
         </Badge>
       ),
     },

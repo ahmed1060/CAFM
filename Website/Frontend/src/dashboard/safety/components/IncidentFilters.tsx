@@ -13,6 +13,12 @@ import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { useParams } from "react-router-dom";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import {
+  incidentClassificationOptions,
+  incidentSeverityOptions,
+  incidentStatusOptions,
+} from "../utils/saftey.constants";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 interface IncidentFiltersProps {
   count: number;
@@ -29,6 +35,9 @@ export default function IncidentFilters({
 }: IncidentFiltersProps) {
   const { id } = useParams();
   const { t, i18n } = useTranslation("safety");
+  const classifications = useEnumOptions(incidentClassificationOptions);
+  const severities = useEnumOptions(incidentSeverityOptions);
+  const incidentStatuses = useEnumOptions(incidentStatusOptions);
   const currentLang = (i18n.language as "en" | "ar") || "en";
   const { checkPermission } = usePermissions();
 
@@ -63,50 +72,17 @@ export default function IncidentFilters({
 
   const severityOptions = [
     { label: t("incidents.filters.all_severities"), value: "" },
-    { label: t("incidents.severities.1"), value: "1" },
-    { label: t("incidents.severities.2"), value: "2" },
-    { label: t("incidents.severities.3"), value: "3" },
-    { label: t("incidents.severities.4"), value: "4" },
+    ...severities,
   ];
 
   const statusOptions = [
     { label: t("incidents.filters.all_statuses"), value: "" },
-    { label: t("incidents.statuses.1"), value: "1" },
-    {
-      label: t("incidents.statuses.2"),
-      value: "2",
-    },
-    { label: t("incidents.statuses.3"), value: "3" },
-    { label: t("incidents.statuses.4"), value: "4" },
+    ...incidentStatuses,
   ];
 
   const classificationOptions = [
     { label: t("incidents.filters.all_classifications"), value: "" },
-    { label: t("incidents.classifications.1"), value: "1" },
-    {
-      label: t("incidents.classifications.2"),
-      value: "2",
-    },
-    {
-      label: t("incidents.classifications.3"),
-      value: "3",
-    },
-    {
-      label: t("incidents.classifications.4"),
-      value: "4",
-    },
-    {
-      label: t("incidents.classifications.5"),
-      value: "5",
-    },
-    {
-      label: t("incidents.classifications.6"),
-      value: "6",
-    },
-    {
-      label: t("incidents.classifications.7"),
-      value: "7",
-    },
+    ...classifications,
   ];
 
   const handleSelectChange = (e: SelectValueChangeDetails, key: string) => {

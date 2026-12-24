@@ -20,7 +20,6 @@ import type { CorrectiveRequestType } from "../types/requests.types";
 import {
   getPriorityColor,
   getStatusColor,
-  workOrderTypesMap,
 } from "../utils/requests.constants";
 import moment from "moment";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
@@ -33,6 +32,7 @@ import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import { Controller, useForm } from "react-hook-form";
 import BaseField from "@/core/components/ui/form/BaseField";
 import { a11yLabel } from "@/core/utils/a11y";
+import { enumLabel } from "@/core/utils/enumLabels";
 
 interface CorrectiveRequestTableProps {
   items: CorrectiveRequestType[];
@@ -121,11 +121,7 @@ export default function CorrectiveRequestTable({
           {item.department_name
             ? localizedName(item.department_name, i18n.language)
             : item.service_type
-              ? t(
-                  `corrective.create.types.${workOrderTypesMap[item.service_type]
-                    ?.toLowerCase()
-                    .replace(" ", "_")}`,
-                )
+              ? enumLabel("service_type", item.service_type, "- - -")
               : "- - -"}
         </Text>
       ),
@@ -170,10 +166,10 @@ export default function CorrectiveRequestTable({
       render: (item) => (
         <Badge
           colorPalette={
-            item?.priority ? getPriorityColor[item.priority] : "gray"
+            item?.priority ? (getPriorityColor[item.priority] ?? "gray") : "gray"
           }>
           {item?.priority
-            ? t(`corrective.priorities.${item.priority}`)
+            ? enumLabel("work_order_priority", item.priority, "- - -")
             : "- - -"}
         </Badge>
       ),
@@ -183,8 +179,8 @@ export default function CorrectiveRequestTable({
       name: t("corrective.table.status"),
       render: (item) => (
         <Badge
-          colorPalette={item?.status ? getStatusColor[item.status] : "green"}>
-          {item?.status ? t(`corrective.statuses.${item.status}`) : "- - -"}
+          colorPalette={item?.status ? (getStatusColor[item.status] ?? "gray") : "green"}>
+          {item?.status ? t(`corrective.statuses.${item.status}`, { defaultValue: enumLabel("work_order_status", item.status) }) : "- - -"}
         </Badge>
       ),
     },

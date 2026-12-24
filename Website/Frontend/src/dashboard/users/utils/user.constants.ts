@@ -1,4 +1,5 @@
 import type { BaseSelectOptionsType } from "@/core/components/ui/form/BaseSelect";
+import { labelled } from "@/core/utils/enumLabels";
 
 export const usersRolesOptions: BaseSelectOptionsType[] = [
   { label: "Admin", value: "admin" },
@@ -8,11 +9,11 @@ export const usersRolesOptions: BaseSelectOptionsType[] = [
   { label: "Client", value: "client_user" },
 ];
 
-export const usersStatusesOptions: BaseSelectOptionsType[] = [
+export const usersStatusesOptions: BaseSelectOptionsType[] = labelled("user_status", [
   { label: "Active", value: 1 },
   { label: "Inactive", value: 2 },
   { label: "Suspended", value: 3 },
-];
+]);
 
 export enum UserRole {
   site_manager = "blue",
@@ -22,12 +23,6 @@ export enum UserRole {
   technician = "green",
   client_user = "gray",
 }
-
-export const statusMap: Record<number, string> = {
-  1: "Active",
-  2: "Inactive",
-  3: "Suspended",
-};
 
 export const statusColorMap: Record<number, string> = {
   1: "green",
@@ -63,26 +58,30 @@ export const UserRoles = [
   },
 ];
 
-export const StatusOptions = [
+// `key` names the description in users.json (edit_user.status.<key>_desc).
+export const StatusOptions = labelled("user_status", [
   {
     value: 1,
-    label: "ACTIVE",
+    key: "active",
+    label: "Active",
     description: "User can log in and access the system.",
     color: "green",
     dot: "#22c55e",
   },
   {
     value: 2,
-    label: "INACTIVE",
+    key: "inactive",
+    label: "Inactive",
     description: "Account is disabled. User cannot log in.",
     color: "gray",
     dot: "#94a3b8",
   },
   {
     value: 3,
-    label: "SUSPENDED",
+    key: "suspended",
+    label: "Suspended",
     description: "Account suspended pending review.",
     color: "red",
     dot: "#ef4444",
   },
-];
+], "label", { extra: { key: "", description: "", dot: "#94a3b8" } });

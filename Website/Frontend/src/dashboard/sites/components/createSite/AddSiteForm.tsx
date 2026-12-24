@@ -23,7 +23,12 @@ import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { useAddSite, useAddSiteSLA } from "../../hooks/sitesMutations";
 import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
 import { useCompanySiteManagerOptions } from "../../hooks/companySiteManagers";
-import { siteTypeOptions } from "../../utils/sites.constants";
+import {
+  contractTypeOptions,
+  siteTypeOptions,
+  workingHoursTypeOptions,
+} from "../../utils/sites.constants";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 import SiteDomainField from "../SiteDomainField";
 
 type CreateSiteFormValues = z.infer<ReturnType<typeof getSiteSchema>>;
@@ -91,6 +96,9 @@ interface AddSiteFormProps {
 
 export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
   const { t } = useTranslation("sites");
+  const siteTypes = useEnumOptions(siteTypeOptions);
+  const contractTypes = useEnumOptions(contractTypeOptions);
+  const workingHoursTypes = useEnumOptions(workingHoursTypeOptions);
   const { data: companiesData, isLoading: isLoadingCompanies } =
     useGetAllCompanies({});
   const { mutate: mutateSite, isPending: isSitePending } = useAddSite();
@@ -104,33 +112,6 @@ export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
   }, [companiesData]);
 
   const isPending = isSitePending || isSLAPending;
-
-  const sitesOptions = useMemo(
-    () =>
-      siteTypeOptions.map((type) => ({
-        label: `${type.label}`,
-        value: type.value,
-      })),
-    [t],
-  );
-
-  const ContractTypeOptions = useMemo(
-    () => [
-      { label: "Standard Support", value: "1" },
-      { label: "Premium Support", value: "2" },
-      { label: "Basic Support", value: "3" },
-      { label: "Custom", value: "4" },
-    ],
-    [t],
-  );
-
-  const WorkingHoursTypeOptions = useMemo(
-    () => [
-      { label: "Hours", value: "1" },
-      { label: "Shift Based", value: "2" },
-    ],
-    [t],
-  );
 
   // Ensure react-hook-form derives the correct value type from Zod
   const siteSchema = useMemo(() => getSiteSchema(t), [t]);
@@ -252,7 +233,7 @@ export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
                 error={errors.site_type?.message}
                 invalid={!!errors.site_type}>
                 <BaseSelect
-                  options={sitesOptions}
+                  options={siteTypes}
                   placeholder={t("form.site_type")}
                   value={field.value ? [String(field.value)] : []}
                   onValueChange={(e) => field.onChange(e.value[0])}
@@ -299,7 +280,7 @@ export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
                 error={errors.contract_type?.message}
                 invalid={!!errors.contract_type}>
                 <BaseSelect
-                  options={ContractTypeOptions}
+                  options={contractTypes}
                   placeholder={t("form.contract_type")}
                   value={field.value ? [String(field.value)] : []}
                   onValueChange={(e) => field.onChange(e.value[0])}
@@ -374,7 +355,7 @@ export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
                 error={errors.working_hours_type?.message}
                 invalid={!!errors.working_hours_type}>
                 <BaseSelect
-                  options={WorkingHoursTypeOptions}
+                  options={workingHoursTypes}
                   placeholder={t("form.working_hours_type")}
                   value={field.value ? [String(field.value)] : []}
                   onValueChange={(e) => field.onChange(e.value[0])}

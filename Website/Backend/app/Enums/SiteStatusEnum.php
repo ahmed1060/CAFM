@@ -23,4 +23,19 @@ class SiteStatusEnum
     {
         return self::all();
     }
+
+    /**
+     * Labels for API / UI (value => label).
+     *
+     * @return array<int, string>
+     */
+    public static function labels(): array
+    {
+        return [
+            self::ACTIVE => 'Active',
+            self::INACTIVE => 'Inactive',
+            self::UNDER_MAINTENANCE => 'Under Maintenance',
+            self::PENDING_ONBOARDING => 'Pending Onboarding',
+        ];
+    }
 }

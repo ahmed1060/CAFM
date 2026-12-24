@@ -4,9 +4,9 @@ import { useTranslation } from "react-i18next";
 import type { CorrectiveRequestType } from "../../types/requests.types";
 import {
   getPriorityColor,
-  getStatusColor,     
-  priorityOptions,
+  getStatusColor,
 } from "../../utils/requests.constants";
+import { useEnumLabel } from "@/core/hooks/useEnumLabels";
 
 interface CorrectiveDetailsHeaderProps {
   request?: CorrectiveRequestType;
@@ -18,7 +18,7 @@ export const CorrectiveDetailsHeader = ({
   isLoading,
 }: CorrectiveDetailsHeaderProps) => {
   const { t } = useTranslation("requests");
-  const priorityData = priorityOptions.find((p) => p.id === request?.priority);
+  const enumLabel = useEnumLabel();
 
   if (isLoading) {
     return <Skeleton loading={isLoading} h="80px" />;
@@ -33,21 +33,17 @@ export const CorrectiveDetailsHeader = ({
       <HStack>
         <Badge
           colorPalette={
-            request?.priority ? getPriorityColor[request.priority] : "gray"
+            request?.priority ? (getPriorityColor[request.priority] ?? "gray") : "gray"
           }
         >
-          {priorityData
-            ? t(
-                `corrective.create.priorities.${priorityData.title.toLowerCase()}`,
-              )
-            : "—"}
+          {enumLabel("work_order_priority", request?.priority, "—")}
         </Badge>
         <Badge
           colorPalette={
-            request?.status ? getStatusColor[request.status] : "gray"
+            request?.status ? (getStatusColor[request.status] ?? "gray") : "gray"
           }
         >
-          {request?.status ? t(`corrective.statuses.${request.status}`) : "—"}
+          {request?.status ? t(`corrective.statuses.${request.status}`, { defaultValue: enumLabel("work_order_status", request.status) }) : "—"}
         </Badge>
       </HStack>
     </TopBar>

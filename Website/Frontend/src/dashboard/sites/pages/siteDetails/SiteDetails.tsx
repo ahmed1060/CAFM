@@ -13,10 +13,11 @@ import { LuArrowLeft, LuBuilding2 } from "react-icons/lu";
 import { NavLink, Outlet, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useGetSiteDetails } from "../../hooks/sitesQueries";
-import { siteTypeOptions } from "../../utils/sites.constants";
+import SiteStatus from "../../components/SiteStatus";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import SiteOverview from "../../components/SiteOverview";
+import { useEnumLabel } from "@/core/hooks/useEnumLabels";
 
 const links = [
   {
@@ -65,6 +66,7 @@ const links = [
 export default function SiteDetails() {
   const { checkPermission } = usePermissions();
   const { t, i18n } = useTranslation("sites");
+  const enumLabel = useEnumLabel();
   const currentLang = i18n.language as "en" | "ar";
   const navigate = useNavigate();
   const { id } = useParams();
@@ -105,23 +107,8 @@ export default function SiteDetails() {
                     {site?.address?.[currentLang]}
                   </Text>
                   <HStack pt="2">
-                    <Badge colorPalette={site?.status === 1 ? "green" : "red"}>
-                      {site?.status === 1
-                        ? t("status.active")
-                        : t("status.inactive")}
-                    </Badge>
-                    <Badge>
-                      {site?.site_type &&
-                        t(
-                          `type.${(
-                            siteTypeOptions.find(
-                              (opt: any) => opt.value == site?.site_type,
-                            )?.label || ""
-                          )
-                            .toLowerCase()
-                            .replace(" ", "_")}`,
-                        )}
-                    </Badge>
+                    {site && <SiteStatus status={site.status} />}
+                    <Badge>{enumLabel("site_type", site?.site_type)}</Badge>
                   </HStack>
                 </VStack>
               </HStack>

@@ -23,6 +23,7 @@ import type { PPMPlanType } from "../types/ppms.types";
 import { LuArrowLeft } from "react-icons/lu";
 import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import { keyboardClick } from "@/core/utils/a11y";
+import { useEnumLabel } from "@/core/hooks/useEnumLabels";
 
 const DetailItem = ({
   label,
@@ -53,6 +54,7 @@ export default function PPMDetails() {
   const navigate = useNavigate();
   const { id } = useParams();
   const { t, i18n } = useTranslation("ppms");
+  const enumLabel = useEnumLabel();
   const { t: tCore } = useTranslation();
   const currentLang = i18n.language as "en" | "ar";
 
@@ -139,7 +141,7 @@ export default function PPMDetails() {
                     label={t("table.frequency")}
                     value={
                       <Badge variant="outline">
-                        {t(`frequencies.${ppm.frequency}`)}
+                        {t(`frequencies.${ppm.frequency}`, { defaultValue: enumLabel("frequency", ppm.frequency) })}
                       </Badge>
                     }
                   />
@@ -154,7 +156,7 @@ export default function PPMDetails() {
                               ? "orange"
                               : "gray"
                         }>
-                        {t(`statuses.${ppm.status}`)}
+                        {enumLabel("ppm_plan_status", ppm.status, "- - -")}
                       </Badge>
                     }
                   />
