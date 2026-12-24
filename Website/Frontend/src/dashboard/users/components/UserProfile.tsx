@@ -2,14 +2,16 @@ import { Avatar, Badge, Box, Flex, Icon, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { LuMail, LuPhone, LuShield } from "react-icons/lu";
 import { useGetUser } from "../hooks/usersQueries";
-import { statusColorMap, statusMap, UserRole } from "../utils/user.constants";
+import { statusColorMap, UserRole } from "../utils/user.constants";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { useParams } from "react-router";
 import type { DepartmentsTypes, UsersType } from "../types/users.types";
+import { useEnumLabel } from "@/core/hooks/useEnumLabels";
 
 export function UserProfile() {
   const { t, i18n } = useTranslation("users");
+  const enumLabel = useEnumLabel();
   const lang = i18n.language as "en" | "ar";
   const { id } = useParams<{ id: string }>();
   const { data, isLoading } = useGetUser(Number(id));
@@ -52,7 +54,7 @@ export function UserProfile() {
               borderRadius="full"
               px={3}
               py={1}>
-              {statusMap[user.status] || "- - -"}
+              {enumLabel("user_status", user?.status, "- - -")}
             </Badge>
           </Flex>
 

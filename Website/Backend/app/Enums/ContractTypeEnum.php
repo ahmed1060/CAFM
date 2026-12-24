@@ -23,4 +23,19 @@ class ContractTypeEnum
     {
         return self::all();
     }
+
+    /**
+     * Labels for API / UI (value => label).
+     *
+     * @return array<int, string>
+     */
+    public static function labels(): array
+    {
+        return [
+            self::STANDARD_SUPPORT => 'Standard Support',
+            self::PREMIUM_SUPPORT => 'Premium Support',
+            self::BASIC_SUPPORT => 'Basic Support',
+            self::CUSTOM => 'Custom',
+        ];
+    }
 }

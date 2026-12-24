@@ -29,6 +29,12 @@ import TopBar from "@/core/components/layout/pages/Topbar";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { useCompanySiteManagerOptions } from "../hooks/companySiteManagers";
 import SiteDomainField from "../components/SiteDomainField";
+import {
+  contractTypeOptions,
+  siteTypeOptions,
+  workingHoursTypeOptions,
+} from "../utils/sites.constants";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 //  schema validation
 const getSiteSchema = (t: (key: string) => string) =>
@@ -81,6 +87,9 @@ export default function EditSite() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { t } = useTranslation("sites");
+  const siteTypes = useEnumOptions(siteTypeOptions);
+  const contractTypes = useEnumOptions(contractTypeOptions);
+  const workingHoursTypes = useEnumOptions(workingHoursTypeOptions);
   const { data: siteResponse, isLoading: isLoadingSite } = useGetSiteDetails(
     id!,
   );
@@ -98,38 +107,6 @@ export default function EditSite() {
       value: String(company.id),
     }));
   }, [companiesData]);
-
-
-  const translatedSiteTypeOptions = useMemo(
-    () => [
-      { label: t("type.mall"), value: "1" },
-      { label: t("type.hospital"), value: "2" },
-      { label: t("type.residential"), value: "3" },
-      { label: t("type.commercial"), value: "4" },
-      { label: t("type.industrial"), value: "5" },
-      { label: t("type.educational"), value: "6" },
-      { label: t("type.office"), value: "7" },
-    ],
-    [t],
-  );
-
-  const translatedContractTypeOptions = useMemo(
-    () => [
-      { label: t("contract_types.standard"), value: "1" },
-      { label: t("contract_types.premium"), value: "2" },
-      { label: t("contract_types.basic"), value: "3" },
-      { label: t("contract_types.custom"), value: "4" },
-    ],
-    [t],
-  );
-
-  const translatedWorkingHoursTypeOptions = useMemo(
-    () => [
-      { label: t("working_hours_types.hours"), value: "1" },
-      { label: t("working_hours_types.shift"), value: "2" },
-    ],
-    [t],
-  );
 
   const siteSchema = useMemo(() => getSiteSchema(t), [t]);
 
@@ -239,7 +216,7 @@ export default function EditSite() {
                         invalid={!!errors.site_type}
                       >
                         <BaseSelect
-                          options={translatedSiteTypeOptions}
+                          options={siteTypes}
                           placeholder={t("form.site_type")}
                           value={field.value ? [String(field.value)] : []}
                           onValueChange={(e) => field.onChange(e.value[0])}
@@ -286,7 +263,7 @@ export default function EditSite() {
                       invalid={!!errors.contract_type}
                     >
                       <BaseSelect
-                        options={translatedContractTypeOptions}
+                        options={contractTypes}
                         placeholder={t("form.contract_type")}
                         value={field.value ? [String(field.value)] : []}
                         onValueChange={(e) => field.onChange(e.value[0])}
@@ -383,7 +360,7 @@ export default function EditSite() {
                       invalid={!!errors.working_hours_type}
                     >
                       <BaseSelect
-                        options={translatedWorkingHoursTypeOptions}
+                        options={workingHoursTypes}
                         placeholder={t("form.working_hours_type")}
                         value={field.value ? [String(field.value)] : []}
                         onValueChange={(e) => field.onChange(e.value[0])}

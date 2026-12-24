@@ -2,6 +2,7 @@ import { Badge, Box, HStack, Text, VStack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import type { StatusHistoryType } from "../../types/requests.types";
 import moment from "moment";
+import { useEnumLabel } from "@/core/hooks/useEnumLabels";
 
 interface HistoryItemProps {
   history: StatusHistoryType;
@@ -10,6 +11,7 @@ interface HistoryItemProps {
 
 export const HistoryItem = ({ history, isLast }: HistoryItemProps) => {
   const { t } = useTranslation("requests");
+  const enumLabel = useEnumLabel();
 
   const getStatusColor = (status: string | number) => {
     switch (String(status)) {
@@ -55,7 +57,7 @@ export const HistoryItem = ({ history, isLast }: HistoryItemProps) => {
         overflow="hidden">
         <HStack justify="space-between">
           <Badge size="sm" colorPalette={getStatusColor(history.status)}>
-            {t(`corrective.statuses.${history.status}`)}
+            {t(`corrective.statuses.${history.status}`, { defaultValue: enumLabel("work_order_status", history.status) })}
           </Badge>
           <Text fontSize="xs" color="gray.500">
             {moment(history.created_at).format("YYYY-MM-DD h:mm a")}

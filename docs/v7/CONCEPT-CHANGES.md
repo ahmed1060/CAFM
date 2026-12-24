@@ -38,6 +38,7 @@ A work order In progress or On hold ─> the machine shows Under maintenance ─
 | [IC-9](#ic-9) | The machine's ID | 23 Dec 2026 | 🟢 |
 | [IC-10](#ic-10) | Who may use the mobile app | 22 Dec 2026 | 🟢 |
 | [IC-11](#ic-11) | Which machines a client may put on a request | 24 Dec 2026 | 🟢 |
+| [IC-15](#ic-15) | Where the names of statuses and types come from | 25 Dec 2026 | 🟢 |
 
 ---
 
@@ -219,3 +220,22 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 **Where.** `MachineOnRequestGuard::industrialOnly` and `assertClientMayPick` (the client is the `client_user` role); `/assets/options` (its `meta.industrial_only`) and `/assets/lookup`; `CorrectiveWorkOrderController` store and update; `RequestMachineController`; the web `DetailInputs.tsx`; the app's `MachineRules.showsPicker`.
 
 **Going back.** Make `industrialOnly()` return false: the client picks any asset again, as in IC-6.
+
+<a id="ic-15"></a>
+## IC-15 · Where the names of statuses and types come from
+
+**Changed** 25 Dec 2026 (CLS-12, plan step 2.A.1). 🟢 This one is for **both** domains.
+
+**Before.** The server, the web and the app each had their own copy of every fixed list (statuses, priorities, types, frequencies). A value added on the server showed on the web as a raw key, and in the app as another value's name: an unknown status read "Submitted", an unknown priority "Low". Several web copies had drifted from the server.
+
+**Now.** The server gives every list in one answer, `GET /api/v1/meta/enums`: each value's id with its English and Arabic name. The web and the app find a name by the **id**: their own translation first, then the server's name for a value they don't know, then "—". They never show another value's name. The lists are read after sign-in; the app keeps the last copy for a start without a connection.
+
+**Why.** Adding a value is now one change on the server, and an app already on a phone shows it with no new release.
+
+**What a Facility user notices.** No name or rule changed, but wrong ones now read right. Web: the site filters, site contract and working hours, user, asset and PPM statuses read in Arabic too; the contract type on a client's page is the saved one; a site's third and fourth status no longer read "Inactive"; an overdue PPM shows its status. App: a PPM plan's frequency is a word, not "frequency: 4"; the request filter offers Overdue; work with no priority shows "—" where it used to say "Low".
+
+**Data.** None. No migration.
+
+**Where.** Server: `app/Support/EnumCatalog.php`, `EnumCatalogController`; a new enum is added to that one list. Web: `core/hooks/useEnumLabels.ts`, `core/utils/enumLabels.ts` and `enumCatalog.ts`. App: `core/utils/enum_catalog.dart`, `AuthRepository.loadEnumCatalog`. `/service-types` and `/company-industries` stay for app builds from before this.
+
+**Going back.** Remove the call to `/meta/enums` in the web and the app: every value they know today keeps its name.

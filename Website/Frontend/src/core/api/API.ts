@@ -7,6 +7,8 @@ declare module "axios" {
   interface AxiosRequestConfig {
     /** Skip the success toast: one action sends several requests and shows one message. */
     quiet?: boolean;
+    /** Skip the error toast: the app carries on without the answer. */
+    quietErrors?: boolean;
   }
 }
 
@@ -80,12 +82,14 @@ Axios.interceptors.response.use(
     }
 
     // One toast per distinct error: a retried query doesn't show it twice.
-    toaster.create({
-      id: `api-error:${response?.status ?? "network"}:${message}`,
-      title: i18n.t("toast.error"),
-      description: message,
-      type: "error",
-    });
+    if (!error.config?.quietErrors) {
+      toaster.create({
+        id: `api-error:${response?.status ?? "network"}:${message}`,
+        title: i18n.t("toast.error"),
+        description: message,
+        type: "error",
+      });
+    }
     if (response && response.status === 401) {
       const pending = getPendingToken();
       if (pending && error.config?.headers?.Authorization === `Bearer ${pending}`) {
