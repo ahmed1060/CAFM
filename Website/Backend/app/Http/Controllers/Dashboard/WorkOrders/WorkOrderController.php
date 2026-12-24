@@ -137,6 +137,8 @@ class WorkOrderController extends Controller
             'pending_count' => $pendingCount,
             'done_count' => $doneCount,
             'recent_orders' => AssignedWorkOrderResource::collection($recentOrders)->resolve(),
+            // The app shows the incident report card only to who may send one.
+            'can_report_incidents' => $request->user()->can(PermissionEnum::INCIDENTS_CREATE),
         ]);
     }
 

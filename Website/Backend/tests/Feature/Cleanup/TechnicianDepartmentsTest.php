@@ -4,6 +4,7 @@ namespace Tests\Feature\Cleanup;
 
 use App\Enums\CompanyTypeEnum;
 use App\Enums\MaintenanceCategoryEnum;
+use App\Enums\PermissionEnum;
 use App\Enums\ServiceTypeEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\UserRoleEnum;
@@ -180,6 +181,18 @@ class TechnicianDepartmentsTest extends TestCase
      * @param  list<array{id: int, name: string}>  $departments
      * @return list<array{id: int, name: string}>
      */
+    public function test_technician_home_says_whether_incidents_can_be_reported(): void
+    {
+        Sanctum::actingAs($this->technician);
+        $this->getJson('/api/v1/work-orders/my-assigned/stats')->assertOk()
+            ->assertJsonPath('can_report_incidents', false);
+
+        $this->technician->givePermissionTo(PermissionEnum::INCIDENTS_CREATE);
+        Sanctum::actingAs($this->technician->fresh());
+        $this->getJson('/api/v1/work-orders/my-assigned/stats')->assertOk()
+            ->assertJsonPath('can_report_incidents', true);
+    }
+
     private function sortById(array $departments): array
     {
         usort($departments, fn ($a, $b) => $a['id'] <=> $b['id']);

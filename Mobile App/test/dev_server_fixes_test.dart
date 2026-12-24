@@ -8,6 +8,7 @@ import 'package:tameer_client/core/utils/email.dart';
 import 'package:tameer_client/core/utils/time_date_helpers.dart';
 import 'package:tameer_client/domain/entities/manager/ppm_plans_response.dart';
 import 'package:tameer_client/domain/entities/orders/order.dart' show Order;
+import 'package:tameer_client/domain/entities/orders/technician_stats.dart';
 import 'package:tameer_client/domain/entities/requests/request_order.dart';
 import 'package:tameer_client/domain/gateways/remote/remote_gateway.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
@@ -146,6 +147,15 @@ void main() {
       final source = page.readAsStringSync().replaceAll('\r\n', '\n');
       expect(dispose.firstMatch(source)?.group(1) ?? '', contains('.hide()'), reason: page.path);
     }
+  });
+
+  test('the incident card needs the permission to report one', () {
+    TechnicianStats stats(Object? allowed) =>
+        TechnicianStats.fromJson({'today_count': 1, 'can_report_incidents': allowed});
+
+    expect(stats(true).canReportIncidents, isTrue);
+    expect(stats(false).canReportIncidents, isFalse);
+    expect(stats(null).canReportIncidents, isNull);
   });
 
   test('no main tab leads to a page of made-up numbers (MOB-15)', () {
