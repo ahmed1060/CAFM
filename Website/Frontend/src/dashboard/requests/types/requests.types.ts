@@ -89,6 +89,8 @@ export interface CorrectiveRequestType {
   maintenance_category: number | null;
   // Contract C3 (P1-31): the department is the type, with an optional category.
   department?: { id: number; name: string | { en?: string; ar?: string }; code?: string; class?: "soft" | "hard" } | null;
+  // The list sends the department's name on its own.
+  department_name?: { en?: string; ar?: string } | null;
   department_category?: { id: number; name: string | { en?: string; ar?: string } } | null;
   priority: number;
   status: number;
