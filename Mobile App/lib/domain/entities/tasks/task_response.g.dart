@@ -28,9 +28,7 @@ AvailableTechnicians _$AvailableTechniciansFromJson(
 ) => AvailableTechnicians(
   id: (json['id'] as num?)?.toInt(),
   fullName: json['full_name'] as String?,
-  specialty: json['specialty'] == null
-      ? null
-      : Name.fromJson(json['specialty'] as Map<String, dynamic>),
+  specialty: Name.fromJsonOrNull(json['specialty']),
   departments: departmentsFromJson(json['departments']),
   activeTasksCount: (json['active_tasks_count'] as num?)?.toInt(),
   availabilityStatus: json['availability_status'] as String?,

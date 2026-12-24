@@ -14,6 +14,7 @@ TechnicianStats _$TechnicianStatsFromJson(Map<String, dynamic> json) =>
       todayCount: (json['today_count'] as num?)?.toInt(),
       pendingCount: (json['pending_count'] as num?)?.toInt(),
       doneCount: (json['done_count'] as num?)?.toInt(),
+      canReportIncidents: json['can_report_incidents'] as bool?,
     );
 
 Map<String, dynamic> _$TechnicianStatsToJson(TechnicianStats instance) =>
@@ -22,4 +23,5 @@ Map<String, dynamic> _$TechnicianStatsToJson(TechnicianStats instance) =>
       'pending_count': instance.pendingCount,
       'done_count': instance.doneCount,
       'recent_orders': instance.recentOrders,
+      'can_report_incidents': instance.canReportIncidents,
     };

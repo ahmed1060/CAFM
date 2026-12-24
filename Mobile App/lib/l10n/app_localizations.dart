@@ -1061,12 +1061,6 @@ abstract class AppLocalizations {
   /// **'Point your camera at a QR code'**
   String get scan_hint;
 
-  /// No description provided for @scan_hint_tap.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap the viewfinder to simulate a scan'**
-  String get scan_hint_tap;
-
   /// No description provided for @code_detected.
   ///
   /// In en, this message translates to:
@@ -2336,7 +2330,7 @@ abstract class AppLocalizations {
   /// No description provided for @departmentCategory.
   ///
   /// In en, this message translates to:
-  /// **'Category (optional)'**
+  /// **'Category'**
   String get departmentCategory;
 
   /// No description provided for @enumAssetStatusOperational.
@@ -2722,6 +2716,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your request for more time was sent to the supervisor'**
   String get ppmHoldMoreTimeSent;
+
+  /// No description provided for @orderSentForReview.
+  ///
+  /// In en, this message translates to:
+  /// **'The work is done and sent for review'**
+  String get orderSentForReview;
+
+  /// No description provided for @completeTasksFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Please complete the required tasks first'**
+  String get completeTasksFirst;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

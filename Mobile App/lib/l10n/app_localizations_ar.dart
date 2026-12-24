@@ -492,9 +492,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get scan_hint => 'وجّه الكاميرا نحو رمز QR';
 
   @override
-  String get scan_hint_tap => 'اضغط على الإطار لمحاكاة المسح';
-
-  @override
   String get code_detected => 'تم اكتشاف الرمز';
 
   @override
@@ -1132,7 +1129,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get fieldRequired => 'هذا الحقل مطلوب';
 
   @override
-  String get departmentCategory => 'الفئة (اختياري)';
+  String get departmentCategory => 'الفئة';
 
   @override
   String get enumAssetStatusOperational => 'تشغيلي';
@@ -1325,4 +1322,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ppmHoldMoreTimeSent => 'تم إرسال طلب الوقت الإضافي إلى المشرف';
+
+  @override
+  String get orderSentForReview =>
+      'تم إنهاء العمل وإرساله للمراجعة';
+
+  @override
+  String get completeTasksFirst =>
+      'من فضلك أكمل المهام المطلوبة أولاً';
 }

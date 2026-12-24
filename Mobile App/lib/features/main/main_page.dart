@@ -50,7 +50,6 @@ class MainPage extends StatelessWidget {
         HomeRoute(),
         RequestsRoute(),
         NotificationsRoute(),
-        SupportRoute(),
         ProfileRoute(),
       ];
     } else if (userRole == UserRoleEnum.technician) {
@@ -78,15 +77,14 @@ class MainPage extends StatelessWidget {
         TechnicianProfileRoute(),
       ];
     }else if (userRole == UserRoleEnum.admin) {
+      // The admin's own pages showed made-up numbers (MOB-15): only the ones with real data.
       return const [
-        AdminHomeRoute(),
         RequestsRoute(),
-        SiteManagementRoute(),
-        AdminAnalyticsRoute(),
-        SettingsRoute(),
+        NotificationsRoute(),
+        TechnicianProfileRoute(),
       ];
     } else {
-      return const [NotificationsRoute(), SupportRoute(), ProfileRoute()];
+      return const [NotificationsRoute(), ProfileRoute()];
     }
   }
 
@@ -104,10 +102,6 @@ class MainPage extends StatelessWidget {
         BottomNavigationBarItem(
           icon: const Icon(Icons.notifications_outlined),
           label: AppLocalizations.of(context)!.nav_notifications,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.support_agent),
-          label: AppLocalizations.of(context)!.nav_support,
         ),
         BottomNavigationBarItem(
           icon: const Icon(Icons.person_outline),
@@ -186,20 +180,12 @@ class MainPage extends StatelessWidget {
     }  else if (userRole == UserRoleEnum.admin) {
       return [
         BottomNavigationBarItem(
-          icon: const Icon(Icons.home_outlined),
-          label: AppLocalizations.of(context)!.nav_home,
-        ),
-        BottomNavigationBarItem(
           icon: const Icon(Icons.list_alt_outlined),
           label: AppLocalizations.of(context)!.nav_requests,
         ),
         BottomNavigationBarItem(
-          icon: const Icon(Icons.share_location_sharp),
-          label: AppLocalizations.of(context)!.nav_sites,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.analytics_outlined),
-          label: AppLocalizations.of(context)!.nav_analytics,
+          icon: const Icon(Icons.notifications_outlined),
+          label: AppLocalizations.of(context)!.nav_notifications,
         ),
         BottomNavigationBarItem(
           icon: const Icon(Icons.person_outline),
@@ -211,10 +197,6 @@ class MainPage extends StatelessWidget {
         BottomNavigationBarItem(
           icon: const Icon(Icons.notifications_outlined),
           label: AppLocalizations.of(context)!.nav_notifications,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.support_agent),
-          label: AppLocalizations.of(context)!.nav_support,
         ),
         BottomNavigationBarItem(
           icon: const Icon(Icons.person_outline),

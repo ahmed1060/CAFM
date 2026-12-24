@@ -1,6 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tameer_client/core/utils/email.dart';
 import 'package:tameer_client/features/auth/login/password_widget.dart';
 import 'package:tameer_client/features/general_components/rounded_button.dart';
 
@@ -41,6 +42,8 @@ class _LoginBodyState extends State<LoginBody> {
 
   @override
   void dispose() {
+    // Another page's loading can start it again while this one closes; nobody else removes it.
+    loading.hide();
     usernameController.dispose();
     passwordController.dispose();
     super.dispose();
@@ -193,9 +196,7 @@ class _LoginBodyState extends State<LoginBody> {
     if (value == null || value.isEmpty) {
       return AppLocalizations.of(context)!.enter_your_email;
     }
-    // Simple email regex
-    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-    if (!emailRegex.hasMatch(value)) {
+    if (!isValidEmail(value)) {
       return AppLocalizations.of(context)!.email_error_msg;
     }
     return null;

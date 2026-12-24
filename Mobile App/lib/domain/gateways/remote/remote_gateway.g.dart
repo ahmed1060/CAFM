@@ -1364,7 +1364,7 @@ class _RemoteGateway implements RemoteGateway {
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/api/v1/asset-categories?level=sub_category&parent_id=1',
+            '/api/v1/asset-categories?level=category',
             queryParameters: queryParameters,
             data: _data,
           )
@@ -1385,14 +1385,14 @@ class _RemoteGateway implements RemoteGateway {
   @override
   Future<HttpResponse<AssetsResponse>> getAssets(
     int? status,
-    int? typeId,
+    int? categoryId,
     int? page,
     int? size,
   ) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
       r'status': status,
-      r'type_id': typeId,
+      r'category_id': categoryId,
       r'page': page,
       r'per_page': size,
     };

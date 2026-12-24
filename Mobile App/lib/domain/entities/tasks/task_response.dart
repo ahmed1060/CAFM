@@ -28,6 +28,7 @@ class AvailableTechnicians {
   final int? id;
   @JsonKey(name: 'full_name')
   final String? fullName;
+  @JsonKey(fromJson: Name.fromJsonOrNull)
   final Name? specialty;
   final List<WorkOrderDepartment>? departments;
   @JsonKey(name: 'active_tasks_count')

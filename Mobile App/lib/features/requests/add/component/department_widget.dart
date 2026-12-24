@@ -48,8 +48,8 @@ class _DepartmentWidgetState extends State<DepartmentWidget> {
             return DropdownMenu<Department>(
               controller: _departmentController,
               width: constraints.maxWidth,
-              enableFilter: true,
-              requestFocusOnTap: true,
+              // A short list to pick from: no keyboard over it.
+              requestFocusOnTap: false,
               initialSelection: selectedDepartment,
               hintText: AppLocalizations.of(context)!.selectDepartment,
               dropdownMenuEntries: widget.departmentList

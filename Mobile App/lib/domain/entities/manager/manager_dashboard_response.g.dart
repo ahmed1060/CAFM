@@ -45,8 +45,10 @@ Map<String, dynamic> _$ChartsToJson(Charts instance) => <String, dynamic>{
 Kpis _$KpisFromJson(Map<String, dynamic> json) => Kpis(
   openPpmsPending: (json['open_ppms_pending'] as num?)?.toInt(),
   openCorrectivePending: (json['open_corrective_pending'] as num?)?.toInt(),
-  completedThisMonth: (json['completed_this_month'] as num?)?.toInt(),
-  slaBreaches: (json['sla_breaches'] as num?)?.toInt(),
+  completedPpm: (json['completed_ppm'] as num?)?.toInt(),
+  completedCorrective: (json['completed_corrective'] as num?)?.toInt(),
+  ppmSlaBreaches: (json['ppm_sla_breaches'] as num?)?.toInt(),
+  correctiveSlaBreaches: (json['corrective_sla_breaches'] as num?)?.toInt(),
   activeAssets: (json['active_assets'] as num?)?.toInt(),
   activeUsers: (json['active_users'] as num?)?.toInt(),
 );
@@ -54,8 +56,10 @@ Kpis _$KpisFromJson(Map<String, dynamic> json) => Kpis(
 Map<String, dynamic> _$KpisToJson(Kpis instance) => <String, dynamic>{
   'open_ppms_pending': instance.openPpmsPending,
   'open_corrective_pending': instance.openCorrectivePending,
-  'completed_this_month': instance.completedThisMonth,
-  'sla_breaches': instance.slaBreaches,
+  'completed_ppm': instance.completedPpm,
+  'completed_corrective': instance.completedCorrective,
+  'ppm_sla_breaches': instance.ppmSlaBreaches,
+  'corrective_sla_breaches': instance.correctiveSlaBreaches,
   'active_assets': instance.activeAssets,
   'active_users': instance.activeUsers,
 };
