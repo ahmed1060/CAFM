@@ -38,6 +38,7 @@ export const PERMISSIONS = [
   "ppm.view_list",
   "ppm.view_details",
   "ppm.create_plan",
+  "ppm_holds.decide",
   "corrective_requests.view_list",
   "corrective_requests.view_details",
   "corrective_requests.create",
