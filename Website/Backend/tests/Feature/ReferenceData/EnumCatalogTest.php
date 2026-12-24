@@ -19,7 +19,7 @@ class EnumCatalogTest extends TestCase
     use RefreshDatabase;
 
     /** @return array<string, array{string, class-string}> */
-    public static function groups(): array
+    public static function catalogGroups(): array
     {
         $groups = [];
 
@@ -30,7 +30,7 @@ class EnumCatalogTest extends TestCase
         return $groups;
     }
 
-    #[DataProvider('groups')]
+    #[DataProvider('catalogGroups')]
     public function test_a_group_lists_every_value_of_its_enum_with_a_label(string $group, string $enum): void
     {
         $values = EnumCatalog::all()[$group];
