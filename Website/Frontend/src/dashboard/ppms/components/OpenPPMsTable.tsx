@@ -6,9 +6,10 @@ import { useTranslation } from "react-i18next";
 import { localizedName } from "@/dashboard/requests/hooks/departmentOptionsQuery";
 import { useNavigate } from "react-router";
 import type { OpenPPMsFiltersType, OpenPPMType } from "../types/ppms.types";
-import { LuCalendar, LuClock, LuEye } from "react-icons/lu";
+import { LuCalendar, LuClock, LuEye, LuLock } from "react-icons/lu";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { ppmFrequency, ppmStatus } from "../utils/ppms.constants";
+import { lastDueDay } from "../utils/dueDays";
 import {
   useExportOpenPpms,
   useOpenPPMsBulkActions,
@@ -171,9 +172,7 @@ export default function OpenPPMsTable({
       render: (item) => (
         <HStack>
           <Icon as={LuClock} color="gray.400" />
-          <Text>
-            {moment(item.due_by_date).format("DD/MM/YYYY, h:mm A") || "- - -"}
-          </Text>
+          <Text>{lastDueDay(item.due_by_date)}</Text>
         </HStack>
       ),
     },
@@ -207,20 +206,21 @@ export default function OpenPPMsTable({
           (status: (typeof ppmStatus)[number]) =>
             status.value === Number(item.status),
         );
+        // "overdue": late, still assignable. "expired": late, and the company locks late PPMs.
+        const scheduleStatus = item.schedule_status;
         return (
-          <Badge
-            colorPalette={
-              item?.schedule?.schedule_status === "expired"
-                ? "danger"
-                : status?.color
-            }>
-            <Icon as={status?.icon} />
-            {item?.schedule?.schedule_status === "expired" ? (
-              <Text>Expired</Text>
-            ) : (
+          <HStack wrap="wrap" gap={1}>
+            <Badge colorPalette={status?.color}>
+              <Icon as={status?.icon} />
               <Text>{t(`overview.${item.status}`)}</Text>
+            </Badge>
+            {(scheduleStatus === "overdue" || scheduleStatus === "expired") && (
+              <Badge colorPalette="danger">
+                <Icon as={scheduleStatus === "expired" ? LuLock : LuClock} />
+                <Text>{t(`late.${scheduleStatus}`)}</Text>
+              </Badge>
             )}
-          </Badge>
+          </HStack>
         );
       },
     },

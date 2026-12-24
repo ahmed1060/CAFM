@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import { dueDaysFor, lastDueDay } from "./dueDays";
+
+describe("dueDaysFor", () => {
+  it("suggests about a tenth of the cycle, one day at least", () => {
+    expect([1, 2, 3, 4, 5].map((f) => dueDaysFor(f).suggested)).toEqual([1, 1, 3, 9, 36]);
+  });
+
+  it("never allows more days than the cycle", () => {
+    expect([1, 2, 3, 4, 5].map((f) => dueDaysFor(f).max)).toEqual([1, 7, 30, 90, 365]);
+  });
+
+  it("reads the frequency as text too", () => {
+    expect(dueDaysFor("3")).toEqual({ max: 30, suggested: 3 });
+  });
+});
+
+describe("lastDueDay", () => {
+  it("shows the last day on time, not the minute after it", () => {
+    expect(lastDueDay("2026-12-24 00:01:00")).toBe("23/12/2026");
+    expect(lastDueDay("2027-01-01 00:01:00", "YYYY-MM-DD")).toBe("2026-12-31");
+  });
+
+  it("keeps the day of a deadline that a hold moved into the day", () => {
+    expect(lastDueDay("2026-12-24 15:30:00")).toBe("24/12/2026");
+  });
+
+  it("shows dashes when there is no deadline", () => {
+    expect(lastDueDay(null)).toBe("- - -");
+    expect(lastDueDay(undefined)).toBe("- - -");
+  });
+});

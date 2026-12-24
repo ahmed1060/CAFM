@@ -12,6 +12,7 @@ use App\Models\WorkOrder;
 use App\Services\WorkOrderService;
 use App\Support\AssetCategoryHierarchy;
 use App\Support\MaintenanceDepartment;
+use App\Support\PpmDueWindow;
 use App\Support\PpmGenerationDigest;
 use App\Support\PpmSchedule;
 use Carbon\Carbon;
@@ -225,11 +226,9 @@ class GeneratePpmWorkOrders extends Command
         $planName = $plan->getTranslation('name', 'en') ?: $plan->plan_number;
         $dueDateCarbon = Carbon::parse($dueDate)->startOfDay();
         $assignDueDays = $plan->assign_due_days !== null ? (int) $plan->assign_due_days : null;
-        $assignmentExpiresAt = $assignDueDays !== null
-            ? $dueDateCarbon->copy()->addDays($assignDueDays)->startOfDay()->addMinute()
-            : null;
-        // Due-by for UI/SLA: 12:01 AM on the due/assign-window day (before next Open PPM cron).
-        $targetResolutionAt = $assignmentExpiresAt ?? $dueDateCarbon->copy()->startOfDay()->addMinute();
+        // Due-by for UI/SLA: 12:01 AM after the last day allowed (before next Open PPM cron).
+        $targetResolutionAt = PpmDueWindow::deadline($dueDateCarbon, $assignDueDays);
+        $assignmentExpiresAt = $assignDueDays !== null ? $targetResolutionAt->copy() : null;
 
         $createdCount = 0;
         $skippedCount = 0;

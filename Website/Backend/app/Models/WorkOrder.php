@@ -6,7 +6,9 @@ use App\Enums\SystemLogAction;
 use App\Enums\WorkOrderTypeEnum;
 use App\Events\WorkOrderChanged;
 use App\Models\Scopes\HideArchivedSites;
+use App\Support\LatePpmLock;
 use App\Support\NumberSequence;
+use App\Support\PpmDueWindow;
 use App\Traits\OnlyNewAtOpenSites;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -314,6 +316,24 @@ class WorkOrder extends Model
     }
 
     /**
+     * Scope: PPMs whose last day has passed. The same rule as {@see self::isPpmScheduleOverdue()}.
+     * The caller decides whether completed orders count.
+     */
+    public function scopePastPpmDeadline($query)
+    {
+        return $query->where(function ($q) {
+            $q->where(function ($inner) {
+                $inner->whereNotNull('assignment_expires_at')
+                    ->where('assignment_expires_at', '<', now());
+            })->orWhere(function ($inner) {
+                $inner->whereNull('assignment_expires_at')
+                    ->whereNotNull('ppm_due_date')
+                    ->where('ppm_due_date', '<', now()->subSeconds(61)->toDateString());
+            });
+        });
+    }
+
+    /**
      * Generate next WO number: WO-{year}-{sequence}, e.g. WO-2026-001.
      *
      * P1-26 (PERF-04): the sequence comes from a per-year counter row taken under a lock,
@@ -539,7 +559,7 @@ class WorkOrder extends Model
 
     /**
      * Effective Open PPM due-by datetime used for overdue/expired schedule checks.
-     * Prefer assignment window end when set; otherwise fall back to ppm_due_date.
+     * The plan's days when it has them (assignment_expires_at); otherwise the end of ppm_due_date.
      */
     public function ppmEffectiveDueAt(): ?Carbon
     {
@@ -552,14 +572,15 @@ class WorkOrder extends Model
         }
 
         if ($this->ppm_due_date !== null) {
-            return $this->ppm_due_date->copy()->startOfDay()->addMinute();
+            return PpmDueWindow::deadline($this->ppm_due_date, null);
         }
 
         return $this->target_resolution_at?->copy();
     }
 
     /**
-     * True when the Open PPM assign window has ended (assignment_expires_at in the past).
+     * True when a technician can no longer be assigned: the plan's days have passed and the
+     * company locks late PPMs (Settings, off by default). Without the lock a late PPM is only overdue.
      */
     public function isPpmAssignmentExpired(): bool
     {
@@ -571,11 +592,11 @@ class WorkOrder extends Model
             return false;
         }
 
-        if ($this->assignment_expires_at === null) {
+        if ($this->assignment_expires_at === null || ! now()->gt($this->assignment_expires_at)) {
             return false;
         }
 
-        return now()->gt($this->assignment_expires_at);
+        return app(LatePpmLock::class)->appliesToSite($this->site_id !== null ? (int) $this->site_id : null);
     }
 
     /**
@@ -625,8 +646,8 @@ class WorkOrder extends Model
      * Open PPM schedule status used by the dashboard/mobile UI.
      *
      * - completed: completed_at is set (is_overdue indicates late completion)
-     * - expired: not completed and assign window (assignment_expires_at) has passed
-     * - overdue: not completed, no assign window, and now is after ppm_due_date
+     * - expired: overdue and locked, because the company locks late PPMs
+     * - overdue: not completed, and the last day allowed has passed
      * - open: not completed and not overdue/expired
      *
      * @return 'open'|'overdue'|'expired'|'completed'

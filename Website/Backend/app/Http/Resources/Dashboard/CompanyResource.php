@@ -23,6 +23,7 @@ class CompanyResource extends JsonResource
             'id' => $this->id,
             'admin_id' => $this->admin_id,
             'two_factor_required' => (bool) ($this->two_factor_required ?? false),
+            'lock_late_ppm_assignment' => (bool) ($this->lock_late_ppm_assignment ?? false),
             'name' => (string) ($this->name ?? ''),
             'type' => $this->type,
             'industry' => $this->industry,
