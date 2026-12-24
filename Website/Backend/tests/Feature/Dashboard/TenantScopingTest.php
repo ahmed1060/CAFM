@@ -8,6 +8,7 @@ use App\Enums\FrequencyEnum;
 use App\Enums\IncidentClassificationEnum;
 use App\Enums\IncidentSeverityEnum;
 use App\Enums\IncidentStatusEnum;
+use App\Enums\IncidentTypeEnum;
 use App\Enums\MediaTypeEnum;
 use App\Enums\PermissionEnum;
 use App\Enums\SafetyCategoryEnum;
@@ -169,7 +170,7 @@ class TenantScopingTest extends TestCase
         $data = [
             'site_id' => $site->id,
             'title' => 'Test incident',
-            'type' => 'Test type',
+            'type' => IncidentTypeEnum::INJURY,
             'classification' => IncidentClassificationEnum::PERSONNEL,
             'severity' => IncidentSeverityEnum::MINOR,
         ];
