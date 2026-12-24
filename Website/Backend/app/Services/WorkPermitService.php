@@ -8,6 +8,7 @@ use App\Models\WorkPermitTask;
 use App\Repositories\WorkPermitRepository;
 use App\Support\AssetCategoryHierarchy;
 use App\Support\NumberSequence;
+use App\Support\SiteAssetCategories;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -38,6 +39,12 @@ class WorkPermitService extends BaseService
         if (empty($data['created_by']) && request()->user()) {
             $data['created_by'] = request()->user()->id;
         }
+
+        SiteAssetCategories::assertOffered(
+            isset($data['asset_category_id']) ? (int) $data['asset_category_id'] : null,
+            isset($data['site_id']) ? [(int) $data['site_id']] : [],
+            'asset_category_id'
+        );
 
         // Set last_updated to current timestamp if not provided
         if (empty($data['last_updated'])) {
@@ -96,6 +103,13 @@ class WorkPermitService extends BaseService
         // changes; an edit form that sends the same values keeps every attached asset.
         $categoryBefore = $workPermit->asset_category_id !== null ? (int) $workPermit->asset_category_id : null;
         $siteBefore = $workPermit->site_id !== null ? (int) $workPermit->site_id : null;
+
+        // CC-27: checked only when the category or the site changes.
+        $categoryNext = isset($data['asset_category_id']) ? (int) $data['asset_category_id'] : $categoryBefore;
+        $siteNext = isset($data['site_id']) ? (int) $data['site_id'] : $siteBefore;
+        if (($categoryNext !== $categoryBefore || $siteNext !== $siteBefore) && $siteNext !== null) {
+            SiteAssetCategories::assertOffered($categoryNext, [$siteNext], 'asset_category_id');
+        }
 
         return DB::transaction(function () use ($workPermit, $data, $tasks, $categoryBefore, $siteBefore) {
             /** @var WorkPermit $workPermit */

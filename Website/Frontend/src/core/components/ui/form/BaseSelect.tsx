@@ -66,6 +66,11 @@ export default function BaseSelect({
     return () => clearTimeout(timer);
   }, [waitsForOnly, onlyValue]);
 
+  // With several choices the input stays free for searching, so the chosen names show in its place.
+  const pickedNames = props.multiple
+    ? options.filter((opt) => picked.includes(String(opt.value))).map((opt) => opt.label).join(", ")
+    : "";
+
   const [inputValue, setInputValue] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -133,7 +138,8 @@ export default function BaseSelect({
           <Combobox.Input asChild>
             <Input
               cursor="pointer"
-              placeholder={placeholder}
+              placeholder={pickedNames || placeholder}
+              _placeholder={pickedNames ? { color: "fg" } : undefined}
               onFocus={(e) => {
                 e.target.select();
                 e.target.style.cursor = "text";

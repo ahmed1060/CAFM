@@ -119,3 +119,10 @@ describe("a drop-down with one choice", () => {
     expect(input().value).toBe("North Site");
   });
 });
+
+describe("a drop-down with several choices", () => {
+  it("shows the chosen names", () => {
+    show(<Field multiple options={two} start={["1", "2"]} />);
+    expect(input("North Site, South Site")).toBeTruthy();
+  });
+});

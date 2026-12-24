@@ -26,7 +26,7 @@ class ChecklistTemplateExport
     {
         $spreadsheet = new Spreadsheet();
         $this->buildChecklistsSheet($spreadsheet->getActiveSheet());
-        $this->buildCategoriesSheet($spreadsheet);
+        $this->buildCategoriesSheet($spreadsheet, $options['site_id'] ?? null);
         $this->buildAssetsSheet($spreadsheet, $options);
         $this->buildOptionsSheet($spreadsheet);
 
@@ -100,7 +100,7 @@ class ChecklistTemplateExport
         $sheet->setDataValidation('G' . self::DATA_ROW_START . ':G' . self::DATA_ROW_END, $validation);
     }
 
-    private function buildCategoriesSheet(Spreadsheet $spreadsheet): void
+    private function buildCategoriesSheet(Spreadsheet $spreadsheet, ?int $siteId): void
     {
         $sheet = $spreadsheet->addSheet(new \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet($spreadsheet, 'Categories'));
 
@@ -114,7 +114,7 @@ class ChecklistTemplateExport
         $sheet->setCellValue('F1', 'Display (ID - EN | AR)');
         $sheet->getStyle('A1:F1')->getFont()->setBold(true);
 
-        $categories = AssetCategory::query()->orderBy('level')->orderBy('id')->get();
+        $categories = AssetCategory::query()->when($siteId, fn ($query) => $query->offeredAt([$siteId]))->orderBy('level')->orderBy('id')->get();
         $row = 2;
         foreach ($categories as $category) {
             $translations = $category->getTranslations('name');

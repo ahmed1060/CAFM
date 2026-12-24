@@ -57,9 +57,9 @@ class WorkPermitController extends Controller implements WritesListExport
     /**
      * Download Excel template for work permits import.
      */
-    public function downloadTemplate(): BinaryFileResponse
+    public function downloadTemplate(Request $request): BinaryFileResponse
     {
-        $path = $this->workPermitTemplateExport->build();
+        $path = $this->workPermitTemplateExport->build($this->siteIdForTemplate($request));
         $filename = 'work_permits_template_' . date('Y-m-d') . '.xlsx';
 
         return response()->download($path, $filename, [

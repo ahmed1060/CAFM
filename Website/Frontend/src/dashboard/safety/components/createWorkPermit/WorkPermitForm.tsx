@@ -1,4 +1,4 @@
-import { useForm, Controller, useFieldArray } from "react-hook-form";
+import { useForm, Controller, useFieldArray, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
   VStack,
@@ -24,7 +24,8 @@ import {
   useUpdateWorkPermit,
 } from "../../hooks/safetyMutations";
 import { useGetWorkPermitDetails } from "../../hooks/safetyQueries";
-import { useGetAssetCategories } from "@/dashboard/assets/hooks/assetsQueries";
+import { useGetAssetCategories, useSiteCategoryIds } from "@/dashboard/assets/hooks/assetsQueries";
+import { categoriesForSite, notUsedAtSite } from "@/dashboard/assets/utils/siteCategories";
 import { LuPlus, LuTrash2 } from "react-icons/lu";
 import { useEffect, useState } from "react";
 import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
@@ -85,13 +86,18 @@ export default function WorkPermitForm({
     name: "tasks",
   });
 
+  // CC-27: only the categories the chosen site uses.
+  const siteId = useWatch({ control, name: "site" });
+  const assetCategoryId = useWatch({ control, name: "asset_category_id" });
+  const { offered, isLoading: isLoadingSiteCategories } = useSiteCategoryIds([siteId]);
+
   const categoryOptions =
-    categoriesData?.data?.data
+    categoriesForSite(categoriesData?.data?.data, offered, assetCategoryId)
       .filter((cat) => cat?.parent_id === null)
       .map((cat) => ({
         label: cat.name[currentLang] || cat.name.en || cat.name.ar,
         value: String(cat.id),
-      })) || [];
+      }));
 
   const siteOptions =
     sitesData?.data?.data?.map((site) => ({
@@ -297,12 +303,17 @@ export default function WorkPermitForm({
                 render={({ field: taskField }) => (
                   <BaseField
                     label={t("create_work_permit.tasks.work_type")}
+                    helperText={
+                      notUsedAtSite(offered, taskField.value)
+                        ? t("create_work_permit.category_not_at_site")
+                        : undefined
+                    }
                     error={errors.asset_category_id?.message}>
                     <BaseSelect
                       autoSelectSingle
                       placeholder={t("create_work_permit.tasks.work_type")}
                       options={categoryOptions || []}
-                      loading={isLoadingCategories}
+                      loading={isLoadingCategories || isLoadingSiteCategories}
                       value={[String(taskField.value)]}
                       onValueChange={(e) =>
                         taskField.onChange(Number(e.value[0]))

@@ -5,7 +5,8 @@ import {
   useWatch,
   useFormState,
 } from "react-hook-form";
-import { useGetAssetCategories } from "../../hooks/assetsQueries";
+import { useGetAssetCategories, useSiteCategoryIds } from "../../hooks/assetsQueries";
+import { categoriesForSite, notUsedAtSite } from "../../utils/siteCategories";
 import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import type { AssetFormValues } from "./RegisterNewAssetModal";
 import { useTranslation } from "react-i18next";
@@ -41,6 +42,16 @@ export default function StepOne({ isEdit = false }: { isEdit?: boolean }) {
     name: "type_id",
     defaultValue: getValues("type_id") || "",
   });
+
+  const watchSiteId = useWatch({
+    control,
+    name: "site_id",
+    defaultValue: getValues("site_id") || "",
+  });
+
+  // CC-27: only the categories the chosen site uses.
+  const { offered, isLoading: isLoadingSiteCategories } = useSiteCategoryIds([watchSiteId]);
+  const siteNote = (value?: string) => (notUsedAtSite(offered, value) ? t("modals.form.category_not_at_site") : undefined);
 
   const subCategoryEnabled = !!watchCategoryId;
 
@@ -82,35 +93,63 @@ export default function StepOne({ isEdit = false }: { isEdit?: boolean }) {
     })) || [];
 
   const categoriesOptions =
-    categoriesData?.data?.data?.map((category) => ({
+    categoriesForSite(categoriesData?.data?.data, offered, watchCategoryId).map((category) => ({
       label: category.name?.[currentLang] || category.name?.en,
       value: category.id.toString(),
-    })) || [];
+    }));
 
   const subCategoriesOptions =
-    subCategoriesData?.data?.data?.map((category) => ({
+    categoriesForSite(subCategoriesData?.data?.data, offered, watchSubCategoryId).map((category) => ({
       label: category.name?.[currentLang] || category.name?.en,
       value: category.id.toString(),
-    })) || [];
+    }));
 
   const typesOptions =
-    typesData?.data?.data?.map((category) => ({
+    categoriesForSite(typesData?.data?.data, offered, watchTypeId).map((category) => ({
       label: category.name?.[currentLang] || category.name?.en,
       value: category.id.toString(),
-    })) || [];
+    }));
 
   return (
     <VStack alignItems="stretch" gap={4}>
+      {/* P1-34 (INT-05): an asset never moves to another site, so the site is read-only on edit.
+          When a new asset is added from a site page, the route gives the site and the field stays hidden.
+          It comes first: the categories below are the site's own (CC-27). */}
+      {(isEdit || !id) && (
+        <Controller
+          control={control}
+          name="site_id"
+          render={({ field }) => (
+            <BaseField
+              label={t("modals.form.site")}
+              helperText={isEdit ? t("modals.form.site_locked") : undefined}
+              error={errors.site_id?.message}>
+              <BaseSelect
+                autoSelectSingle
+                loading={isFetchingSites}
+                options={sitesOptions || []}
+                placeholder={t("modals.form.site_placeholder")}
+                w="full"
+                disabled={isEdit}
+                value={field.value ? [field.value] : []}
+                onValueChange={(e) => field.onChange(e.value[0] ?? "")}
+                invalid={!!errors.site_id}
+              />
+            </BaseField>
+          )}
+        />
+      )}
       <Controller
         control={control}
         name="category_id"
         render={({ field }) => (
           <BaseField
             label={t("modals.form.category")}
+            helperText={siteNote(field.value)}
             error={errors.category_id?.message}>
             <BaseSelect
               autoSelectSingle
-              loading={isFetchingCategories}
+              loading={isFetchingCategories || isLoadingSiteCategories}
               options={categoriesOptions || []}
               placeholder={t("modals.form.category_placeholder")}
               w="full"
@@ -158,9 +197,10 @@ export default function StepOne({ isEdit = false }: { isEdit?: boolean }) {
         render={({ field }) => (
           <BaseField
             label={t("modals.form.sub_category")}
+            helperText={siteNote(field.value)}
             error={errors.sub_category_id?.message}>
             <BaseSelect
-              loading={isFetchingSubCategories}
+              loading={isFetchingSubCategories || isLoadingSiteCategories}
               options={[...(subCategoriesOptions || [])]}
               placeholder={t("modals.form.sub_category_placeholder")}
               w="full"
@@ -181,9 +221,10 @@ export default function StepOne({ isEdit = false }: { isEdit?: boolean }) {
           render={({ field }) => (
             <BaseField
               label={t("modals.form.type")}
+              helperText={siteNote(field.value)}
               error={errors.type_id?.message}>
               <BaseSelect
-                loading={isFetchingTypes}
+                loading={isFetchingTypes || isLoadingSiteCategories}
                 options={typesOptions || []}
                 placeholder={t("modals.form.type_placeholder")}
                 w="full"
@@ -192,32 +233,6 @@ export default function StepOne({ isEdit = false }: { isEdit?: boolean }) {
                   field.onChange(e.value[0] ?? "");
                 }}
                 invalid={!!errors.type_id}
-              />
-            </BaseField>
-          )}
-        />
-      )}
-      {/* P1-34 (INT-05): an asset never moves to another site, so the site is read-only on edit.
-          When a new asset is added from a site page, the route gives the site and the field stays hidden. */}
-      {(isEdit || !id) && (
-        <Controller
-          control={control}
-          name="site_id"
-          render={({ field }) => (
-            <BaseField
-              label={t("modals.form.site")}
-              helperText={isEdit ? t("modals.form.site_locked") : undefined}
-              error={errors.site_id?.message}>
-              <BaseSelect
-                autoSelectSingle
-                loading={isFetchingSites}
-                options={sitesOptions || []}
-                placeholder={t("modals.form.site_placeholder")}
-                w="full"
-                disabled={isEdit}
-                value={field.value ? [field.value] : []}
-                onValueChange={(e) => field.onChange(e.value[0] ?? "")}
-                invalid={!!errors.site_id}
               />
             </BaseField>
           )}

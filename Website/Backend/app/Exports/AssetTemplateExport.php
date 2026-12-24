@@ -21,7 +21,7 @@ class AssetTemplateExport
     /**
      * Build assets template.
      *
-     * @param  array{site_code?: string, site_name?: string, quantity?: int}  $options
+     * @param  array{site_code?: string, site_name?: string, quantity?: int, site_id?: int|null}  $options  site_id lists only the categories that site uses (CC-27)
      */
     public function build(array $options = []): string
     {
@@ -29,7 +29,7 @@ class AssetTemplateExport
         $sheet = $spreadsheet->getActiveSheet();
         $this->buildAssetsSheet($sheet);
         $this->maybePrepopulateSerials($sheet, $options);
-        $this->buildCategoriesSheet($spreadsheet);
+        $this->buildCategoriesSheet($spreadsheet, $options['site_id'] ?? null);
         $this->buildOptionsSheet($spreadsheet);
 
         $tempPath = storage_path('app/temp/assets_template_' . uniqid() . '.xlsx');
@@ -163,7 +163,7 @@ class AssetTemplateExport
         $sheet->setDataValidation('M' . self::DATA_ROW_START . ':M' . self::DATA_ROW_END, $validation);
     }
 
-    private function buildCategoriesSheet(Spreadsheet $spreadsheet): void
+    private function buildCategoriesSheet(Spreadsheet $spreadsheet, ?int $siteId): void
     {
         $sheet = $spreadsheet->addSheet(new \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet($spreadsheet, 'Categories'));
 
@@ -177,7 +177,7 @@ class AssetTemplateExport
         $sheet->setCellValue('F1', 'Label (EN | AR)');
         $sheet->getStyle('A1:F1')->getFont()->setBold(true);
 
-        $categories = AssetCategory::query()->orderBy('level')->orderBy('id')->get();
+        $categories = AssetCategory::query()->when($siteId, fn ($query) => $query->offeredAt([$siteId]))->orderBy('level')->orderBy('id')->get();
         $row = 2;
         foreach ($categories as $category) {
             $translations = $category->getTranslations('name');

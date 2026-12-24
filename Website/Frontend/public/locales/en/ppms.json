@@ -425,7 +425,8 @@
     "select_sites": "Select sites",
     "sites_hint": "Leave empty to use your current site.",
     "sites_required": "Pick at least one site.",
-    "sites_follow_asset": "An asset checklist is offered at the asset's own site."
+    "sites_follow_asset": "An asset checklist is offered at the asset's own site.",
+    "category_not_at_site": "Not in the list of every chosen site. A saved checklist can keep it; a new one needs another category."
   },
   "common_tools": {
     "multimeter": "Multimeter",
