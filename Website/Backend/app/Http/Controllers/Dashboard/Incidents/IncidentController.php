@@ -185,20 +185,28 @@ class IncidentController extends Controller implements WritesListExport
     {
         $t = mb_strtolower(trim($type));
 
-        if (str_contains($t, 'near miss')) {
-            return IncidentClassificationEnum::NEAR_MISS;
-        }
-        if (str_contains($t, 'environment')) {
-            return IncidentClassificationEnum::ENVIRONMENT;
-        }
-        if (str_contains($t, 'property')) {
-            return IncidentClassificationEnum::PROPERTY_DAMAGE;
-        }
-        if (str_contains($t, 'equipment')) {
-            return IncidentClassificationEnum::EQUIPMENT_ASSET;
+        // Builds before P1-20 sent the classification's number ("1" to "7").
+        if (ctype_digit($t) && in_array((int) $t, IncidentClassificationEnum::all(), true)) {
+            return (int) $t;
         }
 
-        // "Safety Incident" (and any unknown) defaults to personnel.
+        // The app sends its English label ("Process Deviation", "Security"...).
+        // Labels are matched by keyword, so older wording such as "Safety Incident" still works.
+        $keywords = [
+            'near miss' => IncidentClassificationEnum::NEAR_MISS,
+            'environment' => IncidentClassificationEnum::ENVIRONMENT,
+            'property' => IncidentClassificationEnum::PROPERTY_DAMAGE,
+            'equipment' => IncidentClassificationEnum::EQUIPMENT_ASSET,
+            'deviation' => IncidentClassificationEnum::PROCESS_DEVIATION,
+            'security' => IncidentClassificationEnum::SECURITY,
+        ];
+        foreach ($keywords as $keyword => $classification) {
+            if (str_contains($t, $keyword)) {
+                return $classification;
+            }
+        }
+
+        // "Personnel", "Safety Incident" and any unknown wording stay personnel.
         return IncidentClassificationEnum::PERSONNEL;
     }
 

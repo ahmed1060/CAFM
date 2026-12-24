@@ -285,8 +285,8 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 
 ## Stage 2: Broken features and client–server contracts
 
-### [ ] P1-20 Mobile request and sign-in fixes
-- **Checked 24 Dec 2026 (code and tests on `v2` 396df9c):** done in the end merge (#65) except one point: an incident reported from the app as Process Deviation or Security is saved as Personnel (API-04). **Still open:** the fix is PR #107, not merged yet.
+### [x] P1-20 Mobile request and sign-in fixes
+- **Checked 24 Dec 2026 (code and tests on `v2` 396df9c):** done in the end merge (#65), and the last point, the incident type from the app (API-04), in PR #107 (`MobileIncidentClassificationTest`). Incidents saved before the fix keep their type.
 - **Closes:** API-01, MOB-03, API-02, MOB-04, API-03, API-04, API-05, MOB-19, MOB-11.
 - **Do:**
   - Corrective assignment uses the corrective endpoint.

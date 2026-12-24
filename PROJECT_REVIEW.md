@@ -226,7 +226,7 @@ For V2 (the team): the Horizon files copied from the server on 29 Nov go into th
 - [x] Add a corrective-assignment path. Either let `assign` accept corrective WOs, or point the app at the corrective assign endpoint. *(API-01)* · S
 - [x] Map 422 to a validation exception that shows the server's `errors`. Only 401 should log the user out. *(MOB-03, API-02)* · S–M
 - [x] Send DELETE for delete-account. *(MOB-04, API-03)* · S
-- [ ] Send the incident classification as the field the backend expects. *(API-04)* · S
+- [x] Send the incident classification as the field the backend expects. *(API-04)* · S
 - [x] Align login outcomes for inactive and no-site accounts. The backend and app should agree on status codes and payload. *(API-05, MOB-19)* · S
 - [x] Harden the offline queue. A 401 must not wipe it, syncs must merge instead of overwrite, and permanently failing items must be shown to the user. *(MOB-06)* · M
 - [x] Fix logout and push. Make logout work offline, clear state, and unregister the FCM token. Handle token refresh. *(MOB-07, MOB-08, MOB-09, API-18)* · M · *API-18 server side done in P1-21 (15 Dec 2026); mobile side open.*
