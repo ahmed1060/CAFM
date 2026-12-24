@@ -122,7 +122,7 @@ class ChecklistFrequencyTest extends TestCase
 
         $this->getJson("/api/v1/checklists/{$shared->id}")->assertOk()->assertJsonPath('data.frequencies', []);
         $this->assertSame([], $this->listedIds(FrequencyEnum::DAILY));
-        $this->getJson('/api/v1/checklists/stats')->assertOk()->assertJsonPath('data.daily_checks', 0);
+        $this->getJson('/api/v1/checklists/stats')->assertOk()->assertJsonPath('daily_checks', 0);
 
         $superAdmin = User::factory()->create(['status' => UserStatusEnum::ACTIVE, 'current_site_id' => null]);
         $superAdmin->assignRole(UserRoleEnum::SUPER_ADMIN);
@@ -143,12 +143,12 @@ class ChecklistFrequencyTest extends TestCase
         $this->assertSame([$both->id], $this->listedIds(FrequencyEnum::YEARLY));
         $this->assertSame([], $this->listedIds(FrequencyEnum::MONTHLY));
 
-        $this->getJson('/api/v1/checklists/stats')->assertOk()->assertJson(['data' => [
+        $this->getJson('/api/v1/checklists/stats')->assertOk()->assertJson([
             'total_templates' => 3,
             'daily_checks' => 1,
             'weekly_monthly' => 1,
             'quarterly_plus' => 1,
-        ]]);
+        ]);
 
         $response = $this->get('/api/v1/checklists/export')->assertOk();
         $this->files[] = $path = $response->baseResponse->getFile()->getPathname();
