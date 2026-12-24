@@ -336,6 +336,74 @@ class PpmHoldRulesTest extends TestCase
         $this->assertSame(WorkOrderStatusEnum::IN_PROGRESS, (int) $wo->fresh()->status);
     }
 
+    // CC-24: the hold goes on with the new technician, one by one or in bulk.
+    public function test_changing_the_technician_keeps_the_hold_and_the_stopped_time(): void
+    {
+        $other = $this->makeUser(UserRoleEnum::TECHNICIAN);
+        $single = $this->ppm();
+        $bulk = $this->ppm();
+        Sanctum::actingAs($this->tech);
+        $this->hold($single, PpmHoldReasonEnum::SPARE_PART, now()->addDay())->assertOk();
+        $this->hold($bulk, PpmHoldReasonEnum::SPARE_PART, now()->addDay())->assertOk();
+
+        $this->travel(20)->minutes();
+        Event::fake([NotificationEvent::class]);
+        Sanctum::actingAs($this->admin);
+        $this->postJson("/api/v1/work-orders/{$single->id}/assign", ['assigned_to' => $other->id])->assertOk();
+        $this->postJson('/api/v1/open-ppms/bulk', ['action' => 'assign', 'ids' => [$bulk->id], 'assigned_to' => $other->id])
+            ->assertOk()->assertJsonPath('succeeded', [$bulk->id]);
+        Event::assertDispatched(NotificationEvent::class, fn ($e) => $e->receiver->is($other)
+            && str_contains(is_array($e->content) ? $e->content['en'] : $e->content, 'on hold'));
+
+        foreach ([$single, $bulk] as $wo) {
+            $fresh = $wo->fresh();
+            $this->assertSame(WorkOrderStatusEnum::ON_HOLD, (int) $fresh->status);
+            $this->assertSame($other->id, (int) $fresh->assigned_to);
+            $this->assertNotNull($fresh->ppm_due_frozen_since);
+            $this->assertSame(1, PpmHold::query()->where('work_order_id', $wo->id)->whereNull('ended_at')->count());
+
+            Sanctum::actingAs($other);
+            $this->postJson("/api/v1/open-ppms/{$wo->id}/set-on-progress")->assertForbidden();
+            $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/start")->assertForbidden();
+        }
+
+        $this->travel(10)->minutes();
+        Sanctum::actingAs($this->supervisor);
+        $this->postJson("/api/v1/open-ppms/{$single->id}/set-on-progress")->assertOk();
+        $single->refresh();
+        $this->assertSame(WorkOrderStatusEnum::IN_PROGRESS, (int) $single->status);
+        $this->assertSame(30, (int) $single->ppm_due_shift_minutes);
+        $this->assertSame(30, (int) $single->sla_frozen_minutes);
+
+        // Rejected: the new technician never started it, so it goes back to Assigned.
+        $this->postJson("/api/v1/open-ppms/{$bulk->id}/hold/decide", ['approve' => false, 'note' => 'The part is in the store'])
+            ->assertOk();
+        $bulk->refresh();
+        $this->assertSame(WorkOrderStatusEnum::ASSIGNED, (int) $bulk->status);
+        $this->assertSame($other->id, (int) $bulk->assigned_to);
+        $this->assertSame(0, (int) $bulk->ppm_due_shift_minutes);
+    }
+
+    public function test_a_hold_waiting_for_approval_goes_on_when_the_technician_changes(): void
+    {
+        $other = $this->makeUser(UserRoleEnum::TECHNICIAN);
+        $wo = $this->ppm();
+        Sanctum::actingAs($this->tech);
+        $this->hold($wo, PpmHoldReasonEnum::OTHER, now()->addDay())->assertOk();
+
+        $this->travel(15)->minutes();
+        Sanctum::actingAs($this->admin);
+        $this->postJson("/api/v1/work-orders/{$wo->id}/assign", ['assigned_to' => $other->id])->assertOk();
+        $this->assertNull($wo->fresh()->ppm_due_frozen_since);
+
+        // The approval still stops the time from when the hold was asked for.
+        $this->travel(15)->minutes();
+        Sanctum::actingAs($this->supervisor);
+        $this->postJson("/api/v1/open-ppms/{$wo->id}/hold/decide", ['approve' => true])->assertOk();
+        $this->postJson("/api/v1/open-ppms/{$wo->id}/set-on-progress")->assertOk();
+        $this->assertSame(30, (int) $wo->fresh()->ppm_due_shift_minutes);
+    }
+
     public function test_the_technician_hears_when_their_ppm_is_resumed(): void
     {
         $wo = $this->ppm();

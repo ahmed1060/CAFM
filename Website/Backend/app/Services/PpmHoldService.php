@@ -70,9 +70,9 @@ class PpmHoldService
     }
 
     /**
-     * The PPM leaves ON_HOLD (resumed, started, assigned, completed...). Closes the open hold and
-     * keeps the stopped minutes, up to the expected end. Returns false when this is not a PPM
-     * with an open hold, so the caller runs the corrective SLA rule instead.
+     * The PPM leaves ON_HOLD (resumed, started, completed, sent back to the queue...). Closes
+     * the open hold and keeps the stopped minutes, up to the expected end. Returns false when this
+     * is not a PPM with an open hold, so the caller runs the corrective SLA rule instead.
      */
     public function endOnLeavingHold(WorkOrder $workOrder): bool
     {
@@ -89,6 +89,18 @@ class PpmHoldService
         $hold->update(['ended_at' => now(), 'ended_by' => Auth::id()]);
 
         return true;
+    }
+
+    /**
+     * CC-24: the PPM went to another technician while on hold. The hold goes on as it is; if it is
+     * rejected, the work goes back to Assigned, since the new technician has not started it.
+     */
+    public function technicianChanged(WorkOrder $workOrder): void
+    {
+        PpmHold::query()
+            ->where('work_order_id', $workOrder->id)
+            ->whereNull('ended_at')
+            ->update(['previous_status' => WorkOrderStatusEnum::ASSIGNED]);
     }
 
     /**

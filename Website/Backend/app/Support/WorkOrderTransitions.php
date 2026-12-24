@@ -105,8 +105,8 @@ final class WorkOrderTransitions
 
     /**
      * CC-24: work on hold, PPM or corrective, goes on only through someone with
-     * work_orders.resume. Starting or finishing it is not a way around Resume. Assigning it
-     * (work_orders.assign) also ends the hold, as before.
+     * work_orders.resume. Starting or finishing it is not a way around Resume, and neither is
+     * assigning it: the work stays on hold with its new technician.
      */
     public static function assertMayLeaveHold(string $action, WorkOrder $workOrder): void
     {

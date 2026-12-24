@@ -371,7 +371,9 @@ A request always has a department. When none is chosen it gets Maintenance, and 
 - Resuming is a permission of its own, **`work_orders.resume`**. Super admin and supervisor have it; any other role can be given it on the role permissions page. The technician doesn't have it.
 - **There is no way around it.** Without the permission, Respond, Start and Complete are refused too while the work is on hold. Ticking checklist tasks still works: it doesn't change the status.
 - The person who resumes doesn't have to be the assigned technician, but must see the work order (its site and department).
-- **Assigning** work on hold to a technician still ends the hold, as before. That needs `work_orders.assign`.
+- **Changing the technician doesn't end the hold.** Work on hold goes to its new technician (`work_orders.assign`) still on hold: time stays as it was, and the new technician can't start until someone resumes it. The notice to them says so. Before, assigning ended the hold, so an admin or a site manager, who have no Resume, could take work out of hold by giving it to someone else.
+- On a PPM, the open hold and any decision it waits for carry on (CC-23). If the hold is then rejected, the work goes back to Assigned, since the new technician hasn't started it.
+- Still ends the hold: the system taking the technician off the work, because they left the site, their account was closed, or the PPM plan moved to a department they don't work in. The work goes back to the queue with nobody assigned.
 - When a corrective request is put on hold, the supervisors of its department get a notice (a PPM's supervisors already do, CC-23). When work is resumed, its technician gets one.
 
 **Why.** Moez: "Resume must not be with the technician in any form. It is with whoever has the permission." It closes the way to stop a PPM's time again and again, and the supervisor decides when the work can go on.
@@ -381,6 +383,7 @@ A request always has a department. When none is chosen it gets Maintenance, and 
 ```
 Technician: hold ─> On hold ─> the department's supervisors are notified
    technician: no Resume, Start or Complete; the app says it waits for a supervisor (on a PPM: "Ask for more time")
+   technician changed: still On hold, with the new technician
    whoever has work_orders.resume: resume ─> In progress, deadlines moved by the stopped time, technician notified
 ```
 
@@ -402,7 +405,7 @@ Technician: hold ─> On hold ─> the department's supervisors are notified
 | Status | What can be done | Permission |
 |---|---|---|
 | Pending Assignment (the first status) | **Change the department**, and its category when it has any | `corrective_requests.edit` |
-| On hold | **Change the technician.** This ends the hold, as before (CC-24) | `corrective_requests.assign` on the web, `work_orders.assign` on the server |
+| On hold | **Change the technician.** The work stays on hold until someone resumes it (CC-24) | `corrective_requests.assign` on the web, `work_orders.assign` on the server |
 | Pending review | **Re-assign to the same technician** (with a reason), or **to a different technician** | the same; sending back to the same technician needs `corrective_requests.change_status` on the server |
 
 - While a request waits for assignment, it can go to **any** department its site offers, not only the user's own. Whoever moves it out of their departments stops seeing it (CC-10).
@@ -415,7 +418,7 @@ Technician: hold ─> On hold ─> the department's supervisors are notified
 
 ```
 Pending Assignment ─ change department ─> Pending Assignment, in the new department (its people are notified)
-On hold ─ change technician ─> Assigned to the new one (the hold ends, deadlines moved by the stopped time)
+On hold ─ change technician ─> still On hold, with the new one ─ resume (CC-24) ─> In progress
 Pending review ─ same technician, with a reason ─> Reassigned
                └ different technician ─> Assigned to the new one
 ```
