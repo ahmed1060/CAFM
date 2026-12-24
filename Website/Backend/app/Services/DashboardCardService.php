@@ -209,12 +209,7 @@ class DashboardCardService
             ->where('work_order_type', WorkOrderTypeEnum::PPM)
             ->whereNotNull('ppm_plan_id')
             ->whereNull('completed_at')
-            ->whereIn('status', [
-                WorkOrderStatusEnum::SUBMITTED,
-                WorkOrderStatusEnum::ASSIGNED,
-                WorkOrderStatusEnum::RESPONDING,
-                WorkOrderStatusEnum::IN_PROGRESS,
-            ])
+            ->whereIn('status', WorkOrderStatusEnum::openPpmStatuses())
             ->when($serviceClass !== null, fn (Builder $q) => $q->whereHas('ppmPlan', fn (Builder $p) => $p->ofServiceClass($serviceClass)));
     }
 
@@ -268,12 +263,7 @@ class DashboardCardService
             ->where('work_order_type', WorkOrderTypeEnum::PPM)
             ->whereNotNull('ppm_plan_id')
             ->whereNull('completed_at')
-            ->whereIn('status', [
-                WorkOrderStatusEnum::SUBMITTED,
-                WorkOrderStatusEnum::ASSIGNED,
-                WorkOrderStatusEnum::RESPONDING,
-                WorkOrderStatusEnum::IN_PROGRESS,
-            ])
+            ->whereIn('status', WorkOrderStatusEnum::openPpmStatuses())
             ->with(['ppmPlan', 'department', 'asset', 'site', 'assignedTo', 'systemLogs.actor.roles'])
             ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
             ->orderByDesc('created_at');

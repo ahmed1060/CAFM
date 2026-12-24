@@ -77,7 +77,9 @@ export default function DetailInputs() {
   // Hard-service departments (maintenance) work on an asset; soft ones don't (contract C3).
   // The API sends service_class as a number; a department with no class set still may pick an
   // asset, since the asset is optional.
-  const worksOnAssets = worksOnAssetsFor(selectedDepartment);
+  // A role that can't list assets (the client) gets no picker, and no refused call.
+  const canListAssets = checkPermission("assets.view_list");
+  const worksOnAssets = canListAssets && worksOnAssetsFor(selectedDepartment);
 
   const hasLocationSelection = Boolean(building_id || floor_id || unit_id);
 
@@ -95,7 +97,7 @@ export default function DetailInputs() {
 
   const { data: assets, isLoading: loadingAssets } = useGetAllAssets(
     { site_id: selectedSite },
-    { enabled: !!selectedSite },
+    { enabled: !!selectedSite && canListAssets },
   );
 
   const { data: sitesData, isFetching: isFetchingSites } = useGetAllSites(

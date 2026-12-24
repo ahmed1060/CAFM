@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAssignment;
 use App\Services\UserService;
+use App\Support\OpenPpmExportQuery;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -134,6 +135,10 @@ class UnavailableTechnicianTest extends TestCase
 
         $this->assertSame([$held->id, $running->id], $ids(''));
         $this->assertSame([$held->id], $ids('?status='.WorkOrderStatusEnum::ON_HOLD));
+
+        // The Excel export and the dashboard's Open PPMs card count the same work.
+        $this->assertEqualsCanonicalizing([$held->id, $running->id], OpenPpmExportQuery::build($this->supervisor, [])->pluck('id')->all());
+        $this->getJson('/api/v1/reports/dashboard')->assertOk()->assertJsonPath('kpis.open_ppms_pending', 2);
     }
 
     public function test_a_hold_rejected_before_the_re_assign_sends_the_ppm_to_the_queue(): void
