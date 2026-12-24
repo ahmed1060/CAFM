@@ -212,6 +212,23 @@ class UnavailableTechnicianTest extends TestCase
         }
     }
 
+    /** The Deactivate button on the user's page has its own endpoint, which used to skip the rule. */
+    public function test_the_deactivate_button_flags_the_technicians_work(): void
+    {
+        $open = $this->order(WorkOrderTypeEnum::PPM);
+        $held = $this->order(WorkOrderTypeEnum::PPM);
+        $this->holdPpm($held, PpmHoldReasonEnum::SPARE_PART);
+
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN));
+        $this->patchJson("/api/v1/users/{$this->tech->id}/status", ['status' => UserStatusEnum::INACTIVE])->assertOk();
+
+        foreach ([$open, $held] as $workOrder) {
+            $this->assertNull($workOrder->refresh()->assigned_to);
+            $this->assertSame($this->tech->id, (int) $workOrder->unavailable_technician_id);
+        }
+        $this->assertSame(WorkOrderStatusEnum::ON_HOLD, (int) $held->status);
+    }
+
     public function test_a_plan_moved_to_another_department_keeps_the_hold_and_asks_for_a_technician(): void
     {
         $wo = $this->order(WorkOrderTypeEnum::PPM);

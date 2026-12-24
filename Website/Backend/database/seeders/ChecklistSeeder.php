@@ -13,7 +13,7 @@ class ChecklistSeeder extends DemoSeeder
      * Run the database seeds.
      *
      * Always creates sample rows in ppm_checklists. If PpmPlan rows exist (after PpmPlanSeeder),
-     * each checklist is linked to the first plan with a matching frequency via ppm_plan_checklist.
+     * each checklist is linked to every plan with a matching frequency via ppm_plan_checklist.
      */
     public function run(): void
     {
@@ -63,14 +63,37 @@ class ChecklistSeeder extends DemoSeeder
                 'description' => 'Quarterly service for fire pump and related controls; align with local fire code requirements.',
                 'required_tools' => ['Pressure gauge', 'LOTO kit', 'Wrenches', 'Notebook for readings'],
             ],
+            [
+                'name' => [
+                    'en' => 'Daily Equipment Check',
+                    'ar' => 'فحص المعدات اليومي',
+                ],
+                'category_id' => $pumpCategory?->id,
+                'frequency' => FrequencyEnum::DAILY,
+                'duration' => '15 minutes',
+                'safety_notes' => 'Keep clear of moving parts.',
+                'description' => 'Daily walkthrough of the equipment: sound, leaks and readings.',
+                'required_tools' => ['Flashlight', 'Inspection checklist'],
+            ],
+            [
+                'name' => [
+                    'en' => 'Annual Fire Safety Inspection',
+                    'ar' => 'فحص السلامة من الحرائق السنوي',
+                ],
+                'category_id' => $fireCategory?->id,
+                'frequency' => FrequencyEnum::YEARLY,
+                'duration' => '2 hours',
+                'safety_notes' => 'Tell the site before testing any alarm.',
+                'description' => 'Yearly inspection of the fire safety equipment.',
+                'required_tools' => ['Pressure gauge', 'Inspection checklist'],
+            ],
         ];
 
         foreach ($definitions as $row) {
             $checklist = $this->ensureChecklist($row);
             $this->command->info("Checklist ready: {$checklist->getTranslation('name', 'en')} (id {$checklist->id})");
 
-            $plan = $plans->firstWhere('frequency', $row['frequency']);
-            if ($plan) {
+            foreach ($plans->where('frequency', $row['frequency']) as $plan) {
                 $plan->checklists()->syncWithoutDetaching([$checklist->id]);
             }
         }

@@ -194,8 +194,8 @@ class CorrectiveWorkOrderService extends BaseService
             event(new NotificationEvent(
                 receiver: $receiver,
                 sender: $sender,
-                title: 'Corrective work order assigned',
-                content: 'You have been assigned work order ' . $workOrder->wo_number . ($onHold ? '. It is on hold until a supervisor resumes it.' : ''),
+                title: ['en' => 'Corrective work order assigned', 'ar' => 'تم إسناد أمر عمل تصحيحي إليك'],
+                content: WorkOrderNotifier::assignedText($workOrder, $onHold),
                 reference: $workOrder
             ));
         }
@@ -279,8 +279,8 @@ class CorrectiveWorkOrderService extends BaseService
             event(new NotificationEvent(
                 receiver: $newTechnician,
                 sender: $sender,
-                title: 'Corrective work order assigned',
-                content: 'You have been assigned work order ' . $fresh->wo_number,
+                title: ['en' => 'Corrective work order assigned', 'ar' => 'تم إسناد أمر عمل تصحيحي إليك'],
+                content: WorkOrderNotifier::assignedText($fresh),
                 reference: $fresh
             ));
         }
