@@ -59,6 +59,7 @@ export const PERMISSIONS = [
   "work_orders.assign",
   "work_orders.close_incident",
   "work_orders.execute",
+  "work_orders.resume",
   "work_orders.act_on_behalf",
   "incidents.view_list",
   "incidents.view_details",

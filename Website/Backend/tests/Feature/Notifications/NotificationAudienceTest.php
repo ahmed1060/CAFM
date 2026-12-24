@@ -291,7 +291,17 @@ class NotificationAudienceTest extends TestCase
         $this->actingAs($technician);
 
         app(CorrectiveWorkOrderService::class)->setOnHold($order, 'Waiting for parts', 'Parts ordered');
-        $this->assertNotifiedOnly([$client->id, $reporter->id], 'Your request is on hold');
+        // CC-24: the supervisor hears too, because the technician can't resume it.
+        $byTitle = $this->events()->groupBy(fn ($e) => $this->titleOf($e))->map(fn ($events) => $events->map(fn ($e) => $e->receiver->id)->sort()->values()->all())->all();
+        $this->assertEquals([
+            'Your request is on hold' => collect([$client->id, $reporter->id])->sort()->values()->all(),
+            'Work is on hold' => [$supervisor->id],
+        ], $byTitle);
+
+        Event::fake([NotificationEvent::class]);
+        $this->actingAs($supervisor);
+        app(CorrectiveWorkOrderService::class)->setOnProgress($order->fresh());
+        $this->assertNotifiedOnly([$technician->id], 'Work was resumed');
 
         Event::fake([NotificationEvent::class]);
         $order->refresh()->update(['status' => WorkOrderStatusEnum::PENDING_REVIEW, 'on_hold_started_at' => null, 'completed_at' => now()]);

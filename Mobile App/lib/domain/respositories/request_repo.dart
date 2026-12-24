@@ -77,6 +77,13 @@ abstract class RequestRepository {
     DateTime? expectedUntil,
   });
 
+  /// CC-23: ask the supervisor for more time on a PPM hold.
+  Future<CompleteOrderResponse> extendPpmHold(
+    int id,
+    DateTime expectedUntil,
+    String note,
+  );
+
   Future<CompleteOrderResponse> holdCorrectiveOrder(
     int id,
     String reason,
@@ -278,6 +285,18 @@ class RequestRepositoryImpl extends RequestRepository {
       // the hold as "other", which waits for a supervisor's approval.
       if (reasonCode != null) "reason_code": reasonCode,
       if (expectedUntil != null) "expected_until": expectedUntil.toUtc().toIso8601String(),
+    }).getDateOrThrowException();
+  }
+
+  @override
+  Future<CompleteOrderResponse> extendPpmHold(
+    int id,
+    DateTime expectedUntil,
+    String note,
+  ) async {
+    return await _remoteGateway.extendPpmHold(id, {
+      "expected_until": expectedUntil.toUtc().toIso8601String(),
+      "note": note,
     }).getDateOrThrowException();
   }
 

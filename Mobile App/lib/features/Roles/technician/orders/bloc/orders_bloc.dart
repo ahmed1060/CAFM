@@ -30,6 +30,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
     on<CompleteCorrectiveOrderEvent>(_completeCorrectiveOrder);
     on<CompletePpmOrderEvent>(_completePpmOrder);
     on<HoldOrderEvent>(_holdOrder);
+    on<ExtendPpmHoldEvent>(_extendPpmHold);
     on<ProgressOrderEvent>(_progressOrder);
   }
 
@@ -289,6 +290,21 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
     } on Exception catch (e) {
       emit(OrdersFailedWithException(e));
       return;
+    } catch (e) {
+      emit(OrdersFailedWithException(Exception()));
+    }
+  }
+
+  FutureOr<void> _extendPpmHold(
+    ExtendPpmHoldEvent event,
+    Emitter<OrdersState> emit,
+  ) async {
+    try {
+      emit(OrdersLoadingState());
+      await repository.extendPpmHold(event.id, event.expectedUntil, event.note);
+      emit(const PpmHoldMoreTimeSent());
+    } on Exception catch (e) {
+      emit(OrdersFailedWithException(e));
     } catch (e) {
       emit(OrdersFailedWithException(Exception()));
     }

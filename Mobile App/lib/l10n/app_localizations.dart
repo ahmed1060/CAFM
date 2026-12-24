@@ -2696,8 +2696,32 @@ abstract class AppLocalizations {
   /// No description provided for @ppmHoldNeedsApproval.
   ///
   /// In en, this message translates to:
-  /// **'Time keeps counting until a supervisor approves this hold.'**
+  /// **'Time keeps counting until a supervisor approves this hold. Then it stops from when the hold was asked for.'**
   String get ppmHoldNeedsApproval;
+
+  /// No description provided for @workOnHoldWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'This work is on hold. A supervisor has to resume it before you can go on.'**
+  String get workOnHoldWaiting;
+
+  /// No description provided for @ppmHoldAskMoreTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for more time'**
+  String get ppmHoldAskMoreTime;
+
+  /// No description provided for @ppmHoldNewEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'New expected end'**
+  String get ppmHoldNewEnd;
+
+  /// No description provided for @ppmHoldMoreTimeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request for more time was sent to the supervisor'**
+  String get ppmHoldMoreTimeSent;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

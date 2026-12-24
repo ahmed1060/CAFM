@@ -91,6 +91,43 @@ final class WorkOrderNotifier
     }
 
     /**
+     * CC-24: a corrective work order is on hold and its technician can't resume it, so the
+     * supervisors of its department hear. (A PPM's supervisors hear through its hold notices.)
+     */
+    public static function onHoldNeedsResume(WorkOrder $workOrder, ?string $reason = null, ?int $actorId = null): void
+    {
+        $reasonText = $reason !== null && trim($reason) !== '' ? ' (' . trim($reason) . ')' : '';
+
+        self::send(
+            self::departmentSupervisors($workOrder),
+            $workOrder,
+            ['en' => 'Work is on hold', 'ar' => 'عمل متوقف مؤقتًا'],
+            [
+                'en' => 'Work order ' . $workOrder->wo_number . ' is on hold' . $reasonText . '. Resume it when the work can go on.',
+                'ar' => 'أمر العمل ' . $workOrder->wo_number . ' متوقف مؤقتًا' . $reasonText . '. قم باستئنافه عندما يمكن متابعة العمل.',
+            ],
+            $actorId,
+        );
+    }
+
+    /**
+     * CC-24: work on hold was resumed: its technician can go on.
+     */
+    public static function resumed(WorkOrder $workOrder, ?int $actorId = null): void
+    {
+        self::send(
+            self::users([$workOrder->assigned_to]),
+            $workOrder,
+            ['en' => 'Work was resumed', 'ar' => 'تم استئناف العمل'],
+            [
+                'en' => 'Work order ' . $workOrder->wo_number . ' is no longer on hold. You can go on with it.',
+                'ar' => 'أمر العمل ' . $workOrder->wo_number . ' لم يعد متوقفًا. يمكنك متابعة العمل عليه.',
+            ],
+            $actorId,
+        );
+    }
+
+    /**
      * A PPM was put on hold for a reason other than a spare part: its time keeps running
      * until a supervisor of its department approves the hold.
      */
@@ -101,8 +138,28 @@ final class WorkOrderNotifier
             $workOrder,
             ['en' => 'A PPM hold needs your approval', 'ar' => 'إيقاف PPM مؤقت بانتظار موافقتك'],
             [
-                'en' => 'PPM ' . $workOrder->wo_number . ' was put on hold (' . $reasonEn . '). Its time keeps running until you approve.',
-                'ar' => 'تم إيقاف الـ PPM ' . $workOrder->wo_number . ' مؤقتًا (' . $reasonAr . '). يستمر احتساب الوقت حتى موافقتك.',
+                'en' => 'PPM ' . $workOrder->wo_number . ' was put on hold (' . $reasonEn . '). Its time keeps running until you approve; then it stops from when the hold was asked for.',
+                'ar' => 'تم إيقاف الـ PPM ' . $workOrder->wo_number . ' مؤقتًا (' . $reasonAr . '). يستمر احتساب الوقت حتى موافقتك، ثم يتوقف من وقت طلب الإيقاف.',
+            ],
+            $actorId,
+        );
+    }
+
+    /**
+     * A PPM was put on hold for a spare part: its time stopped with no approval, so the
+     * supervisors of its department hear, and may reject it.
+     */
+    public static function ppmHoldStoppedTime(WorkOrder $workOrder, ?\DateTimeInterface $until, ?int $actorId = null): void
+    {
+        $date = $until?->format('Y-m-d H:i') ?? '-';
+
+        self::send(
+            self::departmentSupervisors($workOrder),
+            $workOrder,
+            ['en' => 'A PPM is waiting for a spare part', 'ar' => 'PPM في انتظار قطعة غيار'],
+            [
+                'en' => 'PPM ' . $workOrder->wo_number . ' is on hold for a spare part until ' . $date . '. Its time is stopped. You can reject the hold.',
+                'ar' => 'الـ PPM ' . $workOrder->wo_number . ' متوقف في انتظار قطعة غيار حتى ' . $date . '. تم إيقاف احتساب الوقت، ويمكنك رفض الإيقاف.',
             ],
             $actorId,
         );

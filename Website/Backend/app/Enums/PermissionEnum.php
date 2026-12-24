@@ -119,6 +119,9 @@ class PermissionEnum
     /** P1-18 (D6): respond, start, hold, resume, complete, tick tasks, log parts, on correctives and PPMs. */
     public const WORK_ORDERS_EXECUTE = 'work_orders.execute';
 
+    /** CC-24: take a work order or PPM out of hold (resume). Not the technician's. */
+    public const WORK_ORDERS_RESUME = 'work_orders.resume';
+
     /** P1-18 (D6b): act for the assignee; a reason is required and logged. */
     public const WORK_ORDERS_ACT_ON_BEHALF = 'work_orders.act_on_behalf';
 
@@ -278,6 +281,7 @@ class PermissionEnum
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
             self::WORK_ORDERS_EXECUTE,
+            self::WORK_ORDERS_RESUME,
             self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
@@ -584,6 +588,7 @@ class PermissionEnum
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
             self::WORK_ORDERS_EXECUTE,
+            self::WORK_ORDERS_RESUME,
             self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,

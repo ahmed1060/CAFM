@@ -445,5 +445,9 @@
   "ppmHoldExpectedEnd": "Expected end",
   "ppmHoldPickExpectedEnd": "Pick the expected end",
   "ppmHoldStopsNow": "A spare part stops the SLA and due date at once. A supervisor can still reject it.",
-  "ppmHoldNeedsApproval": "Time keeps counting until a supervisor approves this hold."
+  "ppmHoldNeedsApproval": "Time keeps counting until a supervisor approves this hold. Then it stops from when the hold was asked for.",
+  "workOnHoldWaiting": "This work is on hold. A supervisor has to resume it before you can go on.",
+  "ppmHoldAskMoreTime": "Ask for more time",
+  "ppmHoldNewEnd": "New expected end",
+  "ppmHoldMoreTimeSent": "Your request for more time was sent to the supervisor"
 }

@@ -23,13 +23,14 @@ use App\QueryBuilders\BaseQueryBuilder;
 use App\Services\PpmHoldService;
 use App\Services\WorkOrderService;
 use App\Support\AssignableTechnicianList;
+use App\Support\ClientTime;
 use App\Support\CorrectiveAssignableTechnicians;
 use App\Support\DashboardDateRange;
 use App\Support\OpenPpmExportQuery;
 use App\Support\WorkOrderExecution;
+use App\Support\WorkOrderTransitions;
 use App\Support\WorkOrderVisibility;
 use App\Traits\HandlesSiteScoping;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -49,7 +50,8 @@ class OpenPpmController extends Controller
     ) {
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_LIST)->only(['index', 'stats', 'export']);
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_DETAILS)->only(['show']);
-        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['complete', 'setOnHold', 'setOnProgress', 'extendHold']);
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['complete', 'setOnHold', 'extendHold']);
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_RESUME)->only(['setOnProgress']);
         $this->middleware('permission:'.PermissionEnum::PPM_HOLDS_DECIDE)->only(['decideHold', 'decideHoldExtension']);
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_ASSIGN)->only(['technicians', 'techniciansForWorkOrder']);
     }
@@ -380,6 +382,9 @@ class OpenPpmController extends Controller
         $this->authorizeSiteAccessFor($workOrder);
         app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
+        // Before the photos are attached: a PPM on hold is resumed first.
+        WorkOrderTransitions::assertMayLeaveHold(WorkOrderTransitions::COMPLETE_OPEN_PPM, $workOrder);
+
         $data = $request->validated();
 
         if (! empty($data['photos']) && is_array($data['photos'])) {
@@ -408,25 +413,12 @@ class OpenPpmController extends Controller
     }
 
     /**
-     * Resume an open PPM work order from on-hold back to in-progress.
+     * Resume an open PPM work order from on-hold back to in-progress. For whoever has
+     * work_orders.resume and sees the PPM; being its technician is not enough (CC-24).
      */
     public function setOnProgress(string $id): JsonResponse
     {
-        $workOrder = $this->workOrderService->findFirst(['id' => $id], null, true);
-
-        if (! $workOrder) {
-            return $this->showMessage('Open PPM not found', 404);
-        }
-
-        if ($workOrder->work_order_type !== WorkOrderTypeEnum::PPM || $workOrder->ppm_plan_id === null) {
-            return $this->showMessage('Open PPM not found', 404);
-        }
-
-        /** @var WorkOrder $workOrder */
-        $this->authorizeSiteAccessFor($workOrder);
-        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
-
-        $workOrder = $this->workOrderService->setOnProgressOpenPpm($workOrder);
+        $workOrder = $this->workOrderService->setOnProgressOpenPpm($this->findHoldWorkOrder($id));
 
         $this->workOrderService->loadRelations($workOrder, [
             'site',
@@ -470,7 +462,7 @@ class OpenPpmController extends Controller
             $request->reasonText(),
             $validated['remarks'],
             $validated['reason_code'] ?? null,
-            isset($validated['expected_until']) ? Carbon::parse($validated['expected_until']) : null,
+            ClientTime::parse($validated['expected_until'] ?? null),
         );
 
         $this->workOrderService->loadRelations($workOrder, [
@@ -503,7 +495,7 @@ class OpenPpmController extends Controller
             $workOrder,
             (bool) $validated['approve'],
             $validated['note'] ?? null,
-            isset($validated['expected_until']) ? Carbon::parse($validated['expected_until']) : null,
+            ClientTime::parse($validated['expected_until'] ?? null),
             $request->user(),
         );
 
@@ -519,7 +511,7 @@ class OpenPpmController extends Controller
 
         $workOrder = app(PpmHoldService::class)->requestExtension(
             $workOrder,
-            Carbon::parse($validated['expected_until']),
+            ClientTime::parse($validated['expected_until']),
             $validated['note'],
             $request->user(),
         );

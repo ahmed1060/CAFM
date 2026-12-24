@@ -1,5 +1,5 @@
 import moment from "moment";
-import type { PpmHoldReason } from "../types/ppms.types";
+import type { PpmHoldReason, PpmHoldType } from "../types/ppms.types";
 
 /** The two hold reasons (CC-23). Spare part stops time at once; "other" waits for a supervisor, and the remarks say why. */
 export const PPM_HOLD_REASONS: PpmHoldReason[] = ["spare_part", "other"];
@@ -20,6 +20,16 @@ export function holdTimeBounds() {
 /** datetime-local value (the user's own time) to an ISO time for the API. */
 export function localToIso(value: string): string {
   return moment(value, LOCAL_FORMAT).toISOString();
+}
+
+/** A supervisor can still approve or reject: nobody decided this hold yet (a spare part too, though its time stopped at once). */
+export function holdNeedsDecision(hold: Pick<PpmHoldType, "decision">): boolean {
+  return !hold.decision;
+}
+
+/** An approval needs a new end when the hold has none, or its end has passed. */
+export function approvalNeedsNewEnd(hold: Pick<PpmHoldType, "expected_until">, now: Date = new Date()): boolean {
+  return !hold.expected_until || !moment(hold.expected_until).isAfter(now);
 }
 
 export function formatHoldTime(value: string | null | undefined): string {

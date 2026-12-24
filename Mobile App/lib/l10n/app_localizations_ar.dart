@@ -1312,5 +1312,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ppmHoldStopsNow => 'قطعة الغيار توقف الـ SLA وموعد الاستحقاق فورًا، ويمكن للمشرف رفضها.';
 
   @override
-  String get ppmHoldNeedsApproval => 'يستمر احتساب الوقت حتى يوافق المشرف على هذا الإيقاف.';
+  String get ppmHoldNeedsApproval => 'يستمر احتساب الوقت حتى يوافق المشرف على هذا الإيقاف، ثم يتوقف من وقت طلب الإيقاف.';
+
+  @override
+  String get workOnHoldWaiting => 'هذا العمل متوقف مؤقتًا. يجب أن يستأنفه المشرف قبل أن تتابع العمل.';
+
+  @override
+  String get ppmHoldAskMoreTime => 'طلب وقت إضافي';
+
+  @override
+  String get ppmHoldNewEnd => 'الانتهاء المتوقع الجديد';
+
+  @override
+  String get ppmHoldMoreTimeSent => 'تم إرسال طلب الوقت الإضافي إلى المشرف';
 }

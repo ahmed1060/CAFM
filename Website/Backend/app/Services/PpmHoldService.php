@@ -20,12 +20,14 @@ use Illuminate\Validation\ValidationException;
  * The rules of a PPM hold (docs/CONCEPT-CHANGES.md, CC-23).
  *
  * - Spare part: the PPM's time stops at once. A supervisor may still reject it.
- * - Any other reason: the time keeps running until a supervisor approves; it stops from then.
+ * - Any other reason: the time keeps running until a supervisor approves; the approval stops it
+ *   from when the hold was asked for, so a late answer does not count against the technician.
  * - Stopped time moves both the SLA targets and the PPM's due date (ppm_due_shift_minutes).
  * - The time stops only up to the expected end. After it, the time runs again, the supervisors
  *   hear, and more time needs a supervisor's approval.
  * - A rejected hold counts as if there had been none: the minutes it added are taken back and
  *   the PPM goes back to the status it had.
+ * - Only someone with work_orders.resume takes a PPM out of hold (CC-24, WorkOrderTransitions).
  *
  * Corrective holds do not use this.
  */
@@ -90,8 +92,9 @@ class PpmHoldService
     }
 
     /**
-     * A supervisor approves or rejects the open hold. An approval of a reason other than a spare
-     * part stops the time from now and needs an expected end in the future.
+     * A supervisor approves or rejects the open hold. When the time is running (another reason,
+     * or a hold whose expected end passed), an approval needs an expected end in the future and
+     * covers the whole hold: the time stops from when it was asked for.
      */
     public function decide(WorkOrder $workOrder, bool $approve, ?string $note, ?Carbon $expectedUntil, User $actor): WorkOrder
     {
@@ -106,10 +109,11 @@ class PpmHoldService
             }
 
             $now = now();
+            $this->settlePassedEnd($locked, $hold, $now);
 
             if ($approve) {
                 $until = $expectedUntil ?? $hold->expected_until;
-                if ($hold->needs_approval && ($until === null || ! $until->gt($now))) {
+                if (! $hold->isFrozen() && ($until === null || ! $until->gt($now))) {
                     $this->fail('Give an expected end in the future to approve this hold.');
                 }
 
@@ -119,11 +123,18 @@ class PpmHoldService
                     'decided_at' => $now,
                     'decision_note' => $note,
                     'expected_until' => $until,
-                ]);
+                ] + ($expectedUntil === null ? [] : [
+                    // The supervisor's new end answers any request for more time.
+                    'extension_until' => null,
+                    'extension_requested_by' => null,
+                    'extension_requested_at' => null,
+                ]));
 
-                if ($hold->needs_approval && ! $hold->isFrozen()) {
+                if (! $hold->isFrozen()) {
+                    // A spare part already kept the minutes up to its expected end: go on from there.
+                    $from = $hold->lapsed_at ?? $hold->created_at;
                     $hold->update(['lapsed_at' => null]);
-                    $this->freeze($locked, $hold, $now);
+                    $this->freeze($locked, $hold, $from->copy());
                 }
 
                 $this->log(SystemLogAction::WORK_ORDER_PPM_HOLD_APPROVED, $locked->fresh(), $hold, $note);
@@ -192,7 +203,7 @@ class PpmHoldService
 
     /**
      * A supervisor approves or rejects more hold time. When the expected end had already passed,
-     * the time stops again from the approval (not back to when it passed).
+     * the time stops again from when the technician asked (not back to when it passed).
      */
     public function decideExtension(WorkOrder $workOrder, bool $approve, ?string $note, User $actor): WorkOrder
     {
@@ -207,7 +218,9 @@ class PpmHoldService
             }
 
             $until = $hold->extension_until->copy();
+            $askedAt = $hold->extension_requested_at?->copy() ?? now();
             $now = now();
+            $this->settlePassedEnd($locked, $hold, $now);
 
             if (! $approve) {
                 $hold->update(['extension_until' => null, 'extension_requested_by' => null, 'extension_requested_at' => null]);
@@ -231,8 +244,9 @@ class PpmHoldService
             // An approved hold (or a spare part) whose time had passed stops the time again.
             $mayFreeze = ! $hold->needs_approval || $hold->decision === PpmHold::APPROVED;
             if ($mayFreeze && ! $hold->isFrozen() && $hold->lapsed_at !== null && (int) $locked->status === WorkOrderStatusEnum::ON_HOLD) {
+                $from = $hold->lapsed_at->copy()->max($askedAt);
                 $hold->update(['lapsed_at' => null]);
-                $this->freeze($locked, $hold, $now);
+                $this->freeze($locked, $hold, $from);
             }
 
             $this->log(SystemLogAction::WORK_ORDER_PPM_HOLD_EXTENSION_APPROVED, $locked->fresh(), $hold, $note, [
@@ -299,6 +313,18 @@ class PpmHoldService
         }
 
         return [$locked, $hold];
+    }
+
+    /**
+     * An expected end that passed since the last run of ppm-holds:lapse: let the time run again
+     * from that end before a decision, so the minutes in between are not counted as stopped.
+     */
+    private function settlePassedEnd(WorkOrder $workOrder, PpmHold $hold, Carbon $now): void
+    {
+        if ($hold->isFrozen() && $hold->expected_until !== null && ! $hold->expected_until->gt($now)) {
+            $this->unfreeze($workOrder, $hold, $hold->expected_until->copy());
+            $hold->update(['lapsed_at' => $hold->expected_until]);
+        }
     }
 
     /** Stop the SLA and the PPM's due date from $at. */

@@ -9,7 +9,14 @@ import { useParams } from "react-router";
 import { usePpmHoldAction } from "../../hooks/ppmsMutations";
 import { useGetOpenPPM } from "../../hooks/ppmsQueries";
 import type { PpmHoldState } from "../../types/ppms.types";
-import { formatHoldTime, formatMinutes, holdTimeBounds, localToIso } from "../../utils/ppmHold";
+import {
+  approvalNeedsNewEnd,
+  formatHoldTime,
+  formatMinutes,
+  holdNeedsDecision,
+  holdTimeBounds,
+  localToIso,
+} from "../../utils/ppmHold";
 
 type Mode = "approve" | "reject" | "extend" | "approve_extension" | "reject_extension";
 
@@ -39,7 +46,8 @@ export default function PpmHoldCard() {
   const lang = i18n.language === "ar" ? "ar" : "en";
   const canDecide = !!ppm?.can_decide_hold;
   const canExecute = checkPermission("work_orders.execute");
-  const waiting = hold.state === "waiting_for_approval";
+  const undecided = holdNeedsDecision(hold);
+  const needsNewEnd = approvalNeedsNewEnd(hold);
   const extensionPending = !!hold.extension_until;
   const bounds = holdTimeBounds();
 
@@ -54,8 +62,8 @@ export default function PpmHoldCard() {
     const needsNote = mode === "reject" || mode === "reject_extension" || mode === "extend";
     if (needsNote && !note.trim()) return setError(t("hold.note_required"));
     if (mode === "extend" && !until) return setError(t("hold.dialog.expected_until_required"));
-    // A hold sent without an expected end (older app) needs one to be approved.
-    if (mode === "approve" && !hold.expected_until && !until) return setError(t("hold.dialog.expected_until_required"));
+    // No expected end (older app), or it passed: the approval gives a new one.
+    if (mode === "approve" && needsNewEnd && !until) return setError(t("hold.dialog.expected_until_required"));
 
     const trimmed = note.trim() || undefined;
     const done = { onSuccess: close };
@@ -101,7 +109,7 @@ export default function PpmHoldCard() {
           </VStack>
         ))}
 
-        {canDecide && waiting && (
+        {canDecide && undecided && (
           <HStack>
             <Button size="sm" colorPalette="green" onClick={() => setMode("approve")}>
               {t("hold.actions.approve")}
@@ -132,7 +140,7 @@ export default function PpmHoldCard() {
 
       <BaseDialog open={mode !== null} title={mode ? t(`hold.actions.${mode}`) : ""} onOpenChange={close} size="sm">
         <VStack align="stretch" gap={4}>
-          {(mode === "extend" || (mode === "approve" && !hold.expected_until)) && (
+          {(mode === "extend" || (mode === "approve" && needsNewEnd)) && (
             <BaseField label={t("hold.dialog.expected_until")} required>
               <Input
                 type="datetime-local"

@@ -696,6 +696,7 @@ class CorrectiveWorkOrderService extends BaseService
         );
 
         WorkOrderNotifier::onHold($fresh, $reason);
+        WorkOrderNotifier::onHoldNeedsResume($fresh, $reason);
 
         return $fresh;
     }
@@ -742,6 +743,8 @@ class CorrectiveWorkOrderService extends BaseService
             ['status' => (int) $prevStatus],
             ['status' => (int) $fresh->status]
         );
+
+        WorkOrderNotifier::resumed($fresh);
 
         return $fresh;
     }

@@ -44,12 +44,12 @@ export default function OpenPPMView() {
     ppm?.checklist_progress.required_items;
   // assign expiered (estimated time allocated for the technician has elapsed expire)
   const assignAvalibality = ppm?.schedule?.can_assign;
-  // CC-23: hold and resume an assigned PPM from the web too.
+  // CC-23: hold an assigned PPM from the web too. CC-24: resume has its own permission.
   const [openHold, setOpenHold] = useState(false);
   const { mutate: holdAction, isPending: isResuming } = usePpmHoldAction(Number(id));
   const canExecute = checkPermission("work_orders.execute");
   const canHold = canExecute && [2, 3, 4].includes(ppm?.status ?? 0);
-  const canResume = canExecute && ppm?.status === 5;
+  const canResume = checkPermission("work_orders.resume") && ppm?.status === 5;
 
   // P1-32: an order in a department or site the user doesn't work in says so.
   if (error) {

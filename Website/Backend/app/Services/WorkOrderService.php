@@ -799,6 +799,8 @@ class WorkOrderService extends BaseService
                 PpmHoldReasonEnum::label($hold->reason)['en'],
                 PpmHoldReasonEnum::label($hold->reason)['ar'],
             );
+        } elseif ($hold !== null) {
+            WorkOrderNotifier::ppmHoldStoppedTime($fresh, $hold->expected_until);
         }
 
         return $fresh;
@@ -848,6 +850,8 @@ class WorkOrderService extends BaseService
             ['status' => (int) $prevStatus],
             ['status' => (int) $fresh->status]
         );
+
+        WorkOrderNotifier::resumed($fresh);
 
         return $fresh;
     }

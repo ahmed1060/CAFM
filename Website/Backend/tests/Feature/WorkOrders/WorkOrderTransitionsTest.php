@@ -131,6 +131,7 @@ class WorkOrderTransitionsTest extends TestCase
 
         $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/set-on-hold", ['reason' => 'Part', 'remarks' => 'Ordered'])->assertOk();
         $this->travel(30)->minutes();
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPERVISOR));
         $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/set-on-progress")->assertOk();
         $afterFirst = $wo->fresh();
         $this->assertSame(30, (int) $afterFirst->sla_frozen_minutes);

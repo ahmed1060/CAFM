@@ -466,7 +466,7 @@
       "ended": "Ended"
     },
     "explain": {
-      "waiting_for_approval": "The SLA and due date keep counting until a supervisor approves this hold.",
+      "waiting_for_approval": "The SLA and due date keep counting until a supervisor approves this hold. Then they stop from when it was asked for.",
       "frozen": "The SLA and due date are stopped until the hold ends or its expected end passes.",
       "time_passed": "The expected end passed, so the SLA and due date count again. Ask for more time if needed.",
       "ended": "This hold has ended."
@@ -499,7 +499,7 @@
       "remarks_required": "Write the remarks",
       "submit": "Put on hold",
       "stops_now": "A spare part stops the SLA and due date at once. A supervisor can still reject it.",
-      "needs_approval": "Time keeps counting until a supervisor approves this hold."
+      "needs_approval": "Time keeps counting until a supervisor approves this hold. Then it stops from when the hold was asked for."
     }
   }
 }

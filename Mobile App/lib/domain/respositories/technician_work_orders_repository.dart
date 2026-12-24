@@ -30,6 +30,7 @@ abstract class TechnicianPendingMutationTypes {
   static const completePpm = 'complete_ppm';
   static const holdCorrective = 'hold_corrective';
   static const holdPpm = 'hold_ppm';
+  static const extendPpmHold = 'extend_ppm_hold';
   static const progressCorrective = 'progress_corrective';
   static const progressPpm = 'progress_ppm';
   static const createIncident = 'create_incident';
@@ -72,6 +73,12 @@ abstract class TechnicianWorkOrdersRepository {
     String? reasonCode,
     DateTime? expectedUntil,
   });
+
+  Future<CompleteOrderResponse> extendPpmHold(
+    int id,
+    DateTime expectedUntil,
+    String note,
+  );
 
   Future<CompleteOrderResponse> holdCorrectiveOrder(
     int id,
@@ -349,6 +356,13 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
             expectedUntil: payload['expectedUntil'] == null
                 ? null
                 : DateTime.tryParse(payload['expectedUntil'] as String),
+          );
+          return const ReplayOutcome.synced();
+        case TechnicianPendingMutationTypes.extendPpmHold:
+          await _remote.extendPpmHold(
+            payload!['orderId'] as int,
+            DateTime.parse(payload['expectedUntil'] as String),
+            payload['note'] as String,
           );
           return const ReplayOutcome.synced();
         case TechnicianPendingMutationTypes.progressCorrective:
@@ -634,6 +648,28 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
         _cloneOrder(base, status: WorkOrderStatusEnum.onHold.id),
       );
     }
+    final r = CompleteOrderResponse();
+    r.success = true;
+    return r;
+  }
+
+  @override
+  Future<CompleteOrderResponse> extendPpmHold(
+    int id,
+    DateTime expectedUntil,
+    String note,
+  ) async {
+    if (await _online()) {
+      return _remote.extendPpmHold(id, expectedUntil, note);
+    }
+    await _enqueue(
+      TechnicianPendingMutationTypes.extendPpmHold,
+      {
+        'orderId': id,
+        'expectedUntil': expectedUntil.toUtc().toIso8601String(),
+        'note': note,
+      },
+    );
     final r = CompleteOrderResponse();
     r.success = true;
     return r;

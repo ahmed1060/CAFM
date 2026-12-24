@@ -4,6 +4,7 @@ namespace Tests\Feature\OpenPpms;
 
 use App\Enums\CompanyTypeEnum;
 use App\Enums\FrequencyEnum;
+use App\Enums\PermissionEnum;
 use App\Enums\PpmHoldReasonEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Enums\ServiceTypeEnum;
@@ -33,7 +34,7 @@ use Tests\TestCase;
 
 /**
  * CC-23: PPM hold rules. A spare part stops the PPM's time at once; any other reason only once
- * a supervisor approves. Stopped time moves the SLA and the PPM's due date, up to the expected end.
+ * a supervisor approves, from when it was asked for. Stopped time moves the SLA and the PPM's due date, up to the expected end.
  */
 class PpmHoldRulesTest extends TestCase
 {
@@ -93,6 +94,7 @@ class PpmHoldRulesTest extends TestCase
         $this->assertNotNull($wo->on_hold_started_at);
 
         $this->travel(90)->minutes();
+        Sanctum::actingAs($this->supervisor);
         $this->postJson("/api/v1/open-ppms/{$wo->id}/set-on-progress")->assertOk();
 
         $wo->refresh();
@@ -117,19 +119,19 @@ class PpmHoldRulesTest extends TestCase
         $this->assertNull($wo->ppm_due_frozen_since);
         Event::assertDispatched(NotificationEvent::class, fn ($e) => $e->receiver->is($this->supervisor));
 
-        // 30 minutes pass before the approval: they still count.
+        // 30 minutes pass before the approval: the technician does not lose them (Moez, 24 Dec).
         $this->travel(30)->minutes();
         Sanctum::actingAs($this->supervisor);
         $this->postJson("/api/v1/open-ppms/{$wo->id}/hold/decide", ['approve' => true])->assertOk()
             ->assertJsonPath('data.current_hold.state', 'frozen');
 
         $this->travel(60)->minutes();
-        Sanctum::actingAs($this->tech);
+        Sanctum::actingAs($this->supervisor);
         $this->postJson("/api/v1/open-ppms/{$wo->id}/set-on-progress")->assertOk();
 
         $wo->refresh();
-        $this->assertSame(60, (int) $wo->sla_frozen_minutes);
-        $this->assertSame(60, (int) $wo->ppm_due_shift_minutes);
+        $this->assertSame(90, (int) $wo->sla_frozen_minutes);
+        $this->assertSame(90, (int) $wo->ppm_due_shift_minutes);
     }
 
     public function test_a_rejected_hold_counts_as_if_there_had_been_none(): void
@@ -212,12 +214,12 @@ class PpmHoldRulesTest extends TestCase
             ->assertJsonPath('data.current_hold.state', 'frozen');
 
         $this->travel(60)->minutes();
-        Sanctum::actingAs($this->tech);
+        Sanctum::actingAs($this->supervisor);
         $this->postJson("/api/v1/open-ppms/{$wo->id}/set-on-progress")->assertOk();
 
         $wo->refresh();
-        $this->assertSame(180, (int) $wo->sla_frozen_minutes, '120 before the end passed and 60 after the approval.');
-        $this->assertSame(180, (int) $wo->ppm_due_shift_minutes);
+        $this->assertSame(210, (int) $wo->sla_frozen_minutes, '120 before the end passed and 90 from the request for more time.');
+        $this->assertSame(210, (int) $wo->ppm_due_shift_minutes);
     }
 
     public function test_the_due_date_stays_where_it_was_while_the_time_is_stopped(): void
@@ -234,6 +236,7 @@ class PpmHoldRulesTest extends TestCase
         $this->assertFalse($wo->isPpmScheduleOverdue());
         $this->assertFalse(WorkOrder::query()->whereKey($wo->id)->pastPpmDeadline()->exists());
 
+        Sanctum::actingAs($this->supervisor);
         $this->postJson("/api/v1/open-ppms/{$wo->id}/set-on-progress")->assertOk();
         $wo->refresh();
         $this->assertSame(2 * 1440, (int) $wo->ppm_due_shift_minutes);
@@ -300,6 +303,132 @@ class PpmHoldRulesTest extends TestCase
         $this->assertSame([PpmHoldReasonEnum::SPARE_PART, PpmHoldReasonEnum::OTHER], PpmHoldReasonEnum::all());
         $this->hold($wo, 'contractor', now()->addDay())
             ->assertStatus(422)->assertJsonValidationErrors('reason_code');
+    }
+
+    public function test_the_technician_cannot_take_a_ppm_out_of_hold_by_any_way(): void
+    {
+        $wo = $this->ppm();
+        Sanctum::actingAs($this->tech);
+        $this->hold($wo, PpmHoldReasonEnum::SPARE_PART, now()->addDay())->assertOk();
+
+        foreach ([
+            "open-ppms/{$wo->id}/set-on-progress",
+            "work-orders/{$wo->id}/set-on-progress",
+            "corrective-work-orders/{$wo->id}/set-on-progress",
+            "corrective-work-orders/{$wo->id}/start",
+            "open-ppms/{$wo->id}/complete",
+            "corrective-work-orders/{$wo->id}/complete",
+        ] as $path) {
+            // With a photo, so finishing is refused for the hold and not for a missing photo.
+            $this->postJson("/api/v1/{$path}", ['photos' => ['tmp/photo.jpg']])->assertForbidden();
+            $this->assertSame(WorkOrderStatusEnum::ON_HOLD, (int) $wo->fresh()->status, $path);
+        }
+
+        // An admin may act for the technician, but resuming is not theirs by default either.
+        Sanctum::actingAs($this->admin);
+        $this->postJson("/api/v1/open-ppms/{$wo->id}/set-on-progress")->assertForbidden();
+        $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/start")->assertForbidden();
+
+        // Whoever is given the permission can.
+        $this->admin->givePermissionTo(PermissionEnum::WORK_ORDERS_RESUME);
+        Sanctum::actingAs($this->admin->fresh());
+        $this->postJson("/api/v1/open-ppms/{$wo->id}/set-on-progress")->assertOk();
+        $this->assertSame(WorkOrderStatusEnum::IN_PROGRESS, (int) $wo->fresh()->status);
+    }
+
+    public function test_the_technician_hears_when_their_ppm_is_resumed(): void
+    {
+        $wo = $this->ppm();
+        Sanctum::actingAs($this->tech);
+        $this->hold($wo, PpmHoldReasonEnum::SPARE_PART, now()->addDay())->assertOk();
+
+        Event::fake([NotificationEvent::class]);
+        Sanctum::actingAs($this->supervisor);
+        $this->postJson("/api/v1/open-ppms/{$wo->id}/set-on-progress")->assertOk();
+        Event::assertDispatched(NotificationEvent::class, fn ($e) => $e->receiver->is($this->tech)
+            && $e->title['en'] === 'Work was resumed');
+    }
+
+    public function test_the_expected_end_is_the_moment_the_sender_meant_whatever_its_zone(): void
+    {
+        $end = now()->addHour();
+        $utc = $end->copy()->utc()->format('Y-m-d\TH:i:s.v\Z');
+        $wo = $this->ppm();
+
+        Sanctum::actingAs($this->tech);
+        $this->postJson("/api/v1/open-ppms/{$wo->id}/set-on-hold", [
+            'reason_code' => PpmHoldReasonEnum::SPARE_PART,
+            'expected_until' => $utc,
+            'remarks' => 'Part ordered',
+        ])->assertOk();
+        $hold = PpmHold::query()->where('work_order_id', $wo->id)->firstOrFail();
+        $this->assertTrue($hold->expected_until->equalTo($end), (string) $hold->expected_until);
+
+        $this->travel(5)->minutes();
+        $this->artisan('ppm-holds:lapse')->assertSuccessful();
+        $this->assertTrue($hold->fresh()->isFrozen(), 'The hour is not over.');
+
+        // The same for more time, and for the end a supervisor gives.
+        $later = $end->copy()->addHours(3);
+        $laterUtc = $later->copy()->utc()->format('Y-m-d\TH:i:s.v\Z');
+        $this->postJson("/api/v1/open-ppms/{$wo->id}/hold/extend", ['expected_until' => $laterUtc, 'note' => 'Late delivery'])->assertOk();
+        $this->assertTrue($hold->fresh()->extension_until->equalTo($later));
+
+        Sanctum::actingAs($this->supervisor);
+        $this->postJson("/api/v1/open-ppms/{$wo->id}/hold/decide", ['approve' => true, 'expected_until' => $laterUtc])->assertOk();
+        $this->assertTrue($hold->fresh()->expected_until->equalTo($later));
+        $this->assertNull($hold->fresh()->extension_until, 'The new end answers the request for more time.');
+    }
+
+    public function test_the_supervisor_hears_about_a_spare_part_hold(): void
+    {
+        Event::fake([NotificationEvent::class]);
+        $wo = $this->ppm();
+
+        Sanctum::actingAs($this->tech);
+        $this->hold($wo, PpmHoldReasonEnum::SPARE_PART, now()->addDay())->assertOk();
+
+        Event::assertDispatched(NotificationEvent::class, fn ($e) => $e->receiver->is($this->supervisor)
+            && str_contains($e->content['en'], 'reject'));
+    }
+
+    public function test_an_approval_after_the_expected_end_takes_a_new_end_and_stops_the_time_again(): void
+    {
+        foreach (PpmHoldReasonEnum::all() as $reason) {
+            $wo = $this->ppm();
+            Sanctum::actingAs($this->tech);
+            $this->hold($wo, $reason, now()->addHour())->assertOk();
+
+            $this->travel(2)->hours();
+            $this->artisan('ppm-holds:lapse')->assertSuccessful();
+
+            Sanctum::actingAs($this->supervisor);
+            $this->postJson("/api/v1/open-ppms/{$wo->id}/hold/decide", ['approve' => true])->assertStatus(422);
+            $this->postJson("/api/v1/open-ppms/{$wo->id}/hold/decide", [
+                'approve' => true,
+                'expected_until' => now()->addDay()->toDateTimeString(),
+            ])->assertOk()->assertJsonPath('data.current_hold.state', 'frozen');
+
+            $this->travel(30)->minutes();
+            $this->postJson("/api/v1/open-ppms/{$wo->id}/set-on-progress")->assertOk();
+            // 120 minutes before the approval and 30 after: the approval covers the whole hold.
+            $this->assertSame(150, (int) $wo->fresh()->ppm_due_shift_minutes, $reason);
+        }
+    }
+
+    public function test_sla_alerts_go_on_while_a_hold_does_not_stop_the_time(): void
+    {
+        $waiting = $this->ppm();
+        $stopped = $this->ppm();
+        Sanctum::actingAs($this->tech);
+        $this->hold($waiting, PpmHoldReasonEnum::OTHER, now()->addDays(9))->assertOk();
+        $this->hold($stopped, PpmHoldReasonEnum::SPARE_PART, now()->addDays(9))->assertOk();
+
+        $this->travel(4)->days();
+        $this->artisan('sla:alert-breaches')->assertSuccessful();
+
+        $this->assertNotNull($waiting->fresh()->sla_resolution_breach_notified_at);
+        $this->assertNull($stopped->fresh()->sla_resolution_breach_notified_at);
     }
 
     private function hold(WorkOrder $wo, string $reason, Carbon $until): \Illuminate\Testing\TestResponse

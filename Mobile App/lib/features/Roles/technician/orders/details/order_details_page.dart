@@ -2,9 +2,11 @@ import 'package:auto_route/annotations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tameer_client/core/di/injection_container.dart';
+import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/domain/entities/orders/complete_order_dto.dart';
 import 'package:tameer_client/features/Roles/technician/orders/bloc/orders_bloc.dart';
 import 'package:tameer_client/features/Roles/technician/orders/components/check_list_widget.dart';
+import 'package:tameer_client/features/Roles/technician/orders/components/on_hold_notice.dart';
 import 'package:tameer_client/features/Roles/technician/orders/components/work_type_info_widget.dart';
 import 'package:tameer_client/features/general_components/overlay_loading.dart';
 import 'package:tameer_client/features/requests/add/component/add_photos_widget.dart';
@@ -226,37 +228,11 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                 ),
               ),
             ],
-            if (order.site == 5) ...[
-              /// make in progress Button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    fixedSize: null,
-                    minimumSize: const Size.fromHeight(48),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  onPressed: () {
-                    ordersBloc.add(
-                      ProgressOrderEvent(
-                        order.id ?? 0,
-                        order.workOrderType ?? 0,
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.check),
-                  label: Text(
-                    AppLocalizations.of(context)!.proceed,
-                    style: TextStyle(fontSize: 17.sp),
-                  ),
-                ),
+            if (order.status == WorkOrderStatusEnum.onHold.id)
+              OnHoldNotice(
+                isPpm: order.workOrderType == 1,
+                onAskMoreTime: () => _showMoreTimeDialog(context, order),
               ),
-              const SizedBox(height: 10),
-            ],
           ],
         ),
       ),
@@ -276,6 +252,11 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
       AlertMessages(
         context,
       ).showAlertSuccess(AppLocalizations.of(context)!.report_issue_message);
+    } else if (state is PpmHoldMoreTimeSent) {
+      loading.hide();
+      AlertMessages(
+        context,
+      ).showAlertSuccess(AppLocalizations.of(context)!.ppmHoldMoreTimeSent);
     } else if (state is OrderProcessLoaded) {
       loading.hide();
       AlertMessages(
@@ -352,23 +333,8 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
             };
 
             Future<void> pickExpectedEnd() async {
-              final now = DateTime.now();
-              final date = await showDatePicker(
-                context: context,
-                initialDate: expectedUntil ?? now,
-                firstDate: now,
-                lastDate: now.add(const Duration(days: 90)),
-              );
-              if (date == null || !context.mounted) return;
-              final time = await showTimePicker(
-                context: context,
-                initialTime: TimeOfDay.fromDateTime(
-                  expectedUntil ?? now.add(const Duration(hours: 1)),
-                ),
-              );
-              if (time == null) return;
-              final picked = DateTime(date.year, date.month, date.day, time.hour, time.minute);
-              setDialogState(() => expectedUntil = picked.isAfter(now) ? picked : null);
+              final picked = await _pickHoldEnd(context, expectedUntil);
+              if (picked != null) setDialogState(() => expectedUntil = picked);
             }
 
             return AlertDialog(
@@ -471,6 +437,94 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
           },
         );
       },
+    );
+  }
+
+  /// A date and time from now to 90 days ahead, or null.
+  Future<DateTime?> _pickHoldEnd(BuildContext context, DateTime? current) async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: current ?? now,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 90)),
+    );
+    if (date == null || !context.mounted) return null;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(current ?? now.add(const Duration(hours: 1))),
+    );
+    if (time == null) return null;
+    final picked = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    return picked.isAfter(now) ? picked : null;
+  }
+
+  /// CC-23: ask the supervisor for more time on a PPM hold.
+  void _showMoreTimeDialog(BuildContext context, Order order) {
+    final noteController = TextEditingController();
+    DateTime? until;
+    var showErrors = false;
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final l10n = AppLocalizations.of(context)!;
+          return AlertDialog(
+            title: Text(l10n.ppmHoldAskMoreTime),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await _pickHoldEnd(context, until);
+                      if (picked != null) setDialogState(() => until = picked);
+                    },
+                    icon: const Icon(Icons.event),
+                    label: Text(
+                      until == null ? l10n.ppmHoldNewEnd : '${l10n.ppmHoldNewEnd}: ${_formatHoldTime(until!)}',
+                    ),
+                  ),
+                  if (showErrors && until == null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        l10n.ppmHoldPickExpectedEnd,
+                        style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.error),
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: noteController,
+                    decoration: InputDecoration(
+                      labelText: l10n.reason,
+                      border: const OutlineInputBorder(),
+                      errorText: showErrors && noteController.text.trim().isEmpty ? l10n.fieldRequired : null,
+                    ),
+                    maxLines: 3,
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
+              ElevatedButton(
+                onPressed: () {
+                  if (until == null || noteController.text.trim().isEmpty) {
+                    setDialogState(() => showErrors = true);
+                    return;
+                  }
+                  ordersBloc.add(ExtendPpmHoldEvent(order.id ?? 0, until!, noteController.text.trim()));
+                  Navigator.pop(context);
+                },
+                child: Text(l10n.submit),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 
