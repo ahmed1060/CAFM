@@ -1,3 +1,4 @@
+import type { TechnicianUnavailableType } from "@/core/components/ui/Alerts/TechnicianUnavailable";
 import type { AssetsType } from "@/dashboard/assets/types/assets.types";
 
 export interface PPMPlanType {
@@ -131,6 +132,7 @@ export interface OpenPPMType {
     id: number;
     full_name: string;
   } | null;
+  technician_unavailable?: TechnicianUnavailableType | null;
   status: string;
   schedule: {
     opened_date: string;
@@ -327,6 +329,7 @@ export interface OpenPPMDetailsType {
 
   /** The open hold, if any (CC-23). */
   current_hold?: PpmHoldType | null;
+  technician_unavailable?: TechnicianUnavailableType | null;
   /** The user may approve or reject holds and more hold time. */
   can_decide_hold?: boolean;
   /** Minutes the due date and SLA were pushed by holds so far. */

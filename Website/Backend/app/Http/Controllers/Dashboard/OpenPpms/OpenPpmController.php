@@ -599,12 +599,18 @@ class OpenPpmController extends Controller
             $query->where('status', $request->input('status'));
         } else {
             $query->whereNull('completed_at')
-                ->whereIn('status', [
-                    \App\Enums\WorkOrderStatusEnum::SUBMITTED,
-                    \App\Enums\WorkOrderStatusEnum::ASSIGNED,
-                    \App\Enums\WorkOrderStatusEnum::RESPONDING,
-                    \App\Enums\WorkOrderStatusEnum::IN_PROGRESS,
-                ]);
+                ->where(fn ($q) => $q
+                    ->whereIn('status', [
+                        \App\Enums\WorkOrderStatusEnum::SUBMITTED,
+                        \App\Enums\WorkOrderStatusEnum::ASSIGNED,
+                        \App\Enums\WorkOrderStatusEnum::RESPONDING,
+                        \App\Enums\WorkOrderStatusEnum::IN_PROGRESS,
+                    ])
+                    // CC-28: a PPM on hold shows here too while it waits for a new technician.
+                    ->orWhere(fn ($held) => $held
+                        ->where('status', \App\Enums\WorkOrderStatusEnum::ON_HOLD)
+                        ->whereNull('assigned_to')
+                        ->whereNotNull('technician_unavailable_at')));
         }
 
         if ($request->filled('frequency')) {

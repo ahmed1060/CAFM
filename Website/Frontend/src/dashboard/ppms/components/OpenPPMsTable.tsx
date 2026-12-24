@@ -1,3 +1,4 @@
+import { TechnicianUnavailableBadge } from "@/core/components/ui/Alerts/TechnicianUnavailable";
 import BaseTable, {
   type ColumnProps,
 } from "@/core/components/ui/tables/BaseTable";
@@ -191,12 +192,15 @@ export default function OpenPPMsTable({
     {
       id: "assigned_to",
       name: t("table.assigned_to"),
-      render: (item) => (
-        <Text fontStyle={!item.assigned_to_user ? "italic" : "normal"}>
-          {item.assigned_to_user?.full_name ||
-            t("table.unassigned", { defaultValue: "Unassigned" })}
-        </Text>
-      ),
+      render: (item) =>
+        item.technician_unavailable ? (
+          <TechnicianUnavailableBadge />
+        ) : (
+          <Text fontStyle={!item.assigned_to_user ? "italic" : "normal"}>
+            {item.assigned_to_user?.full_name ||
+              t("table.unassigned", { defaultValue: "Unassigned" })}
+          </Text>
+        ),
     },
     {
       id: "status",

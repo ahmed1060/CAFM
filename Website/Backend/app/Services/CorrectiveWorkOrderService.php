@@ -168,13 +168,11 @@ class CorrectiveWorkOrderService extends BaseService
         $this->workOrderRepository->update($workOrder, $updates);
 
         // Create or update assignment record (single record per work order)
-        $assignment = WorkOrderAssignment::firstOrNew(['work_order_id' => $workOrder->id]);
-        $assignment->fill([
+        WorkOrderAssignment::put((int) $workOrder->id, [
             'assigned_to' => $assignedToUserId,
             'assigned_by' => $assignedByUserId,
             'remarks' => null,
         ]);
-        $assignment->save();
 
         // A PPM can come through the corrective endpoints too; a corrective has no such hold.
         if ($onHold && (int) $prevAssignedTo !== $assignedToUserId) {
@@ -245,8 +243,7 @@ class CorrectiveWorkOrderService extends BaseService
         $assignment = $workOrder->assignment;
         if (! $assignment) {
             // Create if doesn't exist
-            $assignment = WorkOrderAssignment::create([
-                'work_order_id' => $workOrder->id,
+            $assignment = WorkOrderAssignment::put($workOrder->id, [
                 'assigned_to' => $assignedToUserId,
                 'assigned_by' => $assignedByUserId,
             ]);
@@ -331,8 +328,7 @@ class CorrectiveWorkOrderService extends BaseService
                     'remarks' => $remarks,
                 ]);
             } else {
-                WorkOrderAssignment::create([
-                    'work_order_id' => $fresh->id,
+                WorkOrderAssignment::put($fresh->id, [
                     'assigned_to' => $fresh->assigned_to,
                     'assigned_by' => $assignedByUserId,
                     'remarks' => $remarks,
@@ -665,8 +661,7 @@ class CorrectiveWorkOrderService extends BaseService
             $assignment->update(['on_hold_comments' => $onHoldComments]);
         } else {
             // Create assignment if doesn't exist
-            $assignment = WorkOrderAssignment::create([
-                'work_order_id' => $workOrder->id,
+            $assignment = WorkOrderAssignment::put($workOrder->id, [
                 'assigned_to' => $workOrder->assigned_to ?? Auth::id(),
                 'assigned_by' => Auth::id(),
                 'on_hold_comments' => $onHoldComments,

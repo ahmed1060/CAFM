@@ -1,3 +1,4 @@
+import { TechnicianUnavailableBadge } from "@/core/components/ui/Alerts/TechnicianUnavailable";
 import BaseTable, {
   type ColumnProps,
 } from "@/core/components/ui/tables/BaseTable";
@@ -199,11 +200,14 @@ export default function CorrectiveRequestTable({
     {
       id: "assigned_to",
       name: t("corrective.table.assigned_to"),
-      render: (item) => (
-        <Text textTransform="capitalize">
-          {item.assignedTo?.full_name || "- - -"}
-        </Text>
-      ),
+      render: (item) =>
+        item.technician_unavailable ? (
+          <TechnicianUnavailableBadge />
+        ) : (
+          <Text textTransform="capitalize">
+            {item.assignedTo?.full_name || "- - -"}
+          </Text>
+        ),
     },
     {
       id: "created_at",
@@ -234,7 +238,7 @@ export default function CorrectiveRequestTable({
           </PermissionGuard>
 
           <PermissionGuard permission="work_orders.resume">
-            {item.status === 5 && (
+            {item.status === 5 && !item.technician_unavailable && (
               <Button
                 size="sm"
                 onClick={() => reopenWorkOrder(item.id)}

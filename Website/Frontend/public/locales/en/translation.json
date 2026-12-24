@@ -10,6 +10,20 @@
     "per_page": "Per Page",
     "showing": "Showing"
   },
+  "technician_unavailable": {
+    "badge": "Technician unavailable, re-assign",
+    "title": "The technician is no longer available. This needs a new technician.",
+    "assign": "Assign a technician so the work can go on.",
+    "on_hold": "The work stays on hold. Assign a technician, then resume it.",
+    "reasons": {
+      "technician_left_site": "No longer works at this site.",
+      "technician_not_active": "The account is no longer active.",
+      "technician_deleted": "The account was deleted.",
+      "technician_role_changed": "Is no longer a technician.",
+      "plan_moved_department": "The PPM plan moved to a department they don't work in.",
+      "other": "Can no longer do this work."
+    }
+  },
   "table": {
     "actions": "Actions",
     "selected_count": "{{count}} selected",

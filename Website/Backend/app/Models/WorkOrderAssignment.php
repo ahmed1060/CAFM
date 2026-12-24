@@ -27,6 +27,24 @@ class WorkOrderAssignment extends Model
         'on_hold_comments',
     ];
 
+    /**
+     * The one row a work order may have (work_order_id is unique). Taking a technician off
+     * soft-deletes it, so giving the work to someone again brings that row back instead of adding one.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public static function put(int $workOrderId, array $values): self
+    {
+        $assignment = static::withTrashed()->firstOrNew(['work_order_id' => $workOrderId]);
+        if ($assignment->trashed()) {
+            $assignment->fill(['remarks' => null, 'on_hold_comments' => null]);
+            $assignment->{$assignment->getDeletedAtColumn()} = null;
+        }
+        $assignment->fill($values)->save();
+
+        return $assignment;
+    }
+
     public function workOrder(): BelongsTo
     {
         return $this->belongsTo(WorkOrder::class);
