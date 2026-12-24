@@ -332,17 +332,17 @@ Run this once, before the Full Phase 1 regression, to prove that the real databa
    - `php artisan work-orders:department-mismatches` and keep its report.
    - `php artisan health:lifecycle`, then `php artisan health:lifecycle --fix` if it lists rows to fix.
    - `php artisan permission:cache-reset`.
-7. **Count rows after.** Run the second line of step 3 again into `after.tsv`, then compare:
+7. **Count rows after.** Run both lines of step 3 again, the second one into `after.tsv`. Run the first line too: the `counts.sql` it wrote before the upgrade lists only the old tables, so the new ones would not be counted. Then compare:
 
    ```sh
    LC_ALL=C join -a1 -a2 -e 0 -o 0,1.2,2.2 <(LC_ALL=C sort before.tsv) <(LC_ALL=C sort after.tsv) | awk '$2 != $3'
    ```
 
    - **Must not change:** `users`, `companies`, `sites`, `buildings`, `floors`, `units`, `assets`, `ppm_plans`, `ppm_checklists`, `work_orders`, `work_order_status_history`, `incidents`, `work_permits`, `notifications` and the media tables.
-   - **May grow:** `departments` (a copy per company, Maintenance where missing), `department_user`, `department_categories`, `department_site`, `permissions`, `role_has_permissions`, `migrations`, and the new tables (`number_sequences`, `company_default_slas`, `checklist_site`, `work_order_department_mismatches`, `scheduled_summary_sends`).
+   - **May grow:** `departments` (a copy per company, Maintenance where missing), `department_user`, `department_categories`, `department_site`, `permissions`, `role_has_permissions`, `migrations`, and the new tables (`number_sequences`, `company_default_slas`, `checklist_site`, `asset_category_site`, `ppm_holds`, `work_order_department_mismatches`, `scheduled_summary_sends`). `asset_category_site` gets a row for each asset category a site already uses (CC-27).
    - **May shrink:** `site_service_slas`, only by rows that were already soft-deleted duplicates. Compare its live rows (`deleted_at IS NULL`): they must match.
    - Any other change goes under "Dev-server test results" as a problem.
-8. **Checks after.** Run the server checks of P1-30, P1-31 and P1-33 (Stage 4 and Stage 5 checks) against `<rehearsal-db-name>`: the queries there that should return 0 return 0, and `checklist_site` holds as many rows as there were checklists with a site. `php artisan ppm:departments` and `php artisan health:lifecycle` show nothing left to fix.
+8. **Checks after.** Run the server checks of P1-30, P1-31 and P1-33 (Stage 4 and Stage 5 checks) against `<rehearsal-db-name>`: the queries there that should return 0 return 0, and `checklist_site` holds as many rows as there were checklists with a site. `php artisan ppm:departments` shows nothing left to fix. `php artisan health:lifecycle` may still list incidents with no site: `--fix` gives an incident its reporter's site only when the reporter has exactly one site, so an incident a super admin reported stays without one. Write those incident ids in the record for the owner; they are not a failure of the upgrade.
 9. **Record.** Write the migrate time, the data-step results and the table diff under "Dev-server test results" in `PHASE-1-LOG.md`, with the date.
 10. **Clean up.** Drop `<rehearsal-db-name>` and delete `<rehearsal-release-dir>`. Keep the backup until the production upgrade is done.
 
