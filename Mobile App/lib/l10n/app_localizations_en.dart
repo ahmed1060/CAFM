@@ -1524,4 +1524,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get completeTasksFirst => 'Please complete the required tasks first';
+
+  @override
+  String get requestMachine => 'Machine';
+
+  @override
+  String get noMachineOnRequest => 'No machine on this request';
+
+  @override
+  String get machinePicked => 'Picked from the list';
+
+  @override
+  String get saveMachine => 'Save machine';
+
+  @override
+  String get clearRequestMachine => 'Take the machine off this request';
+
+  @override
+  String machineHasOpenWork(String number, String status) {
+    return 'This machine already has work order $number, which is $status.';
+  }
+
+  @override
+  String get counterReadingNow => 'Running hours now (machine counter)';
+
+  @override
+  String counterLastReading(String value) {
+    return 'Last reading: $value h';
+  }
+
+  @override
+  String get counterReadingRequired => 'Enter the counter reading';
+
+  @override
+  String counterReadingTooLow(String value) {
+    return 'The counter can\'t be lower than the last reading ($value h)';
+  }
 }

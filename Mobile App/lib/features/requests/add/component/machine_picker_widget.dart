@@ -38,12 +38,26 @@ class MachinePickerWidget extends StatefulWidget {
   final TextEditingController noteController;
   final ValueChanged<MachineSelection> onChanged;
 
+  /// The request's site when it already exists (Change machine); null on a new request, which
+  /// goes to the user's current site.
+  final int? siteId;
+
+  /// False when correcting an existing request: the warning about open work then says nothing
+  /// about sending a request.
+  final bool forNewRequest;
+
+  /// For tests; the app's own repository otherwise.
+  final RequestRepository? repository;
+
   const MachinePickerWidget({
     super.key,
     required this.department,
     required this.roleId,
     required this.noteController,
     required this.onChanged,
+    this.siteId,
+    this.forNewRequest = true,
+    this.repository,
   });
 
   @override
@@ -51,7 +65,7 @@ class MachinePickerWidget extends StatefulWidget {
 }
 
 class _MachinePickerWidgetState extends State<MachinePickerWidget> {
-  final RequestRepository _repo = getIt<RequestRepository>();
+  late final RequestRepository _repo = widget.repository ?? getIt<RequestRepository>();
   MachineSelection _selection = const MachineSelection();
   bool _busy = false;
 
@@ -64,7 +78,7 @@ class _MachinePickerWidgetState extends State<MachinePickerWidget> {
   /// One small read for the site's scan setting; the list itself loads in the picker.
   Future<void> _loadSiteSetting() async {
     try {
-      final response = await _repo.getAssetOptions(limit: 1);
+      final response = await _repo.getAssetOptions(limit: 1, siteId: widget.siteId);
       if (!mounted) return;
       _update(MachineSelection(
         asset: _selection.asset,
@@ -98,7 +112,7 @@ class _MachinePickerWidgetState extends State<MachinePickerWidget> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (_) => _MachineSearchSheet(repo: _repo),
+      builder: (_) => _MachineSearchSheet(repo: _repo, siteId: widget.siteId),
     );
     if (picked != null && mounted) _setAsset(picked);
   }
@@ -116,7 +130,7 @@ class _MachinePickerWidgetState extends State<MachinePickerWidget> {
     }
     setState(() => _busy = true);
     try {
-      final response = await _repo.lookupAsset(id);
+      final response = await _repo.lookupAsset(id, siteId: widget.siteId);
       if (!mounted) return;
       final asset = response.data;
       if (asset == null) {
@@ -246,11 +260,14 @@ class _MachinePickerWidgetState extends State<MachinePickerWidget> {
       5 => strings.openWorkStatusOnHold,
       _ => strings.openWorkStatusOpen,
     };
+    final number = order.woNumber ?? '#${order.id ?? ''}';
     return _notice(
       context,
       icon: Icons.warning_amber_rounded,
       color: AppColors.warning,
-      text: strings.openWorkWarning(order.woNumber ?? '#${order.id ?? ''}', status),
+      text: widget.forNewRequest
+          ? strings.openWorkWarning(number, status)
+          : strings.machineHasOpenWork(number, status),
     );
   }
 
@@ -344,8 +361,9 @@ String _machineName(BuildContext context, AssetOptionMachine machine) {
 /// Searchable list of the site's machines, from GET /assets/options.
 class _MachineSearchSheet extends StatefulWidget {
   final RequestRepository repo;
+  final int? siteId;
 
-  const _MachineSearchSheet({required this.repo});
+  const _MachineSearchSheet({required this.repo, this.siteId});
 
   @override
   State<_MachineSearchSheet> createState() => _MachineSearchSheetState();
@@ -388,6 +406,7 @@ class _MachineSearchSheetState extends State<_MachineSearchSheet> {
       final response = await widget.repo.getAssetOptions(
         search: (search == null || search.isEmpty) ? null : search,
         limit: _pageSize,
+        siteId: widget.siteId,
       );
       if (!mounted || seq != _requestSeq) return;
       setState(() => _items = response.data ?? const []);

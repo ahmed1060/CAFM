@@ -18,10 +18,13 @@ class CompletePpmOrderEvent extends OrdersEvent {
   final int id;
   final CompleteOrderDto dto;
 
-  const CompletePpmOrderEvent(this.id, this.dto);
+  /// The machine's counter, on a running-hours PPM (V7 S4).
+  final MeterReadingDto? reading;
+
+  const CompletePpmOrderEvent(this.id, this.dto, {this.reading});
 
   @override
-  List<Object?> get props => [id, dto];
+  List<Object?> get props => [id, dto, reading];
 }
 
 class CompleteCorrectiveOrderEvent extends OrdersEvent {

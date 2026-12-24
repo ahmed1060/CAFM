@@ -4,10 +4,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tameer_client/core/di/injection_container.dart';
 import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/domain/entities/orders/complete_order_dto.dart';
+import 'package:tameer_client/domain/entities/orders/meter_reading.dart';
 import 'package:tameer_client/features/Roles/technician/orders/bloc/orders_bloc.dart';
 import 'package:tameer_client/features/Roles/technician/orders/components/check_list_widget.dart';
 import 'package:tameer_client/features/Roles/technician/orders/components/on_hold_notice.dart';
+import 'package:tameer_client/features/Roles/technician/orders/components/ppm_counter_field.dart';
 import 'package:tameer_client/features/Roles/technician/orders/components/work_type_info_widget.dart';
+import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
 import 'package:tameer_client/features/general_components/overlay_loading.dart';
 import 'package:tameer_client/features/requests/add/component/add_photos_widget.dart';
 import 'package:tameer_client/features/requests/bloc/request_bloc.dart';
@@ -39,6 +42,9 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
   final requestBloc = getIt<RequestBloc>();
   final loading = LoadingOverlay();
   final _descriptionController = TextEditingController();
+  // V7 S4: the machine's counter, on a PPM of a running-hours plan.
+  final _counterController = TextEditingController();
+  double? _lastHours;
   List<CheckListItem> checkListTasks = [];
   bool allCheckListCompleted = false;
   final List<String> _uploadedPhotos = [];
@@ -54,6 +60,12 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
       ordersBloc.add(GetCorrectiveOrderEvent(widget.orderId));
     }
   }
+
+  /// V7 S4: a PPM counted by running hours asks for the counter, from a user who may record it.
+  bool _asksCounter(Order order) =>
+      _isPpm &&
+      order.needsCounterReading &&
+      (context.read<AuthBloc>().user?.can('asset_meters.record') ?? false);
 
   @override
   Widget build(BuildContext context) {
@@ -150,6 +162,15 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
               ),
               const SizedBox(height: 16),
 
+              if (_asksCounter(order)) ...[
+                PpmCounterField(
+                  assetId: order.asset!.id!,
+                  controller: _counterController,
+                  onLastHours: (hours) => _lastHours = hours,
+                ),
+                const SizedBox(height: 16),
+              ],
+
               /// Complete Order Button
               SizedBox(
                 width: double.infinity,
@@ -176,6 +197,18 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                       );
                       return;
                     }
+                    MeterReadingDto? reading;
+                    if (_asksCounter(order)) {
+                      final problem = counterProblem(context, _counterController.text, _lastHours);
+                      if (problem != null) {
+                        AlertMessages(context).showWarningDialog(problem);
+                        return;
+                      }
+                      reading = MeterReadingDto(
+                        assetId: order.asset!.id!,
+                        reading: parseCounter(_counterController.text)!,
+                      );
+                    }
                     if (_isPpm) {
                       ordersBloc.add(
                         CompletePpmOrderEvent(
@@ -184,6 +217,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                             notes: _descriptionController.text,
                             photos: _uploadedPhotos,
                           ),
+                          reading: reading,
                         ),
                       );
                     } else {
@@ -306,6 +340,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
   void dispose() {
     loading.hide();
     _descriptionController.dispose();
+    _counterController.dispose();
     super.dispose();
   }
 

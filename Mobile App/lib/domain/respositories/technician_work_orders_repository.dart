@@ -12,6 +12,7 @@ import 'package:tameer_client/domain/entities/general_response.dart';
 import 'package:tameer_client/domain/entities/orders/complete_order_dto.dart';
 import 'package:tameer_client/domain/entities/orders/complete_order_response.dart';
 import 'package:tameer_client/domain/entities/orders/incident_dto.dart';
+import 'package:tameer_client/domain/entities/orders/meter_reading.dart';
 import 'package:tameer_client/domain/entities/orders/order.dart';
 import 'package:tameer_client/domain/entities/orders/order_check_list.dart';
 import 'package:tameer_client/domain/entities/orders/order_response.dart';
@@ -63,7 +64,16 @@ abstract class TechnicianWorkOrdersRepository {
     CompleteOrderDto dto,
   );
 
-  Future<CompleteOrderResponse> completePpmOrder(int id, CompleteOrderDto dto);
+  /// [reading] is the machine's counter, on a PPM of a running-hours plan (V7 S4). It is sent
+  /// before the finish, so a refused reading leaves the PPM open.
+  Future<CompleteOrderResponse> completePpmOrder(
+    int id,
+    CompleteOrderDto dto, {
+    MeterReadingDto? reading,
+  });
+
+  /// The machine's last counter reading; null offline or when it has none.
+  Future<double?> lastMachineHours(int assetId);
 
   /// [reasonCode] and [expectedUntil] follow the PPM hold rules (CC-23); older calls leave them out.
   Future<CompleteOrderResponse> holdPpmOrder(
@@ -139,11 +149,37 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
       status: status ?? o.status,
       priority: o.priority,
       description: o.description,
+      subLocation: o.subLocation,
       site: o.site,
       createdAt: o.createdAt,
       asset: o.asset,
       checklists: o.checklists,
       tasks: tasks ?? o.tasks,
+      department: o.department,
+      ppmPlan: o.ppmPlan,
+    );
+  }
+
+  /// A list row carries no checklist, tasks or department. Cached over the order's details it
+  /// used to wipe them, and the checklist was gone offline; what the row lacks is kept.
+  Order _withKnownDetails(Order row) {
+    final known = row.id == null ? null : _offlineStore.readOrderDetail(row.id!);
+    if (known == null) return row;
+    return Order(
+      id: row.id,
+      woNumber: row.woNumber,
+      workOrderType: row.workOrderType,
+      status: row.status,
+      priority: row.priority,
+      description: row.description,
+      subLocation: row.subLocation ?? known.subLocation,
+      site: row.site,
+      createdAt: row.createdAt,
+      asset: row.asset,
+      checklists: row.checklists ?? known.checklists,
+      tasks: row.tasks ?? known.tasks,
+      department: row.department ?? known.department,
+      ppmPlan: row.ppmPlan ?? known.ppmPlan,
     );
   }
 
@@ -337,6 +373,7 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
             notes: payload['notes'] as String?,
             photos: urls,
           );
+          await _replayCounterReading(op, payload);
           await _remote.completePpmOrder(payload['orderId'] as int, dto);
           return const ReplayOutcome.synced();
         case TechnicianPendingMutationTypes.holdCorrective:
@@ -389,6 +426,26 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
     }
   }
 
+  /// Sends the counter reading queued with a PPM finish, once: when the finish itself has to be
+  /// tried again later, the reading is not sent a second time. Finishes queued by an older build
+  /// carry no reading.
+  Future<void> _replayCounterReading(Map<String, dynamic> op, Map<String, dynamic> payload) async {
+    final assetId = payload['assetId'];
+    final reading = payload['reading'];
+    if (assetId is! int || reading is! num || payload['readingSent'] == true) return;
+    await _remote.recordMeterReading(
+      payload['orderId'] as int,
+      MeterReadingDto(
+        assetId: assetId,
+        reading: reading.toDouble(),
+        readAt: DateTime.tryParse(payload['readAt'] as String? ?? ''),
+      ),
+    );
+    payload['readingSent'] = true;
+    op['payload'] = payload;
+    await _offlineStore.updatePendingOperation(op);
+  }
+
   Future<void> _enqueue(String type, Map<String, dynamic> payload) async {
     await _offlineStore.enqueueOperation({
       'id': _opId(),
@@ -408,7 +465,7 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
 
         final list = res.requests ?? [];
         for (final o in list) {
-          if (o.id != null) await _offlineStore.cacheOrderDetail(o);
+          if (o.id != null) await _offlineStore.cacheOrderDetail(_withKnownDetails(o));
         }
         return res;
       } catch (_) {
@@ -552,11 +609,25 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
   }
 
   @override
+  Future<double?> lastMachineHours(int assetId) async {
+    if (!await _online()) return null;
+    try {
+      return await _remote.getMachineHours(assetId);
+    } catch (_) {
+      // Only a hint under the field; the server checks the reading itself.
+      return null;
+    }
+  }
+
+  @override
   Future<CompleteOrderResponse> completePpmOrder(
     int id,
-    CompleteOrderDto dto,
-  ) async {
+    CompleteOrderDto dto, {
+    MeterReadingDto? reading,
+  }) async {
     if (await _online()) {
+      // Sending the same reading again after a failed finish is allowed by the server.
+      if (reading != null) await _remote.recordMeterReading(id, reading);
       return _remote.completePpmOrder(id, dto);
     }
     await _enqueue(
@@ -565,6 +636,11 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
         'orderId': id,
         'notes': dto.notes,
         'photos': dto.photos ?? [],
+        if (reading != null) ...{
+          'assetId': reading.assetId,
+          'reading': reading.reading,
+          'readAt': (reading.readAt ?? DateTime.now()).toUtc().toIso8601String(),
+        },
       },
     );
 

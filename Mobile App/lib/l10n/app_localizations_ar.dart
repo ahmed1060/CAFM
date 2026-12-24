@@ -1524,4 +1524,40 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get completeTasksFirst => 'من فضلك أكمل المهام المطلوبة أولاً';
+
+  @override
+  String get requestMachine => 'الماكينة';
+
+  @override
+  String get noMachineOnRequest => 'لا توجد ماكينة على هذا الطلب';
+
+  @override
+  String get machinePicked => 'تم الاختيار من القائمة';
+
+  @override
+  String get saveMachine => 'حفظ الماكينة';
+
+  @override
+  String get clearRequestMachine => 'إزالة الماكينة من هذا الطلب';
+
+  @override
+  String machineHasOpenWork(String number, String status) {
+    return 'على هذه الماكينة بالفعل أمر العمل $number وهو $status.';
+  }
+
+  @override
+  String get counterReadingNow => 'ساعات التشغيل الآن (عداد الماكينة)';
+
+  @override
+  String counterLastReading(String value) {
+    return 'آخر قراءة: $value ساعة';
+  }
+
+  @override
+  String get counterReadingRequired => 'اكتب قراءة العداد';
+
+  @override
+  String counterReadingTooLow(String value) {
+    return 'لا يمكن أن تكون القراءة أقل من آخر قراءة ($value ساعة)';
+  }
 }
