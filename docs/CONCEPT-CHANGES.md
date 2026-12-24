@@ -86,6 +86,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-26](#cc-26) | A required drop-down with one choice fills itself | 24 Dec 2026 | 🟢 |
 | [CC-27](#cc-27) | Each site has its own list of asset categories | 24 Dec 2026 | 🟢 |
 | [CC-28](#cc-28) | Work whose technician is no longer available | 24 Dec 2026 | 🟢 |
+| [CC-29](#cc-29) | What the mobile app shows an admin and a client | 24 Dec 2026 | 🟢 |
 
 ---
 
@@ -662,3 +663,18 @@ Branch ─> pull request into v2 ─> checks (CI) ─> review and merge ─> dep
 **Where.** `.github/workflows/ci.yml` and `deploy.yml`, `deploy/release.sh`. Pull requests #85–#87 and #90.
 
 **Going back.** Run the Deploy workflow with `rollback` to return to the previous release. The database isn't rolled back: use the backup if a migration was the problem.
+
+<a id="cc-29"></a>
+## CC-29 · What the mobile app shows an admin and a client
+
+**Changed** 24 Dec 2026 (MOB-15, PR 102), found by the phone test of app 1.1.9 (17). 🟢 App only.
+
+**Before.** An admin's tabs were Home, Sites, Analytics and Settings, filled with invented users, sites and numbers, and the admin could not sign out. A client had a Support tab with nothing in it. The Security page had a two-step sign-in switch, "changed 2 months ago" and Revoke, which did nothing; the manager's pages showed invented figures and the technician a made-up rating.
+
+**Now.** An admin has **Requests, Notifications and Profile**, all with real data, and can sign out. The client has no Support tab. The switches and figures that did nothing are gone. Every other role keeps its tabs. Nothing changes on the web or on the server: what each role may do is still its permissions.
+
+**Why.** The screens showed things that are not in the system, so people could act on numbers that don't exist.
+
+**Where.** `Mobile App/lib/features/main/main_page.dart` (the tabs per role), the pages named in the PR 102 row of `PHASE-1-LOG.md`. The old admin pages stay in the code, unreachable, until they are built with real data. Commit d78539e. Test: `dev_server_fixes_test.dart`.
+
+**Going back.** Put the routes back in `main_page.dart` and build the app again. Not advised while the pages hold made-up data.
