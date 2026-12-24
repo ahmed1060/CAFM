@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:tameer_client/core/utils/app_constants.dart';
+import 'package:tameer_client/domain/entities/orders/meter_reading.dart';
 import 'package:tameer_client/domain/entities/orders/order_check_list.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
@@ -27,6 +28,9 @@ class Order {
   final List<OrderCheckList>? checklists;
   final List<MaintenanceTasks>? tasks;
   final WorkOrderDepartment? department;
+  // V7 S4: a PPM's plan, with its running-hours interval when it has one.
+  @JsonKey(name: 'ppm_plan', fromJson: OrderPpmPlan.fromJsonOrNull)
+  final OrderPpmPlan? ppmPlan;
 
   const Order({
     this.id,
@@ -42,6 +46,7 @@ class Order {
     this.checklists,
     this.tasks,
     this.department,
+    this.ppmPlan,
   });
 
   factory Order.fromJson(Map<String, dynamic> json) => _$OrderFromJson(json);
@@ -50,6 +55,9 @@ class Order {
 
   WorkOrderTypeEnum? get orderType =>
       WorkOrderTypeEnum.fromIdOrNull(workOrderType);
+
+  /// Finishing this PPM needs the machine's counter reading (S4, decision Q4).
+  bool get needsCounterReading => ppmPlan?.hoursInterval != null && asset?.id != null;
 
   bool canCompleteOrder() {
     bool allCheckListCompleted = true;

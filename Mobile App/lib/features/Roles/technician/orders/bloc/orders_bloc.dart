@@ -4,6 +4,7 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:injectable/injectable.dart' hide Order;
 import 'package:tameer_client/domain/entities/orders/complete_order_dto.dart';
+import 'package:tameer_client/domain/entities/orders/meter_reading.dart';
 import 'package:tameer_client/domain/entities/orders/order.dart';
 import 'package:tameer_client/domain/entities/orders/incident_dto.dart';
 import 'package:tameer_client/domain/entities/orders/scan_qrcode_response.dart';
@@ -250,7 +251,11 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
   ) async {
     try {
       emit(OrdersLoadingState());
-      final results = await repository.completePpmOrder(event.id, event.dto);
+      final results = await repository.completePpmOrder(
+        event.id,
+        event.dto,
+        reading: event.reading,
+      );
       if (results.order != null) {
         emit(OrderCreatedState(results.order!));
       } else {

@@ -8,6 +8,7 @@ import 'package:tameer_client/domain/entities/manager/manager_analytices_respons
 import 'package:tameer_client/domain/entities/manager/manager_dashboard_response.dart';
 import 'package:tameer_client/domain/entities/manager/manager_report_response.dart';
 import 'package:tameer_client/domain/entities/notification/notification_list_response.dart';
+import 'package:tameer_client/domain/entities/orders/meter_reading.dart';
 import 'package:tameer_client/domain/entities/orders/orders_response.dart';
 import 'package:tameer_client/domain/entities/orders/scan_qrcode_response.dart';
 import 'package:tameer_client/domain/entities/orders/technician_performance.dart';
@@ -140,13 +141,35 @@ abstract class RemoteGateway {
   @GET("${AppConstants.prefix}/assets/options")
   Future<HttpResponse<AssetOptionsResponse>> getAssetOptions(
     @Query("search") String? search,
-    @Query("limit") int? limit,
-  );
+    @Query("limit") int? limit, [
+    // Changing a request's machine reads the request's own site.
+    @Query("site_id") int? siteId,
+  ]);
 
   // The machine a scanned QR sticker points to (the sticker holds the asset id), with a
   // short-lived scan token; 404 when it isn't at the user's site.
   @GET("${AppConstants.prefix}/assets/lookup")
-  Future<HttpResponse<AssetLookupResponse>> lookupAsset(@Query("id") int id);
+  Future<HttpResponse<AssetLookupResponse>> lookupAsset(
+    @Query("id") int id, [
+    @Query("site_id") int? siteId,
+  ]);
+
+  // V7 S2: correct a request's machine until it is closed (corrective_requests.edit).
+  @PUT("${AppConstants.prefix}/corrective-work-orders/{id}/machine")
+  Future<HttpResponse<GeneralResponse>> changeRequestMachine(
+    @Path("id") int id,
+    @Body() Map<String, dynamic> dto,
+  );
+
+  // V7 S4: a machine's running-hours counter.
+  @GET("${AppConstants.prefix}/assets/{id}/meter-readings")
+  Future<HttpResponse<MeterReadingsResponse>> getMeterReadings(@Path("id") int assetId);
+
+  @POST("${AppConstants.prefix}/assets/{id}/meter-readings")
+  Future<HttpResponse<GeneralResponse>> recordMeterReading(
+    @Path("id") int assetId,
+    @Body() Map<String, dynamic> dto,
+  );
 
   @POST("${AppConstants.prefix}/media/upload")
   @MultiPart()

@@ -517,5 +517,18 @@
   "ppmHoldNewEnd": "New expected end",
   "ppmHoldMoreTimeSent": "Your request for more time was sent to the supervisor",
   "orderSentForReview": "The work is done and sent for review",
-  "completeTasksFirst": "Please complete the required tasks first"
+  "completeTasksFirst": "Please complete the required tasks first",
+  "requestMachine": "Machine",
+  "noMachineOnRequest": "No machine on this request",
+  "machinePicked": "Picked from the list",
+  "saveMachine": "Save machine",
+  "clearRequestMachine": "Take the machine off this request",
+  "machineHasOpenWork": "This machine already has work order {number}, which is {status}.",
+  "@machineHasOpenWork": {"placeholders": {"number": {"type": "String"}, "status": {"type": "String"}}},
+  "counterReadingNow": "Running hours now (machine counter)",
+  "counterLastReading": "Last reading: {value} h",
+  "@counterLastReading": {"placeholders": {"value": {"type": "String"}}},
+  "counterReadingRequired": "Enter the counter reading",
+  "counterReadingTooLow": "The counter can't be lower than the last reading ({value} h)",
+  "@counterReadingTooLow": {"placeholders": {"value": {"type": "String"}}}
 }

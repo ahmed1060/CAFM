@@ -3100,6 +3100,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please complete the required tasks first'**
   String get completeTasksFirst;
+
+  /// No description provided for @requestMachine.
+  ///
+  /// In en, this message translates to:
+  /// **'Machine'**
+  String get requestMachine;
+
+  /// No description provided for @noMachineOnRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'No machine on this request'**
+  String get noMachineOnRequest;
+
+  /// No description provided for @machinePicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Picked from the list'**
+  String get machinePicked;
+
+  /// No description provided for @saveMachine.
+  ///
+  /// In en, this message translates to:
+  /// **'Save machine'**
+  String get saveMachine;
+
+  /// No description provided for @clearRequestMachine.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the machine off this request'**
+  String get clearRequestMachine;
+
+  /// No description provided for @machineHasOpenWork.
+  ///
+  /// In en, this message translates to:
+  /// **'This machine already has work order {number}, which is {status}.'**
+  String machineHasOpenWork(String number, String status);
+
+  /// No description provided for @counterReadingNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Running hours now (machine counter)'**
+  String get counterReadingNow;
+
+  /// No description provided for @counterLastReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Last reading: {value} h'**
+  String counterLastReading(String value);
+
+  /// No description provided for @counterReadingRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the counter reading'**
+  String get counterReadingRequired;
+
+  /// No description provided for @counterReadingTooLow.
+  ///
+  /// In en, this message translates to:
+  /// **'The counter can't be lower than the last reading ({value} h)'**
+  String counterReadingTooLow(String value);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

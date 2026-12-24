@@ -512,5 +512,15 @@
   "ppmHoldNewEnd": "الانتهاء المتوقع الجديد",
   "ppmHoldMoreTimeSent": "تم إرسال طلب الوقت الإضافي إلى المشرف",
   "orderSentForReview": "تم إنهاء العمل وإرساله للمراجعة",
-  "completeTasksFirst": "من فضلك أكمل المهام المطلوبة أولاً"
+  "completeTasksFirst": "من فضلك أكمل المهام المطلوبة أولاً",
+  "requestMachine": "الماكينة",
+  "noMachineOnRequest": "لا توجد ماكينة على هذا الطلب",
+  "machinePicked": "تم الاختيار من القائمة",
+  "saveMachine": "حفظ الماكينة",
+  "clearRequestMachine": "إزالة الماكينة من هذا الطلب",
+  "machineHasOpenWork": "على هذه الماكينة بالفعل أمر العمل {number} وهو {status}.",
+  "counterReadingNow": "ساعات التشغيل الآن (عداد الماكينة)",
+  "counterLastReading": "آخر قراءة: {value} ساعة",
+  "counterReadingRequired": "اكتب قراءة العداد",
+  "counterReadingTooLow": "لا يمكن أن تكون القراءة أقل من آخر قراءة ({value} ساعة)"
 }

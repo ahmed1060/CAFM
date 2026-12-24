@@ -7,10 +7,12 @@ import 'package:tameer_client/core/utils/app_constants.dart';
 import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/core/utils/time_date_helpers.dart';
 import 'package:tameer_client/domain/entities/requests/request_order.dart';
+import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
 import 'package:tameer_client/features/general_components/card_view.dart';
 import 'package:tameer_client/features/requests/bloc/request_bloc.dart';
 import 'package:tameer_client/features/requests/components/priority_chip.dart';
 import 'package:tameer_client/features/requests/components/status_widget.dart';
+import 'package:tameer_client/features/requests/details/request_machine_card.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
 import 'package:tameer_client/core/theme/app_colors.dart';
@@ -179,6 +181,14 @@ class _RequestDetailsPageState extends State<RequestDetailsPage> {
                 ],
               ),
             ),
+          ),
+
+          // Machine (V7 S2)
+          RequestMachineCard(
+            request: request,
+            canChange: context.read<AuthBloc>().user?.can('corrective_requests.edit') ?? false,
+            roleId: context.read<AuthBloc>().user?.roleId,
+            onChanged: () => requestBloc.add(GetRequestEvent(widget.requestId)),
           ),
 
           // Assigned Technician Card
