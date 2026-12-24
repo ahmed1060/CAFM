@@ -301,6 +301,7 @@ void main() {
         Dio(BaseOptions(baseUrl: 'https://api.example.test'))..httpClientAdapter = adapter,
       );
       await gateway.changeRequestMachine(40, {'asset_id': null});
+      adapter.body = '{"data":[]}';
       await gateway.getAssetOptions(null, 1, 5);
 
       expect(adapter.requests.first.method, 'PUT');
@@ -462,7 +463,7 @@ class _Remote implements RequestRepository {
 class _JsonAdapter implements HttpClientAdapter {
   _JsonAdapter(this.body);
 
-  final String body;
+  String body;
   final requests = <RequestOptions>[];
 
   @override
