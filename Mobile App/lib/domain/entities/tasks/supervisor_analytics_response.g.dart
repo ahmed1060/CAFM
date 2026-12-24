@@ -61,9 +61,7 @@ Map<String, dynamic> _$SummaryToJson(Summary instance) => <String, dynamic>{
 Team _$TeamFromJson(Map<String, dynamic> json) => Team(
   userId: (json['user_id'] as num?)?.toInt(),
   fullName: json['full_name'] as String?,
-  specialty: json['specialty'] == null
-      ? null
-      : Name.fromJson(json['specialty'] as Map<String, dynamic>),
+  specialty: Name.fromJsonOrNull(json['specialty']),
   departments: departmentsFromJson(json['departments']),
   totalTasks: (json['total_tasks'] as num?)?.toInt(),
   onTimeCount: (json['on_time_count'] as num?)?.toInt(),

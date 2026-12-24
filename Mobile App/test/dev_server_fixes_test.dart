@@ -6,10 +6,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tameer_client/core/utils/email.dart';
 import 'package:tameer_client/core/utils/time_date_helpers.dart';
+import 'package:tameer_client/domain/entities/manager/manager_dashboard_response.dart';
+import 'package:tameer_client/domain/entities/manager/manager_report_response.dart';
 import 'package:tameer_client/domain/entities/manager/ppm_plans_response.dart';
 import 'package:tameer_client/domain/entities/orders/order.dart' show Order;
 import 'package:tameer_client/domain/entities/orders/technician_stats.dart';
 import 'package:tameer_client/domain/entities/requests/request_order.dart';
+import 'package:tameer_client/domain/entities/tasks/supervisor_analytics_response.dart';
+import 'package:tameer_client/domain/entities/tasks/task_response.dart';
+import 'package:tameer_client/domain/entities/tasks/team_member_response.dart';
 import 'package:tameer_client/domain/gateways/remote/remote_gateway.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
@@ -49,6 +54,40 @@ void main() {
       expect(plans.data?.single.id, 66);
       expect(plans.data?.single.description, isNull);
       expect(plans.data?.single.site?.clientName, isNull);
+    });
+
+    test("the manager's report opens for a site without a name", () {
+      final site = SiteComparison.fromJson({'site_id': 2, 'site_name': <dynamic>[]});
+      final named = SiteComparison.fromJson({'site_id': 2, 'site_name': {'en': 'Site A', 'ar': 'أ'}});
+
+      expect(site.siteId, 2);
+      expect(site.siteName, isNull);
+      expect(named.siteName?.en, 'Site A');
+    });
+
+    test('a technician without a specialty can be assigned', () {
+      final technician = AvailableTechnicians.fromJson({'id': 7, 'specialty': <dynamic>[]});
+      final named = AvailableTechnicians.fromJson({'id': 7, 'specialty': {'en': 'HVAC', 'ar': 'تكييف'}});
+
+      expect(technician.id, 7);
+      expect(technician.specialty, isNull);
+      expect(named.specialty?.en, 'HVAC');
+    });
+
+    test("the supervisor's analytics open for a team member without a specialty", () {
+      final member = Team.fromJson({'user_id': 7, 'specialty': <dynamic>[]});
+
+      expect(member.userId, 7);
+      expect(member.specialty, isNull);
+      expect(Team.fromJson({'user_id': 7, 'specialty': {'en': 'HVAC'}}).specialty?.en, 'HVAC');
+    });
+
+    test('the team page opens for a member without a title', () {
+      final member = TeamMember.fromJson({'id': 7, 'title': <dynamic>[]});
+
+      expect(member.id, 7);
+      expect(member.title, isNull);
+      expect(TeamMember.fromJson({'id': 7, 'title': {'en': 'Technician'}}).title?.en, 'Technician');
     });
   });
 
@@ -147,6 +186,21 @@ void main() {
       final source = page.readAsStringSync().replaceAll('\r\n', '\n');
       expect(dispose.firstMatch(source)?.group(1) ?? '', contains('.hide()'), reason: page.path);
     }
+  });
+
+  test("the dashboard's completed and SLA counts are read from the names the server sends", () {
+    final kpis = ManagerDashboardResponse.fromJson({
+      'kpis': {
+        'completed_ppm': 3,
+        'completed_corrective': 4,
+        'ppm_sla_breaches': 1,
+        'corrective_sla_breaches': 2,
+      },
+    }).kpis;
+
+    expect(kpis?.completedThisMonth, 7);
+    expect(kpis?.slaBreaches, 3);
+    expect(ManagerDashboardResponse.fromJson({'kpis': <String, dynamic>{}}).kpis?.completedThisMonth, isNull);
   });
 
   test('the incident card needs the permission to report one', () {

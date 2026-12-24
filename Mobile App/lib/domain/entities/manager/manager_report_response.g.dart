@@ -95,9 +95,7 @@ Map<String, dynamic> _$MonthlyPerformanceTrendsToJson(
 SiteComparison _$SiteComparisonFromJson(Map<String, dynamic> json) =>
     SiteComparison(
       siteId: (json['site_id'] as num?)?.toInt(),
-      siteName: json['site_name'] == null
-          ? null
-          : SiteName.fromJson(json['site_name'] as Map<String, dynamic>),
+      siteName: SiteName.fromJsonOrNull(json['site_name']),
       totalRequests: (json['total_requests'] as num?)?.toInt(),
       completedCount: (json['completed_count'] as num?)?.toInt(),
     );
