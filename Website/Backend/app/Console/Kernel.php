@@ -33,6 +33,10 @@ class Kernel extends ConsoleKernel
         $schedule->command('sla:alert-breaches')->everyFiveMinutes()
             ->onOneServer()->withoutOverlapping();
 
+        // CC-23: PPM holds whose expected end passed count time again.
+        $schedule->command('ppm-holds:lapse')->everyFiveMinutes()
+            ->onOneServer()->withoutOverlapping();
+
         $schedule->job(new SendDailySummaryNotifications())->dailyAt('08:00')
             ->onOneServer()->withoutOverlapping();
         $schedule->job(new SendWeeklyReportNotifications())->weeklyOn(1, '09:00') // Monday

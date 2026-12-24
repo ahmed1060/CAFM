@@ -29,7 +29,7 @@ It is not a list of every fix. Fixes are in `docs/v2/PHASE-1-LOG.md`, the owner'
 Request raised (site, department, priority) ── SLA times set from the site, or the company default, or none
    Submitted ─ assign ─> Assigned ─ respond ─> Responding ─ start ─> In progress ─ complete ─> Pending review ─ close ─> Closed
                                                        │   ▲                                        │
-                                                    hold   resume (SLA moves by the held time)      └─ send back ─> Reassigned ─> start again
+                                                    hold   resume, supervisor (CC-24; SLA moves)    └─ send back ─> Reassigned ─> start again
                                                        ▼   │
                                                       On hold
 ```
@@ -42,8 +42,15 @@ Plan (site, department, assets, checklists, frequency, start date, due within da
    ▼
 One work order per asset, with its own copy of the checklist tasks ── the plan's next due date moves one cycle on
    Submitted ─ assign ─> Assigned ─ start ─> In progress ─ all tasks + photo ─> Closed
+   │                                               │   ▲
+   │                       hold (reason + expected end) resume, supervisor (CC-24)
+   │                                               ▼   │
+   │                                              On hold ── spare part: time stops at once
+   │                                                      ── other reason: time runs until a supervisor approves, then stops from the request (CC-23)
+   │                                                      ── expected end passes: time runs again, supervisor alerted
    │
    └─ the last allowed day passes ─> also marked Overdue (it can still be assigned, unless the company locks late PPMs)
+      "Time" here is both the SLA deadlines and the date that marks the PPM Overdue.
 ```
 
 ## Index
@@ -72,6 +79,8 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-20](#cc-20) | Who gets a notification | 17 Dec 2026 | 🟢 |
 | [CC-21](#cc-21) | Photos and files | 15 Dec 2026 | 🟡 |
 | [CC-22](#cc-22) | How a change reaches the development server | 20 Dec 2026 | 🟢 |
+| [CC-23](#cc-23) | Putting a PPM on hold | 24 Dec 2026 | 🟡 |
+| [CC-24](#cc-24) | Who resumes work on hold | 24 Dec 2026 | 🟢 |
 
 ---
 
@@ -108,7 +117,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 
 **Data.** The number on existing plans was not changed. An old 0 works as 1. Open work orders without a number had their deadline moved to the end of their due day. **Finished work orders were left as they were**, so SLA figures for past months still hold the old, stricter rule.
 
-**Still open.** Holding a PPM moves its deadline in the SLA reports, but not the date that marks it Overdue, so a held PPM can show as overdue. It was like this before; it needs a decision.
+**Still open.** ~~Holding a PPM moves its deadline in the SLA reports, but not the date that marks it Overdue, so a held PPM can show as overdue.~~ Settled on 24 Dec 2026 by CC-23: a hold that stops time moves the Overdue date by the same minutes as the SLA.
 
 **Where.** `App\Support\PpmDueWindow` (the rule), `WorkOrder::ppmEffectiveDueAt()` and `scopePastPpmDeadline()` (the only two readers), `App\Rules\FitsPpmCycle` (the limit), web `src/dashboard/ppms/utils/dueDays.ts`. The column is still called `assign_due_days`. Migration `2026_12_24_100100_give_open_ppms_their_whole_due_day`. Tests: `OpenPpmAssignDueTest`, `GeneratePpmWorkOrdersCommandTest`, `dueDays.test.ts`.
 
@@ -211,6 +220,56 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 
 **Going back.** Part of P1-34 (038f6e1): change the delete in `PpmPlanService`.
 
+<a id="cc-23"></a>
+## CC-23 · Putting a PPM on hold
+
+**Changed** 24 Dec 2026, by Moez's decision (24 Dec, "تمام، مفيش مشكلة، ممكن تعملها"). 🟡
+
+**Before.**
+
+- Anyone working the PPM could put it on hold, for any reason, typed as free text. There was no expected end.
+- The time stopped at once, with no one approving it.
+- On resume, the SLA deadlines moved by the time on hold. The date that marks the PPM Overdue did **not** move, so a held PPM could show as overdue (CC-1, "Still open").
+- A hold could last as long as anyone liked.
+
+**Now.**
+
+- **Two reasons only:** waiting for a spare part, or other reason. The reason, an expected end and remarks are all required; the remarks say what the other reason is. The expected end is at most 90 days ahead.
+- **Spare part is the only reason that stops time by itself.** The supervisors of its department get a notice, and can still approve or reject it.
+- **Other reason:** the work order is On hold, but time keeps running until a **supervisor** of its department approves. The approval stops time **from when the hold was asked for**, not from the approval (Moez, 24 Dec), so a late answer doesn't count against the technician. A company admin cannot decide; a super admin can.
+- **Nobody decides on a hold they asked for themselves**, unless they are super admin.
+- **Rejected:** counts as if there had been no hold. Any minutes already stopped are taken back, and the work order goes back to the status it had before.
+- **The expected end passes:** time runs again on its own, and the technician and the supervisors get a notice. The technician can ask for more time; a supervisor approves or rejects it. An approval stops time again from when the technician asked, not from when the end passed.
+- **Deciding late:** when a supervisor approves a hold whose expected end has already passed, they give a new end, and the whole hold counts as stopped.
+- **SLA alerts** are quiet only while time is stopped. A hold that waits for approval, or whose end passed, still raises them.
+- **"Time" means both** the SLA deadlines (response and resolution) **and** the date that marks the PPM Overdue. While time is stopped, the PPM can't turn Overdue.
+- **Resuming needs its own permission, and the technician doesn't have it:** CC-24.
+- Resuming ends the hold. The minutes it stopped are kept on the work order (`ppm_due_shift_minutes`).
+- **Corrective requests** keep their own hold: it stops time at once, with no approval or expected end. Resuming them follows CC-24.
+
+**Why.** A hold stopped the clock with no check, so it could be used to hide late work. Moez: a spare part is a real outside wait; anything else needs a supervisor's word. A first version had five reasons (operations, site access and contractor besides these two); Moez cut it to two on 24 Dec ("اتنين بس"), since they all waited for approval anyway and the remarks carry the detail.
+
+**Flow.**
+
+```
+Technician: hold ─ reason + expected end + remarks
+   ├─ spare part ───────────> time stopped ──┐
+   └─ other reason ─> time runs, supervisors notified
+          ├─ supervisor approves ─> time stopped, from the request ──┤
+          └─ supervisor rejects ─> back to the old status, as if no hold
+   time stopped ─ expected end passes (checked every 5 minutes) ─> time runs again, technician + supervisors notified
+          └─ technician asks for more time ─> supervisor approves ─> time stopped again
+   supervisor resumes (CC-24) ─> hold ends, technician notified; deadlines and Overdue date moved by the stopped minutes
+```
+
+**Data.** A new `ppm_holds` table keeps each hold and every decision; `work_orders` gets `ppm_due_shift_minutes` and `ppm_due_frozen_since`. A new permission `ppm_holds.decide` is given to super admin and supervisor by a migration. PPMs already on hold when this is deployed keep the old rule until they are resumed. Each step goes to the system log and sends a notice.
+
+**Old apps.** A mobile build from before this change sends a typed reason and no expected end. The server takes it as "other reason", so it waits for a supervisor, and the supervisor sets the expected end when approving.
+
+**Where.** `App\Services\PpmHoldService` (the rules), `App\Models\PpmHold`, `App\Enums\PpmHoldReasonEnum`, `WorkOrderService::setOnHoldOpenPpm()` and `resumeSlaIfOnHold()`, `CorrectiveWorkOrderService::resumeSlaIfOnHold()`, `WorkOrder::ppmEffectiveDueAt()` and `scopePastPpmDeadline()`, `OpenPpmController` (`hold/decide`, `hold/extend`, `hold/extension/decide`), the `ppm-holds:lapse` command (every 5 minutes), `WorkOrderNotifier`. Migrations `2026_12_24_120000_create_ppm_holds_table`, `2026_12_24_120100_grant_ppm_hold_decide_permission`. Web: `src/dashboard/ppms/components/openPPMsView/PpmHold{Card,Dialog}.tsx`. Mobile: the hold dialog and "Ask for more time" in `order_details_page.dart`. Tests: `PpmHoldRulesTest`, mobile `fields_agree_test.dart`. Branch `claude/v2-ppm-hold`.
+
+**Going back.** Revert the pull request "PPM hold rules". Before that, resume every PPM that is on hold under the new rule, so its stopped minutes are applied; the old code doesn't read the new columns, so a hold still open at that point loses its stopped time. Then a new migration can drop `ppm_holds` and the two columns, and take back `ppm_holds.decide`. To keep the rules but let any reason stop time at once, change `PpmHoldReasonEnum::freezesAtOnce()`.
+
 ---
 
 # Requests and departments
@@ -279,7 +338,7 @@ A request always has a department. When none is chosen it gets Maintenance, and 
 
 **Now.** The site's SLA for that department and priority → otherwise the **company's default** for that priority → otherwise **No SLA**: no deadline, and left out of on-time figures. The default starts empty. Changing the site, department or priority works the times out again from when the request was raised.
 
-**Hold.** While a request is on hold the clock stops. On resume, the deadlines move by the held time.
+**Hold.** While a request is on hold the clock stops. On resume, the deadlines move by the held time. Who may resume: CC-24.
 
 **Where.** `App\Support\SlaLookup`, table `company_default_slas`, Settings → Default SLA. Commits 29fd2ad, dcf0a69.
 
@@ -298,6 +357,37 @@ A request always has a department. When none is chosen it gets Maintenance, and 
 
 **Going back.** To allow one more step, add the status to that action's row in `ALLOWED`, with a test.
 
+<a id="cc-24"></a>
+## CC-24 · Who resumes work on hold
+
+**Changed** 24 Dec 2026, by Moez's decision. For PPMs and corrective requests alike. 🟢
+
+**Before.** Whoever could carry out the work could also resume it: the technician, or anyone acting for them. Starting or finishing work on hold also took it out of hold. On a PPM, a technician could hold, resume and hold again, and each hold stopped the time again.
+
+**Now.**
+
+- Resuming is a permission of its own, **`work_orders.resume`**. Super admin and supervisor have it; any other role can be given it on the role permissions page. The technician doesn't have it.
+- **There is no way around it.** Without the permission, Respond, Start and Complete are refused too while the work is on hold. Ticking checklist tasks still works: it doesn't change the status.
+- The person who resumes doesn't have to be the assigned technician, but must see the work order (its site and department).
+- **Assigning** work on hold to a technician still ends the hold, as before. That needs `work_orders.assign`.
+- When a corrective request is put on hold, the supervisors of its department get a notice (a PPM's supervisors already do, CC-23). When work is resumed, its technician gets one.
+
+**Why.** Moez: "Resume must not be with the technician in any form. It is with whoever has the permission." It closes the way to stop a PPM's time again and again, and the supervisor decides when the work can go on.
+
+**Flow.**
+
+```
+Technician: hold ─> On hold ─> the department's supervisors are notified
+   technician: no Resume, Start or Complete; the app says it waits for a supervisor (on a PPM: "Ask for more time")
+   whoever has work_orders.resume: resume ─> In progress, deadlines moved by the stopped time, technician notified
+```
+
+**Old apps.** A resume or completion sent by an older build, or waiting in its offline queue, for work on hold is refused; it goes to the app's list of failed changes.
+
+**Where.** `App\Support\WorkOrderTransitions::assertMayLeaveHold()` (the one check, on every status change), `OpenPpmController` and `CorrectiveWorkOrderController` (`setOnProgress`), `WorkOrderNotifier::onHoldNeedsResume()` and `resumed()`. Migration `2026_12_24_120200_grant_work_order_resume_permission`. Web: Resume in `OpenPPMView.tsx` and `CorrectiveRequestTable.tsx` (it was called "Re Open" there). Mobile: `on_hold_notice.dart`. Tests: `PpmHoldRulesTest`, `WorkOrderExecutionTest`, `WorkOrderTransitionsTest`, `NotificationAudienceTest`, mobile `fields_agree_test.dart`.
+
+**Going back.** Give the technician role `work_orders.resume` on the role permissions page. No code change is needed on the server or the web; the app shows no Resume button.
+
 <a id="cc-13"></a>
 ## CC-13 · Who carries out a work order
 
@@ -305,7 +395,7 @@ A request always has a department. When none is chosen it gets Maintenance, and 
 
 **Before.** The same action needed one permission on a request and another on a PPM. Technicians could finish requests but not PPMs, and supervisors couldn't assign PPMs.
 
-**Now.** `work_orders.execute` covers start, hold, resume, complete, ticking tasks and logging parts, for both kinds. Technicians act only on work assigned to them. Supervisors, site managers and admins may act for the technician (`work_orders.act_on_behalf`), and history says "by X on behalf of Y". No reason is asked. A client closes or reopens only a request they raised.
+**Now.** `work_orders.execute` covers start, hold, complete, ticking tasks and logging parts, for both kinds. Technicians act only on work assigned to them. Supervisors, site managers and admins may act for the technician (`work_orders.act_on_behalf`), and history says "by X on behalf of Y". No reason is asked. A client closes or reopens only a request they raised. (Resume was part of `work_orders.execute` until 24 Dec 2026: CC-24.)
 
 **Where.** Migration `2026_12_15_100000`, `App\Support\WorkOrderExecution`. Commits e4230a3, 336ce05.
 

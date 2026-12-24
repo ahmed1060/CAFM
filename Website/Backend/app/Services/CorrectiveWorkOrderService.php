@@ -696,6 +696,7 @@ class CorrectiveWorkOrderService extends BaseService
         );
 
         WorkOrderNotifier::onHold($fresh, $reason);
+        WorkOrderNotifier::onHoldNeedsResume($fresh, $reason);
 
         return $fresh;
     }
@@ -743,6 +744,8 @@ class CorrectiveWorkOrderService extends BaseService
             ['status' => (int) $fresh->status]
         );
 
+        WorkOrderNotifier::resumed($fresh);
+
         return $fresh;
     }
 
@@ -752,6 +755,11 @@ class CorrectiveWorkOrderService extends BaseService
      */
     private function resumeSlaIfOnHold(WorkOrder $workOrder): void
     {
+        // A PPM hold under CC-23 keeps its own minutes (PpmHoldService).
+        if (app(PpmHoldService::class)->endOnLeavingHold($workOrder)) {
+            return;
+        }
+
         if (! $workOrder->on_hold_started_at) {
             return; // Was not on hold, nothing to resume
         }

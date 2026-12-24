@@ -2,8 +2,10 @@
 
 namespace App\Support;
 
+use App\Enums\PermissionEnum;
 use App\Enums\WorkOrderStatusEnum as S;
 use App\Models\WorkOrder;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -102,6 +104,28 @@ final class WorkOrderTransitions
     }
 
     /**
+     * CC-24: work on hold, PPM or corrective, goes on only through someone with
+     * work_orders.resume. Starting or finishing it is not a way around Resume. Assigning it
+     * (work_orders.assign) also ends the hold, as before.
+     */
+    public static function assertMayLeaveHold(string $action, WorkOrder $workOrder): void
+    {
+        $user = Auth::user();
+
+        if ($user === null
+            || (int) $workOrder->status !== S::ON_HOLD
+            || ! in_array($action, [self::RESPOND, self::START, self::RESUME, self::COMPLETE, self::COMPLETE_OPEN_PPM], true)) {
+            return;
+        }
+
+        abort_unless(
+            $user->can(PermissionEnum::WORK_ORDERS_RESUME),
+            403,
+            'This work is on hold. A supervisor has to resume it first.'
+        );
+    }
+
+    /**
      * Run a status change inside one transaction, on a fresh copy of the row locked for update,
      * so two requests on the same order run one after the other and the second one sees the
      * first one's result. A safe repeat returns the order unchanged; a refused change throws 422
@@ -120,6 +144,7 @@ final class WorkOrderTransitions
             }
 
             self::assert($action, $locked);
+            self::assertMayLeaveHold($action, $locked);
 
             return $change($locked);
         });

@@ -237,6 +237,9 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'current.site'])->
     Route::post('open-ppms/{id}/complete', [OpenPpmController::class, 'complete']);
     Route::post('open-ppms/{id}/set-on-hold', [OpenPpmController::class, 'setOnHold']);
     Route::post('open-ppms/{id}/set-on-progress', [OpenPpmController::class, 'setOnProgress']);
+    Route::post('open-ppms/{id}/hold/decide', [OpenPpmController::class, 'decideHold']);
+    Route::post('open-ppms/{id}/hold/extend', [OpenPpmController::class, 'extendHold']);
+    Route::post('open-ppms/{id}/hold/extension/decide', [OpenPpmController::class, 'decideHoldExtension']);
     Route::get('open-ppms/{id}', [OpenPpmController::class, 'show']);
 
 

@@ -22,6 +22,7 @@ use App\Http\Resources\Dashboard\WorkOrderSparePartsRequestResource;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\CorrectiveWorkOrderService;
+use App\Services\WorkOrderService;
 use App\Support\AssignableTechnicianList;
 use App\Support\CorrectiveAssignableTechnicians;
 use App\Support\CorrectiveWorkOrderDepartmentScope;
@@ -30,6 +31,7 @@ use App\Support\LocationHierarchy;
 use App\Support\PublicErrorMessage;
 use App\Support\WorkOrderExecution;
 use App\Support\WorkOrderLocationSearch;
+use App\Support\WorkOrderTransitions;
 use App\Traits\HandlesSiteScoping;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,7 +52,9 @@ class CorrectiveWorkOrderController extends Controller
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_DELETE)->only(['destroy']);
         // P1-18 (D6): one assign and one execute permission for correctives and PPMs.
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_ASSIGN)->only(['assign', 'technicians', 'techniciansForWorkOrder']);
-        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['responding', 'start', 'complete', 'setOnHold', 'setOnProgress', 'createSparePartsRequest']);
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['responding', 'start', 'complete', 'setOnHold', 'createSparePartsRequest']);
+        // CC-24: resuming is not the technician's; it has its own permission.
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_RESUME)->only(['setOnProgress']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_CHANGE_STATUS)->only(['reassignSameTechnician']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_CLOSE)->only(['close']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_VIEW_DETAILS)->only(['getSparePartsRequests']);
@@ -355,6 +359,9 @@ class CorrectiveWorkOrderController extends Controller
             return $this->openPpmController->complete($ppmRequest, $id);
         }
 
+        // Before the photos are attached: work on hold is resumed first.
+        WorkOrderTransitions::assertMayLeaveHold(WorkOrderTransitions::COMPLETE, $workOrder);
+
         $data = $request->validated();
 
         if (! empty($data['photos']) && is_array($data['photos'])) {
@@ -389,6 +396,21 @@ class CorrectiveWorkOrderController extends Controller
         $this->authorizeDepartmentAccessFor($workOrder);
         app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
+        // CC-23: a PPM with a plan follows the PPM hold rules (its free text counts as "other",
+        // so its time keeps running until a supervisor approves).
+        if ((int) $workOrder->work_order_type === WorkOrderTypeEnum::PPM && $workOrder->ppm_plan_id !== null) {
+            $workOrder = app(WorkOrderService::class)->setOnHoldOpenPpm(
+                $workOrder,
+                $request->validated()['reason'],
+                $request->validated()['remarks']
+            );
+
+            return $this->responseResource(
+                CorrectiveWorkOrderResource::make($workOrder),
+                ['message' => 'Open PPM set on hold']
+            );
+        }
+
         $workOrder = $this->correctiveWorkOrderService->setOnHold(
             $workOrder,
             $request->validated()['reason'],
@@ -415,7 +437,6 @@ class CorrectiveWorkOrderController extends Controller
         /** @var WorkOrder $workOrder */
         $this->authorizeSiteAccessFor($workOrder);
         $this->authorizeDepartmentAccessFor($workOrder);
-        app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
         $workOrder = $this->correctiveWorkOrderService->setOnProgress($workOrder);
 

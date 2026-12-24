@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\PpmHoldReasonEnum;
 use App\Enums\SystemLogAction;
 use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
@@ -708,12 +709,17 @@ class WorkOrderService extends BaseService
     /**
      * Set open PPM work order on hold (mirrors corrective: SLA freeze via on_hold_started_at).
      */
-    public function setOnHoldOpenPpm(WorkOrder $workOrder, string $reason, string $onHoldComments): WorkOrder
+    /**
+     * Put an open PPM on hold. With a plan, the hold follows CC-23 (PpmHoldService): a spare part
+     * stops the time at once, any other reason only once a supervisor approves. $reasonCode is
+     * one of PpmHoldReasonEnum; a call without one (the old free-text hold) counts as "other".
+     */
+    public function setOnHoldOpenPpm(WorkOrder $workOrder, string $reason, string $onHoldComments, ?string $reasonCode = null, ?\Carbon\Carbon $expectedUntil = null): WorkOrder
     {
-        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::HOLD, fn (WorkOrder $locked) => $this->applySetOnHoldOpenPpm($locked, $reason, $onHoldComments));
+        return WorkOrderTransitions::run($workOrder, WorkOrderTransitions::HOLD, fn (WorkOrder $locked) => $this->applySetOnHoldOpenPpm($locked, $reason, $onHoldComments, $reasonCode, $expectedUntil));
     }
 
-    private function applySetOnHoldOpenPpm(WorkOrder $workOrder, string $reason, string $onHoldComments): WorkOrder
+    private function applySetOnHoldOpenPpm(WorkOrder $workOrder, string $reason, string $onHoldComments, ?string $reasonCode = null, ?\Carbon\Carbon $expectedUntil = null): WorkOrder
     {
         $this->assertEligibleOpenPpmWorkOrder($workOrder);
 
@@ -724,12 +730,17 @@ class WorkOrderService extends BaseService
 
         $prevStatus = $workOrder->status;
         $now = now();
+        $holdRules = PpmHoldService::appliesTo($workOrder);
+        $reasonCode ??= PpmHoldReasonEnum::OTHER;
 
         $this->workOrderRepository->update($workOrder, [
             'status' => WorkOrderStatusEnum::ON_HOLD,
             'on_hold_reason' => $reason,
-            'on_hold_started_at' => $now,
-        ]);
+        ] + ($holdRules ? [] : ['on_hold_started_at' => $now]));
+
+        $hold = $holdRules
+            ? app(PpmHoldService::class)->start($workOrder->fresh(), $reasonCode, $onHoldComments, $expectedUntil, (int) $prevStatus, $now)
+            : null;
 
         $workOrder = $workOrder->fresh();
 
@@ -759,24 +770,38 @@ class WorkOrderService extends BaseService
             $fresh,
             ['status' => (int) $prevStatus],
             ['status' => (int) $fresh->status],
-            [
+            array_filter([
                 'reason' => $reason,
                 'remarks' => $onHoldComments,
-            ]
+                'reason_code' => $hold?->reason,
+                'expected_until' => $hold?->expected_until?->toIso8601String(),
+                'needs_approval' => $hold?->needs_approval,
+            ], fn ($v) => $v !== null)
         );
 
-        $this->systemLogService->recordForSubject(
-            SystemLogAction::WORK_ORDER_SLA_FROZEN,
-            $fresh,
-            null,
-            null,
-            [
-                'freeze_started_at' => $now->toIso8601String(),
-                'reason' => $reason,
-            ]
-        );
+        if (! $holdRules) {
+            $this->systemLogService->recordForSubject(
+                SystemLogAction::WORK_ORDER_SLA_FROZEN,
+                $fresh,
+                null,
+                null,
+                [
+                    'freeze_started_at' => $now->toIso8601String(),
+                    'reason' => $reason,
+                ]
+            );
+        }
 
         WorkOrderNotifier::onHold($fresh, $reason);
+        if ($hold?->needs_approval) {
+            WorkOrderNotifier::ppmHoldNeedsDecision(
+                $fresh,
+                PpmHoldReasonEnum::label($hold->reason)['en'],
+                PpmHoldReasonEnum::label($hold->reason)['ar'],
+            );
+        } elseif ($hold !== null) {
+            WorkOrderNotifier::ppmHoldStoppedTime($fresh, $hold->expected_until);
+        }
 
         return $fresh;
     }
@@ -826,6 +851,8 @@ class WorkOrderService extends BaseService
             ['status' => (int) $fresh->status]
         );
 
+        WorkOrderNotifier::resumed($fresh);
+
         return $fresh;
     }
 
@@ -874,6 +901,11 @@ class WorkOrderService extends BaseService
 
     private function resumeSlaIfOnHold(WorkOrder $workOrder): void
     {
+        // A PPM hold under CC-23 keeps its own minutes (PpmHoldService).
+        if (app(PpmHoldService::class)->endOnLeavingHold($workOrder)) {
+            return;
+        }
+
         if (! $workOrder->on_hold_started_at) {
             return;
         }

@@ -8,6 +8,7 @@ import 'package:tameer_client/core/utils/responsive.dart';
 import 'package:tameer_client/domain/gateways/remote/location_gateway.dart';
 import 'package:tameer_client/domain/gateways/remote/remote_gateway.dart';
 import 'package:tameer_client/domain/respositories/request_repo.dart';
+import 'package:tameer_client/features/Roles/technician/orders/components/on_hold_notice.dart';
 import 'package:tameer_client/features/auth/login/password_widget.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
@@ -24,6 +25,57 @@ void main() {
     expect(body['remarks'], 'Bearing on order');
     expect(body['reason'], 'Waiting for parts');
     expect(body.containsKey('on_hold_comments'), isFalse);
+    // An older call sends no reason code; the backend counts it as "other" (CC-23).
+    expect(body.containsKey('reason_code'), isFalse);
+  });
+
+  test('a PPM hold sends the reason code and the expected end (CC-23)', () async {
+    final adapter = _RecordingAdapter();
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.example.test'))..httpClientAdapter = adapter;
+    final repository = RequestRepositoryImpl(RemoteGateway(dio), _NoLocation());
+
+    await repository.holdPpmOrder(
+      5,
+      'Waiting for a spare part',
+      'Bearing on order',
+      reasonCode: 'spare_part',
+      expectedUntil: DateTime.utc(2026, 12, 30, 9),
+    );
+
+    final body = adapter.requests.single.data as Map;
+    expect(body['reason_code'], 'spare_part');
+    expect(body['expected_until'], '2026-12-30T09:00:00.000Z');
+    expect(body['remarks'], 'Bearing on order');
+  });
+
+  test('asking for more hold time sends the new end and the note (CC-23)', () async {
+    final adapter = _RecordingAdapter();
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.example.test'))..httpClientAdapter = adapter;
+    final repository = RequestRepositoryImpl(RemoteGateway(dio), _NoLocation());
+
+    await repository.extendPpmHold(5, DateTime.utc(2026, 12, 31, 9), 'Late delivery');
+
+    final request = adapter.requests.single;
+    expect(request.path, endsWith('/open-ppms/5/hold/extend'));
+    expect(request.data, {'expected_until': '2026-12-31T09:00:00.000Z', 'note': 'Late delivery'});
+  });
+
+  testWidgets('work on hold waits for a supervisor; only a PPM can ask for more time (CC-24)', (tester) async {
+    Future<void> show({required bool isPpm}) => tester.pumpWidget(MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: OnHoldNotice(isPpm: isPpm, onAskMoreTime: () {})),
+        ));
+
+    await show(isPpm: true);
+    await tester.pump();
+    expect(find.textContaining('A supervisor has to resume it'), findsOneWidget);
+    expect(find.text('Ask for more time'), findsOneWidget);
+
+    await show(isPpm: false);
+    await tester.pump();
+    expect(find.textContaining('A supervisor has to resume it'), findsOneWidget);
+    expect(find.text('Ask for more time'), findsNothing);
   });
 
   group('password length (FRM-07)', () {

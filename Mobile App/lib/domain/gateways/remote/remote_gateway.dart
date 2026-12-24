@@ -202,6 +202,12 @@ abstract class RemoteGateway {
     @Body() Map<String, dynamic> dto,
   );
 
+  @POST("${AppConstants.prefix}/open-ppms/{id}/hold/extend")
+  Future<HttpResponse<CompleteOrderResponse>> extendPpmHold(
+    @Path("id") int id,
+    @Body() Map<String, dynamic> dto,
+  );
+
   @POST("${AppConstants.prefix}/work-orders/{id}/set-on-hold")
   Future<HttpResponse<CompleteOrderResponse>> holdCorrectiveOrder(
     @Path("id") int id,

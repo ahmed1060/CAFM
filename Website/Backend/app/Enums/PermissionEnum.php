@@ -75,6 +75,9 @@ class PermissionEnum
 
     public const PPM_CREATE_PLAN = 'ppm.create_plan';
 
+    /** CC-23: approve or reject a PPM hold and its extension. */
+    public const PPM_HOLDS_DECIDE = 'ppm_holds.decide';
+
     public const CORRECTIVE_VIEW_LIST = 'corrective_requests.view_list';
 
     public const CORRECTIVE_VIEW_DETAILS = 'corrective_requests.view_details';
@@ -115,6 +118,9 @@ class PermissionEnum
 
     /** P1-18 (D6): respond, start, hold, resume, complete, tick tasks, log parts, on correctives and PPMs. */
     public const WORK_ORDERS_EXECUTE = 'work_orders.execute';
+
+    /** CC-24: take a work order or PPM out of hold (resume). Not the technician's. */
+    public const WORK_ORDERS_RESUME = 'work_orders.resume';
 
     /** P1-18 (D6b): act for the assignee; a reason is required and logged. */
     public const WORK_ORDERS_ACT_ON_BEHALF = 'work_orders.act_on_behalf';
@@ -254,6 +260,7 @@ class PermissionEnum
             self::PPM_VIEW_LIST,
             self::PPM_VIEW_DETAILS,
             self::PPM_CREATE_PLAN,
+            self::PPM_HOLDS_DECIDE,
             self::CORRECTIVE_VIEW_LIST,
             self::CORRECTIVE_VIEW_DETAILS,
             self::CORRECTIVE_CREATE,
@@ -274,6 +281,7 @@ class PermissionEnum
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
             self::WORK_ORDERS_EXECUTE,
+            self::WORK_ORDERS_RESUME,
             self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,
@@ -561,6 +569,7 @@ class PermissionEnum
             self::PPM_VIEW_LIST,
             self::PPM_VIEW_DETAILS,
             self::PPM_CREATE_PLAN,
+            self::PPM_HOLDS_DECIDE,
             self::CORRECTIVE_VIEW_LIST,
             self::CORRECTIVE_VIEW_DETAILS,
             self::CORRECTIVE_CREATE,
@@ -579,6 +588,7 @@ class PermissionEnum
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
             self::WORK_ORDERS_EXECUTE,
+            self::WORK_ORDERS_RESUME,
             self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
             self::INCIDENTS_VIEW_DETAILS,

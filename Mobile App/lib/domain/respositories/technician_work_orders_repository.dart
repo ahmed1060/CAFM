@@ -30,6 +30,7 @@ abstract class TechnicianPendingMutationTypes {
   static const completePpm = 'complete_ppm';
   static const holdCorrective = 'hold_corrective';
   static const holdPpm = 'hold_ppm';
+  static const extendPpmHold = 'extend_ppm_hold';
   static const progressCorrective = 'progress_corrective';
   static const progressPpm = 'progress_ppm';
   static const createIncident = 'create_incident';
@@ -64,10 +65,19 @@ abstract class TechnicianWorkOrdersRepository {
 
   Future<CompleteOrderResponse> completePpmOrder(int id, CompleteOrderDto dto);
 
+  /// [reasonCode] and [expectedUntil] follow the PPM hold rules (CC-23); older calls leave them out.
   Future<CompleteOrderResponse> holdPpmOrder(
     int id,
     String reason,
-    String remark,
+    String remark, {
+    String? reasonCode,
+    DateTime? expectedUntil,
+  });
+
+  Future<CompleteOrderResponse> extendPpmHold(
+    int id,
+    DateTime expectedUntil,
+    String note,
   );
 
   Future<CompleteOrderResponse> holdCorrectiveOrder(
@@ -341,6 +351,18 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
             payload!['orderId'] as int,
             payload['reason'] as String,
             payload['remark'] as String,
+            // Holds queued by an older build have neither field.
+            reasonCode: payload['reasonCode'] as String?,
+            expectedUntil: payload['expectedUntil'] == null
+                ? null
+                : DateTime.tryParse(payload['expectedUntil'] as String),
+          );
+          return const ReplayOutcome.synced();
+        case TechnicianPendingMutationTypes.extendPpmHold:
+          await _remote.extendPpmHold(
+            payload!['orderId'] as int,
+            DateTime.parse(payload['expectedUntil'] as String),
+            payload['note'] as String,
           );
           return const ReplayOutcome.synced();
         case TechnicianPendingMutationTypes.progressCorrective:
@@ -597,14 +619,28 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
   Future<CompleteOrderResponse> holdPpmOrder(
     int id,
     String reason,
-    String remark,
-  ) async {
+    String remark, {
+    String? reasonCode,
+    DateTime? expectedUntil,
+  }) async {
     if (await _online()) {
-      return _remote.holdPpmOrder(id, reason, remark);
+      return _remote.holdPpmOrder(
+        id,
+        reason,
+        remark,
+        reasonCode: reasonCode,
+        expectedUntil: expectedUntil,
+      );
     }
     await _enqueue(
       TechnicianPendingMutationTypes.holdPpm,
-      {'orderId': id, 'reason': reason, 'remark': remark},
+      {
+        'orderId': id,
+        'reason': reason,
+        'remark': remark,
+        if (reasonCode != null) 'reasonCode': reasonCode,
+        if (expectedUntil != null) 'expectedUntil': expectedUntil.toUtc().toIso8601String(),
+      },
     );
     final base = _baselineOrder(id);
     if (base != null) {
@@ -612,6 +648,28 @@ class TechnicianWorkOrdersRepositoryImpl implements TechnicianWorkOrdersReposito
         _cloneOrder(base, status: WorkOrderStatusEnum.onHold.id),
       );
     }
+    final r = CompleteOrderResponse();
+    r.success = true;
+    return r;
+  }
+
+  @override
+  Future<CompleteOrderResponse> extendPpmHold(
+    int id,
+    DateTime expectedUntil,
+    String note,
+  ) async {
+    if (await _online()) {
+      return _remote.extendPpmHold(id, expectedUntil, note);
+    }
+    await _enqueue(
+      TechnicianPendingMutationTypes.extendPpmHold,
+      {
+        'orderId': id,
+        'expectedUntil': expectedUntil.toUtc().toIso8601String(),
+        'note': note,
+      },
+    );
     final r = CompleteOrderResponse();
     r.success = true;
     return r;

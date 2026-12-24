@@ -233,14 +233,14 @@ export default function CorrectiveRequestTable({
             </Button>
           </PermissionGuard>
 
-          <PermissionGuard permission="corrective_requests.reopen">
+          <PermissionGuard permission="work_orders.resume">
             {item.status === 5 && (
               <Button
                 size="sm"
                 onClick={() => reopenWorkOrder(item.id)}
                 // loading={isReopening}
                 disabled={isReopening}>
-                {t("corrective.table.reopen")}
+                {t("corrective.table.resume")}
               </Button>
             )}
           </PermissionGuard>

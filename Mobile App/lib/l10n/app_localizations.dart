@@ -2312,7 +2312,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineChangesFailed.
   ///
   /// In en, this message translates to:
-  /// **'Changes made offline that couldn't be sent'**
+  /// **'Changes made offline that couldn\'t be sent'**
   String get offlineChangesFailed;
 
   /// No description provided for @offlineChangesFailedHint.
@@ -2662,6 +2662,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'HVAC'**
   String get enumMaintenanceCategoryHvac;
+
+  /// No description provided for @ppmHoldReasonSparePart.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a spare part'**
+  String get ppmHoldReasonSparePart;
+
+  /// No description provided for @ppmHoldReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other reason'**
+  String get ppmHoldReasonOther;
+
+  /// No description provided for @ppmHoldExpectedEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected end'**
+  String get ppmHoldExpectedEnd;
+
+  /// No description provided for @ppmHoldPickExpectedEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the expected end'**
+  String get ppmHoldPickExpectedEnd;
+
+  /// No description provided for @ppmHoldStopsNow.
+  ///
+  /// In en, this message translates to:
+  /// **'A spare part stops the SLA and due date at once. A supervisor can still reject it.'**
+  String get ppmHoldStopsNow;
+
+  /// No description provided for @ppmHoldNeedsApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Time keeps counting until a supervisor approves this hold. Then it stops from when the hold was asked for.'**
+  String get ppmHoldNeedsApproval;
+
+  /// No description provided for @workOnHoldWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'This work is on hold. A supervisor has to resume it before you can go on.'**
+  String get workOnHoldWaiting;
+
+  /// No description provided for @ppmHoldAskMoreTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for more time'**
+  String get ppmHoldAskMoreTime;
+
+  /// No description provided for @ppmHoldNewEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'New expected end'**
+  String get ppmHoldNewEnd;
+
+  /// No description provided for @ppmHoldMoreTimeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request for more time was sent to the supervisor'**
+  String get ppmHoldMoreTimeSent;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
