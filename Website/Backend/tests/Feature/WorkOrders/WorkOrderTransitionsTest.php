@@ -131,6 +131,7 @@ class WorkOrderTransitionsTest extends TestCase
 
         $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/set-on-hold", ['reason' => 'Part', 'remarks' => 'Ordered'])->assertOk();
         $this->travel(30)->minutes();
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPERVISOR));
         $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/set-on-progress")->assertOk();
         $afterFirst = $wo->fresh();
         $this->assertSame(30, (int) $afterFirst->sla_frozen_minutes);
@@ -144,21 +145,59 @@ class WorkOrderTransitionsTest extends TestCase
         $this->assertSame(WorkOrderStatusEnum::IN_PROGRESS, (int) $afterSecond->status);
     }
 
-    public function test_assigning_an_order_on_hold_closes_the_sla_freeze(): void
+    // CC-24: changing the technician is not a way around Resume. The work stays on hold.
+    public function test_changing_the_technician_keeps_the_hold_until_someone_resumes_it(): void
     {
         $wo = $this->corrective(WorkOrderStatusEnum::IN_PROGRESS);
         Sanctum::actingAs($this->tech);
         $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/set-on-hold", ['reason' => 'Part', 'remarks' => 'Ordered'])->assertOk();
 
+        $heldAt = $wo->fresh()->on_hold_started_at;
         $this->travel(20)->minutes();
         $other = $this->makeUser(UserRoleEnum::TECHNICIAN);
         Sanctum::actingAs($this->admin);
         $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/assign", ['assigned_to' => $other->id])->assertOk();
 
         $fresh = $wo->fresh();
+        $this->assertSame(WorkOrderStatusEnum::ON_HOLD, (int) $fresh->status);
+        $this->assertSame($other->id, (int) $fresh->assigned_to);
+        $this->assertTrue($fresh->on_hold_started_at->equalTo($heldAt));
+        $this->assertSame(0, (int) $fresh->sla_frozen_minutes);
+        $this->assertSame($other->id, (int) $fresh->assignment->assigned_to);
+        $this->assertSame('Ordered', $fresh->assignment->on_hold_comments);
+
+        // Neither the admin who assigned it nor the new technician can take it out of hold.
+        $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/set-on-progress")->assertForbidden();
+        Sanctum::actingAs($other);
+        foreach (['start', 'complete', 'set-on-progress'] as $action) {
+            $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/{$action}", ['photos' => ['tmp/photo.jpg']])->assertForbidden();
+        }
+
+        // The stopped time runs from the start of the hold to the resume, across both technicians.
+        $this->travel(10)->minutes();
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPERVISOR));
+        $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/set-on-progress")->assertOk();
+        $resumed = $wo->fresh();
+        $this->assertSame(WorkOrderStatusEnum::IN_PROGRESS, (int) $resumed->status);
+        $this->assertSame($other->id, (int) $resumed->assigned_to);
+        $this->assertSame(30, (int) $resumed->sla_frozen_minutes);
+        $this->assertNull($resumed->on_hold_started_at);
+    }
+
+    // CC-25: finished work the reviewer gives to another technician counts as open again.
+    public function test_work_in_review_can_go_to_another_technician(): void
+    {
+        $wo = $this->corrective(WorkOrderStatusEnum::PENDING_REVIEW);
+        $wo->update(['completed_at' => now()]);
+        $other = $this->makeUser(UserRoleEnum::TECHNICIAN);
+
+        Sanctum::actingAs($this->admin);
+        $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/assign", ['assigned_to' => $other->id])->assertOk();
+
+        $fresh = $wo->fresh();
         $this->assertSame(WorkOrderStatusEnum::ASSIGNED, (int) $fresh->status);
-        $this->assertNull($fresh->on_hold_started_at);
-        $this->assertSame(20, (int) $fresh->sla_frozen_minutes);
+        $this->assertSame($other->id, (int) $fresh->assigned_to);
+        $this->assertNull($fresh->completed_at);
     }
 
     public function test_every_action_in_the_table_refuses_closed_orders(): void

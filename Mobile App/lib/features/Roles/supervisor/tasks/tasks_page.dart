@@ -35,6 +35,7 @@ class _TasksPageState extends State<TasksPage> {
   TaskStatus? _selectedFilter; // null = All
   TaskPages _pages = const TaskPages();
   bool _loadingMore = false;
+  bool _loaded = false; // the chosen tab's answer is here
   final _scrollController = ScrollController();
 
   @override
@@ -49,6 +50,7 @@ class _TasksPageState extends State<TasksPage> {
     setState(() {
       _selectedFilter = filter;
       _pages = const TaskPages();
+      _loaded = false;
     });
     tasksBloc.add(GetTasksEvent(filter?.name, 1, _pageSize));
   }
@@ -111,9 +113,16 @@ class _TasksPageState extends State<TasksPage> {
               controller: _scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: data.length,
+              itemCount: _loaded && data.isEmpty ? 1 : data.length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (context, index) => _TaskCard(task: data[index]),
+              itemBuilder: (context, index) => data.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: 48),
+                      child: Center(
+                        child: Text(AppLocalizations.of(context)!.no_orders_found),
+                      ),
+                    )
+                  : _TaskCard(task: data[index]),
             ),
           ),
         ),
@@ -125,6 +134,7 @@ class _TasksPageState extends State<TasksPage> {
     if (state is TasksLoaded && state.status == _selectedFilter?.name) {
       setState(() {
         _pages = _pages.add(state.tasksResponse);
+        _loaded = true;
         _loadingMore = false;
       });
     } else if (state is TasksFailedWithException || state is TasksErrorState) {

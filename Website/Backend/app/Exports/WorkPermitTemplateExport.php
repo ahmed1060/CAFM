@@ -15,12 +15,15 @@ class WorkPermitTemplateExport
 
     private const DATA_ROW_END = 500;
 
-    public function build(): string
+    /**
+     * @param  int|null  $siteId  list only the asset categories this site uses (CC-27)
+     */
+    public function build(?int $siteId = null): string
     {
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $this->buildWorkPermitsSheet($sheet);
-        $lastCategoryRow = $this->buildCategoriesSheet($spreadsheet);
+        $lastCategoryRow = $this->buildCategoriesSheet($spreadsheet, $siteId);
         $this->addAssetCategoryValidation($sheet, $lastCategoryRow);
         $this->buildOptionsSheet($spreadsheet);
 
@@ -102,7 +105,7 @@ class WorkPermitTemplateExport
         return '"' . implode(',', $escaped) . '"';
     }
 
-    private function buildCategoriesSheet(Spreadsheet $spreadsheet): int
+    private function buildCategoriesSheet(Spreadsheet $spreadsheet, ?int $siteId): int
     {
         $sheet = $spreadsheet->addSheet(new \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet($spreadsheet, 'Categories'));
 
@@ -116,7 +119,7 @@ class WorkPermitTemplateExport
         $sheet->setCellValue('F1', 'Display (ID - EN | AR)');
         $sheet->getStyle('A1:F1')->getFont()->setBold(true);
 
-        $categories = AssetCategory::query()->orderBy('level')->orderBy('id')->get();
+        $categories = AssetCategory::query()->when($siteId, fn ($query) => $query->offeredAt([$siteId]))->orderBy('level')->orderBy('id')->get();
         $row = 2;
         foreach ($categories as $category) {
             $translations = $category->getTranslations('name');

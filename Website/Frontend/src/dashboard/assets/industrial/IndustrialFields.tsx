@@ -186,7 +186,9 @@ export default function IndustrialFields({
                   }
                   helperText={!siteId ? t("industrial.choose_site_first") : undefined}
                   error={errors.parent_id?.message}>
+                  {/* CC-26 (trial merge of v2): a unit or component needs a parent, so the only one fills itself. */}
                   <BaseSelect
+                    autoSelectSingle
                     loading={fetchingMachines || fetchingUnits}
                     options={parentOptions}
                     placeholder={t("industrial.parent_placeholder")}

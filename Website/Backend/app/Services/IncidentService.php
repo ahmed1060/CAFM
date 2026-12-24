@@ -82,11 +82,18 @@ class IncidentService extends BaseService
             return;
         }
 
-        $content = 'Incident ' . $incident->incident_number
-            . ' has been reported at ' . $this->siteLabel($site)
-            . ($incident->title ? ': ' . $incident->title : '') . '.';
+        $incidentTitle = $incident->title ? ': ' . $incident->title : '';
 
-        $this->notifySite($site, $incident->reported_by_id, 'New incident reported', $content, $incident);
+        $this->notifySite(
+            $site,
+            $incident->reported_by_id,
+            ['en' => 'New incident reported', 'ar' => 'تم الإبلاغ عن حادث جديد'],
+            [
+                'en' => 'Incident ' . $incident->incident_number . ' has been reported at ' . $this->siteLabel($site, 'en') . $incidentTitle . '.',
+                'ar' => 'تم الإبلاغ عن الحادث ' . $incident->incident_number . ' في ' . $this->siteLabel($site, 'ar') . $incidentTitle . '.',
+            ],
+            $incident,
+        );
     }
 
     /**
@@ -113,14 +120,24 @@ class IncidentService extends BaseService
                 continue;
             }
 
-            $content = $total . ' ' . ((int) $total === 1 ? 'incident was' : 'incidents were')
-                . ' imported at ' . $this->siteLabel($site) . '.';
-
-            $this->notifySite($site, $importedById, 'Incidents imported', $content, $site);
+            $this->notifySite(
+                $site,
+                $importedById,
+                ['en' => 'Incidents imported', 'ar' => 'تم استيراد حوادث'],
+                [
+                    'en' => $total . ' ' . ((int) $total === 1 ? 'incident was' : 'incidents were') . ' imported at ' . $this->siteLabel($site, 'en') . '.',
+                    'ar' => 'عدد الحوادث المستوردة في ' . $this->siteLabel($site, 'ar') . ': ' . $total . '.',
+                ],
+                $site,
+            );
         }
     }
 
-    private function notifySite(Site $site, ?int $actorId, string $title, string $content, object $reference): void
+    /**
+     * @param  array{en: string, ar: string}  $title
+     * @param  array{en: string, ar: string}  $content
+     */
+    private function notifySite(Site $site, ?int $actorId, array $title, array $content, object $reference): void
     {
         $recipients = SiteNotificationRecipients::queryForSite((int) $site->id)
             ->when($actorId !== null, fn ($q) => $q->whereKeyNot($actorId))
@@ -144,11 +161,11 @@ class IncidentService extends BaseService
         }
     }
 
-    private function siteLabel(Site $site): string
+    private function siteLabel(Site $site, string $language): string
     {
-        return $site->getTranslation('name', app()->getLocale())
+        return $site->getTranslation('name', $language)
             ?: $site->getTranslation('name', 'en')
-            ?: 'Site #' . $site->id;
+            ?: ($language === 'ar' ? 'الموقع رقم ' : 'Site #') . $site->id;
     }
 
     /**

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\AssetCategoryLevelEnum;
 use App\Models\AssetCategory;
+use App\Models\Site;
 
 class AssetCategorySeeder extends DemoSeeder
 {
@@ -148,6 +149,10 @@ class AssetCategorySeeder extends DemoSeeder
             ],
             'level' => AssetCategoryLevelEnum::TYPE,
         ]);
+
+        // CC-27 (D19): a site only offers the categories chosen for it, so the demo sites get them all.
+        $categoryIds = AssetCategory::query()->pluck('id')->all();
+        Site::query()->get()->each(fn (Site $site) => $site->assetCategories()->syncWithoutDetaching($categoryIds));
 
         $this->command->info('Sample asset categories created successfully!');
     }

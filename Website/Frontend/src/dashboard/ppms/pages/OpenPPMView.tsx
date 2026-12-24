@@ -1,3 +1,4 @@
+import { TechnicianUnavailableAlert } from "@/core/components/ui/Alerts/TechnicianUnavailable";
 import {
   Button,
   Container,
@@ -24,6 +25,10 @@ import PPMTopbar from "../components/openPPMsView/PPMTopbar";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import FinshOpenPPM from "../components/FinshOpenPPM";
+import PpmHoldCard from "../components/openPPMsView/PpmHoldCard";
+import PpmHoldDialog from "../components/openPPMsView/PpmHoldDialog";
+import { usePpmHoldAction } from "../hooks/ppmsMutations";
+import { useState } from "react";
 
 export default function OpenPPMView() {
   const { checkPermission } = usePermissions();
@@ -40,6 +45,15 @@ export default function OpenPPMView() {
     ppm?.checklist_progress.required_items;
   // assign expiered (estimated time allocated for the technician has elapsed expire)
   const assignAvalibality = ppm?.schedule?.can_assign;
+  // CC-23: hold an assigned PPM from the web too. CC-24: resume has its own permission.
+  const [openHold, setOpenHold] = useState(false);
+  const { mutate: holdAction, isPending: isResuming } = usePpmHoldAction(Number(id));
+  const canExecute = checkPermission("work_orders.execute");
+  const canHold = canExecute && [2, 3, 4].includes(ppm?.status ?? 0);
+  const canResume =
+    checkPermission("work_orders.resume") && ppm?.status === 5 && !ppm.technician_unavailable;
+  // CC-28: on hold, another technician can take the PPM; it stays on hold.
+  const canChangeTechnician = isAssigned && ppm?.status === 5;
 
   // P1-32: an order in a department or site the user doesn't work in says so.
   if (error) {
@@ -59,13 +73,15 @@ export default function OpenPPMView() {
         </Button>
         {!isLoadingPPM && (
           <HStack gap={2}>
-            {checkPermission("work_orders.assign") && !isAssigned && (
+            {checkPermission("work_orders.assign") && (!isAssigned || canChangeTechnician) && (
               <Button asChild
                   disabled={!assignAvalibality}
                   loading={isLoadingPPM}
                   size={"sm"}
                   colorPalette="brand"><Link to={`/open-ppms/assign/${id}`}>
-                  {t("view.assign_button") || "Assign Technician"}
+                  {canChangeTechnician && ppm?.assigned_to_user
+                    ? t("view.change_technician")
+                    : t("view.assign_button")}
                 </Link></Button>
             )}
 
@@ -76,10 +92,27 @@ export default function OpenPPMView() {
             )}
 
             {isAssignedStatus && isCompleteTasks && <FinshOpenPPM />}
+
+            {canHold && (
+              <Button size={"sm"} variant="outline" colorPalette="purple" onClick={() => setOpenHold(true)}>
+                {t("hold.actions.hold")}
+              </Button>
+            )}
+            {canResume && (
+              <Button size={"sm"} colorPalette="blue" loading={isResuming} onClick={() => holdAction({ action: "resume" })}>
+                {t("hold.actions.resume")}
+              </Button>
+            )}
           </HStack>
         )}
       </HStack>
       <PPMTopbar />
+      {ppm?.technician_unavailable && (
+        <Box mb={4}>
+          <TechnicianUnavailableAlert value={ppm.technician_unavailable} onHold={ppm.status === 5} />
+        </Box>
+      )}
+      <PpmHoldDialog ppmId={Number(id)} open={openHold} onClose={() => setOpenHold(false)} />
 
       <Grid templateColumns={{ base: "1fr", lg: "2fr 1fr" }} gap={6}>
         <Box>
@@ -91,6 +124,8 @@ export default function OpenPPMView() {
           </VStack>
         </Box>
         <Box spaceY={4}>
+          <PpmHoldCard />
+
           <AssetInformation />
 
           <ScheduleInformation />

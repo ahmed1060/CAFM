@@ -94,6 +94,8 @@ export default function DetailInputs() {
   // Hard-service departments (maintenance) work on an asset; soft ones don't (contract C3).
   // The API sends service_class as a number; a department with no class set still may pick an
   // asset, since the asset is optional.
+  // The client has no asset-list permission: the picker reads /assets/options (V7 S2, M1), which every
+  // role that can create a request may call, so no call is refused (v2 PR 101) and no permission changes.
   const worksOnAssets = worksOnAssetsFor(selectedDepartment);
 
   const hasLocationSelection = Boolean(building_id || floor_id || unit_id);
@@ -259,6 +261,7 @@ export default function DetailInputs() {
             label={t("corrective.create.form.department")}
             error={errors.department_id?.message}>
             <BaseSelect
+              autoSelectSingle
               loading={loadingDepartments}
               placeholder={t(
                 "corrective.create.form.placeholders.select_department",
@@ -292,6 +295,7 @@ export default function DetailInputs() {
               label={t("corrective.create.form.category")}
               error={errors.department_category_id?.message}>
               <BaseSelect
+                autoSelectSingle
                 placeholder={t("corrective.create.form.placeholders.select_category")}
                 options={categoryOptions}
                 value={field.value ? [String(field.value)] : []}
@@ -425,6 +429,7 @@ export default function DetailInputs() {
               label={t("corrective.create.form.all_sites")}
               error={errors.site_id?.message}>
               <BaseSelect
+                autoSelectSingle
                 loading={isFetchingSites}
                 placeholder={t(
                   "corrective.create.form.placeholders.select_site",

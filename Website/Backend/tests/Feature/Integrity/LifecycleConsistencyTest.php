@@ -233,10 +233,11 @@ class LifecycleConsistencyTest extends TestCase
 
         $held->refresh();
         $this->assertNull($held->assigned_to);
-        $this->assertSame(WorkOrderStatusEnum::SUBMITTED, (int) $held->status);
-        $this->assertNull($held->on_hold_started_at);
+        // CC-28: work on hold stays on hold, its time still stopped.
+        $this->assertSame(WorkOrderStatusEnum::ON_HOLD, (int) $held->status);
+        $this->assertNotNull($held->on_hold_started_at);
         $this->assertSame(0, WorkOrderAssignment::query()->where('work_order_id', $held->id)->count());
-        $this->assertDatabaseHas('work_order_status_history', ['work_order_id' => $held->id, 'status' => WorkOrderStatusEnum::SUBMITTED]);
+        $this->assertDatabaseHas('work_order_status_history', ['work_order_id' => $held->id, 'status' => WorkOrderStatusEnum::ON_HOLD]);
         $this->assertSame($technician->id, (int) $closed->refresh()->assigned_to);
     }
 

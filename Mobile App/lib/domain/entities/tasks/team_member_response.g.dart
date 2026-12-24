@@ -28,9 +28,7 @@ TeamMember _$TeamMemberFromJson(Map<String, dynamic> json) => TeamMember(
   id: (json['id'] as num?)?.toInt(),
   fullName: json['full_name'] as String?,
   initials: json['initials'] as String?,
-  title: json['title'] == null
-      ? null
-      : Name.fromJson(json['title'] as Map<String, dynamic>),
+  title: Name.fromJsonOrNull(json['title']),
   site: json['site'] == null
       ? null
       : Site.fromJson(json['site'] as Map<String, dynamic>),

@@ -51,8 +51,9 @@ export default function ImportPpmChecklistsModal({
     useImportPpmChecklists();
 
   const handleDownloadTemplate = () => {
+    // CC-27: the template lists the categories of the site the file is for.
     downloadTemplate(
-      {},
+      { site_id: selectedSiteId[0] },
       {
         onSuccess: (response: any) => {
           const url = window.URL.createObjectURL(new Blob([response.data]));
@@ -136,6 +137,7 @@ export default function ImportPpmChecklistsModal({
         importLabel={t("ppm_checklists.import_ppm_checklists.import_button")}>
         {!id && (
           <BaseSelect
+            autoSelectSingle
             options={siteOptions}
             label={t("form.target_site")}
             placeholder={t("form.site_placeholder")}

@@ -53,7 +53,9 @@ function formatGroupHeading(group: string) {
 
 /** Labels for permissions whose name alone doesn't say enough (P1-18, contract C1). */
 const PERMISSION_LABELS: Record<string, string> = {
-  "work_orders.execute": "Execute (start, hold, resume, complete) own work orders",
+  "work_orders.execute": "Execute (start, hold, complete) own work orders",
+  "work_orders.resume": "Resume work on hold (PPM and corrective)",
+  "ppm_holds.decide": "Approve or reject PPM holds and more hold time",
   "work_orders.act_on_behalf": "Act on behalf of the assignee",
 };
 

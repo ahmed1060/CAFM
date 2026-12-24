@@ -37,6 +37,13 @@ class OrderHoldLoaded extends OrdersState {
   List<Object> get props => [];
 }
 
+class PpmHoldMoreTimeSent extends OrdersState {
+  const PpmHoldMoreTimeSent();
+
+  @override
+  List<Object> get props => [];
+}
+
 class OrderProcessLoaded extends OrdersState {
   const OrderProcessLoaded();
 

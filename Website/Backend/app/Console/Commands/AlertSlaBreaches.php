@@ -52,7 +52,12 @@ class AlertSlaBreaches extends Command
 
         WorkOrder::query()
             ->whereHas('site')
-            ->whereNotIn('status', [WorkOrderStatusEnum::CLOSED, WorkOrderStatusEnum::ON_HOLD])
+            ->where('status', '!=', WorkOrderStatusEnum::CLOSED)
+            // On hold is quiet, except a PPM hold that doesn't stop the time (CC-23: it waits for
+            // approval, or its expected end passed).
+            ->where(fn ($q) => $q
+                ->where('status', '!=', WorkOrderStatusEnum::ON_HOLD)
+                ->orWhereHas('ppmHolds', fn ($hold) => $hold->whereNull('ended_at')))
             ->whereNull('on_hold_started_at')
             ->whereNull($doneAt)
             ->whereNotNull($deadline)

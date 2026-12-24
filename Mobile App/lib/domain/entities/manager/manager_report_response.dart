@@ -94,7 +94,7 @@ class MonthlyPerformanceTrends {
 class SiteComparison {
   @JsonKey(name: 'site_id')
   final int? siteId;
-  @JsonKey(name: 'site_name')
+  @JsonKey(name: 'site_name', fromJson: SiteName.fromJsonOrNull)
   final SiteName? siteName;
   @JsonKey(name: 'total_requests')
   final int? totalRequests;
@@ -126,6 +126,10 @@ class SiteName {
 
   factory SiteName.fromJson(Map<String, dynamic> json) =>
       _$SiteNameFromJson(json);
+
+  /// An empty translation comes from the server as `[]`, not null.
+  static SiteName? fromJsonOrNull(Object? json) =>
+      json is Map<String, dynamic> ? SiteName.fromJson(json) : null;
 
   Map<String, dynamic> toJson() => _$SiteNameToJson(this);
 }

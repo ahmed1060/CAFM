@@ -111,6 +111,7 @@ export default function ReserveSerialNumberModal() {
                 rules={{ required: "Category is required" }}
                 render={({ field }) => (
                   <BaseSelect
+                    autoSelectSingle
                     label={t("modals.asset_category_prefix")}
                     loading={isFetchingCategories}
                     options={[

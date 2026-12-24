@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Repositories\AssetRepository;
 use App\Support\NumberSequence;
+use App\Support\SiteAssetCategories;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -51,6 +52,7 @@ class AssetService extends BaseService
     {
         if (! empty($data['site_id'])) {
             $this->companyQuotaService->assertCanCreateAssetsForSite((int) $data['site_id'], 1);
+            SiteAssetCategories::assertOffered(isset($data['category_id']) ? (int) $data['category_id'] : null, [(int) $data['site_id']]);
         }
 
         // Generate serial number if not provided
@@ -87,6 +89,11 @@ class AssetService extends BaseService
      */
     public function update($model, array $data)
     {
+        // CC-27: only a new category is checked, so an asset keeps the one it already has.
+        if (isset($data['category_id']) && (int) $data['category_id'] !== (int) $model->category_id && $model->site_id !== null) {
+            SiteAssetCategories::assertOffered((int) $data['category_id'], [(int) $model->site_id]);
+        }
+
         $before = $model->fresh()->systemLogSnapshot();
         $data = $this->withAssetCode($data, $model);
         /** @var Asset $asset */

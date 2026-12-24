@@ -492,9 +492,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get scan_hint => 'وجّه الكاميرا نحو رمز QR';
 
   @override
-  String get scan_hint_tap => 'اضغط على الإطار لمحاكاة المسح';
-
-  @override
   String get code_detected => 'تم اكتشاف الرمز';
 
   @override
@@ -1132,7 +1129,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get fieldRequired => 'هذا الحقل مطلوب';
 
   @override
-  String get departmentCategory => 'الفئة (اختياري)';
+  String get departmentCategory => 'الفئة';
 
   @override
   String get enumAssetStatusOperational => 'تشغيلي';
@@ -1491,4 +1488,40 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noMatchingParts => 'مفيش قطعة على الماكينة دي بتطابق البحث.';
+
+  @override
+  String get ppmHoldReasonSparePart => 'انتظار قطعة غيار';
+
+  @override
+  String get ppmHoldReasonOther => 'سبب آخر';
+
+  @override
+  String get ppmHoldExpectedEnd => 'الانتهاء المتوقع';
+
+  @override
+  String get ppmHoldPickExpectedEnd => 'اختر وقت الانتهاء المتوقع';
+
+  @override
+  String get ppmHoldStopsNow => 'قطعة الغيار توقف الـ SLA وموعد الاستحقاق فورًا، ويمكن للمشرف رفضها.';
+
+  @override
+  String get ppmHoldNeedsApproval => 'يستمر احتساب الوقت حتى يوافق المشرف على هذا الإيقاف، ثم يتوقف من وقت طلب الإيقاف.';
+
+  @override
+  String get workOnHoldWaiting => 'هذا العمل متوقف مؤقتًا. يجب أن يستأنفه المشرف قبل أن تتابع العمل.';
+
+  @override
+  String get ppmHoldAskMoreTime => 'طلب وقت إضافي';
+
+  @override
+  String get ppmHoldNewEnd => 'الانتهاء المتوقع الجديد';
+
+  @override
+  String get ppmHoldMoreTimeSent => 'تم إرسال طلب الوقت الإضافي إلى المشرف';
+
+  @override
+  String get orderSentForReview => 'تم إنهاء العمل وإرساله للمراجعة';
+
+  @override
+  String get completeTasksFirst => 'من فضلك أكمل المهام المطلوبة أولاً';
 }

@@ -36,12 +36,7 @@ final class OpenPpmExportQuery
             $query->where('status', $status);
         } else {
             $query->whereNull('completed_at')
-                ->whereIn('status', [
-                    WorkOrderStatusEnum::SUBMITTED,
-                    WorkOrderStatusEnum::ASSIGNED,
-                    WorkOrderStatusEnum::RESPONDING,
-                    WorkOrderStatusEnum::IN_PROGRESS,
-                ]);
+                ->whereIn('status', WorkOrderStatusEnum::openPpmStatuses());
         }
 
         if (! empty($options['frequency'])) {

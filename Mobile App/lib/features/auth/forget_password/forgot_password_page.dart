@@ -7,6 +7,7 @@ import '../../general_components/alert_messages.dart';
 import '../../general_components/overlay_loading.dart';
 import '../bloc/auth_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:tameer_client/core/utils/email.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
 
 @RoutePage()
@@ -194,13 +195,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     );
   }
 
-  bool isValidEmail(String email) {
-    final emailRegex = RegExp(
-      r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-    );
-
-    return emailRegex.hasMatch(email);
-  }
   void _listenToBloc(BuildContext context, AuthState state) {
     if (state is AuthLoadingState) {
       loading.show(context);

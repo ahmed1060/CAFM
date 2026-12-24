@@ -98,7 +98,8 @@ export default function ImportPartsModal({ siteOptions, siteId }: { siteOptions:
               <Button variant="outline" size="sm" width="fit-content" onClick={downloadTemplate} loading={template.isPending}>
                 <LuDownload /> {t("spare_parts.import.template")}
               </Button>
-              <BaseSelect options={siteOptions} label={t("spare_parts.site")} placeholder={t("spare_parts.pick_site")}
+              {/* CC-26 (trial merge of v2): the file needs a site, so the only one fills itself. */}
+              <BaseSelect autoSelectSingle options={siteOptions} label={t("spare_parts.site")} placeholder={t("spare_parts.pick_site")}
                 value={site} onValueChange={(e) => setSite(e.value)} />
               <BaseFileUpload accept=".xlsx,.xls" maxFiles={1} label={t("spare_parts.import.file")}
                 onFileChange={(e) => pickFile(e.acceptedFiles[0] || null)} />

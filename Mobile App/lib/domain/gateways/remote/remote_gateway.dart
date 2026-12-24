@@ -216,6 +216,12 @@ abstract class RemoteGateway {
     @Body() Map<String, dynamic> dto,
   );
 
+  @POST("${AppConstants.prefix}/open-ppms/{id}/hold/extend")
+  Future<HttpResponse<CompleteOrderResponse>> extendPpmHold(
+    @Path("id") int id,
+    @Body() Map<String, dynamic> dto,
+  );
+
   @POST("${AppConstants.prefix}/work-orders/{id}/set-on-hold")
   Future<HttpResponse<CompleteOrderResponse>> holdCorrectiveOrder(
     @Path("id") int id,
@@ -270,13 +276,14 @@ abstract class RemoteGateway {
   @GET("${AppConstants.prefix}/manager/home")
   Future<HttpResponse<ManagerHomeData>> getManagerHomeData();
 
-  @GET("${AppConstants.prefix}/asset-categories?level=sub_category&parent_id=1")
+  @GET("${AppConstants.prefix}/asset-categories?level=category")
   Future<HttpResponse<AssetsCategoriesReponse>> getAssetsCategories();
 
   @GET("${AppConstants.prefix}/assets")
   Future<HttpResponse<AssetsResponse>> getAssets(
     @Query("status") int? status,
-    @Query("type_id") int? typeId,
+    // The category with everything under it.
+    @Query("category_id") int? categoryId,
     @Query("page") int? page,
     @Query("per_page") int? size,
   );

@@ -106,7 +106,7 @@ class PpmDepartmentTest extends TestCase
         // One notice for the site and department, not one per work order.
         Event::assertDispatchedTimes(NotificationEvent::class, 1);
         Event::assertDispatched(NotificationEvent::class, fn (NotificationEvent $event) => $event->receiver->is($cleaningSupervisor)
-            && str_contains($event->content, '2 new PPM work orders for Cleaning'));
+            && str_contains($event->content['en'], '2 new PPM work orders for Cleaning'));
         Event::assertNotDispatched(NotificationEvent::class, fn (NotificationEvent $event) => $event->receiver->is($maintenanceSupervisor));
     }
 

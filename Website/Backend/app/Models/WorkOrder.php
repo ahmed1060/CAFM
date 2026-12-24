@@ -37,6 +37,8 @@ class WorkOrder extends Model
         'ppm_plan_id',
         'ppm_due_date',
         'assignment_expires_at',
+        'ppm_due_shift_minutes',
+        'ppm_due_frozen_since',
         'work_order_type',
         'site_id',
         'department_id',
@@ -53,6 +55,9 @@ class WorkOrder extends Model
         'created_by',
         'reported_by',
         'assigned_to',
+        'technician_unavailable_at',
+        'technician_unavailable_reason',
+        'unavailable_technician_id',
         'asset_id',
         // V7 / CAFM Industrial (S2): 1 scanned, 2 picked; note when picked on a scan-only site
         'machine_source',
@@ -120,6 +125,9 @@ class WorkOrder extends Model
         'status' => 'integer',
         'ppm_due_date' => 'date',
         'assignment_expires_at' => 'datetime',
+        'technician_unavailable_at' => 'datetime',
+        'ppm_due_shift_minutes' => 'integer',
+        'ppm_due_frozen_since' => 'datetime',
         'target_response_at' => 'datetime',
         'target_resolution_at' => 'datetime',
         'sla_response_breach_notified_at' => 'datetime',
@@ -156,6 +164,15 @@ class WorkOrder extends Model
             }
             if ($workOrder->isDirty('target_resolution_at') && ! $workOrder->isDirty('sla_resolution_breach_notified_at')) {
                 $workOrder->sla_resolution_breach_notified_at = null;
+            }
+        });
+
+        // CC-28: a new technician, whichever path gives one, answers "needs re-assign".
+        static::updating(function (WorkOrder $workOrder): void {
+            if ($workOrder->isDirty('assigned_to') && $workOrder->assigned_to !== null) {
+                $workOrder->technician_unavailable_at = null;
+                $workOrder->technician_unavailable_reason = null;
+                $workOrder->unavailable_technician_id = null;
             }
         });
 
@@ -275,6 +292,38 @@ class WorkOrder extends Model
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
+    /** CC-28: who had the work before the system took them off it, also when deleted since. */
+    public function unavailableTechnician(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'unavailable_technician_id')->withTrashed();
+    }
+
+    /** CC-28: the technician was taken off by the system and nobody has the work yet. */
+    public function needsReassign(): bool
+    {
+        return $this->technician_unavailable_at !== null
+            && $this->assigned_to === null
+            && $this->completed_at === null
+            && (int) $this->status !== \App\Enums\WorkOrderStatusEnum::CLOSED;
+    }
+
+    /**
+     * What the screens show about it. The name only where one order is shown.
+     *
+     * @return array{reason: string|null, since: string|null, technician_name?: string|null}|null
+     */
+    public function technicianUnavailableSummary(bool $withName = false): ?array
+    {
+        if (! $this->needsReassign()) {
+            return null;
+        }
+
+        return [
+            'reason' => $this->technician_unavailable_reason,
+            'since' => $this->technician_unavailable_at?->toDateTimeString(),
+        ] + ($withName ? ['technician_name' => $this->unavailableTechnician?->full_name] : []);
+    }
+
     public function asset(): BelongsTo
     {
         return $this->belongsTo(Asset::class);
@@ -326,14 +375,20 @@ class WorkOrder extends Model
      */
     public function scopePastPpmDeadline($query)
     {
-        return $query->where(function ($q) {
-            $q->where(function ($inner) {
+        // CC-23: hold time moves the deadline (ppm_due_shift_minutes), and while a hold stops the
+        // PPM's time the deadline is compared with the moment it stopped, not with now.
+        $now = now()->toDateTimeString();
+        $at = 'COALESCE(work_orders.ppm_due_frozen_since, ?)';
+
+        return $query->where(function ($q) use ($now, $at) {
+            $q->where(function ($inner) use ($now, $at) {
                 $inner->whereNotNull('assignment_expires_at')
-                    ->where('assignment_expires_at', '<', now());
-            })->orWhere(function ($inner) {
+                    ->whereRaw("DATE_ADD(work_orders.assignment_expires_at, INTERVAL work_orders.ppm_due_shift_minutes MINUTE) < {$at}", [$now]);
+            })->orWhere(function ($inner) use ($now, $at) {
+                // The whole due day, then 12:01 AM (PpmDueWindow::deadline with no plan days).
                 $inner->whereNull('assignment_expires_at')
                     ->whereNotNull('ppm_due_date')
-                    ->where('ppm_due_date', '<', now()->subSeconds(61)->toDateString());
+                    ->whereRaw("DATE_ADD(work_orders.ppm_due_date, INTERVAL (1441 + work_orders.ppm_due_shift_minutes) MINUTE) < {$at}", [$now]);
             });
         });
     }
@@ -373,6 +428,18 @@ class WorkOrder extends Model
         // P1-26 (BE-05): only the wo_number index counts. A clash on the PPM cycle index
         // (uq_work_orders_ppm_asset_cycle) is a real duplicate, not a number to retry.
         return str_contains($exception->getMessage(), 'work_orders_wo_number_unique');
+    }
+
+    /** CC-23: every hold of this PPM, newest first. */
+    public function ppmHolds(): HasMany
+    {
+        return $this->hasMany(PpmHold::class)->latest('id');
+    }
+
+    /** CC-23: the hold that is still open, if any. */
+    public function openPpmHold(): HasOne
+    {
+        return $this->hasOne(PpmHold::class)->whereNull('ended_at')->latestOfMany();
     }
 
     public function assignment(): HasOne
@@ -584,15 +651,27 @@ class WorkOrder extends Model
             return null;
         }
 
+        // CC-23: approved hold time moves the PPM's deadline.
+        $shift = (int) ($this->ppm_due_shift_minutes ?? 0);
+
         if ($this->assignment_expires_at !== null) {
-            return $this->assignment_expires_at->copy();
+            return $this->assignment_expires_at->copy()->addMinutes($shift);
         }
 
         if ($this->ppm_due_date !== null) {
-            return PpmDueWindow::deadline($this->ppm_due_date, null);
+            return PpmDueWindow::deadline($this->ppm_due_date, null)->addMinutes($shift);
         }
 
         return $this->target_resolution_at?->copy();
+    }
+
+    /**
+     * The moment the PPM's lateness is measured at: now, or, while a hold stops its time
+     * (CC-23), the moment the hold stopped it.
+     */
+    public function ppmClockAt(): Carbon
+    {
+        return $this->ppm_due_frozen_since?->copy() ?? now();
     }
 
     /**
@@ -609,7 +688,7 @@ class WorkOrder extends Model
             return false;
         }
 
-        if ($this->assignment_expires_at === null || ! now()->gt($this->assignment_expires_at)) {
+        if ($this->assignment_expires_at === null || ! $this->ppmClockAt()->gt($this->ppmEffectiveDueAt())) {
             return false;
         }
 
@@ -655,8 +734,8 @@ class WorkOrder extends Model
             return $this->completed_at->gt($effectiveDue);
         }
 
-        // If not completed, overdue means now is after effective due.
-        return now()->gt($effectiveDue);
+        // If not completed, overdue means now (or the moment a hold stopped the time) is after effective due.
+        return $this->ppmClockAt()->gt($effectiveDue);
     }
 
     /**

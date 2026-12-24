@@ -18,6 +18,8 @@ interface TechnicianGridProps {
   technicians: UsersType[];
   onSelect: (technician: UsersType) => void;
   selectedId: number | null;
+  /** Who has the work now: shown, but can't be chosen again (CC-25). */
+  currentId?: number;
   isLoading?: boolean;
 }
 
@@ -25,6 +27,7 @@ export default function TechnicianGrid({
   technicians,
   onSelect,
   selectedId,
+  currentId,
 }: TechnicianGridProps) {
   const { i18n } = useTranslation();
   const lang = i18n.language as "ar" | "en";
@@ -36,6 +39,7 @@ export default function TechnicianGrid({
           key={tech.id}
           technician={tech}
           isSelected={selectedId === tech.id}
+          isCurrent={currentId === tech.id}
           onClick={() => onSelect(tech)}
           lang={lang}
         />
@@ -47,6 +51,7 @@ export default function TechnicianGrid({
 interface TechnicianCardProps {
   technician: UsersType;
   isSelected: boolean;
+  isCurrent: boolean;
   onClick: () => void;
   lang: "ar" | "en";
 }
@@ -54,23 +59,24 @@ interface TechnicianCardProps {
 function TechnicianCard({
   technician,
   isSelected,
+  isCurrent,
   onClick,
 }: TechnicianCardProps) {
+  const { t } = useTranslation("requests");
   return (
     <VStack
       align="stretch"
       gap={0}
-      cursor="pointer"
-      {...keyboardClick} onClick={onClick}
+      cursor={isCurrent ? "not-allowed" : "pointer"}
+      opacity={isCurrent ? 0.6 : 1}
+      aria-disabled={isCurrent}
+      {...(isCurrent ? {} : { ...keyboardClick, onClick })}
       transition="all 0.2s"
       borderColor={isSelected ? "brand.600" : "gray.100"}
       borderWidth="2px"
       rounded="xl"
       bg={isSelected ? "brand.50" : "bg"}
-      _hover={{
-        bg: "brand.50",
-        borderColor: "brand.600",
-      }}
+      _hover={isCurrent ? undefined : { bg: "brand.50", borderColor: "brand.600" }}
       p={4}
       overflow="hidden"
       pos="relative">
@@ -103,8 +109,8 @@ function TechnicianCard({
             </HStack>
           </VStack>
         </HStack>
-        <Badge colorPalette="green" variant="subtle" size="sm">
-          Available
+        <Badge colorPalette={isCurrent ? "gray" : "green"} variant="subtle" size="sm">
+          {isCurrent ? t("corrective.assign.current_technician") : "Available"}
         </Badge>
       </HStack>
 

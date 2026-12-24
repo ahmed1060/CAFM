@@ -163,6 +163,7 @@ export default function ImportIncidentsModal({
                 {t("incidents.import_incidents.download_template")}
               </Button>
                 <BaseSelect
+                  autoSelectSingle
                   options={siteOptions || []}
                   label={t("report_incident.fields.site")}
                   placeholder={

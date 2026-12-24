@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Scopes\HideArchivedSites;
+use App\Support\SiteAssetCategories;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -217,6 +218,9 @@ class Site extends Model
             $site->departments()->syncWithoutDetaching($departmentIds->all());
         });
 
+        // CC-27 (D19): a new site uses the whole asset category tree until its list is edited.
+        static::created(fn (Site $site) => SiteAssetCategories::offerAllAt((int) $site->id));
+
         // P1-35 (FRM-06): the site manager is a member of the site, so they can open it and
         // get its notifications. Set on create, update, assign-manager or import alike.
         static::saved(function (Site $site) {
@@ -276,5 +280,13 @@ class Site extends Model
     public function departments(): BelongsToMany
     {
         return $this->belongsToMany(Department::class, 'department_site')->withTimestamps();
+    }
+
+    /**
+     * CC-27 (D19): the asset categories, sub categories and types this site uses.
+     */
+    public function assetCategories(): BelongsToMany
+    {
+        return $this->belongsToMany(AssetCategory::class, 'asset_category_site')->withTimestamps();
     }
 }

@@ -30,9 +30,7 @@ PpmPlan _$PpmPlanFromJson(Map<String, dynamic> json) => PpmPlan(
       ? null
       : Completion.fromJson(json['completion'] as Map<String, dynamic>),
   estimatedDuration: (json['estimated_duration'] as num?)?.toInt(),
-  description: json['description'] == null
-      ? null
-      : Name.fromJson(json['description'] as Map<String, dynamic>),
+  description: Name.fromJsonOrNull(json['description']),
   siteId: (json['site_id'] as num?)?.toInt(),
   site: json['site'] == null
       ? null
@@ -79,9 +77,7 @@ Site _$SiteFromJson(Map<String, dynamic> json) => Site(
   name: json['name'] == null
       ? null
       : Name.fromJson(json['name'] as Map<String, dynamic>),
-  clientName: json['client_name'] == null
-      ? null
-      : Name.fromJson(json['client_name'] as Map<String, dynamic>),
+  clientName: Name.fromJsonOrNull(json['client_name']),
 );
 
 Map<String, dynamic> _$SiteToJson(Site instance) => <String, dynamic>{

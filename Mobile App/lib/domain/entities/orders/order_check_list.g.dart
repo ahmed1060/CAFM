@@ -73,7 +73,7 @@ MaintenanceTasks _$MaintenanceTasksFromJson(Map<String, dynamic> json) =>
           : Name.fromJson(json['name'] as Map<String, dynamic>),
       description: json['description'] as String?,
       required: json['required'] as bool?,
-      completed: (json['completed'] as num?)?.toInt(),
+      completed: MaintenanceTasks.flag(json['completed']),
       order: (json['order'] as num?)?.toInt(),
     );
 

@@ -135,7 +135,6 @@ class MainPage extends StatelessWidget {
             Icons.notifications_outlined,
             _notifications,
           ),
-          _Tab(SupportRoute(), Icons.support_agent, _support),
           _Tab(ProfileRoute(), Icons.person_outline, _profile),
         ];
       case UserRoleEnum.technician:
@@ -232,14 +231,12 @@ class MainPage extends StatelessWidget {
 
   static const List<_Tab> _fallback = [
     _Tab(NotificationsRoute(), Icons.notifications_outlined, _notifications),
-    _Tab(SupportRoute(), Icons.support_agent, _support),
     _Tab(TechnicianProfileRoute(), Icons.person_outline, _profile),
   ];
 
   static String _home(AppLocalizations l) => l.nav_home;
   static String _requests(AppLocalizations l) => l.nav_requests;
   static String _notifications(AppLocalizations l) => l.nav_notifications;
-  static String _support(AppLocalizations l) => l.nav_support;
   static String _profile(AppLocalizations l) => l.nav_profile;
   static String _scan(AppLocalizations l) => l.nav_scan;
   static String _orders(AppLocalizations l) => l.nav_orders;

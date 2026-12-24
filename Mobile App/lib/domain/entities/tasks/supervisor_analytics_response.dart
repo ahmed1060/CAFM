@@ -73,6 +73,7 @@ class Team {
   final int? userId;
   @JsonKey(name: 'full_name')
   final String? fullName;
+  @JsonKey(fromJson: Name.fromJsonOrNull)
   final Name? specialty;
   final List<WorkOrderDepartment>? departments;
   @JsonKey(name: 'total_tasks')

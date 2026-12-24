@@ -13,12 +13,15 @@ class TechnicianStats {
   final int? doneCount;
   @JsonKey(name: 'recent_orders')
   final List<Order>? recentOrders;
+  @JsonKey(name: 'can_report_incidents')
+  final bool? canReportIncidents;
 
   const TechnicianStats({
     this.recentOrders,
     this.todayCount,
     this.pendingCount,
     this.doneCount,
+    this.canReportIncidents,
   });
 
   factory TechnicianStats.fromJson(Map<String, dynamic> json) =>

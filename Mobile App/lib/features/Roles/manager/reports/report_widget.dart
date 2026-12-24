@@ -136,7 +136,7 @@ class _ReportWidgetState extends State<ReportWidget>  with SingleTickerProviderS
         _KpiCard(
           label: 'Completion rate',
           value: '${kpis.completionRate ?? 0}%',
-          sub: '9 of 61 done',
+          sub: 'of all requests',
           accent: AppColors.medium,
           icon: Icons.check_circle_outline,
         ),

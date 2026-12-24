@@ -389,7 +389,7 @@ class _RequestDetailsPageState extends State<RequestDetailsPage> {
       icon = Icons.add;
     } else if (status == WorkOrderStatusEnum.assigned) {
       icon = Icons.person_outline;
-      title = "$title ${request.assignedTo?.fullName}";
+      title = "$title ${request.assignedTo?.fullName ?? ''}".trim();
     } else if (status == WorkOrderStatusEnum.inProgress) {
       icon = Icons.pending_outlined;
     } else if (status == WorkOrderStatusEnum.onHold) {
@@ -452,15 +452,8 @@ class _RequestDetailsPageState extends State<RequestDetailsPage> {
   }
 
   _buildCategory(BuildContext context, RequestOrder requestOrder) {
-    String text = "";
-    if (requestOrder.maintenanceCategory != null) {
-      text =
-          "$text${requestOrder.serviceType?.getName(context)} • ${requestOrder.maintenanceCategory?.getName(context)}";
-    } else {
-      text = "$text${requestOrder.serviceType?.getName(context)}";
-    }
     return Text(
-      text,
+      requestOrder.categoryText(context),
       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: AppColors.textSecondary,
           ),

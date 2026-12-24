@@ -461,6 +461,8 @@ class AssetController extends Controller implements WritesListExport
      * Optional query params to pre-generate serial numbers:
      * - site_code: string site code, e.g. \"ICA\"
      * - quantity: integer number of rows to generate
+     * - site_id: the site the assets are for (defaults to the current site); the category list
+     *   holds only what that site uses (CC-27)
      *
      * Generated format:
      * - if site_code is provided: SITECODE-YEAR-SEQ (e.g. ICA-2026-001)
@@ -486,6 +488,7 @@ class AssetController extends Controller implements WritesListExport
             'site_code' => $request->query('site_code'),
             'site_name' => $currentSiteName,
             'quantity' => $request->query('quantity') !== null ? (int) $request->query('quantity') : null,
+            'site_id' => $this->siteIdForTemplate($request),
         ];
 
         $path = $this->assetTemplateExport->build($options);

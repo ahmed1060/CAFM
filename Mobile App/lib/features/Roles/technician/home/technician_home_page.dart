@@ -79,8 +79,11 @@ class _TechnicianHomePageState extends State<TechnicianHomePage> {
                       if (stats != null) ...[
                         const HomeButtons(),
                         SizedBox(height: AppSpacing.sectionGap(context)),
-                        const _IncidentCard(),
-                        SizedBox(height: AppSpacing.listItemGap(context)),
+                        // By default technicians can't report incidents (DECISIONS, R1-R7).
+                        if (stats.canReportIncidents == true) ...[
+                          const _IncidentCard(),
+                          SizedBox(height: AppSpacing.listItemGap(context)),
+                        ],
                         Text(
                           AppLocalizations.of(context)!.assigned_tasks,
                           style: AppTypography.h3(),

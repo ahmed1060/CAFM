@@ -85,6 +85,7 @@ export default function DefaultSlaSettings() {
         {isSuperAdmin && (
           <BaseField label={t("default_sla.company")}>
             <BaseSelect
+              autoSelectSingle
               loading={isFetchingCompanies}
               variant="subtle"
               placeholder={t("default_sla.pick_company")}

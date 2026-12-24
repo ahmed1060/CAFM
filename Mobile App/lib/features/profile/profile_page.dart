@@ -27,6 +27,12 @@ class _ProfilePageState extends State<ProfilePage> {
   final loading = LoadingOverlay();
 
   @override
+  void dispose() {
+    loading.hide();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
