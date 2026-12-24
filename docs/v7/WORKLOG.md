@@ -110,6 +110,35 @@ Moez gave these on calls on 2026-12-22, while v2 (Phase 1) was merged into this 
 - **Home screens by permission.** The supervisor and site manager homes check permissions, not role names ("ماشي اعملها"). Each home has its own permission ("صلاحية لكل هوم"): `mobile.supervisor_home` and `mobile.site_manager_home`, granted by migration to the supervisor and site manager roles only. Admin has no home tab in the app.
 - **Checklist required on machine plans.** A running-hours or calendar-limit plan must have a checklist ("لازم التشيك ليست يبقى اجباري"). The server refuses the plan on save, edit and Excel import. The generator makes no work order for a machine that no checklist covers. Classic (Facility) plans keep Phase 1's rules.
 
+## Upgrades to try on the laptop before their PR is merged (2026-12-25)
+
+Moez, 25 Dec: the project's packages are installed and tried on his laptop only. So a PR with a migration or a data change stays open until its upgrade has run there on a copy of the real data. CI has already run the tests; this is about the old rows. **For Claude Code on the laptop:** one PR at a time, on the local database only (never a server), and write the result in the table: counts only, no names or client data. If a count is off, stop, roll back and write what was off.
+
+| PR | Branch | Result | Date |
+|---|---|---|---|
+| Incidents: types and links | `claude/v7-incident-types-links` | not tried yet | — |
+
+### Incidents: types and links
+
+What it does to old rows: adds three empty columns to `incidents`. No incident's type, classification or text changes.
+
+1. Back up first (MySQL port and database as in `LOCAL-SETUP.md`):
+   `mysqldump -h 127.0.0.1 -P 3307 -u root --single-transaction --routines tameer_v7 > before-incidents.sql`
+2. Count before, and keep the two results:
+   `SELECT COUNT(*) FROM incidents;`
+   `SELECT type, classification, COUNT(*) FROM incidents GROUP BY type, classification ORDER BY 1, 2;`
+3. Take the branch:
+   `git fetch origin claude/v7-incident-types-links` then `git checkout claude/v7-incident-types-links`
+4. In `Website/Backend`: `php artisan migrate:status` (write down anything else that is pending), then
+   `php artisan migrate --pretend`, then `php artisan migrate`
+5. Count after: the two queries of step 2 give **the same** results, and
+   `SELECT COUNT(asset_id), COUNT(building_id), COUNT(floor_id) FROM incidents;` gives **0, 0, 0**.
+6. On the web (`npm run build` or `npm run dev` in `Website/Frontend`): open an old incident, edit its comment and save; its type and classification stay. Report a new one on an Industrial or Both site with a machine and a building; both show on its details.
+7. Try the way back once: `php artisan migrate:rollback --path=database/migrations/2026_12_25_100000_add_asset_and_location_to_incidents.php`, run step 2 again (same results), then `php artisan migrate`.
+   If the rollback itself fails, restore the backup: `mysql -h 127.0.0.1 -P 3307 -u root tameer_v7 < before-incidents.sql`
+
+**When v2 comes into v7 next:** v2's PR 107 rewrote `IncidentController::resolveMobileClassification()`, which this branch removes. Keep this branch's side: `IncidentTypeEnum::fromReported()` reads every wording PR 107 reads.
+
 ## Branches waiting for v7 (2026-12-22)
 
 **Status (24 Dec 2026, checked on `v7-industrial` eafbe93):** every branch in this table, and `claude/parts-catalog`, `claude/parts-web`, `claude/parts-mobile` and `claude/parts-fixes`, is merged into `v7-industrial` (each tip is in its history). The text below is kept as it was written on 2026-12-22.
@@ -475,6 +504,7 @@ Merge order (`docs/v2/BRANCHING.md`): `v2-phase1` → `main` first (Moez reviews
 
 | Date | Who | What | Commit | Left |
 |---|---|---|---|---|
+| 2026-12-25 | Moez / Claude | **Incidents: one list of types, and links to the machine, building and floor** (`claude/v7-incident-types-links`, CLS-05, IC-12; item 2 of 4 in "ابدأ بالأربعة"). For the whole system; only the machine link is Industrial. **Server:** the type carries the classification (`IncidentTypeEnum::classificationMap()`), only Other takes one; old incidents and older app builds keep working. **Web:** 16 types, the classification shown and not picked, optional building, floor and (not on a Facility site) machine; the details page shows them. **App:** the 16 types, a classification for Other only, and the machine (list or scan) on Industrial and Both sites. **Migration:** `2026_12_25_100000_add_asset_and_location_to_incidents` (three empty columns). Tests: `IncidentTypeAndLinksTest`, `IncidentForm.test.tsx`, `incident_type_and_machine_test.dart`, run by CI | (this commit) | The upgrade on the laptop (section above), then the merge; test on a device |
 | 2026-12-24 | Moez / Claude | **App: Change machine on a request (S2) and the counter when a PPM is finished (S4)** (`claude/v7-mobile-machine-meter`; Moez, 25 Dec: "ابدأ بالأربعة", item 1 of 4). **Change machine:** the request details show the machine, scanned or picked, and the note, as the web does (a Facility request with an asset shows it too). A user with `corrective_requests.edit` changes or removes it until the request is closed, from the request's own site, with the same scan rule as the new-request form. **Counter:** a PPM of a running-hours plan asks for the running hours, shows the last reading, and sends it before the finish; offline it is queued with the finish. Server: `ppm_plan` (`id`, `hours_interval`) on the technician's list. Fixed on the way: a reading's `read_at` sent in UTC was saved two hours early (`ClientTime`, as PPM hold); refreshing the app's list wiped the checklist cached for offline work, and a change made offline dropped the order's department and sub-location. No migration. Tests: `v7_request_machine_and_counter_test.dart`, `RunningHoursPpmTest` (2 new), run by CI | (this commit) | Test on a device; a reading outside a PPM in the app (optional) |
 | 2026-12-24 | Claude (Moez: mark what is checked as done) | **Status check of this log against the code on `v7-industrial` eafbe93.** Every feature and parts branch is in v7's history, so the "not merged" headings and the "Branches waiting for v7" table now say so. Built: the parts catalog and the app's parts screen. Still open, from the code: the S2 supervisor Change machine in the app, the S4 counter on finishing a PPM in the app, the store keeper, and S7's rehearsal on the VM. In `S7-qa-and-demo.md`, TC-20 and TC-22 are marked as clicked on 2026-12-23. Docs only; the log rows below are kept as written. | (this commit) | S2 and S4 mobile parts; store keeper; S7 VM rehearsal |
 | 2026-12-24 | Moez / Claude | **PR 105 (`claude/v7-trial-merge`) merged into `v7-industrial`** (Moez, 24 Dec: "Et2akd el 2awel 2abl el merge en mafesh 7aga m7taga tt3eml w b3den e3mllo"). This replaces the "not to be merged" in the trial row below. Before the merge, `v2` was brought in again up to c01a5bb (PRs 103 and 104, no conflicts). `v7-industrial` before the merge: **2ac0746**; to undo, revert the merge commit with `-m 1`. **Rule note:** the Rules above say `v2` comes in only at a Phase 1 stage signed off in `PHASE-1-LOG.md`, and no stage is signed off yet (one test after all of Phase 1, owner 2026-12-15). Moez, as owner, asked for this merge, as he did for the one of 2026-12-22; the fixes from the Phase 1 test on the dev server come in with the next merge of `v2` or `main`. Checked on the merge head: the 11 conflict files again (the lines v7 lost there are v2's own changes: Support tab removed, resume behind `work_orders.resume`), migrations from empty with the seeders, and on top of a seeded `v7-industrial` database (6 new v2 migrations, rollback and again), backend full suite, Pint, app tests and analyze, CI. Nothing deploys `v7-industrial` (`deploy.yml` runs on `v2` only). | merge commit of PR 105 | Device test of the app (postponed, see "Who is on what"); bring in `v2` or `main` again after the Phase 1 test |

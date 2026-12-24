@@ -32,10 +32,14 @@ class MachineSelection {
 /// The machine on a corrective request (V7 / CAFM Industrial): pick it from the site's list or
 /// scan its QR sticker. Optional, as on the web. An Industrial machine with an open work order
 /// shows a warning, and the user still chooses whether to send the request.
+///
+/// [MachinePickerWidget.forIncident] (CLS-05) offers Industrial machines only, with neither the
+/// request's scan rule nor its open-work warning.
 class MachinePickerWidget extends StatefulWidget {
-  final Department department;
+  /// The request's department; null for an incident, which has none.
+  final Department? department;
   final String? roleId;
-  final TextEditingController noteController;
+  final TextEditingController? noteController;
   final ValueChanged<MachineSelection> onChanged;
 
   /// The request's site when it already exists (Change machine); null on a new request, which
@@ -46,19 +50,29 @@ class MachinePickerWidget extends StatefulWidget {
   /// about sending a request.
   final bool forNewRequest;
 
+  final bool forIncident;
+
   /// For tests; the app's own repository otherwise.
   final RequestRepository? repository;
 
   const MachinePickerWidget({
     super.key,
-    required this.department,
+    required Department this.department,
     required this.roleId,
-    required this.noteController,
+    required TextEditingController this.noteController,
     required this.onChanged,
     this.siteId,
     this.forNewRequest = true,
     this.repository,
-  });
+  }) : forIncident = false;
+
+  const MachinePickerWidget.forIncident({super.key, required this.onChanged, this.repository})
+    : department = null,
+      roleId = null,
+      noteController = null,
+      siteId = null,
+      forNewRequest = false,
+      forIncident = true;
 
   @override
   State<MachinePickerWidget> createState() => _MachinePickerWidgetState();
@@ -72,7 +86,7 @@ class _MachinePickerWidgetState extends State<MachinePickerWidget> {
   @override
   void initState() {
     super.initState();
-    _loadSiteSetting();
+    if (!widget.forIncident) _loadSiteSetting();
   }
 
   /// One small read for the site's scan setting; the list itself loads in the picker.
@@ -96,7 +110,7 @@ class _MachinePickerWidgetState extends State<MachinePickerWidget> {
   }
 
   void _setAsset(AssetOption? asset, {String? scanToken}) {
-    if (scanToken == null) widget.noteController.clear();
+    if (scanToken == null) widget.noteController?.clear();
     _update(MachineSelection(
       asset: asset,
       scanToken: scanToken,
@@ -112,7 +126,11 @@ class _MachinePickerWidgetState extends State<MachinePickerWidget> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (_) => _MachineSearchSheet(repo: _repo, siteId: widget.siteId),
+      builder: (_) => _MachineSearchSheet(
+        repo: _repo,
+        siteId: widget.siteId,
+        forIncident: widget.forIncident,
+      ),
     );
     if (picked != null && mounted) _setAsset(picked);
   }
@@ -130,7 +148,11 @@ class _MachinePickerWidgetState extends State<MachinePickerWidget> {
     }
     setState(() => _busy = true);
     try {
-      final response = await _repo.lookupAsset(id, siteId: widget.siteId);
+      final response = await _repo.lookupAsset(
+        id,
+        siteId: widget.siteId,
+        forIncident: widget.forIncident,
+      );
       if (!mounted) return;
       final asset = response.data;
       if (asset == null) {
@@ -198,7 +220,8 @@ class _MachinePickerWidgetState extends State<MachinePickerWidget> {
               ),
             ],
           ),
-          if (asset?.openWorkOrder != null) _buildOpenOrderWarning(context, asset!.openWorkOrder!),
+          if (!widget.forIncident && asset?.openWorkOrder != null)
+            _buildOpenOrderWarning(context, asset!.openWorkOrder!),
           if (needsScan) _buildScanRule(context),
         ],
       ),
@@ -362,8 +385,9 @@ String _machineName(BuildContext context, AssetOptionMachine machine) {
 class _MachineSearchSheet extends StatefulWidget {
   final RequestRepository repo;
   final int? siteId;
+  final bool forIncident;
 
-  const _MachineSearchSheet({required this.repo, this.siteId});
+  const _MachineSearchSheet({required this.repo, this.siteId, this.forIncident = false});
 
   @override
   State<_MachineSearchSheet> createState() => _MachineSearchSheetState();
@@ -407,6 +431,7 @@ class _MachineSearchSheetState extends State<_MachineSearchSheet> {
         search: (search == null || search.isEmpty) ? null : search,
         limit: _pageSize,
         siteId: widget.siteId,
+        forIncident: widget.forIncident,
       );
       if (!mounted || seq != _requestSeq) return;
       setState(() => _items = response.data ?? const []);
@@ -475,10 +500,12 @@ class _MachineSearchSheetState extends State<_MachineSearchSheet> {
         final asset = _items[index];
         return ListTile(
           leading: Icon(
-            asset.openWorkOrder != null
+            !widget.forIncident && asset.openWorkOrder != null
                 ? Icons.warning_amber_rounded
                 : Icons.precision_manufacturing_outlined,
-            color: asset.openWorkOrder != null ? AppColors.warning : AppColors.textSecondary,
+            color: !widget.forIncident && asset.openWorkOrder != null
+                ? AppColors.warning
+                : AppColors.textSecondary,
           ),
           title: Text(machineLabel(context, asset)),
           subtitle: asset.machine == null

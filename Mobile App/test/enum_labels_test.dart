@@ -22,6 +22,7 @@ void main() {
       AssetStatusEnum.values,
       IncidentSeverityEnum.values,
       IncidentClassificationEnum.values,
+      IncidentTypeEnum.values,
       UserRoleEnum.values,
       WorkOrderStatusEnum.values,
       WorkOrderPriorityEnum.values,

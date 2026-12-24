@@ -43,6 +43,38 @@ String? enumLabel(AppLocalizations l10n, Object value) {
       return l10n.enumIncidentClassificationSecurity;
     case IncidentClassificationEnum.nearMiss:
       return l10n.enumIncidentClassificationNearMiss;
+    case IncidentTypeEnum.slip:
+      return l10n.enumIncidentTypeSlip;
+    case IncidentTypeEnum.leak:
+      return l10n.enumIncidentTypeLeak;
+    case IncidentTypeEnum.fire:
+      return l10n.enumIncidentTypeFire;
+    case IncidentTypeEnum.theft:
+      return l10n.enumIncidentTypeTheft;
+    case IncidentTypeEnum.injury:
+      return l10n.enumIncidentTypeInjury;
+    case IncidentTypeEnum.accident:
+      return l10n.enumIncidentTypeAccident;
+    case IncidentTypeEnum.nearMiss:
+      return l10n.enumIncidentTypeNearMiss;
+    case IncidentTypeEnum.hazard:
+      return l10n.enumIncidentTypeHazard;
+    case IncidentTypeEnum.alarm:
+      return l10n.enumIncidentTypeAlarm;
+    case IncidentTypeEnum.safetyIncident:
+      return l10n.enumIncidentTypeSafetyIncident;
+    case IncidentTypeEnum.environmental:
+      return l10n.enumIncidentTypeEnvironmental;
+    case IncidentTypeEnum.equipmentFailure:
+      return l10n.enumIncidentTypeEquipmentFailure;
+    case IncidentTypeEnum.processDeviation:
+      return l10n.enumIncidentTypeProcessDeviation;
+    case IncidentTypeEnum.propertyDamage:
+      return l10n.enumIncidentTypePropertyDamage;
+    case IncidentTypeEnum.security:
+      return l10n.enumIncidentTypeSecurity;
+    case IncidentTypeEnum.other:
+      return l10n.enumIncidentTypeOther;
     case UserRoleEnum.superAdmin:
       return l10n.enumUserRoleSuperAdmin;
     case UserRoleEnum.admin:

@@ -159,7 +159,12 @@
       "hazard": "Hazard",
       "alarm": "Alarm",
       "safety_incident": "Safety Incident",
-      "environmental": "Environmental"
+      "environmental": "Environmental",
+      "equipment_failure": "Equipment Failure",
+      "process_deviation": "Process Deviation",
+      "property_damage": "Property Damage",
+      "security": "Security",
+      "other": "Other"
     },
     "table": {
       "id": "Incident Number",
@@ -188,7 +193,7 @@
       "description": "Import incidents from an Excel file.",
       "instructions_title": "Import Instructions",
       "instruction_1": "Download the template file and fill in incident information",
-      "instruction_2": "Required fields: Title, Type, Severity, Classification, Site, Date",
+      "instruction_2": "Required fields: Title, Type, Severity, Site, Date. Classification only for the type Other",
       "instruction_3": "Upload the completed Excel file",
       "instruction_4": "System will validate and import incidents automatically",
       "download_template": "Download Template",
@@ -324,11 +329,17 @@
       "witnesses": "Witnesses",
       "action": "Immediate Action Taken",
       "factors": "Contributing Factors",
-      "comments": "Additional Comments"
+      "comments": "Additional Comments",
+      "machine": "Machine",
+      "building": "Building",
+      "floor": "Floor",
+      "building_floor": "Building / Floor"
     },
     "actions": {
       "submit": "Report Incident",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "clear_links": "Clear machine and place",
+      "correct_classification": "Correct it"
     },
     "placeholders": {
       "title": "Enter incident title",
@@ -339,7 +350,10 @@
       "action": "Describe actions taken immediately after the incident",
       "comments": "Any other relevant information...",
       "no_evidence": "No evidence material uploaded",
-      "site": "Select Site"
+      "site": "Select Site",
+      "machine": "Select a machine (optional)",
+      "building": "Select a building (optional)",
+      "floor": "Select a floor (optional)"
     },
     "factors": {
       "inadequate_training": "Inadequate Training",
@@ -361,6 +375,11 @@
       "date_required": "Date is required",
       "time_required": "Time is required",
       "location_required": "Location is required"
+    },
+    "hints": {
+      "classification_from_type": "Set by the incident type.",
+      "classification_differs": "Saved before types set it. This type's classification is {{classification}}.",
+      "machine": "The industrial machine the incident happened on."
     }
   },
   "edit_incident": {

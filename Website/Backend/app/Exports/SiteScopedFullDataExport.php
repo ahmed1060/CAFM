@@ -817,10 +817,10 @@ class SiteScopedFullDataExport
             'Incidents',
             [
                 'Site', 'Incident Number', 'Title', 'Classification', 'Severity', 'Status',
-                'Location', 'Description', 'Reported By', 'Created At',
+                'Location', 'Description', 'Reported By', 'Created At', 'Type', 'Asset Number',
             ],
             Incident::query()
-                ->with('reportedBy:id,first_name,middle_name,last_name')
+                ->with(['reportedBy:id,first_name,middle_name,last_name', 'asset:id,serial_number'])
                 ->whereIn('site_id', $siteIds),
             function (Incident $i) {
                 return [
@@ -834,6 +834,8 @@ class SiteScopedFullDataExport
                     $i->description,
                     $i->reportedBy?->full_name,
                     $i->created_at?->format('Y-m-d H:i:s'),
+                    $i->type,
+                    $i->asset?->serial_number,
                 ];
             }
         );

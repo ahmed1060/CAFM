@@ -6,6 +6,14 @@ part 'incident_dto.g.dart';
 class IncidentDto {
   @JsonKey(name: 'incident_type')
   final String? incidentType;
+
+  /// IncidentClassificationEnum id, sent only for the type Other (CLS-05).
+  @JsonKey(includeIfNull: false)
+  final int? classification;
+
+  /// The Industrial machine it happened on, if any.
+  @JsonKey(name: 'asset_id', includeIfNull: false)
+  final int? assetId;
   final int? severity;
   final String? location;
   final String? description;
@@ -14,6 +22,8 @@ class IncidentDto {
 
   const IncidentDto({
     this.incidentType,
+    this.classification,
+    this.assetId,
     this.severity,
     this.location,
     this.description,

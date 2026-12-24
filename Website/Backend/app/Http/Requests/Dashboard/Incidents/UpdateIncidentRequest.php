@@ -6,6 +6,8 @@ use App\Enums\ContributingFactorEnum;
 use App\Enums\IncidentClassificationEnum;
 use App\Enums\IncidentSeverityEnum;
 use App\Enums\IncidentStatusEnum;
+use App\Enums\IncidentTypeEnum;
+use App\Models\Incident;
 use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -28,6 +30,8 @@ class UpdateIncidentRequest extends FormRequest
     public function rules(): array
     {
         $incidentId = $this->route('incident') ?? $this->route('id');
+        // An incident saved with free text before IC-12 may keep it.
+        $types = array_merge(IncidentTypeEnum::all(), Incident::query()->whereKey($incidentId)->pluck('type')->all());
 
         return [
             'incident_number' => [
@@ -38,8 +42,12 @@ class UpdateIncidentRequest extends FormRequest
                 Rule::unique('incidents', 'incident_number')->ignore($incidentId),
             ],
             'title' => ['sometimes', 'required', 'string', 'max:255'],
-            'type' => ['sometimes', 'required', 'string', 'max:100'],
+            'type' => ['sometimes', 'required', 'string', Rule::in($types)],
             'classification' => ['sometimes', 'required', 'integer', Rule::in(IncidentClassificationEnum::all())],
+            // CLS-05: optional; App\Services\IncidentLinks checks them against the site.
+            'asset_id' => ['nullable', 'integer'],
+            'building_id' => ['nullable', 'integer'],
+            'floor_id' => ['nullable', 'integer'],
             'severity' => ['sometimes', 'required', 'integer', Rule::in(IncidentSeverityEnum::all())],
             'status' => ['sometimes', 'required', 'integer', Rule::in(IncidentStatusEnum::all())],
             'site_id' => ['sometimes', 'required', 'integer', ActiveExists::live('sites')],

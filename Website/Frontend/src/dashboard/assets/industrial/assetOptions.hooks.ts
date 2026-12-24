@@ -21,7 +21,12 @@ export interface AssetOption {
   } | null;
 }
 
-export function useGetAssetOptions(siteId?: string | number | null, enabled = true) {
+/** `purpose: "incident"` lists Industrial machines only, the ones an incident can name (IC-12). */
+export function useGetAssetOptions(
+  siteId?: string | number | null,
+  enabled = true,
+  purpose?: "incident",
+) {
   return useQuery<{
     // site_domain (Dec 22): 1 Facility, 2 Industrial, 3 Both
     // industrial_only (IC-11, 24 Dec): the list holds Industrial machines only (a client user).
@@ -31,10 +36,14 @@ export function useGetAssetOptions(siteId?: string | number | null, enabled = tr
     };
   }>({
     enabled,
-    queryKey: ["asset-options", String(siteId ?? "")],
+    queryKey: ["asset-options", String(siteId ?? ""), ...(purpose ? [purpose] : [])],
     queryFn: () =>
       Axios.get("/v1/assets/options", {
-        params: { limit: 500, ...(siteId ? { site_id: siteId } : {}) },
+        params: {
+          limit: 500,
+          ...(siteId ? { site_id: siteId } : {}),
+          ...(purpose ? { for: purpose } : {}),
+        },
       }),
   });
 }

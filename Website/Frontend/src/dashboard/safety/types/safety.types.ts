@@ -108,6 +108,13 @@ export interface IncidentType {
   site: SiteType;
   description: string;
   specific_location: string;
+  // IC-12: optional links. A machine is always an Industrial asset.
+  asset_id?: number | null;
+  asset?: { id: number; serial_number: string; name: { en: string; ar?: string } } | null;
+  building_id?: number | null;
+  building?: { id: number; name: { en: string; ar?: string } } | null;
+  floor_id?: number | null;
+  floor?: { id: number; name: { en: string; ar?: string } } | null;
   injured_affected_persons: string[];
   witnesses: string[];
   immediate_actions_taken: string;
@@ -201,6 +208,9 @@ export interface IncidentFormValues {
   status?: string;
   description: string;
   site_id: string;
+  asset_id: string;
+  building_id: string;
+  floor_id: string;
   specific_location: string;
   date: string;
   time: string;

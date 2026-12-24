@@ -45,6 +45,10 @@ class IncidentDataExport
             'Media Count',
             'Created At',
             'Updated At',
+            'Asset ID',
+            'Asset Number',
+            'Building',
+            'Floor',
         ];
 
         $writer->addRow($headers);
@@ -112,6 +116,10 @@ class IncidentDataExport
             $mediaCount,
             $incident->created_at?->format('Y-m-d H:i:s'),
             $incident->updated_at?->format('Y-m-d H:i:s'),
+            $incident->asset_id,
+            (string) ($incident->asset?->serial_number ?? ''),
+            (string) ($incident->building?->getTranslation('name', 'en') ?? ''),
+            (string) ($incident->floor?->getTranslation('name', 'en') ?? ''),
         ];
     }
 }

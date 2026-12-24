@@ -1560,4 +1560,58 @@ class AppLocalizationsAr extends AppLocalizations {
   String counterReadingTooLow(String value) {
     return 'لا يمكن أن تكون القراءة أقل من آخر قراءة ($value ساعة)';
   }
+
+  @override
+  String get enumIncidentTypeSlip => 'انزلاق';
+
+  @override
+  String get enumIncidentTypeLeak => 'تسرب';
+
+  @override
+  String get enumIncidentTypeFire => 'حريق';
+
+  @override
+  String get enumIncidentTypeTheft => 'سرقة';
+
+  @override
+  String get enumIncidentTypeInjury => 'إصابة';
+
+  @override
+  String get enumIncidentTypeAccident => 'حادث';
+
+  @override
+  String get enumIncidentTypeNearMiss => 'وشيك الوقوع';
+
+  @override
+  String get enumIncidentTypeHazard => 'خطر';
+
+  @override
+  String get enumIncidentTypeAlarm => 'إنذار';
+
+  @override
+  String get enumIncidentTypeSafetyIncident => 'حادث سلامة';
+
+  @override
+  String get enumIncidentTypeEnvironmental => 'بيئي';
+
+  @override
+  String get enumIncidentTypeEquipmentFailure => 'عطل معدات';
+
+  @override
+  String get enumIncidentTypeProcessDeviation => 'انحراف العملية';
+
+  @override
+  String get enumIncidentTypePropertyDamage => 'أضرار بالممتلكات';
+
+  @override
+  String get enumIncidentTypeSecurity => 'أمن';
+
+  @override
+  String get enumIncidentTypeOther => 'أخرى';
+
+  @override
+  String get incidentClassification => 'التصنيف';
+
+  @override
+  String get selectIncidentClassification => 'يرجى اختيار التصنيف';
 }

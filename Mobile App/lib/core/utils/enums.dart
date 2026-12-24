@@ -140,6 +140,100 @@ enum IncidentClassificationEnum with LocalizedEnumMixin {
   }
 }
 
+/// The server's one list of incident types (CLS-05, IC-12). Each carries its classification;
+/// only [other] says nothing by itself, so its classification is chosen by the reporter.
+enum IncidentTypeEnum with LocalizedEnumMixin {
+  slip(
+    name: 'Slip',
+    nameAr: 'انزلاق',
+    classification: IncidentClassificationEnum.personnel,
+  ),
+  leak(
+    name: 'Leak',
+    nameAr: 'تسرب',
+    classification: IncidentClassificationEnum.equipmentAsset,
+  ),
+  fire(
+    name: 'Fire',
+    nameAr: 'حريق',
+    classification: IncidentClassificationEnum.propertyDamage,
+  ),
+  theft(
+    name: 'Theft',
+    nameAr: 'سرقة',
+    classification: IncidentClassificationEnum.security,
+  ),
+  injury(
+    name: 'Injury',
+    nameAr: 'إصابة',
+    classification: IncidentClassificationEnum.personnel,
+  ),
+  accident(
+    name: 'Accident',
+    nameAr: 'حادث',
+    classification: IncidentClassificationEnum.personnel,
+  ),
+  nearMiss(
+    name: 'Near Miss',
+    nameAr: 'وشيك الوقوع',
+    classification: IncidentClassificationEnum.nearMiss,
+  ),
+  hazard(
+    name: 'Hazard',
+    nameAr: 'خطر',
+    classification: IncidentClassificationEnum.personnel,
+  ),
+  alarm(
+    name: 'Alarm',
+    nameAr: 'إنذار',
+    classification: IncidentClassificationEnum.processDeviation,
+  ),
+  safetyIncident(
+    name: 'Safety Incident',
+    nameAr: 'حادث سلامة',
+    classification: IncidentClassificationEnum.personnel,
+  ),
+  environmental(
+    name: 'Environmental',
+    nameAr: 'بيئي',
+    classification: IncidentClassificationEnum.environment,
+  ),
+  equipmentFailure(
+    name: 'Equipment Failure',
+    nameAr: 'عطل معدات',
+    classification: IncidentClassificationEnum.equipmentAsset,
+  ),
+  processDeviation(
+    name: 'Process Deviation',
+    nameAr: 'انحراف العملية',
+    classification: IncidentClassificationEnum.processDeviation,
+  ),
+  propertyDamage(
+    name: 'Property Damage',
+    nameAr: 'أضرار بالممتلكات',
+    classification: IncidentClassificationEnum.propertyDamage,
+  ),
+  security(
+    name: 'Security',
+    nameAr: 'أمن',
+    classification: IncidentClassificationEnum.security,
+  ),
+  other(
+    name: 'Other',
+    nameAr: 'أخرى',
+    classification: null,
+  );
+
+  /// The English name, which is what the server stores and reads.
+  @override
+  final String name;
+  @override
+  final String nameAr;
+  final IncidentClassificationEnum? classification;
+
+  const IncidentTypeEnum({required this.name, required this.nameAr, required this.classification});
+}
+
 mixin LocalizedEnumMixin {
   String get name;
 

@@ -37,4 +37,10 @@ return [
         'max_assets_reached' => 'وصلت الشركة إلى الحد الأقصى لعدد الأصول (:max). العدد الحالي: :current.',
         'max_users_reached' => 'وصلت الشركة إلى الحد الأقصى لعدد المستخدمين (:max).',
     ],
+    'incident' => [
+        'machine_not_at_site' => 'يجب أن تكون الماكينة في موقع الحادث نفسه.',
+        'machine_not_industrial' => 'يمكن ربط الحادث بماكينة Industrial فقط.',
+        'building_not_at_site' => 'يجب أن يكون المبنى في موقع الحادث نفسه.',
+        'floor_not_in_building' => 'يجب أن يكون الطابق داخل المبنى المختار.',
+    ],
 ];
