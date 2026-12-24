@@ -136,6 +136,7 @@ export default function ImportPpmChecklistsModal({
         importLabel={t("ppm_checklists.import_ppm_checklists.import_button")}>
         {!id && (
           <BaseSelect
+            autoSelectSingle
             options={siteOptions}
             label={t("form.target_site")}
             placeholder={t("form.site_placeholder")}

@@ -143,6 +143,7 @@ export default function AddUnits() {
                 rules={{ required: t("validation:required") }}
                 render={({ field }) => (
                   <BaseSelect
+                    autoSelectSingle
                     options={buildingOptions}
                     placeholder={t(
                       "sites:forms.floor.placeholder_building",

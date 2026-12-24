@@ -83,6 +83,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-23](#cc-23) | Putting a PPM on hold | 24 Dec 2026 | 🟡 |
 | [CC-24](#cc-24) | Who resumes work on hold | 24 Dec 2026 | 🟢 |
 | [CC-25](#cc-25) | Moving a corrective request to another department or technician | 24 Dec 2026 | 🟢 |
+| [CC-26](#cc-26) | A required drop-down with one choice fills itself | 24 Dec 2026 | 🟢 |
 
 ---
 
@@ -423,6 +424,24 @@ Pending review ─ same technician, with a reason ─> Reassigned
 **Where.** `UpdateCorrectiveWorkOrderRequest`, `CorrectiveWorkOrderService` (`update`, `applyAssign`), `WorkOrderNotifier::movedToDepartment()`. Web: `ChangeDepartmentDialog.tsx`, `CorrectiveDetails.tsx`, `CorrectiveAssign.tsx`. Tests: `CorrectiveDepartmentIntegrityTest`, `WorkOrderTransitionsTest`.
 
 **Going back.** Remove the status check in `UpdateCorrectiveWorkOrderRequest::validateDepartmentAndPriority()`, and supervisors and admins are limited to their own departments again.
+
+<a id="cc-26"></a>
+## CC-26 · A required drop-down with one choice fills itself
+
+**Changed** 24 Dec 2026, by Moez's decision. 🟢 Web only.
+
+**Before.** The user opened the list and chose its only line, on every form.
+
+**Now.** On a **required** field, when the list holds exactly one choice, that choice is selected and the field is dimmed.
+
+- It waits until the list has loaded. A "Select..." row doesn't count as a choice.
+- When the field above changes (a department and its categories), the list is looked at again: one choice fills itself, several leave the field open.
+- A saved value that is no longer in the list stays as it is, and the field stays open.
+- Optional fields and filters never fill themselves: the user would send something they didn't choose, or see less data without knowing.
+
+**Where.** `BaseSelect.tsx` (`autoSelectSingle`), `onlyChoice.ts`. A new required field gets the behaviour by adding `autoSelectSingle`. Tests: `BaseSelect.test.tsx`.
+
+**Going back.** Remove `autoSelectSingle` from a field, or from `BaseSelect` for all of them.
 
 <a id="cc-13"></a>
 ## CC-13 · Who carries out a work order

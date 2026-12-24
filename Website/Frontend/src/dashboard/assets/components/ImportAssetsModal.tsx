@@ -160,6 +160,7 @@ export default function ImportAssetsModal({ params }: ImportAssetsModalProps) {
               <PermissionGuard permission="sites.view_list">
                 {!id && (
                   <BaseSelect
+                    autoSelectSingle
                     options={siteOptions}
                     label={t("modals.import_assets.site_selection")}
                     placeholder={t("modals.form.site_placeholder")}

@@ -37,6 +37,7 @@ export default function DepartmentSettingsFields({ control, register, errors, as
             rules={{ required: t("departments.form.company_required") }}
             render={({ field }) => (
               <BaseSelect
+                autoSelectSingle
                 loading={loadingCompanies}
                 variant="subtle"
                 placeholder={t("departments.form.company_placeholder")}

@@ -1,7 +1,8 @@
 // dropdown list component
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useRef, useState, useMemo, useEffect } from "react";
+import { useRef, useState, useMemo, useEffect, useEffectEvent } from "react";
 
+import { isBlankValue, onlyChoice } from "./onlyChoice";
 import {
   createListCollection,
   HStack,
@@ -28,6 +29,11 @@ interface BaseSelectProps extends Omit<
   placeholder?: string;
   loading?: boolean;
   value?: (string | number)[];
+  /**
+   * For a required field only (CC-26): when the list holds one choice, it is picked by itself
+   * and the field is dimmed. Never on a filter or an optional field.
+   */
+  autoSelectSingle?: boolean;
 }
 
 export default function BaseSelect({
@@ -37,8 +43,29 @@ export default function BaseSelect({
   icon,
   loading,
   value,
+  autoSelectSingle = false,
   ...props
 }: BaseSelectProps) {
+  const only =
+    autoSelectSingle && !loading && !props.disabled ? onlyChoice(options) : null;
+  const onlyValue = only ? String(only.value) : null;
+  const picked = (value ?? []).filter((v) => !isBlankValue(v)).map(String);
+  const waitsForOnly = onlyValue !== null && picked.length === 0;
+  // A saved value that is not in the list stays as it is, and the field stays open.
+  const lockedToOnly = onlyValue !== null && picked.length === 1 && picked[0] === onlyValue;
+
+  const pickOnly = useEffectEvent(() => {
+    if (!only) return;
+    props.onValueChange?.({ value: [String(only.value)], items: [only] });
+  });
+
+  useEffect(() => {
+    if (!waitsForOnly) return;
+    // After the form's own effects: some clear a field when the one above it changes.
+    const timer = setTimeout(() => pickOnly());
+    return () => clearTimeout(timer);
+  }, [waitsForOnly, onlyValue]);
+
   const [inputValue, setInputValue] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -80,6 +107,7 @@ export default function BaseSelect({
       <Combobox.Root
         key={`${value?.[0] ?? "empty"}-${selectedItem?.label ?? ""}`}
         {...props}
+        disabled={props.disabled || lockedToOnly}
         collection={collection}
         value={value as string[]}
         inputValue={inputValue}

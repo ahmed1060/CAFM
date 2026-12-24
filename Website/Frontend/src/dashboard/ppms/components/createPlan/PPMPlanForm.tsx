@@ -466,6 +466,7 @@ export default function PPMPlanForm({
                   label={t("form.target_site")}
                   error={errors.site_id?.message}>
                   <BaseSelect
+                    autoSelectSingle
                     placeholder={t("form.site_placeholder")}
                     options={siteOptions}
                     loading={isLoadingSites}
@@ -485,6 +486,7 @@ export default function PPMPlanForm({
                   label={t("form.department")}
                   error={errors.department_id?.message}>
                   <BaseSelect
+                    autoSelectSingle
                     placeholder={t("form.department_placeholder")}
                     options={departmentOptions}
                     loading={isLoadingDepartments}

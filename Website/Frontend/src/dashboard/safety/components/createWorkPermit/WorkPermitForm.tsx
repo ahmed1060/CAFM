@@ -241,6 +241,7 @@ export default function WorkPermitForm({
                   }}
                   render={({ field }) => (
                     <BaseSelect
+                      autoSelectSingle
                       name={field.name}
                       options={siteOptions}
                       loading={isLoadingSites}
@@ -298,6 +299,7 @@ export default function WorkPermitForm({
                     label={t("create_work_permit.tasks.work_type")}
                     error={errors.asset_category_id?.message}>
                     <BaseSelect
+                      autoSelectSingle
                       placeholder={t("create_work_permit.tasks.work_type")}
                       options={categoryOptions || []}
                       loading={isLoadingCategories}

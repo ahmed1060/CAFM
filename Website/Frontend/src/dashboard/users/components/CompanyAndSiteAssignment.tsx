@@ -108,6 +108,7 @@ export default function CompanyAndSiteAssignment({
             render={({ field }) => (
               <VStack w="full" align="start" gap="1">
                 <BaseSelect
+                  autoSelectSingle={!isEditMode}
                   options={[
                     {
                       label: t("add_user.company_site.select_company", {
@@ -153,6 +154,7 @@ export default function CompanyAndSiteAssignment({
               render={({ field }) => (
                 <VStack w="full" align="start" gap="1">
                   <BaseSelect
+                    autoSelectSingle={!isEditMode}
                     multiple
                     options={siteOptions}
                     placeholder={t("add_user.company_site.select_site", {

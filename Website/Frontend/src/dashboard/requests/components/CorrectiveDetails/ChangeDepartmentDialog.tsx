@@ -45,6 +45,7 @@ export function ChangeDepartmentDialog({ request, onClose }: ChangeDepartmentDia
       <VStack align="stretch" gap={4}>
         <BaseField label={t("corrective.create.form.department")} required>
           <BaseSelect
+            autoSelectSingle
             loading={isLoading}
             placeholder={t("corrective.create.form.placeholders.select_department")}
             options={others.map((dep) => ({
@@ -61,6 +62,7 @@ export function ChangeDepartmentDialog({ request, onClose }: ChangeDepartmentDia
         {categories.length > 0 && (
           <BaseField label={t("corrective.create.form.category")} required>
             <BaseSelect
+              autoSelectSingle
               placeholder={t("corrective.create.form.placeholders.select_category")}
               options={categories.map((category) => ({
                 label: localizedName(category.name, i18n.language),

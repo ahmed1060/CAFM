@@ -251,6 +251,7 @@ export default function AssignToAssetsSection({
                     helperText={isEdit ? undefined : t("assign_assets.sites_hint")}
                     error={errors.site_ids?.message}>
                     <BaseSelect
+                      autoSelectSingle={isEdit}
                       multiple
                       options={siteOptions}
                       placeholder={t("assign_assets.select_sites")}

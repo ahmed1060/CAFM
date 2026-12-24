@@ -109,6 +109,7 @@ export default function StepOne({ isEdit = false }: { isEdit?: boolean }) {
             label={t("modals.form.category")}
             error={errors.category_id?.message}>
             <BaseSelect
+              autoSelectSingle
               loading={isFetchingCategories}
               options={categoriesOptions || []}
               placeholder={t("modals.form.category_placeholder")}
@@ -208,6 +209,7 @@ export default function StepOne({ isEdit = false }: { isEdit?: boolean }) {
               helperText={isEdit ? t("modals.form.site_locked") : undefined}
               error={errors.site_id?.message}>
               <BaseSelect
+                autoSelectSingle
                 loading={isFetchingSites}
                 options={sitesOptions || []}
                 placeholder={t("modals.form.site_placeholder")}

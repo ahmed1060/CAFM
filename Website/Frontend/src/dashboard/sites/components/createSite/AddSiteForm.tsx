@@ -265,6 +265,7 @@ export default function AddSiteForm({ onSuccess, onCancel }: AddSiteFormProps) {
                 error={errors.company_id?.message}
                 invalid={!!errors.company_id}>
                 <BaseSelect
+                  autoSelectSingle
                   options={companyOptions}
                   placeholder={t("form.company")}
                   loading={isLoadingCompanies}

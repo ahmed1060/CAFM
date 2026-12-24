@@ -218,6 +218,7 @@ export default function DetailInputs() {
             label={t("corrective.create.form.department")}
             error={errors.department_id?.message}>
             <BaseSelect
+              autoSelectSingle
               loading={loadingDepartments}
               placeholder={t(
                 "corrective.create.form.placeholders.select_department",
@@ -251,6 +252,7 @@ export default function DetailInputs() {
               label={t("corrective.create.form.category")}
               error={errors.department_category_id?.message}>
               <BaseSelect
+                autoSelectSingle
                 placeholder={t("corrective.create.form.placeholders.select_category")}
                 options={categoryOptions}
                 value={field.value ? [String(field.value)] : []}
@@ -315,6 +317,7 @@ export default function DetailInputs() {
               label={t("corrective.create.form.all_sites")}
               error={errors.site_id?.message}>
               <BaseSelect
+                autoSelectSingle
                 loading={isFetchingSites}
                 placeholder={t(
                   "corrective.create.form.placeholders.select_site",
