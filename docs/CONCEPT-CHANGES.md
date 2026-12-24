@@ -667,7 +667,7 @@ Branch ─> pull request into v2 ─> checks (CI) ─> review and merge ─> dep
 <a id="cc-29"></a>
 ## CC-29 · What the mobile app shows an admin and a client
 
-**Changed** 24 Dec 2026 (MOB-15, PR 102), found by Moez's phone test. 🟢 App only.
+**Changed** 24 Dec 2026 (MOB-15, PR 102), found by the phone test of app 1.1.9 (17). 🟢 App only.
 
 **Before.** An admin's tabs were Home, Sites, Analytics and Settings, filled with invented users, sites and numbers, and the admin could not sign out. A client had a Support tab with nothing in it. The Security page had a two-step sign-in switch, "changed 2 months ago" and Revoke, which did nothing; the manager's pages showed invented figures and the technician a made-up rating.
 
