@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:injectable/injectable.dart';
+import 'package:tameer_client/core/utils/enum_catalog.dart';
 import 'package:tameer_client/core/utils/response_extension.dart';
 import 'package:tameer_client/domain/entities/general_response.dart';
 import 'package:tameer_client/domain/entities/notification/notification_count_response.dart';
@@ -44,6 +45,10 @@ abstract class AuthRepository {
 
   /// Registers this device's push token for the signed-in user (best effort).
   Future<void> registerDeviceToken();
+
+  /// Shows the server's fixed lists as last saved, then reads them again (best effort: when it
+  /// fails the app goes on with its own lists).
+  Future<void> loadEnumCatalog();
 
   /// Removes this device's push token at sign-out (best effort).
 
@@ -162,6 +167,20 @@ class AuthRepositoryImpl extends AuthRepository {
     final body = _deviceTokenBody();
     if (body == null || _localGateway.getToken().isEmpty) return;
     await _remoteGateway.registerDeviceToken(body).getDateOrThrowException();
+  }
+
+  @override
+  Future<void> loadEnumCatalog() async {
+    EnumCatalog.instance.update(_localGateway.getEnumCatalog());
+    if (_localGateway.getToken().isEmpty) return;
+    try {
+      final catalog = await _remoteGateway.getEnumCatalog().getDateOrThrowException();
+      if (catalog.groups.isEmpty) return;
+      EnumCatalog.instance.update(catalog);
+      await _localGateway.saveEnumCatalog(catalog);
+    } catch (_) {
+      // Offline, or a server from before this endpoint.
+    }
   }
 
   @override

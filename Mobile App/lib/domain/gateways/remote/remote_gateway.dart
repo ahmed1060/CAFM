@@ -2,6 +2,7 @@ import 'package:auto_route/annotations.dart';
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 import 'package:tameer_client/core/utils/app_constants.dart';
+import 'package:tameer_client/domain/entities/enum_catalog_response.dart';
 import 'package:tameer_client/domain/entities/general_response.dart';
 import 'package:tameer_client/domain/entities/manager/assets_categories_reponse.dart';
 import 'package:tameer_client/domain/entities/manager/manager_analytices_response.dart';
@@ -301,6 +302,10 @@ abstract class RemoteGateway {
   ////// Manager
   @GET("${AppConstants.prefix}/manager/home")
   Future<HttpResponse<ManagerHomeData>> getManagerHomeData();
+
+  // Every fixed list (statuses, types, priorities …) with its names (CLS-12, IC-15).
+  @GET("${AppConstants.prefix}/meta/enums")
+  Future<HttpResponse<EnumCatalogResponse>> getEnumCatalog();
 
   @GET("${AppConstants.prefix}/asset-categories?level=category")
   Future<HttpResponse<AssetsCategoriesReponse>> getAssetsCategories();

@@ -147,6 +147,16 @@ String? enumLabel(AppLocalizations l10n, Object value) {
       return l10n.enumMaintenanceCategoryFireAlarm;
     case MaintenanceCategoryEnum.hvac:
       return l10n.enumMaintenanceCategoryHvac;
+    case FrequencyEnum.daily:
+      return l10n.enumFrequencyDaily;
+    case FrequencyEnum.weekly:
+      return l10n.enumFrequencyWeekly;
+    case FrequencyEnum.monthly:
+      return l10n.enumFrequencyMonthly;
+    case FrequencyEnum.quarterly:
+      return l10n.enumFrequencyQuarterly;
+    case FrequencyEnum.yearly:
+      return l10n.enumFrequencyYearly;
   }
   return null;
 }

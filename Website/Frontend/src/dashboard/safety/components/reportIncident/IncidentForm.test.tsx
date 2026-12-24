@@ -2,6 +2,7 @@ import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
+import { setEnumCatalog } from "@/core/utils/enumCatalog";
 import IncidentForm from "./IncidentForm";
 
 // CLS-05 / IC-12: the type carries the classification, and an incident can name a building, a
@@ -164,6 +165,13 @@ const fillNew = () => {
 };
 
 describe("the incident's type and classification", () => {
+  it("offers a type that only the server knows, and asks for its classification", () => {
+    setEnumCatalog({ incident_type: [{ id: "Flood", name: { en: "Flood water", ar: "فيضان" } }] });
+    fillNew();
+    press("Flood water");
+    expect(screen.getByRole("button", { name: "incidents.classifications.6" })).toBeTruthy();
+  });
+
   it("sends the classification the type carries, without asking for it", async () => {
     const form = fillNew();
     press("incidents.types.leak");

@@ -373,6 +373,10 @@ enum WorkOrderStatusEnum with LocalizedEnumMixin {
 
   static WorkOrderStatusEnum fromId(int id) =>
       values.firstWhere((e) => e.id == id, orElse: () => submitted);
+
+  /// Null for a status this build doesn't know.
+  static WorkOrderStatusEnum? fromIdOrNull(int? id) =>
+      values.where((e) => e.id == id).firstOrNull;
 }
 
 enum WorkOrderPriorityEnum with LocalizedEnumMixin {
@@ -392,6 +396,33 @@ enum WorkOrderPriorityEnum with LocalizedEnumMixin {
     required this.name,
     required this.nameAr,
   });
+
+  static WorkOrderPriorityEnum? fromIdOrNull(int? id) =>
+      values.where((e) => e.id == id).firstOrNull;
+}
+
+/// How often a PPM plan runs.
+enum FrequencyEnum with LocalizedEnumMixin {
+  daily(id: 1, name: 'DAILY', nameAr: 'يومي'),
+  weekly(id: 2, name: 'WEEKLY', nameAr: 'أسبوعي'),
+  monthly(id: 3, name: 'MONTHLY', nameAr: 'شهري'),
+  quarterly(id: 4, name: 'QUARTERLY', nameAr: 'ربع سنوي'),
+  yearly(id: 5, name: 'YEARLY', nameAr: 'سنوي');
+
+  final int id;
+  @override
+  final String name;
+  @override
+  final String nameAr;
+
+  const FrequencyEnum({
+    required this.id,
+    required this.name,
+    required this.nameAr,
+  });
+
+  static FrequencyEnum? fromIdOrNull(int? id) =>
+      values.where((e) => e.id == id).firstOrNull;
 }
 
 enum WorkOrderTypeEnum with LocalizedEnumMixin {

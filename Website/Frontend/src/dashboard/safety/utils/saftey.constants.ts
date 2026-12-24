@@ -1,3 +1,5 @@
+import { labelled } from "@/core/utils/enumLabels";
+
 export const severityMap: Record<number, { name: string; color: string }> = {
   1: { name: "minor", color: "yellow" },
   2: { name: "moderate", color: "orange" },
@@ -54,11 +56,41 @@ export const incidentTypeKey = (type?: string | null) =>
     ? `incidents.types.${type.toLowerCase().replace(/\s+/g, "_")}`
     : null;
 
-export const safetyCategoryOptions = [
-  { value: 1, label: "pre_work", color: "blue" },
-  { value: 2, label: "active_work", color: "green" },
-  { value: 3, label: "post_work", color: "orange" },
-  { value: 4, label: "equipment_tools", color: "red" },
-  { value: 5, label: "safety_isolation", color: "purple" },
-  { value: 6, label: "emergency", color: "yellow" },
-];
+/** The types as options; one that only the server knows is added at the end (CLS-12). */
+export const incidentTypeOptions = labelled(
+  "incident_type",
+  Object.keys(incidentTypeClassification).map((value) => ({ value, label: value })),
+);
+
+export const safetyCategoryOptions = labelled("safety_category", [
+  { value: 1, label: "Pre Work", color: "blue" },
+  { value: 2, label: "Active Work", color: "green" },
+  { value: 3, label: "Post Work", color: "orange" },
+  { value: 4, label: "Equipment & Tools", color: "red" },
+  { value: 5, label: "Safety Isolation", color: "purple" },
+  { value: 6, label: "Emergency", color: "yellow" },
+]);
+
+export const incidentSeverityOptions = labelled("incident_severity", [
+  { value: "1", label: "Minor" },
+  { value: "2", label: "Moderate" },
+  { value: "3", label: "Serious" },
+  { value: "4", label: "Critical" },
+]);
+
+export const incidentStatusOptions = labelled("incident_status", [
+  { value: "1", label: "Reported" },
+  { value: "2", label: "Investigating" },
+  { value: "3", label: "Resolved" },
+  { value: "4", label: "Closed" },
+]);
+
+export const incidentClassificationOptions = labelled("incident_classification", [
+  { value: "1", label: "Personnel" },
+  { value: "2", label: "Equipment Asset" },
+  { value: "3", label: "Environment" },
+  { value: "4", label: "Process Deviation" },
+  { value: "5", label: "Property Damage" },
+  { value: "6", label: "Security" },
+  { value: "7", label: "Near Miss" },
+]);

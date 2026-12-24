@@ -19,4 +19,17 @@ class WorkingHoursTypeEnum
     {
         return self::all();
     }
+
+    /**
+     * Labels for API / UI (value => label).
+     *
+     * @return array<int, string>
+     */
+    public static function labels(): array
+    {
+        return [
+            self::HOURS_24 => '24 Hours',
+            self::SHIFT_BASED => 'Shift Based',
+        ];
+    }
 }

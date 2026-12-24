@@ -31,9 +31,11 @@ import type { IncidentFormValues } from "../../types/safety.types";
 import {
   incidentTypeClassification,
   incidentTypeKey,
+  incidentTypeOptions,
 } from "../../utils/saftey.constants";
 import IncidentClassificationField from "./IncidentClassificationField";
 import IncidentLinkFields from "./IncidentLinkFields";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 import { usePermissions } from "@/core/hooks/usePermissions";
 
 interface IncidentFormProps {
@@ -98,12 +100,15 @@ export default function IncidentForm({
 
   // incident types: the server's list, plus the type an old incident was saved with
   const savedType = incidentData?.data?.data?.type;
+  const typeOptions = useEnumOptions(incidentTypeOptions);
   const incidentTypes = [
-    ...Object.keys(incidentTypeClassification),
-    ...(savedType && !(savedType in incidentTypeClassification) ? [savedType] : []),
-  ].map((value) => {
+    ...typeOptions,
+    ...(savedType && !typeOptions.some(({ value }) => value === savedType)
+      ? [{ value: savedType, label: savedType }]
+      : []),
+  ].map(({ value, label }) => {
     const key = incidentTypeKey(value);
-    return { value, label: key ? t(key) : value };
+    return { value, label: key ? t(key) : label };
   });
 
   // The type carries its classification; "Other" starts empty. Going back to the type the

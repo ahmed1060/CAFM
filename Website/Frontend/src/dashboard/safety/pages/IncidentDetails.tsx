@@ -38,11 +38,13 @@ import {
   incidentTypeKey,
 } from "../utils/saftey.constants";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { useEnumLabel } from "@/core/hooks/useEnumLabels";
 
 export default function IncidentDetails() {
   const { checkPermission } = usePermissions();
   const { id } = useParams<{ id: string }>();
   const { t, i18n } = useTranslation("safety");
+  const enumLabel = useEnumLabel();
   const { data, isLoading } = useGetIncidentDetails(id!);
   const incident = data?.data?.data;
   const currentLang = i18n.language === "ar" ? "ar" : "en";
@@ -240,7 +242,7 @@ export default function IncidentDetails() {
                         size="lg"
                         px={3}
                         py={1}>
-                        {t(`incidents.statuses.${incident.status}`)}
+                        {enumLabel("incident_status", incident.status)}
                       </Badge>
                     </VStack>
                     <VStack align="end" gap={0}>
@@ -258,7 +260,7 @@ export default function IncidentDetails() {
                         size="lg"
                         px={3}
                         py={1}>
-                        {t(`incidents.severities.${incident.severity}`)}
+                        {enumLabel("incident_severity", incident.severity)}
                       </Badge>
                     </VStack>
                   </HStack>
@@ -271,7 +273,7 @@ export default function IncidentDetails() {
                       mb={1}>
                       {t("report_incident.fields.type")}
                     </Text>
-                    <Text fontWeight="medium">{typeKey ? t(typeKey) : incident.type}</Text>
+                    <Text fontWeight="medium">{typeKey ? t(typeKey) : enumLabel("incident_type", incident.type, incident.type)}</Text>
                   </Box>
                   <Box>
                     <Text
@@ -291,9 +293,7 @@ export default function IncidentDetails() {
                         }
                       />
                       <Text fontWeight="medium">
-                        {t(
-                          `incidents.classifications.${incident.classification}`,
-                        )}
+                        {enumLabel("incident_classification", incident.classification)}
                       </Text>
                     </HStack>
                   </Box>

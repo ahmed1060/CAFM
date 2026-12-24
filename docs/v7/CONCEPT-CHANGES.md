@@ -39,6 +39,7 @@ A work order In progress or On hold ─> the machine shows Under maintenance ─
 | [IC-10](#ic-10) | Who may use the mobile app | 22 Dec 2026 | 🟢 |
 | [IC-11](#ic-11) | Which machines a client may put on a request | 24 Dec 2026 | 🟢 |
 | [IC-12](#ic-12) | An incident's type, classification and place (whole system, Facility too) | 25 Dec 2026 | 🟢 |
+| [IC-15](#ic-15) | Where the names of statuses and types come from | 25 Dec 2026 | 🟢 |
 
 ---
 
@@ -251,6 +252,25 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 
 **Data.** Nothing old is rewritten. An incident saved before keeps its type, even a free-text one, and its classification, even if the type now carries another; the web form shows the difference with a **Correct it** button. Changing the type sets the new classification. Old incidents have no machine, building or floor. Phones with an older build keep working: the server turns the classification they send into its type (Personnel becomes Safety Incident, Equipment Asset becomes Equipment Failure, and so on).
 
-**Where.** `IncidentTypeEnum::classificationMap()`; `IncidentService` create and update; `IncidentLinks`; `IncidentController::storeMobile`; `/assets/options` and `/assets/lookup` with `for=incident`; `IncidentTemplateImport`; the web `IncidentForm.tsx`, `IncidentClassificationField.tsx`, `IncidentLinkFields.tsx`; the app's `IncidentTypeEnum` and `create_incident_page.dart`; migration `2026_12_25_100000_add_asset_and_location_to_incidents`.
+**Where.** `IncidentTypeEnum::classificationMap()`; the web adds a type that only the server knows from the `incident_type` list of `/meta/enums` (IC-15); `IncidentService` create and update; `IncidentLinks`; `IncidentController::storeMobile`; `/assets/options` and `/assets/lookup` with `for=incident`; `IncidentTemplateImport`; the web `IncidentForm.tsx`, `IncidentClassificationField.tsx`, `IncidentLinkFields.tsx`; the app's `IncidentTypeEnum` and `create_incident_page.dart`; migration `2026_12_25_100000_add_asset_and_location_to_incidents`.
 
 **Going back.** Revert the branch. Rolling the migration back drops the three links, so any chosen since are lost; types and classifications stay, and an incident saved with one of the five new types shows that word as it is.
+
+<a id="ic-15"></a>
+## IC-15 · Where the names of statuses and types come from
+
+**Changed** 25 Dec 2026 (CLS-12, plan step 2.A.1). 🟢 This one is for **both** domains.
+
+**Before.** The server, the web and the app each had their own copy of every fixed list (statuses, priorities, types, frequencies). A value added on the server showed on the web as a raw key, and in the app as another value's name: an unknown status read "Submitted", an unknown priority "Low". Several web copies had drifted from the server.
+
+**Now.** The server gives every list in one answer, `GET /api/v1/meta/enums`: each value's id with its English and Arabic name. The web and the app find a name by the **id**: their own translation first, then the server's name for a value they don't know, then "—". They never show another value's name. The lists are read after sign-in; the app keeps the last copy for a start without a connection.
+
+**Why.** Adding a value is now one change on the server, and an app already on a phone shows it with no new release.
+
+**What a Facility user notices.** No name or rule changed, but wrong ones now read right. Web: the site filters, site contract and working hours, user, asset and PPM statuses read in Arabic too; the contract type on a client's page is the saved one; a site's third and fourth status no longer read "Inactive"; an overdue PPM shows its status. App: a PPM plan's frequency is a word, not "frequency: 4"; the request filter offers Overdue; work with no priority shows "—" where it used to say "Low".
+
+**Data.** None. No migration.
+
+**Where.** Server: `app/Support/EnumCatalog.php`, `EnumCatalogController`; a new enum is added to that one list. Web: `core/hooks/useEnumLabels.ts`, `core/utils/enumLabels.ts` and `enumCatalog.ts`. App: `core/utils/enum_catalog.dart`, `AuthRepository.loadEnumCatalog`. `/service-types` and `/company-industries` stay for app builds from before this.
+
+**Going back.** Remove the call to `/meta/enums` in the web and the app: every value they know today keeps its name.

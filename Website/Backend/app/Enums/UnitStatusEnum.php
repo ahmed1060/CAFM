@@ -18,4 +18,17 @@ class UnitStatusEnum
             self::INACTIVE,
         ];
     }
+
+    /**
+     * Labels for API / UI (value => label).
+     *
+     * @return array<int, string>
+     */
+    public static function labels(): array
+    {
+        return [
+            self::ACTIVE => 'Active',
+            self::INACTIVE => 'Inactive',
+        ];
+    }
 }

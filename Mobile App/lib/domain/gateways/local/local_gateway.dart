@@ -13,11 +13,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/network_debug_status.dart';
 import '../../../core/utils/app_constants.dart';
 import '../../entities/auth/login_response.dart';
+import '../../entities/enum_catalog_response.dart';
 
 const String TOKEN_KEY = "token_key";
 const String REFRESH_TOKEN_KEY = "refresh_token_key";
 const String FCM_TOKEN_KEY = "fcm_token_key";
 const String USER_KEY = "user_key";
+const String ENUM_CATALOG_KEY = "enum_catalog";
 const String CLIENT_ONBOARDING_COMPLETED_KEY = "client_onboarding_completed";
 const String STAFF_ONBOARDING_COMPLETED_KEY = "staff_onboarding_completed";
 
@@ -91,6 +93,11 @@ abstract class LocalGateway {
   bool isStaffOnboardingCompleted();
 
   FutureOr setStaffOnboardingCompleted(bool value);
+
+  /// The server's fixed lists as last read, for a start without a connection (CLS-12).
+  EnumCatalogResponse getEnumCatalog();
+
+  Future<void> saveEnumCatalog(EnumCatalogResponse catalog);
 }
 
 @Singleton(as: LocalGateway)
@@ -282,5 +289,26 @@ class LocalGatewayImpl extends LocalGateway {
   @override
   FutureOr setStaffOnboardingCompleted(bool value) async {
     await _sharedPreferences.setBool(STAFF_ONBOARDING_COMPLETED_KEY, value);
+  }
+
+  @override
+  EnumCatalogResponse getEnumCatalog() {
+    try {
+      final saved = jsonDecode(
+        _sharedPreferences.getString(ENUM_CATALOG_KEY) ?? "{}",
+      );
+      if (saved is Map<String, dynamic>) return EnumCatalogResponse.fromJson(saved);
+    } on FormatException {
+      // A damaged copy counts as none; the next start reads the lists again.
+    }
+    return const EnumCatalogResponse();
+  }
+
+  @override
+  Future<void> saveEnumCatalog(EnumCatalogResponse catalog) async {
+    await _sharedPreferences.setString(
+      ENUM_CATALOG_KEY,
+      jsonEncode(catalog.toJson()),
+    );
   }
 }

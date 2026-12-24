@@ -28,25 +28,22 @@ export const siteDomainOptions: BaseSelectOptionsType[] = labelled("site_domain"
   { label: "Facility and Industrial", value: "3" },
 ]);
 
-export const contractTypeOptions: BaseSelectOptionsType[] = [
-  { label: "Basic Support", value: "1" },
-  { label: "Standard Support", value: "2" },
-  { label: "Premium Support", value: "3" },
-  { label: "Extended Hours Support", value: "4" },
-  { label: "24/7 Critical Support", value: "5" },
-];
+// The ids are the server's (ContractTypeEnum): this list used to have its own, and showed the
+// wrong contract on the client's page (CLS-12).
+export const contractTypeOptions: BaseSelectOptionsType[] = labelled("contract_type", [
+  { label: "Standard Support", value: "1" },
+  { label: "Premium Support", value: "2" },
+  { label: "Basic Support", value: "3" },
+  { label: "Custom", value: "4" },
+]);
 
-export const serviceTypeOptions: BaseSelectOptionsType[] = labelled("service_type", [
-  { label: "Maintenance", value: "1" },
-  { label: "Cleaning", value: "2" },
-  { label: "Pest Control", value: "3" },
-  { label: "Landscape", value: "4" },
-  { label: "Security", value: "5" },
-  { label: "Transportation", value: "6" },
+export const workingHoursTypeOptions: BaseSelectOptionsType[] = labelled("working_hours_type", [
+  { label: "Hours", value: "1" },
+  { label: "Shift Based", value: "2" },
 ]);
 
 export const slaPriorityOptions: (BaseSelectOptionsType & { color: string })[] =
-  labelled("sla_priority", [
+  labelled("work_order_priority", [
     { label: "Emergency", value: "1", color: "red" },
     { label: "High", value: "2", color: "orange" },
     { label: "Medium", value: "3", color: "yellow" },
