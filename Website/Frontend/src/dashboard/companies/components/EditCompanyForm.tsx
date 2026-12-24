@@ -25,9 +25,12 @@ import { useEditCompany } from "../hooks/companiesMutations";
 import { useMemo } from "react";
 import { useGetAllUsers } from "@/dashboard/users/hooks/usersQueries";
 import { useNavigate } from "react-router";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 export default function EditCompanyForm({ company }: { company: CompanyType }) {
   const { t } = useTranslation(["companies", "validation"]);
+  const companyTypes = useEnumOptions(companyTypeOptions);
+  const companyIndustries = useEnumOptions(companyIndustryOptions);
   const dispatch = useAppDispatch();
   const { mutate } = useEditCompany();
   const navigate = useNavigate();
@@ -65,24 +68,6 @@ export default function EditCompanyForm({ company }: { company: CompanyType }) {
       enable_procurement_integration: company?.enable_procurement_integration,
     },
   });
-  const translatedCompanyTypeOptions = useMemo(
-    () =>
-      companyTypeOptions.map((opt) => ({
-        ...opt,
-        label: t(("types." + opt.value) as any),
-      })),
-    [t],
-  );
-
-  const translatedCompanyIndustryOptions = useMemo(
-    () =>
-      companyIndustryOptions.map((opt) => ({
-        ...opt,
-        label: t(("industries." + opt.value) as any),
-      })),
-    [t],
-  );
-
   const onSubmit = (data: any) => {
     dispatch(setIsSubmitting(true));
     mutate(
@@ -127,7 +112,7 @@ export default function EditCompanyForm({ company }: { company: CompanyType }) {
                     error={errors.type?.message}
                     invalid={!!errors.type}>
                     <BaseSelect
-                      options={translatedCompanyTypeOptions}
+                      options={companyTypes}
                       value={[field.value?.toString()]}
                       onValueChange={(e) => field.onChange(e.value[0])}
                     />
@@ -146,7 +131,7 @@ export default function EditCompanyForm({ company }: { company: CompanyType }) {
                     error={errors.industry?.message}
                     invalid={!!errors.industry}>
                     <BaseSelect
-                      options={translatedCompanyIndustryOptions}
+                      options={companyIndustries}
                       placeholder={t("table.industry")}
                       value={[field.value?.toString()]}
                       onValueChange={(e) => field.onChange(e.value[0])}

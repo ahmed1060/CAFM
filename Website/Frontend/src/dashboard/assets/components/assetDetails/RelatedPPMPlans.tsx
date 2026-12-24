@@ -4,6 +4,7 @@ import type { AssetsType } from "../../types/assets.types";
 import { ppmsStatusOptions } from "@/dashboard/ppms/utils/ppms.constants";
 import { useTranslation } from "react-i18next";
 import { VirtualizedList } from "@/core/utils/VirtualizedList";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 export default function RelatedPPMPlans({
   ppmPlans,
@@ -11,6 +12,7 @@ export default function RelatedPPMPlans({
   ppmPlans: AssetsType["ppm_plans"];
 }) {
   const { t, i18n } = useTranslation("assets");
+  const planStatuses = useEnumOptions(ppmsStatusOptions);
   const currentLang = (i18n.language || "en") as "en" | "ar";
 
   return (
@@ -25,7 +27,7 @@ export default function RelatedPPMPlans({
           height={300}
           itemHeight={20}
           renderItem={(plan) => {
-            const status = ppmsStatusOptions.find(
+            const status = planStatuses.find(
               (s) => s.value === plan.status,
             );
             return (

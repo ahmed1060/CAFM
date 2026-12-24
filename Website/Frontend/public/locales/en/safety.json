@@ -5,17 +5,7 @@
       "select": "Select permit type",
       "filter": "Filter by Permit Type",
       "all": "All Permit Types",
-      "not_set": "Not set",
-      "types": {
-        "hot_work": "Hot Work",
-        "confined_space_entry": "Confined Space Entry",
-        "working_at_heights": "Working at Heights",
-        "electrical_work": "Electrical Work",
-        "excavation": "Excavation",
-        "chemical_handling": "Chemical Handling",
-        "heavy_lifting": "Heavy Lifting",
-        "general_maintenance": "General Maintenance"
-      }
+      "not_set": "Not set"
     },
     "header": {
       "title": "Work Permits",
@@ -218,7 +208,6 @@
       "done_button": "Done"
     }
   },
-
   "create_work_permit": {
     "asset_category": "Asset Category",
     "title": "Create Work Permit",

@@ -16,8 +16,8 @@ import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { Tooltip } from "@/core/components/ui/tooltip";
 import { a11yLabel } from "@/core/utils/a11y";
-import { safetyCategoryOptions } from "../utils/saftey.constants";
 import PermitTypeBadge from "./PermitTypeBadge";
+import { enumLabel } from "@/core/utils/enumLabels";
 
 export default function WorkPermitTable({
   items,
@@ -99,14 +99,11 @@ export default function WorkPermitTable({
     {
       id: "category",
       name: t("work_permit.table.category"),
-      render: (item) => {
-        const categoryName = safetyCategoryOptions.find((option) => option.value === item.category_id)?.label;
-        return (
-          <Badge variant="outline" colorPalette={"gray"}>
-            {categoryName ? t(`work_permit.filters.categories.${categoryName}`) : item.category}
-          </Badge>
-        );
-      },
+      render: (item) => (
+        <Badge variant="outline" colorPalette={"gray"}>
+          {enumLabel("safety_category", item.category_id, item.category)}
+        </Badge>
+      ),
     },
     {
       id: "site",

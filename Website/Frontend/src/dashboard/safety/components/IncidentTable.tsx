@@ -21,6 +21,7 @@ import { Tooltip } from "@/core/components/ui/tooltip";
 
 import moment from "moment";
 import { a11yLabel } from "@/core/utils/a11y";
+import { enumLabel } from "@/core/utils/enumLabels";
 
 export default function IncidentTable({
   items,
@@ -117,8 +118,7 @@ export default function IncidentTable({
           colorPalette={
             classificationMap[Number(item.classification)]?.color || "gray"
           }>
-          {t(`incidents.classifications.${Number(item.classification)}`) ||
-            "- - -"}
+          {enumLabel("incident_classification", item.classification, "- - -")}
         </Badge>
       ),
     },
@@ -127,7 +127,7 @@ export default function IncidentTable({
       name: t("incidents.table.severity"),
       render: (item) => (
         <Badge colorPalette={severityMap[item.severity]?.color || "gray"}>
-          {t(`incidents.severities.${Number(item.severity)}`) || "- - -"}
+          {enumLabel("incident_severity", item.severity, "- - -")}
         </Badge>
       ),
     },
@@ -136,7 +136,7 @@ export default function IncidentTable({
       name: t("incidents.table.status"),
       render: (item) => (
         <Badge colorPalette={statusMap[Number(item.status)]?.color || "gray"}>
-          {t(`incidents.statuses.${Number(item.status)}`) || "- - -"}
+          {enumLabel("incident_status", item.status, "- - -")}
         </Badge>
       ),
     },

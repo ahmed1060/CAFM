@@ -35,6 +35,7 @@ import ExportButton from "@/core/components/ui/buttons/ExportButton";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 import { a11yLabel } from "@/core/utils/a11y";
+import { enumLabel } from "@/core/utils/enumLabels";
 
 export default function Companies() {
   const { checkPermission } = usePermissions();
@@ -80,7 +81,7 @@ export default function Companies() {
       id: "type",
       name: t("table.type"),
       render: (item) => (
-        <Badge colorPalette="blue">{t(`types.${item.type}`) || "- - -"}</Badge>
+        <Badge colorPalette="blue">{enumLabel("company_type", item.type, "- - -")}</Badge>
       ),
     },
     {
@@ -88,7 +89,7 @@ export default function Companies() {
       name: t("table.industry"),
       render: (item) => (
         <Badge colorPalette="gray">
-          {t(`industries.${item.industry}`) || "- - -"}
+          {enumLabel("company_industry", item.industry, "- - -")}
         </Badge>
       ),
     },

@@ -13,11 +13,11 @@ import { ChangeDepartmentDialog } from "./ChangeDepartmentDialog";
 import { useTranslation } from "react-i18next";
 import { DetailRow } from "./DetailRow";
 import type { CorrectiveRequestType } from "../../types/requests.types";
-import { workOrderTypes } from "../../utils/requests.constants";
 import { localizedName } from "../../hooks/departmentOptionsQuery";
 import { LuArrowRight } from "react-icons/lu";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import RequestMachineRow from "@/dashboard/assets/industrial/RequestMachineRow";
+import { useEnumLabel } from "@/core/hooks/useEnumLabels";
 
 interface MainInfoSectionProps {
   request?: CorrectiveRequestType;
@@ -34,11 +34,8 @@ export const MainInfoSection = ({
 }: MainInfoSectionProps) => {
   const { checkPermission } = usePermissions();
   const { t } = useTranslation("requests");
+  const enumLabel = useEnumLabel();
   const [isChangingDepartment, setIsChangingDepartment] = useState(false);
-  const typeData = workOrderTypes.find(
-    (t) => t.value === String(request?.service_type),
-  );
-
   return (
     <BaseCard>
       <SimpleGrid columns={{ base: 1, md: 2 }} gap={10}>
@@ -53,11 +50,7 @@ export const MainInfoSection = ({
                 value={
                   request?.department
                     ? localizedName(request.department.name, currentLang)
-                    : typeData
-                      ? t(
-                          `corrective.create.types.${typeData.label.toLowerCase().replace(" ", "_")}`,
-                        )
-                      : "- - -"
+                    : enumLabel("service_type", request?.service_type, "- - -")
                 }
                 isLoading={isLoading}
               />
@@ -140,7 +133,7 @@ export const MainInfoSection = ({
                 label={t("corrective.table.status")}
                 value={
                   request?.status
-                    ? t(`corrective.statuses.${request.status}`)
+                    ? t(`corrective.statuses.${request.status}`, { defaultValue: enumLabel("work_order_status", request.status) })
                     : undefined
                 }
                 isLoading={isLoading}

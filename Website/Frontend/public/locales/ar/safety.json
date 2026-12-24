@@ -5,17 +5,7 @@
       "select": "اختر نوع التصريح",
       "filter": "تصفية حسب نوع التصريح",
       "all": "كل أنواع التصاريح",
-      "not_set": "غير محدد",
-      "types": {
-        "hot_work": "أعمال ساخنة",
-        "confined_space_entry": "دخول أماكن مغلقة",
-        "working_at_heights": "العمل على ارتفاعات",
-        "electrical_work": "أعمال كهربائية",
-        "excavation": "حفر",
-        "chemical_handling": "التعامل مع مواد كيميائية",
-        "heavy_lifting": "رفع أحمال ثقيلة",
-        "general_maintenance": "صيانة عامة"
-      }
+      "not_set": "غير محدد"
     },
     "header": {
       "title": "تصاريح العمل",

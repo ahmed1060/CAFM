@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import PermitTypeBadge from "./PermitTypeBadge";
 import ChecklistFrequencies from "@/dashboard/ppms/components/ChecklistFrequencies";
 
-vi.mock("react-i18next", () => ({
+vi.mock("react-i18next", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-i18next")>()),
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }),
 }));
 afterEach(cleanup);
@@ -15,7 +16,7 @@ const show = (ui: React.ReactNode) =>
 describe("PermitTypeBadge (CLS-07)", () => {
   it("names the permit's type in the user's language", () => {
     show(<PermitTypeBadge permit={{ work_type: 2, work_type_label: "Confined Space Entry" }} />);
-    expect(screen.getByText("work_permit.permit_type.types.confined_space_entry")).toBeTruthy();
+    expect(screen.getByText("Confined Space Entry")).toBeTruthy();
   });
 
   it("shows the server's words for a type this build does not know", () => {

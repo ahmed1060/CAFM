@@ -30,6 +30,7 @@ import {
   type PlanFormErrorField,
 } from "../../utils/planFormErrors";
 import { dueDaysFor } from "../../utils/dueDays";
+import { ppmsStatusOptions } from "../../utils/ppms.constants";
 import { useGetAllAssets } from "@/dashboard/assets/hooks/assetsQueries";
 import { useGetTaskGroups } from "@/dashboard/settings/hooks/taskGroupsQueries";
 import {
@@ -51,6 +52,7 @@ import {
 } from "react-icons/lu";
 import { VirtualizedList } from "@/core/utils/VirtualizedList";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 import MachineScheduleFields from "@/dashboard/assets/industrial/MachineScheduleFields";
 import {
   localizedName,
@@ -91,6 +93,7 @@ export default function PPMPlanForm({
   onLoadingChange,
 }: PPMPlanFormProps) {
   const { t, i18n } = useTranslation("ppms");
+  const planStatuses = useEnumOptions(ppmsStatusOptions);
   const currentLang = i18n.language as "en" | "ar";
   const { checkPermission } = usePermissions();
   const { mutate: addPPMPlan, isPending: isAdding } = useAddPPMPlan();
@@ -343,12 +346,7 @@ export default function PPMPlanForm({
     },
   ];
 
-  const statusOptions = [
-    { label: t("statuses.1"), value: "1" },
-    { label: t("statuses.2"), value: "2" },
-    { label: t("statuses.3"), value: "3" },
-    { label: t("statuses.4"), value: "4" },
-  ];
+  const statusOptions = planStatuses.map((opt) => ({ ...opt, value: String(opt.value) }));
 
   const serviceClassOptions = [
     { label: t("form.service_classes.soft"), value: "1" },

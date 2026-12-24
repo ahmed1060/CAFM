@@ -215,6 +215,7 @@ What stands out:
 - **Effort:** S
 
 ### CLS-12 Reference-data endpoints exist but both clients hard-code; unknown ids break the UI
+- **Status:** Fixed on `v7-industrial`, 25 Dec 2026 (`claude/v7-enums-from-api`, IC-15). The `parent_id=1` part was already gone: the app lists the main asset categories and the user picks one.
 - **Class:** I
 - **Severity:** Low (becomes Medium once a value is added; see Extensibility)
 - **Location:**

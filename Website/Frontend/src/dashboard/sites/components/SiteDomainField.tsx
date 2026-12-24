@@ -3,6 +3,7 @@ import { Controller, type Control, type FieldValues, type Path } from "react-hoo
 import BaseField from "@/core/components/ui/form/BaseField";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { siteDomainOptions } from "../utils/sites.constants";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 /**
  * The site's domain (Facility / Industrial / Both), chosen when the site is made (owner
@@ -19,6 +20,7 @@ export default function SiteDomainField<T extends FieldValues>({
   error?: string;
 }) {
   const { t } = useTranslation("sites");
+  const siteDomains = useEnumOptions(siteDomainOptions);
 
   return (
     <Controller
@@ -31,7 +33,7 @@ export default function SiteDomainField<T extends FieldValues>({
           error={error}
           invalid={!!error}>
           <BaseSelect
-            options={siteDomainOptions}
+            options={siteDomains}
             placeholder={t("form.site_domain")}
             value={field.value ? [String(field.value)] : []}
             onValueChange={(e) => field.onChange(e.value[0] ? Number(e.value[0]) : undefined)}

@@ -4,9 +4,11 @@ import { Box, Button, HStack } from "@chakra-ui/react";
 import { priorityOptions } from "../../utils/requests.constants";
 import { useTranslation } from "react-i18next";
 import BaseField from "@/core/components/ui/form/BaseField";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 export default function PriorityOptions() {
   const { t } = useTranslation("requests");
+  const priorities = useEnumOptions(priorityOptions);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
 
   const {
@@ -33,17 +35,17 @@ export default function PriorityOptions() {
         justifyContent="space-between"
         gap={4}
       >
-        {priorityOptions.map((option) => (
+        {priorities.map((option) => (
           <Box
-            key={option.id}
+            key={option.value}
             w="full"
             border={`2px solid`}
             rounded="lg"
             overflow="hidden"
             borderColor={
-              selectedOption === option.id ? `${option.color}.500` : "gray.300"
+              selectedOption === option.value ? `${option.color}.500` : "gray.300"
             }
-            bg={selectedOption === option.id ? `${option.color}.50` : ""}
+            bg={selectedOption === option.value ? `${option.color}.50` : ""}
           >
             <Button
               fontWeight={"medium"}
@@ -53,20 +55,20 @@ export default function PriorityOptions() {
                 lg: "md",
               }}
               color={
-                selectedOption === option.id
+                selectedOption === option.value
                   ? `${option.color}.500`
                   : "gray.500"
               }
               w="full"
               variant="ghost"
               onClick={() => {
-                setSelectedOption(option.id);
-                setValue("priority", option.id, {
+                setSelectedOption(option.value);
+                setValue("priority", option.value, {
                   shouldValidate: true,
                 });
               }}
             >
-              {t(`corrective.create.priorities.${option.title.toLowerCase()}`)}
+              {option.title}
             </Button>
           </Box>
         ))}

@@ -1,3 +1,5 @@
+import { labelled } from "@/core/utils/enumLabels";
+
 export const severityMap: Record<number, { name: string; color: string }> = {
   1: { name: "minor", color: "yellow" },
   2: { name: "moderate", color: "orange" },
@@ -25,23 +27,47 @@ export const classificationMap: Record<
   7: { name: "near_miss", color: "yellow" },
 };
 
-export const safetyCategoryOptions = [
-  { value: 1, label: "pre_work", color: "blue" },
-  { value: 2, label: "active_work", color: "green" },
-  { value: 3, label: "post_work", color: "orange" },
-  { value: 4, label: "equipment_tools", color: "red" },
-  { value: 5, label: "safety_isolation", color: "purple" },
-  { value: 6, label: "emergency", color: "yellow" },
-];
-
 /** CLS-07: what kind of work a permit covers (WorkPermitWorkTypeEnum on the server). */
-export const permitTypeOptions = [
-  { value: 1, label: "hot_work" },
-  { value: 2, label: "confined_space_entry" },
-  { value: 3, label: "working_at_heights" },
-  { value: 4, label: "electrical_work" },
-  { value: 5, label: "excavation" },
-  { value: 6, label: "chemical_handling" },
-  { value: 7, label: "heavy_lifting" },
-  { value: 8, label: "general_maintenance" },
-];
+export const permitTypeOptions = labelled("work_permit_work_type", [
+  { value: 1, label: "Hot Work" },
+  { value: 2, label: "Confined Space Entry" },
+  { value: 3, label: "Working at Heights" },
+  { value: 4, label: "Electrical Work" },
+  { value: 5, label: "Excavation" },
+  { value: 6, label: "Chemical Handling" },
+  { value: 7, label: "Heavy Lifting" },
+  { value: 8, label: "General Maintenance" },
+]);
+
+export const safetyCategoryOptions = labelled("safety_category", [
+  { value: 1, label: "Pre Work", color: "blue" },
+  { value: 2, label: "Active Work", color: "green" },
+  { value: 3, label: "Post Work", color: "orange" },
+  { value: 4, label: "Equipment & Tools", color: "red" },
+  { value: 5, label: "Safety Isolation", color: "purple" },
+  { value: 6, label: "Emergency", color: "yellow" },
+]);
+
+export const incidentSeverityOptions = labelled("incident_severity", [
+  { value: "1", label: "Minor" },
+  { value: "2", label: "Moderate" },
+  { value: "3", label: "Serious" },
+  { value: "4", label: "Critical" },
+]);
+
+export const incidentStatusOptions = labelled("incident_status", [
+  { value: "1", label: "Reported" },
+  { value: "2", label: "Investigating" },
+  { value: "3", label: "Resolved" },
+  { value: "4", label: "Closed" },
+]);
+
+export const incidentClassificationOptions = labelled("incident_classification", [
+  { value: "1", label: "Personnel" },
+  { value: "2", label: "Equipment Asset" },
+  { value: "3", label: "Environment" },
+  { value: "4", label: "Process Deviation" },
+  { value: "5", label: "Property Damage" },
+  { value: "6", label: "Security" },
+  { value: "7", label: "Near Miss" },
+]);

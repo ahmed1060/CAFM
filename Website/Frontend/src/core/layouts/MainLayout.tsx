@@ -3,6 +3,7 @@ import MainContent from "../components/layout/MainContent";
 import Sidebar from "../components/layout/Sidebar/Sidebar";
 import { useEffect } from "react";
 import { useLocation } from "react-router";
+import { useEnumCatalog } from "../hooks/useEnumCatalog";
 
 const titles: Record<string, string> = {
   "/": "Dashboard",
@@ -33,6 +34,7 @@ const titles: Record<string, string> = {
 
 export default function MainLayout() {
   const location = useLocation();
+  useEnumCatalog();
 
   useEffect(() => {
     const matchedRoute = Object.keys(titles).find(

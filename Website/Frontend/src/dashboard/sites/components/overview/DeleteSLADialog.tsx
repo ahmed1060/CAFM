@@ -2,7 +2,7 @@ import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import { Button, HStack, Text, VStack } from "@chakra-ui/react";
 import { useDeleteSiteSLA } from "../../hooks/sitesMutations";
 import type { SLAType } from "../../types/slas.types";
-import { slaPriorityOptions } from "../../utils/sites.constants";
+import { useEnumLabel } from "@/core/hooks/useEnumLabels";
 
 interface DeleteSLADialogProps {
   open: boolean;
@@ -16,6 +16,7 @@ export default function DeleteSLADialog({
   sla,
 }: DeleteSLADialogProps) {
   const { mutate, isPending } = useDeleteSiteSLA();
+  const enumLabel = useEnumLabel();
 
   const handleDelete = () => {
     if (!sla?.id) return;
@@ -26,9 +27,7 @@ export default function DeleteSLADialog({
     });
   };
 
-  const priorityLabel = slaPriorityOptions.find(
-    (opt) => String(opt.value) === String(sla?.priority),
-  )?.label;
+  const priorityLabel = enumLabel("work_order_priority", sla?.priority);
 
   return (
     <BaseDialog

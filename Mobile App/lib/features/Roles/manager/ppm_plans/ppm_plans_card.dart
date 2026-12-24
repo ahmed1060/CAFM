@@ -8,7 +8,7 @@ import 'package:tameer_client/features/general_components/card_view.dart';
 import 'package:flutter/material.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
-import '../../../../core/utils/enums.dart';
+import '../../../../core/utils/enum_catalog.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
 
@@ -66,10 +66,7 @@ class PPMCard extends StatelessWidget {
                   ],
                 ),
               ),
-              _buildStatus(
-                context,
-                PpmPlanStatusEnum.fromId(ppmPlan.status ?? 0),
-              ),
+              _buildStatus(ppmPlan.status),
             ],
           ),
 
@@ -98,9 +95,13 @@ class PPMCard extends StatelessWidget {
                   ),
                 ],
               ),
-              Text(
-                'frequency: ${ppmPlan.frequency}',
-                style: TextStyle(fontSize: 13.sp, color: AppColors.textSecondary),
+              Flexible(
+                child: Text(
+                  '${AppLocalizations.of(context)!.frequency}: '
+                  '${enumLabelById(context, EnumGroup.frequency, ppmPlan.frequency) ?? '—'}',
+                  textAlign: TextAlign.end,
+                  style: TextStyle(fontSize: 13.sp, color: AppColors.textSecondary),
+                ),
               ),
             ],
           ),
@@ -109,7 +110,7 @@ class PPMCard extends StatelessWidget {
     );
   }
 
-  _buildStatus(BuildContext context, PpmPlanStatusEnum status) {
+  Widget _buildStatus(int? status) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: BoxDecoration(
@@ -117,8 +118,9 @@ class PPMCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.warning.withOpacity(0.3)),
       ),
-      child: Text(
-        status.getName(context),
+      child: EnumLabel(
+        EnumGroup.ppmPlanStatus,
+        status,
         style: TextStyle(
           fontSize: 13.sp,
           fontWeight: FontWeight.w500,

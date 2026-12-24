@@ -329,13 +329,13 @@
       "5": "Security",
       "6": "Transportation"
     },
-    "sla_priority": {
+    "work_order_priority": {
       "1": "Emergency",
       "2": "High",
       "3": "Medium",
       "4": "Low"
     },
-    "ppm_frequency": {
+    "frequency": {
       "1": "Daily",
       "2": "Weekly",
       "3": "Monthly",
@@ -352,6 +352,87 @@
       "7": "Reassigned",
       "8": "Closed",
       "9": "Overdue"
+    },
+    "company_type": {
+      "1": "Corporation",
+      "2": "LLC",
+      "3": "Partnership",
+      "4": "Sole Proprietorship",
+      "5": "Non Profit",
+      "6": "Government"
+    },
+    "company_industry": {
+      "1": "Manufacturing & Logistics",
+      "2": "Supply Chain & Warehousing",
+      "3": "Commercial Real Estate",
+      "4": "Manufacturing",
+      "5": "International Trade & Logistics"
+    },
+    "contract_type": {
+      "1": "Standard Support",
+      "2": "Premium Support",
+      "3": "Basic Support",
+      "4": "Custom"
+    },
+    "working_hours_type": {
+      "1": "Hours",
+      "2": "Shift Based"
+    },
+    "user_status": {
+      "1": "Active",
+      "2": "Inactive",
+      "3": "Suspended"
+    },
+    "asset_status": {
+      "1": "Operational",
+      "2": "Under Maintenance",
+      "3": "Offline",
+      "4": "Critical"
+    },
+    "ppm_plan_status": {
+      "1": "Active",
+      "2": "Paused",
+      "3": "Completed",
+      "4": "Draft"
+    },
+    "incident_classification": {
+      "1": "Personnel",
+      "2": "Equipment Asset",
+      "3": "Environment",
+      "4": "Process Deviation",
+      "5": "Property Damage",
+      "6": "Security",
+      "7": "Near Miss"
+    },
+    "incident_severity": {
+      "1": "Minor",
+      "2": "Moderate",
+      "3": "Serious",
+      "4": "Critical"
+    },
+    "incident_status": {
+      "1": "Reported",
+      "2": "Investigating",
+      "3": "Resolved",
+      "4": "Closed"
+    },
+    "safety_category": {
+      "1": "Pre Work",
+      "2": "Active Work",
+      "3": "Post Work",
+      "4": "Equipment Tools",
+      "5": "Safety Isolation",
+      "6": "Emergency"
+    },
+    "work_permit_work_type": {
+      "1": "Hot Work",
+      "2": "Confined Space Entry",
+      "3": "Working at Heights",
+      "4": "Electrical Work",
+      "5": "Excavation",
+      "6": "Chemical Handling",
+      "7": "Heavy Lifting",
+      "8": "General Maintenance"
     }
   }
 }

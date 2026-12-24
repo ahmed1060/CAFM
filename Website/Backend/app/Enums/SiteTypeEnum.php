@@ -29,4 +29,22 @@ class SiteTypeEnum
     {
         return self::all();
     }
+
+    /**
+     * Labels for API / UI (value => label).
+     *
+     * @return array<int, string>
+     */
+    public static function labels(): array
+    {
+        return [
+            self::MALL => 'Mall',
+            self::HOSPITAL => 'Hospital',
+            self::RESIDENTIAL => 'Residential',
+            self::COMMERCIAL => 'Commercial',
+            self::INDUSTRIAL => 'Industrial',
+            self::EDUCATIONAL => 'Educational',
+            self::OFFICE => 'Office',
+        ];
+    }
 }

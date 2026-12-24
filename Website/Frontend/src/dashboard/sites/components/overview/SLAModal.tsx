@@ -18,6 +18,7 @@ import { useAddSiteSLA, useUpdateSiteSLA } from "../../hooks/sitesMutations";
 import type { SLAType } from "../../types/slas.types";
 import type { BaseSelectOptionsType } from "@/core/components/ui/form/BaseSelect";
 import { slaPriorityOptions } from "../../utils/sites.constants";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 const slaSchema = z.object({
   department_id: z.coerce.number().min(1, "Department is required"),
@@ -56,6 +57,7 @@ export default function SLAModal({
   departmentOptions,
 }: SLAModalProps) {
   const { t } = useTranslation("sites");
+  const priorities = useEnumOptions(slaPriorityOptions);
   const { mutate: addSLA, isPending: isAddPending } = useAddSiteSLA();
   const { mutate: updateSLA, isPending: isUpdatePending } = useUpdateSiteSLA(
     selectedSLA?.id || "",
@@ -167,7 +169,7 @@ export default function SLAModal({
                   invalid={!!errors.priority}
                 >
                   <BaseSelect
-                    options={slaPriorityOptions}
+                    options={priorities}
                     placeholder={t("overview.select_priority", { defaultValue: "Select Priority" })}
                     value={field.value ? [String(field.value)] : []}
                     onValueChange={(e) => field.onChange(parseInt(e.value[0]))}

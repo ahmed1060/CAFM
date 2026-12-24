@@ -19,6 +19,7 @@ import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { useParams } from "react-router-dom";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 let timeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -29,6 +30,8 @@ export default function WorkPermitFilters({
 }: WorkPermitFiltersProps) {
   const { id } = useParams();
   const { t, i18n } = useTranslation("safety");
+  const categories = useEnumOptions(safetyCategoryOptions);
+  const permitTypes = useEnumOptions(permitTypeOptions);
   const currentLang = i18n.language as "en" | "ar";
   const { checkPermission } = usePermissions();
 
@@ -97,8 +100,8 @@ export default function WorkPermitFilters({
             value={[String(filters.work_type)]}
             options={[
               { label: t("work_permit.permit_type.all"), value: "" },
-              ...permitTypeOptions.map((option) => ({
-                label: t(`work_permit.permit_type.types.${option.label}`),
+              ...permitTypes.map((option) => ({
+                label: option.label,
                 value: String(option.value),
               })),
             ]}
@@ -112,9 +115,8 @@ export default function WorkPermitFilters({
             value={[String(filters.category)]}
             options={[
               { label: t("work_permit.filters.all_categories"), value: "" },
-              ...safetyCategoryOptions.map((option) => ({
-                ...option,
-                label: t(`work_permit.filters.categories.${option.label}`),
+              ...categories.map((option) => ({
+                label: option.label,
                 value: String(option.value),
               })),
             ]}

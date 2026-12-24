@@ -3,6 +3,7 @@ import BaseTable, {
 } from "@/core/components/ui/tables/BaseTable";
 import { Badge, Button, HStack, Text, VStack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
+import { enumLabel } from "@/core/utils/enumLabels";
 import { LuPencil, LuTrash2 } from "react-icons/lu";
 import type { WorkPermitType } from "@/dashboard/safety/types/safety.types";
 import PermitTypeBadge from "@/dashboard/safety/components/PermitTypeBadge";
@@ -72,7 +73,7 @@ export default function OnboardingWorkPermitsTable({
       name: t("work_permit.table.category"),
       render: (item) => (
         <Badge variant="outline">
-          {item.category}
+          {enumLabel("safety_category", item.category_id, item.category)}
         </Badge>
       ),
     },

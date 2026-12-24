@@ -2,25 +2,19 @@ import PageHeader from "@/core/components/layout/pages/PageHeader";
 import { Badge, Container } from "@chakra-ui/react";
 import { useParams } from "react-router";
 import { useGetCompanyById } from "../hooks/companiesQueries";
-import {
-  companyIndustryOptions,
-  companyTypeOptions,
-} from "../utils/company.constants";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import EditCompanyForm from "../components/EditCompanyForm";
 import { useTranslation } from "react-i18next";
+import { useEnumLabel } from "@/core/hooks/useEnumLabels";
 
 export default function EditCompany() {
   const { t } = useTranslation("companies");
+  const enumLabel = useEnumLabel();
   const { id } = useParams();
   const { data, isFetching } = useGetCompanyById(id!);
   const company = data?.data?.data;
-  const type = companyTypeOptions.find(
-    (t) => t.value === company?.type?.toString(),
-  );
-  const industry = companyIndustryOptions.find(
-    (t) => t.value === company?.industry?.toString(),
-  );
+  const type = enumLabel("company_type", company?.type);
+  const industry = enumLabel("company_industry", company?.industry);
   if (isFetching) {
     return <BaseLoader size="xl" h="100vh" />;
   }
@@ -33,12 +27,10 @@ export default function EditCompany() {
         description={t("edit_header.description")}
       >
         {type && (
-          <Badge colorPalette="blue">
-            {t(("types." + type?.value) as any)}
-          </Badge>
+          <Badge colorPalette="blue">{type}</Badge>
         )}
         {industry && (
-          <Badge>{t(("industries." + industry?.value) as any)}</Badge>
+          <Badge>{industry}</Badge>
         )}
       </PageHeader>
       <EditCompanyForm company={company!} />

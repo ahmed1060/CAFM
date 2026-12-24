@@ -61,6 +61,9 @@ class _AuthRepository implements AuthRepository {
     registeredDeviceTokens++;
   }
 
+  @override
+  Future<void> loadEnumCatalog() async {}
+
 
   final verifiedChallenges = <(String, String)>[];
   final rememberChoices = <bool>[];

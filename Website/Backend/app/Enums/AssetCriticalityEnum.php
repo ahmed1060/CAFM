@@ -15,4 +15,18 @@ class AssetCriticalityEnum
     {
         return [self::A, self::B, self::C];
     }
+
+    /**
+     * Labels for API / UI (value => label).
+     *
+     * @return array<string, string>
+     */
+    public static function labels(): array
+    {
+        return [
+            self::A => 'A',
+            self::B => 'B',
+            self::C => 'C',
+        ];
+    }
 }

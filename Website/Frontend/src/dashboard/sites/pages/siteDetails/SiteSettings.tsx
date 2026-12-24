@@ -48,6 +48,7 @@ import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries
 import SiteAssetCategoriesCard from "../../components/SiteAssetCategories/SiteAssetCategoriesCard";
 import SiteDepartmentsCard from "../../components/SiteDepartments/SiteDepartmentsCard";
 import SiteDomainField from "../../components/SiteDomainField";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 const siteSchema = z.object({
   name: z.object({
@@ -101,6 +102,8 @@ function siteToFormValues(site: SiteType): SiteSettingsValues {
 
 function SiteSettingsForm({ site }: { site: SiteType }) {
   const { t } = useTranslation("sites");
+  const siteStatuses = useEnumOptions(siteStatusOptions);
+  const siteTypes = useEnumOptions(siteTypeOptions);
   const { id } = useParams();
   const navigate = useNavigate();
   const [isDeactivateOpen, setIsDeactivateOpen] = useState(false);
@@ -242,7 +245,7 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
                         label={t("form.site_type")}
                         error={errors.site_type?.message}>
                         <BaseSelect
-                          options={siteTypeOptions}
+                          options={siteTypes}
                           value={field.value ? [String(field.value)] : []}
                           onValueChange={(e) =>
                             field.onChange(parseInt(e.value[0]))
@@ -260,7 +263,7 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
                         label={t("filters.status")}
                         error={errors.status?.message}>
                         <BaseSelect
-                          options={siteStatusOptions}
+                          options={siteStatuses}
                           value={field.value ? [String(field.value)] : []}
                           onValueChange={(e) =>
                             field.onChange(parseInt(e.value[0]))

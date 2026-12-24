@@ -20,6 +20,7 @@ import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { useGetProductionLines } from "../industrial/productionLines.hooks";
 import { ASSET_DOMAIN } from "../industrial/industrial.types";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 interface AssetsFiltersProps {
   count: number;
@@ -35,6 +36,7 @@ export default function AssetsFilters({
   filters,
 }: AssetsFiltersProps) {
   const { t, i18n } = useTranslation("assets");
+  const assetStatuses = useEnumOptions(assetStatusOptions);
   const currentLang = i18n.language as "en" | "ar";
   const { id } = useParams();
   const { checkPermission } = usePermissions();
@@ -209,12 +211,7 @@ export default function AssetsFilters({
           <BaseSelect
             options={[
               { label: t("filters.all_status"), value: "" },
-              ...assetStatusOptions.map((opt) => ({
-                ...opt,
-                label: t(
-                  `status.${opt.label.toLowerCase().replace(/ /g, "_")}`,
-                ),
-              })),
+              ...assetStatuses,
             ]}
             placeholder={t("filters.status")}
             w="full"

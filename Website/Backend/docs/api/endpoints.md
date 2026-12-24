@@ -278,11 +278,12 @@ Global asset category tree (category, sub-category, type).
 
 ## Reference data
 
-Dropdown catalogues: service types, maintenance categories, and company industries.
+Dropdown catalogues: every fixed list the apps show, service types, maintenance categories, and company industries.
 
 | Method | Path | Auth | Permission | Summary |
 | --- | --- | --- | --- | --- |
 | GET | `/v1/company-industries` | Bearer | — | List company industries for dropdowns (id + name). |
+| GET | `/v1/meta/enums` | Bearer | — | List every fixed list the apps show (statuses, types, priorities), in English and Arabic. |
 | GET | `/v1/service-types` | Bearer | — | List service types for dropdowns (id + name). |
 
 ## PPM plans
