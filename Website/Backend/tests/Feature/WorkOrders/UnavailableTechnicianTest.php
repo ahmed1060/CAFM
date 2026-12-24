@@ -122,6 +122,20 @@ class UnavailableTechnicianTest extends TestCase
         $this->assertSame(30, (int) $wo->ppm_due_shift_minutes);
     }
 
+    public function test_the_open_ppms_list_shows_work_on_hold_without_a_filter(): void
+    {
+        $held = $this->order(WorkOrderTypeEnum::PPM);
+        $running = $this->order(WorkOrderTypeEnum::PPM);
+        $this->holdPpm($held, PpmHoldReasonEnum::SPARE_PART);
+
+        Sanctum::actingAs($this->supervisor);
+        $ids = fn (string $query) => collect($this->getJson('/api/v1/open-ppms'.$query)->assertOk()->json('data'))
+            ->pluck('id')->sort()->values()->all();
+
+        $this->assertSame([$held->id, $running->id], $ids(''));
+        $this->assertSame([$held->id], $ids('?status='.WorkOrderStatusEnum::ON_HOLD));
+    }
+
     public function test_a_hold_rejected_before_the_re_assign_sends_the_ppm_to_the_queue(): void
     {
         $wo = $this->order(WorkOrderTypeEnum::PPM);

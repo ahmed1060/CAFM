@@ -249,6 +249,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 - **SLA alerts** are quiet only while time is stopped. A hold that waits for approval, or whose end passed, still raises them.
 - **"Time" means both** the SLA deadlines (response and resolution) **and** the date that marks the PPM Overdue. While time is stopped, the PPM can't turn Overdue.
 - **Resuming needs its own permission, and the technician doesn't have it:** CC-24.
+- **The Open PPMs list shows PPMs on hold** with the rest of the open work (Moez, 24 Dec). Before, they only showed when the Status filter was set to On Hold, so a supervisor could miss a hold that waits for their approval. The Excel export follows the list.
 - Resuming ends the hold. The minutes it stopped are kept on the work order (`ppm_due_shift_minutes`).
 - **Corrective requests** keep their own hold: it stops time at once, with no approval or expected end. Resuming them follows CC-24.
 
@@ -587,7 +588,6 @@ Only the super admin sees the archive, restores, or deletes for good. A company 
 - Both show a **flag**: "The technician is no longer available. This needs a new technician", with who it was and why, on the page, and a badge in the list where the technician's name would be. It goes away when someone is assigned.
 - **Work on hold can't be resumed, started or finished until it has a technician.** Then whoever has `work_orders.resume` resumes it (CC-24).
 - A PPM hold rejected before that sends the PPM to the queue (Submitted), still flagged.
-- The Open PPMs list doesn't show PPMs on hold unless they are filtered for. One that waits for a new technician shows there anyway.
 - A PPM on hold has a **Change technician** button on its own page (`work_orders.assign`), as corrective requests have (CC-25). It stays on hold.
 
 **Why.** Moez: the hold shouldn't end because the technician left; the request or the PPM should say clearly that it needs a re-assign, so the work can go on.
