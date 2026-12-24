@@ -203,6 +203,18 @@ void main() {
     expect(ManagerDashboardResponse.fromJson({'kpis': <String, dynamic>{}}).kpis?.completedThisMonth, isNull);
   });
 
+  test("the dashboard's pending count is open PPMs and open requests, not users", () {
+    final kpis = ManagerDashboardResponse.fromJson({
+      'kpis': {'open_ppms_pending': 5, 'open_corrective_pending': 2, 'active_users': 40},
+    }).kpis;
+
+    expect(kpis?.pending, 7);
+    expect(ManagerDashboardResponse.fromJson({'kpis': <String, dynamic>{}}).kpis?.pending, isNull);
+    final page = File('lib/features/dashboard/dashboard_page.dart').readAsStringSync();
+    expect(page, contains('kpis.pending'));
+    expect(page, isNot(contains('activeUsers ?? 0) +')));
+  });
+
   test('the incident card needs the permission to report one', () {
     TechnicianStats stats(Object? allowed) =>
         TechnicianStats.fromJson({'today_count': 1, 'can_report_incidents': allowed});

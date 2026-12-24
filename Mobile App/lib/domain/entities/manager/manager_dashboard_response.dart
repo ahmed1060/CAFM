@@ -72,6 +72,9 @@ class Kpis {
     this.activeUsers,
   });
 
+  /// Open work: PPMs and corrective requests, the same pair as the web dashboard's open cards.
+  int? get pending => _sum(openPpmsPending, openCorrectivePending);
+
   int? get completedThisMonth => _sum(completedPpm, completedCorrective);
 
   int? get slaBreaches => _sum(ppmSlaBreaches, correctiveSlaBreaches);

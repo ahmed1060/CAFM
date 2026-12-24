@@ -121,7 +121,7 @@ class OperationsOverviewCard extends StatelessWidget {
               Expanded(
                 child: _stat(
                   AppLocalizations.of(context)!.pending,
-                  '${(kpis.activeUsers ?? 0) + (kpis.openCorrectivePending ?? 0)}',
+                  '${kpis.pending ?? 0}',
                   AppColors.textPrimary,
                 ),
               ),
