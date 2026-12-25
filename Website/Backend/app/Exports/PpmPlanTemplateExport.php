@@ -8,6 +8,7 @@ use App\Enums\ServiceClassEnum;
 use App\Models\Checklist;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class PpmPlanTemplateExport
@@ -65,6 +66,10 @@ class PpmPlanTemplateExport
         }
 
         $sheet->getStyle('A1:O1')->getFont()->setBold(true);
+        // Codes are text, so Excel keeps their leading zeros and doesn't turn long ones into 1.2E+12.
+        foreach (['A', 'G'] as $column) {
+            $sheet->getStyle($column . ':' . $column)->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+        }
         $sheet->freezePane('A2');
 
         $this->addFrequencyValidation($sheet);

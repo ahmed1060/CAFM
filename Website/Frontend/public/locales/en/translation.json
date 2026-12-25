@@ -93,7 +93,9 @@
     "table_error": "Error Message",
     "completed_with_errors": "Import completed with errors",
     "total_errors": "Total errors: {{count}}",
-    "row": "Row {{count}}"
+    "row": "Row {{count}}",
+    "done_with_skipped": "{{created}} added. {{skipped}} were already imported earlier, so they were not added again.",
+    "failed_partly": "The import stopped after adding {{created}}. Upload the same file again to add the rest."
   },
   "notifications": {
     "title": "Notifications",

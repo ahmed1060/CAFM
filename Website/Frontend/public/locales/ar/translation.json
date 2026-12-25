@@ -93,7 +93,9 @@
     "table_error": "رسالة الخطأ",
     "completed_with_errors": "اكتمل الاستيراد مع وجود أخطاء",
     "total_errors": "إجمالي الأخطاء: {{count}}",
-    "row": "الصف {{count}}"
+    "row": "الصف {{count}}",
+    "done_with_skipped": "تمت إضافة {{created}}. و{{skipped}} تم استيرادها من قبل، فلم تُضف مرة أخرى.",
+    "failed_partly": "توقف الاستيراد بعد إضافة {{created}}. ارفع نفس الملف مرة أخرى لإضافة الباقي."
   },
   "notifications": {
     "title": "الإشعارات",

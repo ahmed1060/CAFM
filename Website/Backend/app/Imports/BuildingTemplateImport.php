@@ -4,6 +4,7 @@ namespace App\Imports;
 
 use App\Imports\Concerns\ImportsRowRange;
 use App\Imports\Concerns\ReadsImportSpreadsheet;
+use App\Models\Building;
 use App\Services\BuildingService;
 use App\Support\ActiveExists;
 use Illuminate\Support\Facades\Validator;
@@ -46,6 +47,9 @@ class BuildingTemplateImport
             if ($this->isEmptyRow($rowData)) {
                 continue;
             }
+            if ($this->rowAlreadyImported($options, $row, Building::class, $created)) {
+                continue;
+            }
 
             $data = $this->mapRowToBuildingData($rowData);
             $data['site_id'] = $siteId;
@@ -61,11 +65,14 @@ class BuildingTemplateImport
             }
 
             try {
-                $building = $this->buildingService->create($validator->validated());
-                $created[] = [
-                    'id' => $building->id,
-                    'row' => $row,
-                ];
+                array_push($created, ...$this->importRowOnce($options, $row, Building::class, function () use ($validator, $row) {
+                    $building = $this->buildingService->create($validator->validated());
+
+                    return [
+                        'id' => $building->id,
+                        'row' => $row,
+                    ];
+                }));
             } catch (\Throwable $e) {
                 $errors[] = [
                     'row' => $row,
@@ -74,7 +81,7 @@ class BuildingTemplateImport
             }
         }
 
-        return ['created' => $created, 'errors' => $errors];
+        return ['created' => $created, 'errors' => [...$errors, ...$this->alreadyImportedNote()]];
     }
 
     private function readRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row): array

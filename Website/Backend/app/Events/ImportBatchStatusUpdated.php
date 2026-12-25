@@ -15,6 +15,9 @@ class ImportBatchStatusUpdated implements ShouldBroadcastNow
     use InteractsWithSockets;
     use SerializesModels;
 
+    /** Room for the rest of the message, and for the JSON being encoded once more on its way. */
+    private const MAX_ERROR_BYTES = 5000;
+
     public function __construct(
         public ImportBatch $batch
     ) {
@@ -49,10 +52,34 @@ class ImportBatchStatusUpdated implements ShouldBroadcastNow
     }
 
     /**
+     * The status without the list of made records, and with as many row messages as fit: the
+     * websocket server refuses a message over 10,000 bytes, and the screen would then wait for
+     * ever. "errors_truncated" tells the client to ask for the whole list (status_url).
+     *
      * @return array{import_batch: array<string, mixed>, message?: string}
      */
     public function broadcastWith(): array
     {
-        return $this->batch->fresh()->toStatusPayload();
+        $payload = $this->batch->fresh()->toStatusPayload();
+        if (! isset($payload['import_batch']['result'])) {
+            return $payload;
+        }
+
+        $result = $payload['import_batch']['result'];
+        unset($result['created']);
+        $all = array_values($result['errors'] ?? []);
+        $result['errors'] = [];
+        $size = 0;
+        foreach ($all as $error) {
+            $size += strlen((string) json_encode($error));
+            if ($size > self::MAX_ERROR_BYTES) {
+                break;
+            }
+            $result['errors'][] = $error;
+        }
+        $result['errors_truncated'] = count($result['errors']) < count($all);
+        $payload['import_batch']['result'] = $result;
+
+        return $payload;
     }
 }

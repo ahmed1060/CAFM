@@ -249,7 +249,7 @@ For V2 (the team): the Horizon files copied from the server on 29 Nov go into th
 - [x] Wrap multi-step writes in `DB::transaction`: user create, register, asset + media + QR, company create, PPM task linking. Move file moves to after commit. *(BE-04, DB-06, BE-21)* · M
 - [x] Generate numbers safely with a per-year counter row updated under `lockForUpdate()`, or retry on unique violation. In the PPM generator, tell a real duplicate from a number collision, log skips, and don't advance `next_due` when creation failed. *(BE-05, PERF-04)* · M
 - [x] Propagate soft deletes. Stop PPM generation for deleted sites, and change history-bearing FKs from `cascade` to `restrict`. *(DB-04, BE-20, DB-01)* · M
-- [ ] Make import chunks idempotent with an upsert keyed on the row number, and parse the workbook once. *(BE-14, PERF-05)* · M
+- [x] Make import chunks idempotent with an upsert keyed on the row number, and parse the workbook once. *(BE-14, PERF-05)* · M
 - [x] Remaining data-integrity items. *(DB-05, DB-07, DB-08, DB-09)* · S–M each
 
 ### Phase 3 — Weeks 2–4, in parallel: tests, CI and safe deploys

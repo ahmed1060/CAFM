@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 /** Spare parts template: the same column names as the V7 parts file, read by name on import. */
@@ -23,6 +24,10 @@ class SparePartTemplateExport
         $sheet->fromArray(self::HEADERS, null, 'A1');
         $sheet->getStyle('A1:Y1')->getFont()->setBold(true);
         $sheet->freezePane('A2');
+        // Asset ID, assembly, position, part numbers and tag are text, so Excel keeps their leading zeros.
+        foreach (['A', 'C', 'E', 'F', 'P', 'X'] as $column) {
+            $sheet->getStyle($column . ':' . $column)->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+        }
 
         $help = $spreadsheet->createSheet();
         $help->setTitle('Read me');

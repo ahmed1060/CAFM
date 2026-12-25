@@ -4,15 +4,16 @@ namespace App\Imports;
 
 use App\Enums\WorkPermitWorkTypeEnum;
 use App\Imports\Concerns\ImportsRowRange;
+use App\Imports\Concerns\ReadsImportSpreadsheet;
 use App\Models\WorkPermitTask;
 use App\Services\WorkPermitTaskService;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class WorkPermitTaskTemplateImport
 {
     use ImportsRowRange;
+    use ReadsImportSpreadsheet;
 
     private const SHEET_NAME = 'Work Permit Tasks';
 
@@ -28,12 +29,11 @@ class WorkPermitTaskTemplateImport
      */
     public function import(string $filePath, array $options = [], ?int $chunkStartRow = null, ?int $chunkEndRow = null): array
     {
-        $spreadsheet = IOFactory::load($filePath);
+        $spreadsheet = $this->loadSpreadsheetRows($filePath, self::SHEET_NAME, $chunkStartRow, $chunkEndRow);
         $sheet = $spreadsheet->getSheetByName(self::SHEET_NAME) ?? $spreadsheet->getActiveSheet();
 
         $created = [];
         $errors = [];
-        $rowNumber = 2;
         $highestRow = $sheet->getHighestDataRow();
         [$fromRow, $toRow] = $this->rowLoopBounds($highestRow, 2, $chunkStartRow, $chunkEndRow);
 
@@ -42,16 +42,18 @@ class WorkPermitTaskTemplateImport
             if ($this->isEmptyRow($rowData)) {
                 continue;
             }
+            if ($this->rowAlreadyImported($options, $row, WorkPermitTask::class, $created)) {
+                continue;
+            }
 
             $mapped = $this->mapRowToData($rowData);
 
             $validator = Validator::make($mapped, $this->validationRules($options['allowed_site_ids'] ?? null));
             if ($validator->fails()) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => implode(' ', $validator->errors()->all()),
                 ];
-                $rowNumber++;
 
                 continue;
             }
@@ -63,24 +65,26 @@ class WorkPermitTaskTemplateImport
             }
 
             try {
-                $task = $this->workPermitTaskService->create($data);
-                $name = $task->name;
-                $created[] = [
-                    'id' => $task->id,
-                    'name' => is_array($name) ? $name : ['en' => (string) $name, 'ar' => ''],
-                    'row' => $rowNumber,
-                ];
+                array_push($created, ...$this->importRowOnce($options, $row, WorkPermitTask::class, function () use ($data, $row) {
+                    $task = $this->workPermitTaskService->create($data);
+                    $name = $task->name;
+
+                    return [
+                        'id' => $task->id,
+                        'name' => is_array($name) ? $name : ['en' => (string) $name, 'ar' => ''],
+                        'row' => $row,
+                    ];
+                }));
             } catch (\Throwable $e) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => $e->getMessage(),
                 ];
             }
 
-            $rowNumber++;
         }
 
-        return ['created' => $created, 'errors' => $errors];
+        return ['created' => $created, 'errors' => [...$errors, ...$this->alreadyImportedNote()]];
     }
 
     private function readRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row): array
@@ -92,26 +96,6 @@ class WorkPermitTaskTemplateImport
         }
 
         return $values;
-    }
-
-    private function getCellValue(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, string $coordinate): mixed
-    {
-        $cell = $sheet->getCell($coordinate);
-        $value = $cell->getValue();
-        if ($value instanceof \PhpOffice\PhpSpreadsheet\RichText\RichText) {
-            return $value->getPlainText();
-        }
-
-        return $value;
-    }
-
-    private function isEmptyRow(array $rowData): bool
-    {
-        $trimmed = array_map(function ($v) {
-            return is_scalar($v) ? trim((string) $v) : $v;
-        }, $rowData);
-
-        return implode('', $trimmed) === '';
     }
 
     private function mapRowToData(array $row): array
@@ -155,18 +139,6 @@ class WorkPermitTaskTemplateImport
     private function trim(mixed $v): string
     {
         return is_scalar($v) ? trim((string) $v) : '';
-    }
-
-    private function toInt(mixed $v): ?int
-    {
-        if ($v === null || $v === '') {
-            return null;
-        }
-        if (is_numeric($v)) {
-            return (int) $v;
-        }
-
-        return null;
     }
 
     private function validationRules(?array $allowedSiteIds): array

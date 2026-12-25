@@ -3,17 +3,19 @@
 namespace App\Imports;
 
 use App\Imports\Concerns\ImportsRowRange;
+use App\Imports\Concerns\ReadsImportSpreadsheet;
 use App\Models\Asset;
+use App\Models\Checklist;
 use App\Services\ChecklistService;
 use App\Support\ActiveExists;
 use App\Support\SiteAssetCategories;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class ChecklistTemplateImport
 {
     use ImportsRowRange;
+    use ReadsImportSpreadsheet;
 
     /**
      * Template columns: A=Name EN, B=Name AR, C=Category ID, D=Duration, E=Safety Notes, F=Asset Name (ID - EN | AR).
@@ -39,19 +41,21 @@ class ChecklistTemplateImport
      */
     public function import(string $filePath, array $options = [], ?int $chunkStartRow = null, ?int $chunkEndRow = null): array
     {
-        $spreadsheet = IOFactory::load($filePath);
+        $spreadsheet = $this->loadSpreadsheetRows($filePath, self::SHEET_NAME, $chunkStartRow, $chunkEndRow);
         $sheet = $spreadsheet->getSheetByName(self::SHEET_NAME) ?? $spreadsheet->getActiveSheet();
 
         $columns = $this->columns($sheet);
         $created = [];
         $errors = [];
-        $rowNumber = 2;
         $highestRow = $sheet->getHighestDataRow();
         [$fromRow, $toRow] = $this->rowLoopBounds($highestRow, 2, $chunkStartRow, $chunkEndRow);
 
         for ($row = $fromRow; $row <= $toRow; $row++) {
             $rowData = $this->readRow($sheet, $row, $columns);
             if ($this->isEmptyRow($rowData)) {
+                continue;
+            }
+            if ($this->rowAlreadyImported($options, $row, Checklist::class, $created)) {
                 continue;
             }
 
@@ -63,10 +67,9 @@ class ChecklistTemplateImport
             $assetId = $this->parseAssetId($assetLabel, $fallbackSiteId, $options['allowed_site_ids'] ?? null);
             if (is_string($assetLabel) && trim($assetLabel) !== '' && $assetId === null) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => 'Asset not found: ' . trim($assetLabel) . '.',
                 ];
-                $rowNumber++;
 
                 continue;
             }
@@ -80,10 +83,9 @@ class ChecklistTemplateImport
             $assignmentError = $this->validateAssignment($data);
             if ($assignmentError !== null) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => $assignmentError,
                 ];
-                $rowNumber++;
 
                 continue;
             }
@@ -91,10 +93,9 @@ class ChecklistTemplateImport
             $validator = Validator::make($data, $this->validationRules($data['site_id'] ?? null, $options['allowed_site_ids'] ?? null));
             if ($validator->fails()) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => implode(' ', $validator->errors()->all()),
                 ];
-                $rowNumber++;
 
                 continue;
             }
@@ -104,22 +105,24 @@ class ChecklistTemplateImport
                     isset($data['category_id']) ? (int) $data['category_id'] : null,
                     isset($data['site_id']) ? [(int) $data['site_id']] : []
                 );
-                $checklist = $this->checklistService->create($validator->validated());
-                $created[] = [
-                    'id' => $checklist->id,
-                    'row' => $rowNumber,
-                ];
+                array_push($created, ...$this->importRowOnce($options, $row, Checklist::class, function () use ($validator, $row) {
+                    $checklist = $this->checklistService->create($validator->validated());
+
+                    return [
+                        'id' => $checklist->id,
+                        'row' => $row,
+                    ];
+                }));
             } catch (\Throwable $e) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => $e->getMessage(),
                 ];
             }
 
-            $rowNumber++;
         }
 
-        return ['created' => $created, 'errors' => $errors];
+        return ['created' => $created, 'errors' => [...$errors, ...$this->alreadyImportedNote()]];
     }
 
     /**
@@ -140,26 +143,6 @@ class ChecklistTemplateImport
     private function readRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row, array $columns): array
     {
         return array_map(fn (string $column) => $this->getCellValue($sheet, $column . $row), $columns);
-    }
-
-    private function getCellValue(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, string $coordinate): mixed
-    {
-        $cell = $sheet->getCell($coordinate);
-        $value = $cell->getValue();
-        if ($value instanceof \PhpOffice\PhpSpreadsheet\RichText\RichText) {
-            return $value->getPlainText();
-        }
-
-        return $value;
-    }
-
-    private function isEmptyRow(array $rowData): bool
-    {
-        $trimmed = array_map(function ($v) {
-            return is_scalar($v) ? trim((string) $v) : $v;
-        }, $rowData);
-
-        return implode('', $trimmed) === '';
     }
 
     private function mapRowToChecklistData(array $row): array
@@ -259,18 +242,6 @@ class ChecklistTemplateImport
     private function trim(mixed $v): string
     {
         return is_scalar($v) ? trim((string) $v) : '';
-    }
-
-    private function toInt(mixed $v): ?int
-    {
-        if ($v === null || $v === '') {
-            return null;
-        }
-        if (is_numeric($v)) {
-            return (int) $v;
-        }
-
-        return null;
     }
 
     /**

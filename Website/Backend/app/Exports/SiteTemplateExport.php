@@ -9,6 +9,7 @@ use App\Enums\WorkingHoursTypeEnum;
 use App\Models\Company;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class SiteTemplateExport
@@ -72,6 +73,10 @@ class SiteTemplateExport
         }
 
         $sheet->getStyle('A1:R1')->getFont()->setBold(true);
+        // Codes are text, so Excel keeps their leading zeros and doesn't turn long ones into 1.2E+12.
+        foreach (['A'] as $column) {
+            $sheet->getStyle($column . ':' . $column)->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+        }
         $sheet->freezePane('A2');
 
         $this->addSiteTypeValidation($sheet);

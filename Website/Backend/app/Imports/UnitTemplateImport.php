@@ -7,6 +7,7 @@ use App\Imports\Concerns\ImportsRowRange;
 use App\Imports\Concerns\ReadsImportSpreadsheet;
 use App\Models\Building;
 use App\Models\Floor;
+use App\Models\Unit;
 use App\Services\UnitService;
 use App\Support\ActiveExists;
 use App\Support\LocationHierarchy;
@@ -64,6 +65,9 @@ class UnitTemplateImport
             if ($this->isEmptyRow($rowData)) {
                 continue;
             }
+            if ($this->rowAlreadyImported($options, $row, Unit::class, $created)) {
+                continue;
+            }
 
             $buildingId = $this->resolveBuildingId($rowData[0] ?? null, $siteId);
             if ($buildingId === null) {
@@ -109,11 +113,14 @@ class UnitTemplateImport
             }
 
             try {
-                $unit = $this->unitService->create($validator->validated());
-                $created[] = [
-                    'id' => $unit->id,
-                    'row' => $row,
-                ];
+                array_push($created, ...$this->importRowOnce($options, $row, Unit::class, function () use ($validator, $row) {
+                    $unit = $this->unitService->create($validator->validated());
+
+                    return [
+                        'id' => $unit->id,
+                        'row' => $row,
+                    ];
+                }));
             } catch (\Throwable $e) {
                 $errors[] = [
                     'row' => $row,
@@ -122,7 +129,7 @@ class UnitTemplateImport
             }
         }
 
-        return ['created' => $created, 'errors' => $errors];
+        return ['created' => $created, 'errors' => [...$errors, ...$this->alreadyImportedNote()]];
     }
 
     private function readRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row): array

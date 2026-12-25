@@ -117,6 +117,31 @@ class ChecklistTaskGroupTest extends TestCase
         $this->assertSoftDeleted('checklist_task_groups', ['id' => $groupId]);
     }
 
+    public function test_a_group_that_a_checklist_uses_cannot_be_deleted(): void
+    {
+        $this->actingAdmin()->assignRole(UserRoleEnum::SUPER_ADMIN);
+        $checklist = $this->createChecklist($this->createSite());
+        $group = ChecklistTaskGroup::query()->create(['name' => ['en' => 'Safety', 'ar' => 'سلامة'], 'order' => 1]);
+        $task = MaintenanceTask::query()->create([
+            'checklist_id' => $checklist->id,
+            'task_group_id' => $group->id,
+            'name' => ['en' => 'Check valves', 'ar' => 'فحص الصمامات'],
+            'required' => true,
+            'order' => 1,
+        ]);
+
+        $this->deleteJson('/api/v1/checklist-task-groups/' . $group->id)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('task_group');
+        $this->assertNotSoftDeleted('checklist_task_groups', ['id' => $group->id]);
+
+        // A task that is gone, or whose checklist is gone, no longer holds the group.
+        $checklist->delete();
+        $this->assertSame($group->id, MaintenanceTask::withTrashed()->find($task->id)->task_group_id);
+        $this->deleteJson('/api/v1/checklist-task-groups/' . $group->id)->assertOk();
+        $this->assertSoftDeleted('checklist_task_groups', ['id' => $group->id]);
+    }
+
     public function test_checklist_show_returns_tasks_grouped(): void
     {
         $site = $this->createSite();

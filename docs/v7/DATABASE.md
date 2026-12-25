@@ -32,6 +32,7 @@ The schema itself lives in the migration files (`Website/Backend/database/migrat
 | 22 | `2026_12_25_100000_add_asset_and_location_to_incidents.php` | 2026-12-25, incidents (CLS-05, IC-12) | `incidents.asset_id`, `incidents.building_id`, `incidents.floor_id`, all empty on existing incidents | Drops the three columns and their keys; links chosen since are lost |
 | 23 | `2026_12_25_110000_make_checklist_frequency_nullable.php` | 2026-12-25, checklists (CLS-06, IC-13) | `ppm_checklists.frequency` may be empty. Saved values stay and are no longer read | Fills the empty ones (most frequent PPM plan of the checklist, or Monthly), then the column is required again |
 | 24 | `2026_12_25_120000_add_work_type_to_work_permits.php` | 2026-12-25, permits (CLS-07, IC-14) | `work_permits.work_type`. **Data:** none; an existing permit stays empty until someone picks its type | Drops the column; types chosen since are lost |
+| 25 | `2026_12_25_130000_create_import_rows_table.php` | 2026-12-25, imports (BE-14, IC-16) | New table `import_rows`. **Data:** none; files imported before this are not known to it | Drops the table; a file uploaded again would then be imported again |
 
 All are additive, except that migration 23 lets one existing column be empty: no existing column is removed, no existing row is rewritten or deleted (the two old spare-parts tables stay, unread, until the V2 release). Every existing asset becomes **facility** through the column default. Migration 14 is the one exception that writes existing rows: it sets `site_domain` to Both on sites that already hold an Industrial asset (owner, 2026-12-22, "ممكن تعمله بوث"), so nothing already there is refused. Every other existing site becomes Facility through the column default. Migration 24 also writes existing rows, but only its own new column.
 
@@ -94,6 +95,10 @@ Indexes: unique (`site_id`, `code`); index (`site_id`, `sort_order`).
 |---|---|---|
 | `ppm_checklists.frequency` | tinyint unsigned, now nullable | No longer read or written. How often a checklist runs comes from `ppm_plans.frequency` of the plans that use it |
 | `work_permits.work_type` | tinyint unsigned, nullable | The kind of work the permit covers (`WorkPermitWorkTypeEnum`, 1 to 8). Empty on an old permit until someone picks it. `work_permit_tasks.work_type` stays as it was and is not read: on old data it holds an asset category's id |
+
+## New table: `import_rows` (2026-12-25)
+
+One line for each spreadsheet row that made a record: `import_batch_id`, `row`, `fingerprint` (unique: the import type, its site or company, and the row's cells), `record_id`, and `created` (its line in the report). Deleted with its import batch. Only `ImportRowLedger` writes to it.
 
 ## New table: `work_order_parts`
 
