@@ -135,8 +135,8 @@ const OTPForm = () => {
       <form onSubmit={handleSubmit}>
         <Stack gap={6}>
           <BaseField label={t("otp.code")} overflow="hidden">
-            <HStack gap={2} justifyContent="center" alignItems="center" flexWrap="wrap">
-            
+            {/* A code reads left to right in Arabic too, as it does in the email. */}
+            <HStack dir="ltr" gap={2} justifyContent="center" alignItems="center" w="full">
               {otpValues.map((value, index) => (
                 <Input
                   key={index}
@@ -149,7 +149,10 @@ const OTPForm = () => {
                   onChange={(e) => handleChange(index, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(index, e)}
                   onPaste={handlePaste} // ✅ paste support
-                  w="45px"
+                  flex="1"
+                  minW="0"
+                  maxW="45px"
+                  px="0"
                   h="56px"
                   textAlign="center"
                   fontSize="xl"
