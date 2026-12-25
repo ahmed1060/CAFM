@@ -486,7 +486,7 @@ class ChecklistController extends Controller
     {
         return ['ppmPlans' => function ($plans): void {
             ($this->getSiteScopeCallback())($plans->getQuery());
-            $plans->select(['ppm_plans.id', 'ppm_plans.frequency']);
+            $plans->select(['ppm_plans.id', 'ppm_plans.frequency', 'ppm_plans.hours_interval', 'ppm_plans.calendar_every']);
         }];
     }
 
@@ -499,7 +499,7 @@ class ChecklistController extends Controller
     {
         return $query->whereHas('ppmPlans', function (Builder $plans) use ($frequencies): void {
             ($this->getSiteScopeCallback())($plans);
-            $plans->whereIn('ppm_plans.frequency', $frequencies);
+            $plans->runningAtTheirFrequency()->whereIn('ppm_plans.frequency', $frequencies);
         });
     }
 }

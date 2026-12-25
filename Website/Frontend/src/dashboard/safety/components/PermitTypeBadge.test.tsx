@@ -32,13 +32,20 @@ describe("PermitTypeBadge (CLS-07)", () => {
 
 describe("ChecklistFrequencies (CLS-06)", () => {
   it("shows every frequency of the plans that use the checklist", () => {
-    show(<ChecklistFrequencies frequencies={[1, 3]} />);
+    const classic = { hours_interval: null, calendar_every: null };
+    show(<ChecklistFrequencies schedules={[{ frequency: 1, ...classic }, { frequency: 3, ...classic }]} />);
     expect(screen.getByText("frequencies.1")).toBeTruthy();
     expect(screen.getByText("frequencies.3")).toBeTruthy();
   });
 
+  it("shows a machine plan's own interval, not the frequency it only counts in", () => {
+    show(<ChecklistFrequencies schedules={[{ frequency: 3, hours_interval: 500, calendar_every: null }]} />);
+    expect(screen.getByText("industrial.schedule.every_hours")).toBeTruthy();
+    expect(screen.queryByText("frequencies.3")).toBeNull();
+  });
+
   it("says when no plan uses it", () => {
-    show(<ChecklistFrequencies frequencies={[]} />);
+    show(<ChecklistFrequencies schedules={[]} />);
     expect(screen.getByText("checklist_table.not_on_a_plan")).toBeTruthy();
   });
 });

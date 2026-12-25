@@ -159,6 +159,27 @@ class ChecklistFrequencyTest extends TestCase
         $this->assertSame('1', $this->get('/api/v1/checklists/export?frequency='.FrequencyEnum::WEEKLY)->assertOk()->headers->get('X-Export-Row-Count'));
     }
 
+    public function test_a_machine_plan_shows_its_own_interval_and_not_the_frequency_it_counts_in(): void
+    {
+        $byHours = $this->checklist([$this->site], 'By hours');
+        $everySix = $this->checklist([$this->site], 'Every six months');
+        $either = $this->checklist([$this->site], 'Hours or a month');
+        $this->plan($this->site, FrequencyEnum::MONTHLY, $byHours)->update(['hours_interval' => 500]);
+        $this->plan($this->site, FrequencyEnum::MONTHLY, $everySix)->update(['calendar_every' => 6]);
+        $this->plan($this->site, FrequencyEnum::MONTHLY, $either)->update(['hours_interval' => 250, 'calendar_every' => 1]);
+
+        $this->getJson("/api/v1/checklists/{$byHours->id}")->assertOk()
+            ->assertJsonPath('data.frequency', null)
+            ->assertJsonPath('data.frequencies', [])
+            ->assertJsonPath('data.schedules', [['frequency' => FrequencyEnum::MONTHLY, 'hours_interval' => 500, 'calendar_every' => null]]);
+
+        $this->assertSame([$either->id], $this->listedIds(FrequencyEnum::MONTHLY));
+        $this->getJson('/api/v1/checklists/stats')->assertOk()->assertJson(['total_templates' => 3, 'weekly_monthly' => 1]);
+
+        $labels = Checklist::query()->with('ppmPlans')->orderBy('id')->get()->map->planFrequencyLabels()->all();
+        $this->assertSame(['Every 500 running hours', 'Every 6 months', 'Every 250 running hours or Monthly'], $labels);
+    }
+
     public function test_the_excel_template_has_no_frequency_and_an_older_file_still_imports(): void
     {
         $template = app(ChecklistTemplateExport::class)->build(['site_id' => $this->site->id]);

@@ -129,11 +129,15 @@ class Checklist extends Model
      * CLS-06: how often the checklist runs is the frequency of the PPM plans that use it. Reads the
      * loaded ppmPlans, so load them with the plans the user may see.
      *
+     * A machine plan that runs by running hours only, or every N months, does not run "monthly" even
+     * though the plan holds that frequency as its unit: planSchedules() says what it does.
+     *
      * @return list<int>
      */
     public function planFrequencies(): array
     {
         return $this->ppmPlans
+            ->filter(fn (PpmPlan $plan) => $plan->runsAtItsFrequency())
             ->pluck('frequency')
             ->filter()
             ->map(fn ($frequency) => (int) $frequency)
@@ -143,12 +147,51 @@ class Checklist extends Model
             ->all();
     }
 
-    /** The same frequencies as text for the Excel exports; empty when no plan uses the checklist. */
+    /**
+     * Every different schedule of the plans that use the checklist, for display.
+     *
+     * @return list<array{frequency: int, hours_interval: int|null, calendar_every: int|null}>
+     */
+    public function planSchedules(): array
+    {
+        return $this->ppmPlans
+            ->filter(fn (PpmPlan $plan) => (bool) $plan->frequency)
+            ->map(fn (PpmPlan $plan) => [
+                'frequency' => (int) $plan->frequency,
+                'hours_interval' => $plan->hours_interval === null ? null : (int) $plan->hours_interval,
+                'calendar_every' => $plan->calendar_every === null ? null : (int) $plan->calendar_every,
+            ])
+            ->unique(fn (array $schedule) => implode('|', array_map(strval(...), $schedule)))
+            ->sortBy([['frequency', 'asc'], ['calendar_every', 'asc'], ['hours_interval', 'asc']])
+            ->values()
+            ->all();
+    }
+
+    /** The same schedules as text for the Excel exports; empty when no plan uses the checklist. */
     public function planFrequencyLabels(): string
     {
         $labels = FrequencyEnum::labels();
+        $units = [
+            FrequencyEnum::DAILY => 'days',
+            FrequencyEnum::WEEKLY => 'weeks',
+            FrequencyEnum::MONTHLY => 'months',
+            FrequencyEnum::QUARTERLY => 'quarters',
+            FrequencyEnum::YEARLY => 'years',
+        ];
 
-        return implode(', ', array_map(fn (int $frequency) => $labels[$frequency] ?? (string) $frequency, $this->planFrequencies()));
+        $texts = array_map(function (array $schedule) use ($labels, $units): string {
+            $label = $labels[$schedule['frequency']] ?? (string) $schedule['frequency'];
+            $calendar = match (true) {
+                $schedule['calendar_every'] === null => $schedule['hours_interval'] === null ? $label : null,
+                $schedule['calendar_every'] === 1 => $label,
+                default => 'Every '.$schedule['calendar_every'].' '.($units[$schedule['frequency']] ?? $label),
+            };
+            $hours = $schedule['hours_interval'] === null ? null : 'Every '.$schedule['hours_interval'].' running hours';
+
+            return implode(' or ', array_filter([$hours, $calendar]));
+        }, $this->planSchedules());
+
+        return implode(', ', array_unique($texts));
     }
 
     /**

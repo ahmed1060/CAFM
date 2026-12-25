@@ -36,6 +36,8 @@ class ChecklistResource extends JsonResource
             // for older clients: the plans' frequency when they all share one, otherwise null.
             'frequencies' => $this->whenLoaded('ppmPlans', fn () => $frequencies),
             'frequency' => count($frequencies) === 1 ? $frequencies[0] : null,
+            // What the lists show: a machine plan may run by running hours or every N months instead.
+            'schedules' => $this->whenLoaded('ppmPlans', fn () => $this->planSchedules()),
             'duration' => $this->duration,
             'safety_notes' => $this->safety_notes,
             'description' => $this->description,

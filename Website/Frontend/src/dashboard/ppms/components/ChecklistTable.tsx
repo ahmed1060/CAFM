@@ -101,7 +101,7 @@ export default function ChecklistTable({
     {
       id: "frequency",
       name: t("checklist_table.frequency"),
-      render: (item) => <ChecklistFrequencies frequencies={item.frequencies} />,
+      render: (item) => <ChecklistFrequencies schedules={item.schedules} />,
     },
     {
       id: "duration",

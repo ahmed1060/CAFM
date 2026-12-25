@@ -65,7 +65,7 @@ export default function OnboardingChecklistsTable({
     {
       id: "frequency",
       name: t("checklist_table.frequency"),
-      render: (item) => <ChecklistFrequencies frequencies={item.frequencies} />,
+      render: (item) => <ChecklistFrequencies schedules={item.schedules} />,
     },
     {
       id: "tasks",

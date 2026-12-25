@@ -166,7 +166,7 @@ export default function ChecklistView() {
               <DetailItem
                 label={t("form.frequency")}
                 value={
-                  <ChecklistFrequencies frequencies={checklist.frequencies} />
+                  <ChecklistFrequencies schedules={checklist.schedules} />
                 }
               />
               <DetailItem

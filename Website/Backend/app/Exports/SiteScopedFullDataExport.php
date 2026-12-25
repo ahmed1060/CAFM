@@ -799,7 +799,7 @@ class SiteScopedFullDataExport
             Checklist::query()->with([
                 'category:id,name',
                 // CLS-06: how often a checklist runs comes from the PPM plans that use it.
-                'ppmPlans' => fn ($plans) => $plans->whereIn('ppm_plans.site_id', $siteIds)->select(['ppm_plans.id', 'ppm_plans.frequency']),
+                'ppmPlans' => fn ($plans) => $plans->whereIn('ppm_plans.site_id', $siteIds)->select(['ppm_plans.id', 'ppm_plans.frequency', 'ppm_plans.hours_interval', 'ppm_plans.calendar_every']),
             ])->whereHas('sites', fn ($sites) => $sites->whereIn('sites.id', $siteIds)),
             fn (Checklist $c) => [
                 $this->siteNameById($c->site_id),
