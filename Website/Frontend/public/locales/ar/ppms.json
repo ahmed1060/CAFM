@@ -145,7 +145,9 @@
     "without_spare_part": "بدون قطع غيار",
     "search_open_ppms": "البحث برقم أمر العمل، الأصول، اسم الموقع...",
     "department": "القسم",
-    "all_departments": "كل الأقسام"
+    "all_departments": "كل الأقسام",
+    "select_asset": "اختر الأصل",
+    "any_asset": "كل الأصول"
   },
   "frequencies": {
     "daily": "يومي",
@@ -180,7 +182,7 @@
     "assigned_to": "تم التعيين لـ",
     "status": "الحالة",
     "assets_count": "عدد الأصول",
-    "location": "الموقع",
+    "location": "المكان",
     "completion": "الإنجاز",
     "tasks": "مهام",
     "unassigned": "غير معين",
@@ -313,7 +315,13 @@
     "department": "القسم",
     "department_placeholder": "اختر القسم",
     "category": "الفئة",
-    "category_placeholder": "اختر الفئة (اختياري)"
+    "category_placeholder": "اختر الفئة (اختياري)",
+    "duration_placeholder": "أدخل المدة المتوقعة (بالساعات)",
+    "name_placeholder_ar": "أدخل الاسم",
+    "name_placeholder_en": "أدخل الاسم بالإنجليزية",
+    "remove_selection": "إزالة الاختيار",
+    "remove_asset": "إزالة الأصل",
+    "tools": "الأدوات:"
   },
   "ppm_plans": {
     "actions": {
@@ -397,8 +405,11 @@
       "upload_label": "اسحب وأفلت ملف Excel هنا أو اضغط للاختيار",
       "import_button": "استيراد المهام",
       "cancel_button": "إلغاء",
-      "done_button": "تم"
-    }
+      "done_button": "تم",
+      "template_button": "نموذج المهام"
+    },
+    "remove_task": "إزالة المهمة",
+    "edit_task": "تعديل المهمة"
   },
   "additional_info": {
     "title": "معلومات إضافية",
@@ -505,5 +516,12 @@
       "stops_now": "قطعة الغيار توقف الـ SLA وموعد الاستحقاق فورًا، ويمكن للمشرف رفضها.",
       "needs_approval": "يستمر احتساب الوقت حتى يوافق المشرف على هذا الإيقاف، ثم يتوقف من وقت طلب الإيقاف."
     }
+  },
+  "complete": {
+    "task_required": "يجب إكمال هذه المهمة الإلزامية",
+    "notes_placeholder": "اكتب ملاحظات تنفيذ المهمة...",
+    "required": "إلزامية",
+    "optional": "اختيارية",
+    "notes": "ملاحظات"
   }
 }

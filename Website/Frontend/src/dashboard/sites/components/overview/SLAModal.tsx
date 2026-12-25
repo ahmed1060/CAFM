@@ -1,3 +1,4 @@
+import { message } from "@/core/lib/zodMessage";
 import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import BaseField from "@/core/components/ui/form/BaseField";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
@@ -21,20 +22,20 @@ import { slaPriorityOptions } from "../../utils/sites.constants";
 import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 const slaSchema = z.object({
-  department_id: z.coerce.number().min(1, "Department is required"),
-  priority: z.coerce.number().min(1, "Priority is required"),
+  department_id: z.coerce.number().min(1, message("form.required")),
+  priority: z.coerce.number().min(1, message("form.required")),
   response_time_during_minutes: z.coerce
     .number()
-    .min(0, "Time must be positive"),
+    .min(0, message("form.not_negative")),
   resolution_time_during_minutes: z.coerce
     .number()
-    .min(0, "Time must be positive"),
+    .min(0, message("form.not_negative")),
   response_time_after_minutes: z.coerce
     .number()
-    .min(0, "Time must be positive"),
+    .min(0, message("form.not_negative")),
   resolution_time_after_minutes: z.coerce
     .number()
-    .min(0, "Time must be positive"),
+    .min(0, message("form.not_negative")),
 });
 
 type SLAFormValues = z.infer<typeof slaSchema>;
@@ -134,7 +135,7 @@ export default function SLAModal({
     <BaseDialog
       open={open}
       onOpenChange={(e) => onOpenChange(e.open)}
-      title={selectedSLA ? "Update SLA Configuration" : "Add SLA Configuration"}
+      title={selectedSLA ? t("overview.sla_update_title") : t("overview.sla_add_title")}
       description={t("overview.sla_modal_description")}
     >
       <form onSubmit={handleSubmit(onSubmit)}>
@@ -181,11 +182,11 @@ export default function SLAModal({
 
           <VStack alignItems="stretch" gap="4">
             <Text fontWeight="semibold" fontSize="sm">
-              Working Hours Coverage
+              {t("overview.sla_during")}
             </Text>
             <SimpleGrid columns={2} gap="4">
               <BaseField
-                label="Response Time (Min)"
+                label={t("overview.sla_response_min")}
                 error={errors.response_time_during_minutes?.message}
               >
                 <Input
@@ -194,7 +195,7 @@ export default function SLAModal({
                 />
               </BaseField>
               <BaseField
-                label="Resolution Time (Min)"
+                label={t("overview.sla_resolution_min")}
                 error={errors.resolution_time_during_minutes?.message}
               >
                 <Input
@@ -207,11 +208,11 @@ export default function SLAModal({
 
           <VStack alignItems="stretch" gap="4">
             <Text fontWeight="semibold" fontSize="sm">
-              After Hours Coverage
+              {t("overview.sla_after")}
             </Text>
             <SimpleGrid columns={2} gap="4">
               <BaseField
-                label="Response Time (Min)"
+                label={t("overview.sla_response_min")}
                 error={errors.response_time_after_minutes?.message}
               >
                 <Input
@@ -220,7 +221,7 @@ export default function SLAModal({
                 />
               </BaseField>
               <BaseField
-                label="Resolution Time (Min)"
+                label={t("overview.sla_resolution_min")}
                 error={errors.resolution_time_after_minutes?.message}
               >
                 <Input
@@ -237,10 +238,10 @@ export default function SLAModal({
               onClick={() => onOpenChange(false)}
               disabled={isPending}
             >
-              Cancel
+              {t("translation:actions.cancel")}
             </Button>
             <Button type="submit" loading={isPending}>
-              {selectedSLA ? "Update SLA" : "Add SLA"}
+              {selectedSLA ? t("overview.sla_update") : t("overview.sla_add")}
             </Button>
           </HStack>
         </VStack>

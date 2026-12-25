@@ -76,7 +76,7 @@ export default function AddSubcategory() {
             <Controller
               control={control}
               name="category_id"
-              rules={{ required: "Category is required" }}
+              rules={{ required: t("translation:form.required") }}
               render={({ field }) => (
                 <Field.Root invalid={!!errors.category_id} w="full">
                   <BaseSelect

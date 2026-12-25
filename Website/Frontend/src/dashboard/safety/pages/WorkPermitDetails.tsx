@@ -147,7 +147,7 @@ export default function WorkPermitDetails() {
                       ))
                     ) : (
                       <Text fontWeight="medium" color="gray.700">
-                        No Linked Assets
+                        {t("work_permit.details.no_linked_assets")}
                       </Text>
                     )}
                   </HStack>
@@ -263,7 +263,7 @@ export default function WorkPermitDetails() {
                 </VStack>
               </BaseCard>
               {/* Created by card */}
-              <BaseCard title="Applicable Site">
+              <BaseCard title={t("work_permit.details.applicable_site")}>
                 <VStack alignItems="stretch">
                   <HStack>
                     <LuBuilding />{" "}

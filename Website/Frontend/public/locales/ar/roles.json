@@ -44,5 +44,188 @@
     "no_permissions": "لا تتوفر صلاحيات.",
     "not_found_title": "الدور غير موجود",
     "not_found_description": "معرف الدور في الرابط غير موجود أو لا يمكنك الوصول إليه."
+  },
+  "permission_groups": {
+    "analytics": "التحليلات",
+    "asset_meters": "عدادات الماكينات",
+    "assets": "الأصول",
+    "companies": "العملاء",
+    "corrective_requests": "طلبات الأعطال",
+    "dashboard": "لوحة التحكم",
+    "default_sla": "الـ SLA الافتراضي",
+    "departments": "الأقسام",
+    "incidents": "الحوادث",
+    "mobile": "تطبيق الموبايل",
+    "onboarding": "إعداد الموقع",
+    "ppm_holds": "تعليق الـ PPM",
+    "ppm": "الصيانة الدورية (PPM)",
+    "roles": "الأدوار",
+    "settings": "الإعدادات",
+    "sites": "المواقع",
+    "spare_parts": "قطع الغيار",
+    "users": "المستخدمون",
+    "view system logs": "سجل النظام",
+    "work_order_parts": "قطع غيار أوامر العمل",
+    "work_orders": "أوامر العمل",
+    "work_permit_tasks": "مهام تصاريح العمل",
+    "work_permits": "تصاريح العمل"
+  },
+  "permission_names": {
+    "analytics": {
+      "filter_company": "التصفية حسب العميل",
+      "filter_site": "التصفية حسب الموقع",
+      "view": "عرض"
+    },
+    "asset_meters": {
+      "record": "تسجيل القراءات"
+    },
+    "assets": {
+      "delete": "حذف",
+      "edit": "تعديل",
+      "export": "تصدير",
+      "generate_qr": "إنشاء رمز QR",
+      "import_bulk": "استيراد من ملف",
+      "register": "تسجيل",
+      "scan_qr": "مسح رمز QR",
+      "update_serial": "تعديل الرقم التسلسلي",
+      "view_details": "عرض التفاصيل",
+      "view_list": "عرض القائمة"
+    },
+    "companies": {
+      "configure_settings": "ضبط الإعدادات",
+      "create": "إنشاء",
+      "delete": "حذف",
+      "edit": "تعديل",
+      "toggle_2fa": "تشغيل وإيقاف التحقق بخطوتين",
+      "view_details": "عرض التفاصيل",
+      "view_list": "عرض القائمة"
+    },
+    "corrective_requests": {
+      "assign": "تعيين",
+      "change_priority": "تغيير الأولوية",
+      "change_status": "تغيير الحالة",
+      "close": "إغلاق",
+      "comment": "إضافة تعليق",
+      "create": "إنشاء",
+      "delete": "حذف",
+      "edit": "تعديل",
+      "reopen": "إعادة فتح",
+      "set_on_progress": "بدء التنفيذ",
+      "upload_attachment": "رفع مرفق",
+      "view_details": "عرض التفاصيل",
+      "view_list": "عرض القائمة"
+    },
+    "dashboard": {
+      "home": {
+        "filter_company": "الرئيسية: التصفية حسب العميل",
+        "filter_site": "الرئيسية: التصفية حسب الموقع",
+        "view": "الرئيسية: عرض"
+      }
+    },
+    "default_sla": {
+      "edit": "تعديل",
+      "view": "عرض"
+    },
+    "departments": {
+      "create": "إنشاء",
+      "delete": "حذف",
+      "edit": "تعديل",
+      "view_details": "عرض التفاصيل",
+      "view_list": "عرض القائمة"
+    },
+    "incidents": {
+      "create": "إنشاء",
+      "delete": "حذف",
+      "edit": "تعديل",
+      "import_bulk": "استيراد من ملف",
+      "view_details": "عرض التفاصيل",
+      "view_list": "عرض القائمة"
+    },
+    "mobile": {
+      "access": "الدخول إلى التطبيق",
+      "site_manager_home": "الصفحة الرئيسية لمدير الموقع",
+      "supervisor_home": "الصفحة الرئيسية للمشرف"
+    },
+    "onboarding": "إعداد الموقع",
+    "ppm_holds": {
+      "decide": "قبول أو رفض تعليق الـ PPM وتمديد مدته"
+    },
+    "ppm": {
+      "create_plan": "إنشاء خطة",
+      "view_details": "عرض التفاصيل",
+      "view_list": "عرض القائمة"
+    },
+    "roles": {
+      "assign_permissions": "تعيين الصلاحيات",
+      "view_permissions": "عرض الصلاحيات"
+    },
+    "settings": {
+      "client_info": "بيانات العميل",
+      "configuration": "إعدادات التهيئة",
+      "general": "عام",
+      "notification": "الإشعارات",
+      "security": "الأمان",
+      "view": "عرض"
+    },
+    "sites": {
+      "assign_manager": "تعيين مدير الموقع",
+      "create": "إنشاء",
+      "deactivate": "تعطيل",
+      "delete": "حذف",
+      "download_template": "تحميل النموذج",
+      "edit": "تعديل",
+      "export": "تصدير",
+      "import_bulk": "استيراد من ملف",
+      "view_details": "عرض التفاصيل",
+      "view_list": "عرض القائمة"
+    },
+    "spare_parts": {
+      "manage": "إدارة"
+    },
+    "users": {
+      "activate": "تفعيل",
+      "assign_to_site": "تعيين على موقع",
+      "change_role": "تغيير الدور",
+      "create": "إنشاء",
+      "delete": "حذف",
+      "edit": "تعديل",
+      "suspend": "إيقاف",
+      "view_details": "عرض التفاصيل",
+      "view_list": "عرض القائمة"
+    },
+    "view system logs": "سجل النظام",
+    "work_order_parts": {
+      "approve": "اعتماد قطع الغيار"
+    },
+    "work_orders": {
+      "act_on_behalf": "التنفيذ نيابة عن الفني المعيّن",
+      "assign": "تعيين",
+      "close_incident": "إغلاق حادث",
+      "create": "إنشاء",
+      "delete": "حذف",
+      "edit": "تعديل",
+      "execute": "تنفيذ أوامر العمل الخاصة به (بدء، تعليق، إكمال)",
+      "resume": "استئناف الأعمال المعلقة (PPM والأعطال)",
+      "view": "عرض"
+    },
+    "work_permit_tasks": {
+      "create": "إنشاء",
+      "delete": "حذف",
+      "edit": "تعديل",
+      "import_bulk": "استيراد من ملف",
+      "view_details": "عرض التفاصيل",
+      "view_list": "عرض القائمة"
+    },
+    "work_permits": {
+      "attach_assets": "ربط أصول",
+      "create": "إنشاء",
+      "delete": "حذف",
+      "detach_assets": "إلغاء ربط أصول",
+      "edit": "تعديل",
+      "import_bulk": "استيراد من ملف",
+      "sync_assets": "تحديث الأصول المرتبطة",
+      "view_details": "عرض التفاصيل",
+      "view_list": "عرض القائمة"
+    }
   }
 }

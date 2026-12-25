@@ -27,14 +27,32 @@
   "table": {
     "actions": "Actions",
     "selected_count": "{{count}} selected",
-    "deselect_all": "Deselect all"
+    "deselect_all": "Deselect all",
+    "select_all": "Select all",
+    "select_row": "Select row"
   },
   "form": {
     "cancel": "Cancel",
     "search_placeholder": "Search...",
     "no_results_found": "No results found.",
     "upload_photo": "Upload Photo",
-    "uploading": "Uploading..."
+    "uploading": "Uploading...",
+    "add_custom": "Add another",
+    "placeholder_custom": "Type it here",
+    "selected_items": "Selected items",
+    "required": "This field is required",
+    "cannot_undo": "This action cannot be undone.",
+    "remove_item": "Remove item",
+    "not_negative": "Must be 0 or more",
+    "latitude": "Invalid latitude (from -90 to 90)",
+    "longitude": "Invalid longitude (from -180 to 180)",
+    "range": "From {{min}} to {{max}}",
+    "confirm_delete": "Are you sure you want to delete \"{{name}}\"?",
+    "yes": "Yes",
+    "no": "No",
+    "browse_files": "Browse Files",
+    "drop_files": "Drag and drop files here",
+    "loading_more": "Loading more..."
   },
   "status": {
     "active": "Active",
@@ -62,7 +80,11 @@
     "done": "Done",
     "retry": "Retry",
     "back": "Back",
-    "back_to_dashboard": "Back to Dashboard"
+    "back_to_dashboard": "Back to Dashboard",
+    "show_less": "Show Less",
+    "show_more": "Show More",
+    "import": "Import",
+    "logout": "Logout"
   },
   "errors": {
     "failed_to_load": "Failed to load data. Please try again.",
@@ -81,7 +103,8 @@
   },
   "units": {
     "hours": "hours",
-    "days": "days"
+    "days": "days",
+    "min": "min"
   },
   "import": {
     "success_title": "Import Started",
@@ -95,7 +118,8 @@
     "total_errors": "Total errors: {{count}}",
     "row": "Row {{count}}",
     "done_with_skipped": "{{created}} added. {{skipped}} were already imported earlier, so they were not added again.",
-    "failed_partly": "The import stopped after adding {{created}}. Upload the same file again to add the rest."
+    "failed_partly": "The import stopped after adding {{created}}. Upload the same file again to add the rest.",
+    "download_template": "Download Template"
   },
   "notifications": {
     "title": "Notifications",
@@ -112,7 +136,16 @@
     "time_ago_other": "{{count}} mins ago",
     "hour_ago_one": "1 hour ago",
     "hour_ago_other": "{{count}} hours ago",
-    "open": "Open"
+    "open": "Open",
+    "created_at": "Received",
+    "details_title": "Notification Details",
+    "message": "Message",
+    "read_at": "Read at",
+    "time": "Time",
+    "unread": "Unread",
+    "filter_unread": "View Unread",
+    "filter_read": "View Read",
+    "filter_all": "View All"
   },
   "reports_dashboard": {
     "title": "Dashboard",
@@ -220,7 +253,6 @@
       "all_times": "All Times"
     },
     "overview": {
-      "period": "vs last period",
       "total_requests": {
         "title": "Total Requests"
       },
@@ -241,7 +273,8 @@
       "site_comparison": "Site Comparison",
       "completed": "Completed",
       "priority_distribution": "Priority Distribution",
-      "resolution_time": "Resolution Time"
+      "resolution_time": "Resolution Time",
+      "corrective": "Corrective"
     },
     "tables": {
       "service_type_performance": "Service Type Performance",
@@ -277,11 +310,16 @@
   },
   "list_export": {
     "preparing": "Preparing your file. It downloads by itself when it is ready.",
-    "done": "Your file has downloaded."
+    "done": "Your file has downloaded.",
+    "failed": "The export did not finish. Please try again.",
+    "timeout": "The export is taking too long. Please try again later.",
+    "download_failed": "The file could not be downloaded. Please try again.",
+    "status_failed": "Could not check the export. Check your connection."
   },
   "toast": {
     "success": "Done",
-    "error": "Error"
+    "error": "Error",
+    "info": "Info"
   },
   "a11y": {
     "view": "View",
@@ -436,5 +474,17 @@
       "7": "Heavy Lifting",
       "8": "General Maintenance"
     }
+  },
+  "empty": {
+    "title": "No Data",
+    "description": "No data available"
+  },
+  "role_panel": {
+    "super_admin": "Super Admin Panel",
+    "admin": "Admin Panel",
+    "site_manager": "Site Manager Panel",
+    "supervisor": "Supervisor Panel",
+    "technician": "Technician Panel",
+    "client_user": "Client Panel"
   }
 }

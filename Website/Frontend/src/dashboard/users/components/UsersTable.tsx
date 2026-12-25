@@ -112,10 +112,10 @@ export default function UsersProfileTable({
       render: (user) => (
         <VStack align={"start"} gap={2}>
           <Text>
-            Avg. Response: {user?.performance?.avg_response_time || "0"}{" "}
+            {t("table.avg_response")} {user?.performance?.avg_response_time || "0"}{" "}
           </Text>
           <Text>
-            Completed Tickets: {user?.performance?.completed_tickets || "0"}
+            {t("table.completed_tickets")} {user?.performance?.completed_tickets || "0"}
           </Text>
         </VStack>
       ),

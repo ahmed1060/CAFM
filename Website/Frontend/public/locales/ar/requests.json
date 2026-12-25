@@ -28,7 +28,7 @@
       "id": "المعرف",
       "type": "النوع",
       "description": "الوصف",
-      "location": "الموقع",
+      "location": "المكان",
       "site": "الموقع",
       "unit": "الوحدة",
       "priority": "الأولوية",
@@ -82,7 +82,11 @@
       "empty_state": {
         "title": "لم يتم العثور على فنيين",
         "description": "حاول تعديل البحث أو الفلاتر للعثور على فني."
-      }
+      },
+      "selected": "تم اختياره للتعيين",
+      "active_work_orders": "أوامر العمل الحالية",
+      "completion_rate": "نسبة الإنجاز",
+      "available": "متاح"
     },
     "create": {
       "header": {
@@ -225,7 +229,25 @@
         "change_technician": "تغيير الفني",
         "start_implement": "بدء التنفيذ",
         "complete_order": "إكمال أمر الصيانة"
-      }
+      },
+      "click_to_preview": "اضغط للعرض",
+      "by": "بواسطة:",
+      "reason_label": "السبب:"
+    },
+    "complete": {
+      "photo_required": "أضف صورة واحدة على الأقل",
+      "note_placeholder": "اكتب ملاحظتك هنا...",
+      "uploading": "جاري رفع الصور...",
+      "note_required": "الملاحظة مطلوبة",
+      "photos": "إضافة صور",
+      "note": "إضافة ملاحظة"
+    },
+    "reassign_same": {
+      "placeholder": "مثال: يرجى أيضًا فحص وإصلاح السيفون المجاور",
+      "title": "إعادة التعيين لنفس الفني",
+      "confirm": "تأكيد إعادة التعيين",
+      "reason": "السبب / الملاحظة",
+      "description": "أمر العمل: {{number}}"
     }
   }
 }

@@ -51,7 +51,7 @@ export default function IncidentDetails() {
   const navigate = useNavigate();
 
   if (isLoading) return <BaseLoader />;
-  if (!incident) return <Text>Incident not found</Text>;
+  if (!incident) return <Text>{t("incidents.not_found")}</Text>;
 
   const typeKey = incidentTypeKey(incident.type);
   const nameOf = (item?: { name: { en: string; ar?: string } } | null) =>

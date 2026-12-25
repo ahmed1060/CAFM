@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import { Button, HStack, Skeleton, VStack } from "@chakra-ui/react";
 import { LuLock } from "react-icons/lu";
@@ -14,6 +15,7 @@ interface SecuritySettingsInputs {
 }
 
 export default function SecuritySettings() {
+  const { t } = useTranslation("settings");
   const { user } = useAuth();
   const { checkPermission } = usePermissions();
 
@@ -56,7 +58,7 @@ export default function SecuritySettings() {
       title={
         <HStack>
           <LuLock />
-          Security Settings
+          {t("security.title")}
         </HStack>
       }
       borderRadius="xl">
@@ -74,8 +76,8 @@ export default function SecuritySettings() {
               render={({ field }) => (
                 <OrientationSwitch
                   borderBottomWidth="0px"
-                  title="Two-Factor Authentication"
-                  description="Enforce 2FA for all admin and manager accounts"
+                  title={t("security.two_factor")}
+                  description={t("security.two_factor_desc")}
                   checked={field.value}
                   onToggle={field.onChange}
                   disabled={!companyId || isCompanyLoading}
@@ -88,7 +90,7 @@ export default function SecuritySettings() {
               alignSelf="flex-start"
               loading={isUpdating}
               disabled={!companyId || isCompanyLoading}>
-              Configure 2FA
+              {t("security.save")}
             </Button>
           </VStack>
         </form>

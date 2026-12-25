@@ -121,8 +121,8 @@ export default function PPMAssign() {
           }
           variant="outline"
           alignSelf="start">
-          <Icon as={BsArrowLeft} />
-          Back
+          <Icon as={BsArrowLeft} className="rtl-flip" />
+          {t("translation:actions.back")}
         </Button>
         <HStack w="full" gap={4} align="center" justifyContent="space-between">
           {!bulkIds ? (

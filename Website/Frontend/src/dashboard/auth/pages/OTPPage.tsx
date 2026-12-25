@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Badge,
   Box,
@@ -14,6 +15,7 @@ import OTPForm from "../components/OTPForm";
 import { useCancelOtp } from "../hooks/otp";
 
 const OTPPage = () => {
+  const { t } = useTranslation("auth");
   const navigate = useNavigate();
   const cancel = useCancelOtp();
 
@@ -30,7 +32,7 @@ const OTPPage = () => {
         <Stack h="full" justify="center" maxW="md" mx="auto" gap={6}>
           <Box>
             <IconButton
-              aria-label="Go back"
+              aria-label={t("otp.back")}
               variant="ghost"
               size="sm"
               mb={4}
@@ -41,19 +43,18 @@ const OTPPage = () => {
               }}
               color="gray.600"
             >
-              <LuArrowLeft />
+              <LuArrowLeft className="rtl-flip" />
               <Text ml={2} fontSize="sm">
-                Back to Login
+                {t("otp.back_to_login")}
               </Text>
             </IconButton>
 
             <Stack gap={1}>
               <Heading size="xl" color="gray.800">
-                Two-Factor Auth
+                {t("otp.title")}
               </Heading>
               <Text color="gray.600" fontSize="sm">
-                For your security, we've sent a verification code to your
-                email address.
+                {t("otp.description")}
               </Text>
             </Stack>
           </Box>
@@ -93,14 +94,13 @@ const OTPPage = () => {
             py={1}
             bg="whiteAlpha.250"
           >
-            Secure Authentication
+            {t("otp.hero_badge")}
           </Badge>
           <Heading size="2xl" lineHeight="1.1">
-            Protect Your Assets
+            {t("otp.hero_title")}
           </Heading>
           <Text maxW="2xl" color="gray.200">
-            Adding an extra layer of security ensures that your facility data
-            remains private and accessible only by authorized personnel.
+            {t("otp.hero_text")}
           </Text>
           <HStack pt={4} gap={{ md: 8, lg: 12 }}>
             <Box>
@@ -108,7 +108,7 @@ const OTPPage = () => {
                 2FA
               </Text>
               <Text fontSize="xs" color="whiteAlpha.800">
-                Enabled
+                {t("otp.enabled")}
               </Text>
             </Box>
             <Box>
@@ -116,7 +116,7 @@ const OTPPage = () => {
                 AES-256
               </Text>
               <Text fontSize="xs" color="whiteAlpha.800">
-                Encryption
+                {t("otp.encryption")}
               </Text>
             </Box>
             <Box>
@@ -124,7 +124,7 @@ const OTPPage = () => {
                 ISO
               </Text>
               <Text fontSize="xs" color="whiteAlpha.800">
-                Compliant
+                {t("otp.compliant")}
               </Text>
             </Box>
           </HStack>

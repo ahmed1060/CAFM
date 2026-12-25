@@ -184,7 +184,7 @@ export default function SLAConfiguration({ site }: { site?: SiteType }) {
         return (
           <HStack justifyContent="flex-end" gap="2">
             <IconButton
-              aria-label="Edit SLA"
+              aria-label={t("overview.edit_sla")}
               size="xs"
               variant="ghost"
               onClick={() => handleEdit(item)}
@@ -192,7 +192,7 @@ export default function SLAConfiguration({ site }: { site?: SiteType }) {
               <LuPencil />
             </IconButton>
             <IconButton
-              aria-label="Delete SLA"
+              aria-label={t("overview.delete_sla")}
               size="xs"
               variant="ghost"
               colorPalette="red"

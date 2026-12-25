@@ -225,7 +225,7 @@ export default function CompanyAndSiteAssignment({
                                     size="xs"
                                     variant="ghost"
                                     colorPalette={isPrimary ? "white" : "brand"}
-                                    aria-label="Set as primary"
+                                    aria-label={t("add_user.company_site.set_primary")}
                                     onClick={() => primaryField.onChange(id)}>
                                     <LuStar
                                       fill={isPrimary ? "currentColor" : "none"}
@@ -237,7 +237,7 @@ export default function CompanyAndSiteAssignment({
                                 size="xs"
                                 variant="ghost"
                                 colorPalette={isPrimary ? "white" : "red"}
-                                aria-label="Remove site"
+                                aria-label={t("add_user.company_site.remove_site")}
                                 onClick={() => {
                                   const newIds = (field.value || []).filter(
                                     (i: number) => i !== id,
@@ -320,7 +320,7 @@ export default function CompanyAndSiteAssignment({
                         borderRadius="md">
                         <Text fontSize="sm">{department?.label}</Text>
                         <IconButton
-                          aria-label="Remove selection"
+                          aria-label={t("add_user.company_site.remove_selection")}
                           size="xs"
                           variant="ghost"
                           colorPalette="red"

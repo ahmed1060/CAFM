@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import { Button, HStack, Text, VStack } from "@chakra-ui/react";
 import type { DepartmentsTypes } from "@/dashboard/users/types/users.types";
@@ -14,6 +15,7 @@ export default function DeleteDepartment({
   setIsOpen,
   department,
 }: DeleteDepartmentProps) {
+  const { t, i18n } = useTranslation("settings");
   const { mutate, isPending } = useDeleteDepartment(department?.id || "");
 
   const handleDelete = () => {
@@ -27,18 +29,17 @@ export default function DeleteDepartment({
 
   return (
     <BaseDialog
-      title="Delete Department"
-      description="This action cannot be undone."
+      title={t("departments.delete_title")}
+      description={t("translation:form.cannot_undo")}
       open={isOpen}
       onOpenChange={(details) => setIsOpen(details.open)}
     >
       <VStack align="stretch" gap={4}>
         <Text fontSize="sm">
-          Are you sure you want to delete the department{" "}
-          <Text as="span" fontWeight="bold">
-            "{department?.name["en"]}"
-          </Text>
-          ? This will remove the department from the system.
+          {t("translation:form.confirm_delete", {
+            name: department?.name[i18n.language === "ar" ? "ar" : "en"],
+            interpolation: { escapeValue: false },
+          })}
         </Text>
         <HStack justifyContent="flex-end" gap={3}>
           <Button
@@ -47,7 +48,7 @@ export default function DeleteDepartment({
             onClick={() => setIsOpen(false)}
             disabled={isPending}
           >
-            Cancel
+            {t("translation:actions.cancel")}
           </Button>
           <Button
             colorPalette="red"
@@ -57,7 +58,7 @@ export default function DeleteDepartment({
             loading={isPending}
             disabled={isPending}
           >
-            Delete Department
+            {t("departments.delete_title")}
           </Button>
         </HStack>
       </VStack>

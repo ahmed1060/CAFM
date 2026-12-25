@@ -31,7 +31,9 @@
     "site": "الموقع",
     "action": "الإجراء",
     "na": "غير متوفر",
-    "performance_val": "الأداء"
+    "performance_val": "الأداء",
+    "avg_response": "متوسط الاستجابة:",
+    "completed_tickets": "الطلبات المكتملة:"
   },
   "status": {
     "active": "نشط",
@@ -41,7 +43,8 @@
   "actions": {
     "add_user": "إضافة مستخدم",
     "export": "تصدير",
-    "delete": "حذف"
+    "delete": "حذف",
+    "cancel": "إلغاء"
   },
   "add_user": {
     "header": {
@@ -95,7 +98,13 @@
       "select_site": "اختر الموقع",
       "site_error": "الموقع مطلوب",
       "select_department": "اختر القسم",
-      "department_error": "القسم مطلوب"
+      "department_error": "القسم مطلوب",
+      "company_error": "الشركة مطلوبة",
+      "select_company": "اختر الشركة",
+      "select_departments": "اختر الأقسام",
+      "remove_selection": "إزالة الاختيار",
+      "set_primary": "تعيين كموقع أساسي",
+      "remove_site": "إزالة الموقع"
     },
     "account_settings": {
       "title": "إعدادات الحساب",
@@ -114,6 +123,10 @@
       "validate_uppercase": "يجب أن تحتوي على حرف كبير واحد على الأقل",
       "validate_number": "يجب أن تحتوي على رقم واحد على الأقل",
       "validate_special": "يجب أن تحتوي على رمز خاص واحد على الأقل"
+    },
+    "assignment": {
+      "selected_sites": "المواقع المخصصة",
+      "title": "تحديد الشركة والموقع"
     }
   },
   "view_user": {
@@ -153,7 +166,8 @@
     "login_information": {
       "title": "معلومات تسجيل الدخول",
       "last_login": "آخر تسجيل دخول"
-    }
+    },
+    "departments": "الأقسام"
   },
   "edit_user": {
     "header": {

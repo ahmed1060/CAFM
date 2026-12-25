@@ -1,3 +1,4 @@
+import { useEnumLabel } from "@/core/hooks/useEnumLabels";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import { Chart, useChart } from "@chakra-ui/charts";
 import { Box, HStack, Text, VStack } from "@chakra-ui/react";
@@ -11,9 +12,9 @@ interface PriorityDistributionChartProps {
 }
 
 const PRIORITY_COLORS: Record<number, string> = {
-  1: "yellow.solid",
+  1: "red.solid",
   2: "orange.solid",
-  3: "red.solid",
+  3: "yellow.solid",
   4: "green.solid",
 };
 
@@ -21,14 +22,15 @@ export default function PriorityDistributionChart({
   priorityDistribution,
 }: PriorityDistributionChartProps) {
   const { t } = useTranslation();
+  const enumLabel = useEnumLabel();
   const chartData = useMemo(
     () =>
       priorityDistribution?.map((item) => ({
-        name: item.label,
+        name: enumLabel("work_order_priority", item.priority, item.label),
         value: item.percent,
         color: PRIORITY_COLORS[item.priority] ?? "gray.solid",
       })) ?? [],
-    [priorityDistribution],
+    [priorityDistribution, enumLabel],
   );
   const chart = useChart({ data: chartData });
 

@@ -38,7 +38,11 @@
     "import_checklists": "Import Checklists",
     "import_plans": "Import Plans",
     "import_permits": "Import Permits",
-    "import_users": "Import Users"
+    "import_users": "Import Users",
+    "delete": "Delete",
+    "edit_checklist": "Edit Checklist",
+    "edit_plan": "Edit Plan",
+    "edit_permit": "Edit Permit"
   },
   "lists": {
     "assets_list": "Assets List",
@@ -59,5 +63,15 @@
     "delete_user": "Delete User",
     "delete_user_desc": "This action cannot be undone.",
     "confirm_delete_msg": "Are you sure you want to delete"
+  },
+  "add_user": {
+    "actions": {
+      "create": "Create User"
+    }
+  },
+  "edit_user": {
+    "actions": {
+      "update": "Update User"
+    }
   }
 }

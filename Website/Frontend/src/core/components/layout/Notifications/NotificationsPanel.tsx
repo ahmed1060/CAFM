@@ -279,7 +279,7 @@ export const NotificationsPanel = () => {
                 colorPalette="blue"
                 variant={isReadFilter === undefined ? "solid" : "outline"}
                 onClick={() => setIsReadFilter(undefined)}>
-                View All
+                {t("notifications.filter_all")}
               </Button>
               <Button
                 flex={1}
@@ -287,7 +287,7 @@ export const NotificationsPanel = () => {
                 colorPalette="blue"
                 variant={isReadFilter === 1 ? "solid" : "outline"}
                 onClick={() => setIsReadFilter(1)}>
-                View Read
+                {t("notifications.filter_read")}
               </Button>
               <Button
                 flex={1}
@@ -295,7 +295,7 @@ export const NotificationsPanel = () => {
                 colorPalette="blue"
                 variant={isReadFilter === 2 ? "solid" : "outline"}
                 onClick={() => setIsReadFilter(2)}>
-                View Unread
+                {t("notifications.filter_unread")}
               </Button>
             </HStack>
           </Popover.Footer>

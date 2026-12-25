@@ -145,7 +145,9 @@
     "without_spare_part": "Without Spare Part",
     "search_open_ppms": "Search by WO-Number, Assets, Location Name...",
     "department": "Department",
-    "all_departments": "All departments"
+    "all_departments": "All departments",
+    "select_asset": "Select Asset",
+    "any_asset": "All Assets"
   },
   "frequencies": {
     "daily": "Daily",
@@ -313,7 +315,13 @@
     "department": "Department",
     "department_placeholder": "Select department",
     "category": "Category",
-    "category_placeholder": "Select category (optional)"
+    "category_placeholder": "Select category (optional)",
+    "duration_placeholder": "Enter estimated duration (hours)",
+    "name_placeholder_ar": "أدخل الاسم",
+    "name_placeholder_en": "Enter name",
+    "remove_selection": "Remove selection",
+    "remove_asset": "Remove asset",
+    "tools": "Tools:"
   },
   "ppm_plans": {
     "actions": {
@@ -397,8 +405,11 @@
       "upload_label": "Drop an Excel file here or click to browse",
       "import_button": "Import Tasks",
       "cancel_button": "Cancel",
-      "done_button": "Done"
-    }
+      "done_button": "Done",
+      "template_button": "Tasks Template"
+    },
+    "remove_task": "Remove task",
+    "edit_task": "Edit task"
   },
   "additional_info": {
     "title": "Additional Information",
@@ -505,5 +516,12 @@
       "stops_now": "A spare part stops the SLA and due date at once. A supervisor can still reject it.",
       "needs_approval": "Time keeps counting until a supervisor approves this hold. Then it stops from when the hold was asked for."
     }
+  },
+  "complete": {
+    "task_required": "This required task must be completed",
+    "notes_placeholder": "Write task completion notes...",
+    "required": "required",
+    "optional": "optional",
+    "notes": "Notes"
   }
 }

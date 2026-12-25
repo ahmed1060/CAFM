@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 // dropdown list component
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRef, useState, useMemo, useEffect, useEffectEvent } from "react";
@@ -46,6 +47,7 @@ export default function BaseSelect({
   autoSelectSingle = false,
   ...props
 }: BaseSelectProps) {
+  const { t } = useTranslation();
   const only =
     autoSelectSingle && !loading && !props.disabled ? onlyChoice(options) : null;
   const onlyValue = only ? String(only.value) : null;
@@ -168,7 +170,7 @@ export default function BaseSelect({
               p="1">
               {collection.items.length === 0 ? (
                 <Combobox.Empty px="3" py="2" color="fg.muted" fontSize="sm">
-                  No results found
+                  {t("form.no_results_found")}
                 </Combobox.Empty>
               ) : (
                 <div

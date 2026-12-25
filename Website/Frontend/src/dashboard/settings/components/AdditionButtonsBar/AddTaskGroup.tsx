@@ -167,7 +167,7 @@ export default function AddTaskGroup({
                   defaultValue: "Required",
                 }),
                 valueAsNumber: true,
-                min: { value: 0, message: "Must be >= 0" },
+                min: { value: 0, message: t("translation:form.not_negative") },
               })}
             />
             {errors.order && (

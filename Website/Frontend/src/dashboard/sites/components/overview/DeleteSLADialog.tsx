@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import { Button, HStack, Text, VStack } from "@chakra-ui/react";
 import { useDeleteSiteSLA } from "../../hooks/sitesMutations";
@@ -15,6 +16,7 @@ export default function DeleteSLADialog({
   onOpenChange,
   sla,
 }: DeleteSLADialogProps) {
+  const { t } = useTranslation("sites");
   const { mutate, isPending } = useDeleteSiteSLA();
   const enumLabel = useEnumLabel();
 
@@ -31,18 +33,14 @@ export default function DeleteSLADialog({
 
   return (
     <BaseDialog
-      title="Delete SLA configuration"
-      description="This action cannot be undone."
+      title={t("overview.delete_sla_title")}
+      description={t("translation:form.cannot_undo")}
       open={open}
       onOpenChange={(details) => onOpenChange(details.open)}
     >
       <VStack align="stretch" gap="4">
         <Text fontSize="sm">
-          Are you sure you want to delete the{" "}
-          <Text as="span" fontWeight="bold">
-            "{priorityLabel}"
-          </Text>{" "}
-          SLA configuration? This will remove it from the system.
+          {t("translation:form.confirm_delete", { name: priorityLabel })}
         </Text>
         <HStack justifyContent="flex-end" gap="3">
           <Button
@@ -51,7 +49,7 @@ export default function DeleteSLADialog({
             onClick={() => onOpenChange(false)}
             disabled={isPending}
           >
-            Cancel
+            {t("translation:actions.cancel")}
           </Button>
           <Button
             colorPalette="red"
@@ -60,7 +58,7 @@ export default function DeleteSLADialog({
             onClick={handleDelete}
             loading={isPending}
           >
-            Delete SLA
+            {t("overview.delete_sla")}
           </Button>
         </HStack>
       </VStack>

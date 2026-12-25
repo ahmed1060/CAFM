@@ -1,3 +1,4 @@
+import { useEnumLabel } from "@/core/hooks/useEnumLabels";
 import { Chart, useChart } from "@chakra-ui/charts";
 import { Box, HStack, Text } from "@chakra-ui/react";
 import { Pie, PieChart, Sector, Tooltip } from "recharts";
@@ -15,9 +16,10 @@ const urgencyColors: Record<keyof UrgencyChartType, string> = {
 };
 
 export default function UrgencyChart({ urgency }: UrgencyChartProps) {
+  const enumLabel = useEnumLabel();
   const urgencyData = urgency
     ? (Object.keys(urgencyColors) as Array<keyof UrgencyChartType>).map((key) => ({
-        name: urgency[key].label,
+        name: enumLabel("work_order_priority", key, urgency[key].label),
         value: urgency[key].percentage,
         color: urgencyColors[key],
       }))

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseField from "@/core/components/ui/form/BaseField";
 import { Button, HStack, VStack } from "@chakra-ui/react";
@@ -7,6 +8,7 @@ import { useChangePasswordMutation } from "@/dashboard/auth/hooks/auth.hooks";
 import { PasswordInput } from "@/core/components/ui/form/password-input";
 
 export default function ChangePassword() {
+  const { t } = useTranslation("settings");
   interface UserPasswordsFormInputs {
     currentPassword: string;
     newPassword: string;
@@ -35,7 +37,7 @@ export default function ChangePassword() {
       title={
         <HStack>
           <LuKey />
-          Change Password
+          {t("password.title")}
         </HStack>
       }
       p="2"
@@ -45,7 +47,7 @@ export default function ChangePassword() {
         <VStack pt="4">
           <HStack w="100%" gap="5">
             <BaseField
-              label="Current Password"
+              label={t("password.current")}
               invalid={!!errors.currentPassword?.message}
               error={errors.currentPassword?.message}
             >
@@ -54,10 +56,10 @@ export default function ChangePassword() {
                 borderRadius="lg"
                 variant="subtle"
                 {...register("currentPassword", {
-                  required: "Current password is required",
+                  required: t("password.current_required"),
                   minLength: {
                     value: 8,
-                    message: "Password must be at least 8 characters long",
+                    message: t("password.min"),
                   },
                 })}
               />
@@ -66,20 +68,20 @@ export default function ChangePassword() {
             <BaseField
               invalid={!!errors.newPassword?.message}
               error={errors.newPassword?.message}
-              label="New Password"
+              label={t("password.new")}
             >
               <PasswordInput
                 flex="1"
                 borderRadius="lg"
                 variant="subtle"
                 {...register("newPassword", {
-                  required: "New password is required",
+                  required: t("password.new_required"),
                   // The backend's rule, the same on web and mobile: at least 8
                   // characters (P1-23, FRM-07). The server's 422 message shows if it
                   // ever asks for more.
                   minLength: {
                     value: 8,
-                    message: "Minimum 8 characters required",
+                    message: t("password.min"),
                   },
                 })}
               />
@@ -90,23 +92,23 @@ export default function ChangePassword() {
             <BaseField
               invalid={!!errors.confirmedPassword?.message}
               error={errors.confirmedPassword?.message}
-              label="Confirm New Password"
+              label={t("password.confirm")}
             >
               <PasswordInput
                 flex="1"
                 borderRadius="lg"
                 variant="subtle"
                 {...register("confirmedPassword", {
-                  required: "Please confirm your password",
+                  required: t("password.confirm_required"),
                   validate: (value) =>
                     value === getValues("newPassword") ||
-                    "Passwords do not match",
+                    t("password.mismatch"),
                 })}
               />
             </BaseField>
             <BaseField transform="translateY(20px)">
               <Button type="submit" loading={isUpdating} w="100%">
-                Change Password
+                {t("password.title")}
               </Button>
             </BaseField>
           </HStack>

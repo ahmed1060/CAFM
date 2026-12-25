@@ -45,13 +45,14 @@ import { useEnumLabel, useEnumOptions } from "@/core/hooks/useEnumLabels";
 /* ─────────────── helpers ─────────────── */
 
 function BoolBadge({ value }: { value: boolean }) {
+  const { t } = useTranslation();
   return value ? (
     <Badge colorPalette="green" gap={1}>
-      <Icon as={LuCheck} /> Yes
+      <Icon as={LuCheck} /> {t("form.yes")}
     </Badge>
   ) : (
     <Badge colorPalette="red" gap={1}>
-      <Icon as={LuX} /> No
+      <Icon as={LuX} /> {t("form.no")}
     </Badge>
   );
 }

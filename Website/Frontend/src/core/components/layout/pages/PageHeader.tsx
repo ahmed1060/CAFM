@@ -29,7 +29,7 @@ export default function PageHeader({
         <VStack alignItems="stretch" gap="3">
           <Box>
             <Button asChild variant="ghost"><Link to={backButtonTo}>
-                <LuArrowLeft /> {backButtonLabel}
+                <LuArrowLeft className="rtl-flip" /> {backButtonLabel}
               </Link></Button>
           </Box>
           <Heading fontWeight="bold" fontSize="3xl">

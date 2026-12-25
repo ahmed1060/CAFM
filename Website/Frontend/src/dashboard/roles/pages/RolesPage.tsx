@@ -116,7 +116,7 @@ export default function RolesPage() {
                   })
                 }>
                 {t("actions.assign_permissions")}
-                <Icon as={LuArrowRight} />
+                <Icon as={LuArrowRight} className="rtl-flip" />
               </Button>
             ) : (
               <HStack gap={1} color="fg.muted">

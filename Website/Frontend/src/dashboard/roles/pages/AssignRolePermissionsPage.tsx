@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import TopBar from "@/core/components/layout/pages/Topbar";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import {
@@ -47,22 +48,18 @@ function formatPermissionLabel(name: string) {
   return `${humanizeDottedPath(scope)} · ${humanizeSegment(action)}`;
 }
 
-function formatGroupHeading(group: string) {
-  return humanizeSegment((group || "other").trim());
+/** The names are in roles.json; a permission that is not there yet is shown from its own name. */
+function formatGroupHeading(group: string, t: TFunction<"roles">) {
+  const name = (group || "other").trim();
+  return t(`permission_groups.${name}`, { defaultValue: humanizeSegment(name) });
 }
 
-/** Labels for permissions whose name alone doesn't say enough (P1-18, contract C1). */
-const PERMISSION_LABELS: Record<string, string> = {
-  "work_orders.execute": "Execute (start, hold, complete) own work orders",
-  "work_orders.resume": "Resume work on hold (PPM and corrective)",
-  "ppm_holds.decide": "Approve or reject PPM holds and more hold time",
-  "work_orders.act_on_behalf": "Act on behalf of the assignee",
-};
-
 /** Shorter row label when permissions are already under a group card (drops `group.` prefix). */
-function formatPermissionLabelWithinGroup(p: Permission) {
-  const known = PERMISSION_LABELS[p.name.trim()];
-  if (known) return known;
+function formatPermissionLabelWithinGroup(p: Permission, t: TFunction<"roles">) {
+  return t(`permission_names.${p.name.trim()}`, { defaultValue: labelFromName(p) });
+}
+
+function labelFromName(p: Permission) {
   const g = (p.group || "").trim();
   const name = p.name.trim();
   if (g && name.startsWith(`${g}.`)) {
@@ -72,7 +69,7 @@ function formatPermissionLabelWithinGroup(p: Permission) {
   return formatPermissionLabel(name);
 }
 
-function groupPermissions(items: Permission[]) {
+function groupPermissions(items: Permission[], t: TFunction<"roles">) {
   const map = new Map<string, Permission[]>();
   for (const p of items) {
     const key = p.group || "other";
@@ -82,15 +79,15 @@ function groupPermissions(items: Permission[]) {
   }
   for (const list of map.values()) {
     list.sort((a, b) =>
-      formatPermissionLabelWithinGroup(a).localeCompare(
-        formatPermissionLabelWithinGroup(b),
+      formatPermissionLabelWithinGroup(a, t).localeCompare(
+        formatPermissionLabelWithinGroup(b, t),
         undefined,
         { sensitivity: "base" },
       ),
     );
   }
   return [...map.entries()].sort(([a], [b]) =>
-    formatGroupHeading(a).localeCompare(formatGroupHeading(b), undefined, {
+    formatGroupHeading(a, t).localeCompare(formatGroupHeading(b, t), undefined, {
       sensitivity: "base",
     }),
   );
@@ -263,8 +260,8 @@ function AssignPermissionsPanel({
   const [selected, setSelected] = useState(() => new Set(initialNames));
 
   const grouped = useMemo(
-    () => groupPermissions(allPermissions),
-    [allPermissions],
+    () => groupPermissions(allPermissions, t),
+    [allPermissions, t],
   );
 
   const visibleNames = useMemo(
@@ -275,10 +272,10 @@ function AssignPermissionsPanel({
   const rowLabels = useMemo(() => {
     const m = new Map<string, string>();
     for (const p of allPermissions) {
-      m.set(p.name, formatPermissionLabelWithinGroup(p));
+      m.set(p.name, formatPermissionLabelWithinGroup(p, t));
     }
     return m;
-  }, [allPermissions]);
+  }, [allPermissions, t]);
 
   const toggle = useCallback((permissionName: string, checked: boolean) => {
     setSelected((prev) => {
@@ -386,7 +383,7 @@ function AssignPermissionsPanel({
           return (
             <PermissionGroupSection
               key={groupKey}
-              groupHeading={formatGroupHeading(groupKey)}
+              groupHeading={formatGroupHeading(groupKey, t)}
               badgeText={t("assign.group_summary", {
                 selected: groupSelected,
                 total: items.length,
@@ -466,7 +463,7 @@ export default function AssignRolePermissionsPage() {
       color="fg.muted"
       onClick={() => navigate("/roles")}>
       <HStack gap={1}>
-        <LuArrowLeft />
+        <LuArrowLeft className="rtl-flip" />
         <Text as="span">{t("assign.back")}</Text>
       </HStack>
     </Button>

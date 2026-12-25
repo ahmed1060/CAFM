@@ -44,5 +44,188 @@
     "no_permissions": "No permissions are available.",
     "not_found_title": "Role not found",
     "not_found_description": "The role id in the URL does not exist or you cannot access it."
+  },
+  "permission_groups": {
+    "analytics": "Analytics",
+    "asset_meters": "Asset Meters",
+    "assets": "Assets",
+    "companies": "Companies",
+    "corrective_requests": "Corrective Requests",
+    "dashboard": "Dashboard",
+    "default_sla": "Default Sla",
+    "departments": "Departments",
+    "incidents": "Incidents",
+    "mobile": "Mobile",
+    "onboarding": "Onboarding",
+    "ppm_holds": "Ppm Holds",
+    "ppm": "Ppm",
+    "roles": "Roles",
+    "settings": "Settings",
+    "sites": "Sites",
+    "spare_parts": "Spare Parts",
+    "users": "Users",
+    "view system logs": "View System Logs",
+    "work_order_parts": "Work Order Parts",
+    "work_orders": "Work Orders",
+    "work_permit_tasks": "Work Permit Tasks",
+    "work_permits": "Work Permits"
+  },
+  "permission_names": {
+    "analytics": {
+      "filter_company": "Filter Company",
+      "filter_site": "Filter Site",
+      "view": "View"
+    },
+    "asset_meters": {
+      "record": "Record"
+    },
+    "assets": {
+      "delete": "Delete",
+      "edit": "Edit",
+      "export": "Export",
+      "generate_qr": "Generate Qr",
+      "import_bulk": "Import Bulk",
+      "register": "Register",
+      "scan_qr": "Scan Qr",
+      "update_serial": "Update Serial",
+      "view_details": "View Details",
+      "view_list": "View List"
+    },
+    "companies": {
+      "configure_settings": "Configure Settings",
+      "create": "Create",
+      "delete": "Delete",
+      "edit": "Edit",
+      "toggle_2fa": "Toggle 2fa",
+      "view_details": "View Details",
+      "view_list": "View List"
+    },
+    "corrective_requests": {
+      "assign": "Assign",
+      "change_priority": "Change Priority",
+      "change_status": "Change Status",
+      "close": "Close",
+      "comment": "Comment",
+      "create": "Create",
+      "delete": "Delete",
+      "edit": "Edit",
+      "reopen": "Reopen",
+      "set_on_progress": "Set On Progress",
+      "upload_attachment": "Upload Attachment",
+      "view_details": "View Details",
+      "view_list": "View List"
+    },
+    "dashboard": {
+      "home": {
+        "filter_company": "Home · Filter Company",
+        "filter_site": "Home · Filter Site",
+        "view": "Home · View"
+      }
+    },
+    "default_sla": {
+      "edit": "Edit",
+      "view": "View"
+    },
+    "departments": {
+      "create": "Create",
+      "delete": "Delete",
+      "edit": "Edit",
+      "view_details": "View Details",
+      "view_list": "View List"
+    },
+    "incidents": {
+      "create": "Create",
+      "delete": "Delete",
+      "edit": "Edit",
+      "import_bulk": "Import Bulk",
+      "view_details": "View Details",
+      "view_list": "View List"
+    },
+    "mobile": {
+      "access": "Access",
+      "site_manager_home": "Site Manager Home",
+      "supervisor_home": "Supervisor Home"
+    },
+    "onboarding": "Onboarding",
+    "ppm_holds": {
+      "decide": "Approve or reject PPM holds and more hold time"
+    },
+    "ppm": {
+      "create_plan": "Create Plan",
+      "view_details": "View Details",
+      "view_list": "View List"
+    },
+    "roles": {
+      "assign_permissions": "Assign Permissions",
+      "view_permissions": "View Permissions"
+    },
+    "settings": {
+      "client_info": "Client Info",
+      "configuration": "Configuration",
+      "general": "General",
+      "notification": "Notification",
+      "security": "Security",
+      "view": "View"
+    },
+    "sites": {
+      "assign_manager": "Assign Manager",
+      "create": "Create",
+      "deactivate": "Deactivate",
+      "delete": "Delete",
+      "download_template": "Download Template",
+      "edit": "Edit",
+      "export": "Export",
+      "import_bulk": "Import Bulk",
+      "view_details": "View Details",
+      "view_list": "View List"
+    },
+    "spare_parts": {
+      "manage": "Manage"
+    },
+    "users": {
+      "activate": "Activate",
+      "assign_to_site": "Assign To Site",
+      "change_role": "Change Role",
+      "create": "Create",
+      "delete": "Delete",
+      "edit": "Edit",
+      "suspend": "Suspend",
+      "view_details": "View Details",
+      "view_list": "View List"
+    },
+    "view system logs": "View System Logs",
+    "work_order_parts": {
+      "approve": "Approve"
+    },
+    "work_orders": {
+      "act_on_behalf": "Act on behalf of the assignee",
+      "assign": "Assign",
+      "close_incident": "Close Incident",
+      "create": "Create",
+      "delete": "Delete",
+      "edit": "Edit",
+      "execute": "Execute (start, hold, complete) own work orders",
+      "resume": "Resume work on hold (PPM and corrective)",
+      "view": "View"
+    },
+    "work_permit_tasks": {
+      "create": "Create",
+      "delete": "Delete",
+      "edit": "Edit",
+      "import_bulk": "Import Bulk",
+      "view_details": "View Details",
+      "view_list": "View List"
+    },
+    "work_permits": {
+      "attach_assets": "Attach Assets",
+      "create": "Create",
+      "delete": "Delete",
+      "detach_assets": "Detach Assets",
+      "edit": "Edit",
+      "import_bulk": "Import Bulk",
+      "sync_assets": "Sync Assets",
+      "view_details": "View Details",
+      "view_list": "View List"
+    }
   }
 }

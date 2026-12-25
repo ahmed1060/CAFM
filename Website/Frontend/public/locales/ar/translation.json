@@ -27,14 +27,32 @@
   "table": {
     "actions": "الإجراءات",
     "selected_count": "تم تحديد {{count}}",
-    "deselect_all": "إلغاء تحديد الكل"
+    "deselect_all": "إلغاء تحديد الكل",
+    "select_all": "تحديد الكل",
+    "select_row": "تحديد الصف"
   },
   "form": {
     "cancel": "الغاء",
     "search_placeholder": "بحث...",
     "no_results_found": "لا توجد نتائج.",
     "upload_photo": "رفع صورة",
-    "uploading": "جاري الرفع..."
+    "uploading": "جاري الرفع...",
+    "add_custom": "إضافة عنصر آخر",
+    "placeholder_custom": "اكتبه هنا",
+    "selected_items": "العناصر المختارة",
+    "required": "هذا الحقل مطلوب",
+    "cannot_undo": "لا يمكن التراجع عن هذا الإجراء.",
+    "remove_item": "إزالة العنصر",
+    "not_negative": "يجب أن تكون القيمة 0 أو أكثر",
+    "latitude": "خط العرض غير صحيح (من -90 إلى 90)",
+    "longitude": "خط الطول غير صحيح (من -180 إلى 180)",
+    "range": "من {{min}} إلى {{max}}",
+    "confirm_delete": "هل أنت متأكد من حذف \"{{name}}\"؟",
+    "yes": "نعم",
+    "no": "لا",
+    "browse_files": "اختيار ملف",
+    "drop_files": "اسحب الملفات وأفلتها هنا",
+    "loading_more": "جاري تحميل المزيد..."
   },
   "status": {
     "active": "نشط",
@@ -62,7 +80,11 @@
     "done": "تم",
     "retry": "إعادة المحاولة",
     "back": "العودة",
-    "back_to_dashboard": "العودة للرئيسية"
+    "back_to_dashboard": "العودة للرئيسية",
+    "show_less": "عرض أقل",
+    "show_more": "عرض المزيد",
+    "import": "استيراد",
+    "logout": "تسجيل الخروج"
   },
   "errors": {
     "failed_to_load": "فشل تحميل البيانات. يرجى المحاولة مرة أخرى.",
@@ -81,7 +103,8 @@
   },
   "units": {
     "hours": "ساعات",
-    "days": "أيام"
+    "days": "أيام",
+    "min": "دقيقة"
   },
   "import": {
     "success_title": "بدأ الاستيراد",
@@ -95,7 +118,8 @@
     "total_errors": "إجمالي الأخطاء: {{count}}",
     "row": "الصف {{count}}",
     "done_with_skipped": "تمت إضافة {{created}}. و{{skipped}} تم استيرادها من قبل، فلم تُضف مرة أخرى.",
-    "failed_partly": "توقف الاستيراد بعد إضافة {{created}}. ارفع نفس الملف مرة أخرى لإضافة الباقي."
+    "failed_partly": "توقف الاستيراد بعد إضافة {{created}}. ارفع نفس الملف مرة أخرى لإضافة الباقي.",
+    "download_template": "تحميل النموذج"
   },
   "notifications": {
     "title": "الإشعارات",
@@ -118,7 +142,16 @@
     "hour_ago_few": "منذ {{count}} ساعات",
     "hour_ago_many": "منذ {{count}} ساعة",
     "hour_ago_other": "منذ {{count}} ساعة",
-    "open": "فتح"
+    "open": "فتح",
+    "created_at": "وقت الوصول",
+    "details_title": "تفاصيل الإشعار",
+    "message": "الرسالة",
+    "read_at": "وقت القراءة",
+    "time": "الوقت",
+    "unread": "غير مقروء",
+    "filter_unread": "غير المقروءة",
+    "filter_read": "المقروءة",
+    "filter_all": "الكل"
   },
   "reports_dashboard": {
     "title": "لوحة التحكم",
@@ -226,7 +259,6 @@
       "all_times": "كل الأوقات"
     },
     "overview": {
-      "period": "مقارنة بالفترة السابقة",
       "total_requests": {
         "title": "إجمالي الطلبات"
       },
@@ -251,7 +283,8 @@
       "site_comparison": "مقارنة المواقع",
       "completed": "مكتمل",
       "priority_distribution": "توزيع الأولويات",
-      "resolution_time": "وقت الحل"
+      "resolution_time": "وقت الحل",
+      "corrective": "الأعطال"
     },
     "tables": {
       "service_type_performance": "أداء أنواع الخدمات",
@@ -287,11 +320,16 @@
   },
   "list_export": {
     "preparing": "جارٍ تجهيز الملف. سيتم تنزيله تلقائيًا عند اكتماله.",
-    "done": "تم تنزيل الملف."
+    "done": "تم تنزيل الملف.",
+    "failed": "لم يكتمل التصدير. حاول مرة أخرى.",
+    "timeout": "التصدير يستغرق وقتًا أطول من اللازم. حاول لاحقًا.",
+    "download_failed": "تعذر تنزيل الملف. حاول مرة أخرى.",
+    "status_failed": "تعذرت متابعة التصدير. تحقق من الاتصال."
   },
   "toast": {
     "success": "تم",
-    "error": "خطأ"
+    "error": "خطأ",
+    "info": "معلومة"
   },
   "a11y": {
     "view": "عرض",
@@ -446,5 +484,17 @@
       "7": "رفع أحمال ثقيلة",
       "8": "صيانة عامة"
     }
+  },
+  "empty": {
+    "title": "لا توجد بيانات",
+    "description": "لا توجد بيانات لعرضها"
+  },
+  "role_panel": {
+    "super_admin": "لوحة مدير النظام",
+    "admin": "لوحة المدير",
+    "site_manager": "لوحة مدير الموقع",
+    "supervisor": "لوحة المشرف",
+    "technician": "لوحة الفني",
+    "client_user": "لوحة العميل"
   }
 }

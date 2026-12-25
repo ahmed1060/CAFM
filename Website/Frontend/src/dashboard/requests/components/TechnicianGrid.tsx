@@ -61,6 +61,7 @@ function TechnicianCard({
   isSelected,
   isCurrent,
   onClick,
+  lang,
 }: TechnicianCardProps) {
   const { t } = useTranslation("requests");
   return (
@@ -70,6 +71,7 @@ function TechnicianCard({
       cursor={isCurrent ? "not-allowed" : "pointer"}
       opacity={isCurrent ? 0.6 : 1}
       aria-disabled={isCurrent}
+      aria-pressed={isSelected}
       {...(isCurrent ? {} : { ...keyboardClick, onClick })}
       transition="all 0.2s"
       borderColor={isSelected ? "brand.600" : "gray.100"}
@@ -93,12 +95,12 @@ function TechnicianCard({
               <FiTool />
               {technician.departments?.length
                 ? technician.departments
-                    .map((d) => (typeof d.name === "string" ? d.name : d.name?.en))
+                    .map((d) => (typeof d.name === "string" ? d.name : d.name?.[lang] || d.name?.en))
                     .filter(Boolean)
                     .join(" · ")
                 : typeof technician.department_name === "string"
                   ? technician.department_name
-                  : technician?.department_name?.en || "- - -"}
+                  : technician?.department_name?.[lang] || technician?.department_name?.en || "- - -"}
             </HStack>
             <HStack fontSize="xs" color="gray.500" gap="1">
               <LuMapPin />
@@ -110,7 +112,7 @@ function TechnicianCard({
           </VStack>
         </HStack>
         <Badge colorPalette={isCurrent ? "gray" : "green"} variant="subtle" size="sm">
-          {isCurrent ? t("corrective.assign.current_technician") : "Available"}
+          {isCurrent ? t("corrective.assign.current_technician") : t("corrective.assign.available")}
         </Badge>
       </HStack>
 
@@ -118,13 +120,13 @@ function TechnicianCard({
         <HStack borderTop="1px solid {colors.gray.100}" gap="20" pt="4">
           <VStack alignItems="start">
             <Text color="gray.500" fontSize="xs">
-              Active Work Orders
+              {t("corrective.assign.active_work_orders")}
             </Text>
             <Text>{technician?.active_corrective_work_orders || "- - -"}</Text>
           </VStack>
           <VStack alignItems="start">
             <Text color="gray.500" fontSize="xs">
-              Completion Rate
+              {t("corrective.assign.completion_rate")}
             </Text>
             <Text>{technician?.corrective_completion_rate || "- - -"}</Text>
           </VStack>
@@ -137,7 +139,7 @@ function TechnicianCard({
             <HStack gap={1} color="brand.700">
               <Icon as={FaRegCircleCheck} />
               <Text fontSize="md" fontWeight="semibold">
-                Selected For Assignment
+                {t("corrective.assign.selected")}
               </Text>
             </HStack>
           </HStack>

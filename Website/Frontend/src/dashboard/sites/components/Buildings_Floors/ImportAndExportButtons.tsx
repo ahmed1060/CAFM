@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useParams } from "react-router";
 import BaseImportDialog from "@/core/components/ui/import/BaseImportDialog";
@@ -12,6 +13,7 @@ import {
 import { HStack, Text } from "@chakra-ui/react";
 
 export function ImportAndExportButtons() {
+  const { t } = useTranslation("sites");
   const { id: siteid } = useParams();
 
   const [open, setOpen] = useState({
@@ -98,28 +100,28 @@ export function ImportAndExportButtons() {
             setIsSuccess(false);
           }
         }}
-        title="Import & Export Buildings"
-        description='Import "Buildings" from a CSV or Excel file.'
+        title={t("imports.buildings.title")}
+        description={t("imports.buildings.description")}
         instructions={[
-          "Download the template file and fill in building information",
-          "Required fields: Building Name (AR / EN) .",
-          "Upload the completed CSV or Excel file",
-          "System will validate and import buildings automatically",
+          t("imports.buildings.step_download"),
+          t("imports.buildings.step_fields"),
+          t("imports.step_upload"),
+          t("imports.buildings.step_auto"),
         ]}
-        instructionsTitle="Important instructions"
+        instructionsTitle={t("imports.instructions_title")}
         onDownloadTemplate={() => {
           exportBuilding({ site_id: Number(siteid) });
         }}
         isDownloadingTemplate={loadingDownloadBuilding}
-        downloadTemplateLabel="Download Template"
+        downloadTemplateLabel={t("imports.download_template")}
         children={
           <Text fontSize="sm" fontWeight="medium">
-            Upload Completed Template
+            {t("imports.upload_completed")}
           </Text>
         }
-        importLabel="Import"
-        uploadLabel="Upload Building File"
-        cancelLabel="Cancel"
+        importLabel={t("imports.import")}
+        uploadLabel={t("imports.buildings.upload")}
+        cancelLabel={t("translation:actions.cancel")}
         isSuccess={isSuccess}
         importDisabled={!file}
         isImporting={isImportingBuilding}
@@ -141,28 +143,28 @@ export function ImportAndExportButtons() {
             setIsSuccess(false);
           }
         }}
-        title="Import & Export Floors"
-        description='Import "Floors" from a CSV or Excel file.'
+        title={t("imports.floors.title")}
+        description={t("imports.floors.description")}
         instructions={[
-          "Download the template file and fill in floors information",
-          "Required fields: Floor Name (AR/EN)",
-          "Upload the completed CSV or Excel file",
-          "System will validate and import floors automatically",
+          t("imports.floors.step_download"),
+          t("imports.floors.step_fields"),
+          t("imports.step_upload"),
+          t("imports.floors.step_auto"),
         ]}
-        instructionsTitle="Important instructions"
+        instructionsTitle={t("imports.instructions_title")}
         onDownloadTemplate={() => {
           exportFloors({ site_id: Number(siteid) });
         }}
         isDownloadingTemplate={loadingDownloadFloors}
-        downloadTemplateLabel="Download Template"
+        downloadTemplateLabel={t("imports.download_template")}
         children={
           <Text fontSize="sm" fontWeight="medium">
-            Upload Completed Template
+            {t("imports.upload_completed")}
           </Text>
         }
-        importLabel="Import"
-        uploadLabel="Upload Floor File"
-        cancelLabel="Cancel"
+        importLabel={t("imports.import")}
+        uploadLabel={t("imports.floors.upload")}
+        cancelLabel={t("translation:actions.cancel")}
         isSuccess={isSuccess}
         importDisabled={!file}
         isImporting={isImportingFloors}
@@ -184,28 +186,28 @@ export function ImportAndExportButtons() {
             setIsSuccess(false);
           }
         }}
-        title="Import & Export Units"
-        description='Import "Units" from a CSV or Excel file.'
+        title={t("imports.units.title")}
+        description={t("imports.units.description")}
         instructions={[
-          "Download the template file and fill in unit information",
-          "Required fields: Unit Name (AR/EN)",
-          "Upload the completed CSV or Excel file",
-          "System will validate and import units automatically",
+          t("imports.units.step_download"),
+          t("imports.units.step_fields"),
+          t("imports.step_upload"),
+          t("imports.units.step_auto"),
         ]}
-        instructionsTitle="Important instructions"
+        instructionsTitle={t("imports.instructions_title")}
         onDownloadTemplate={() => {
           exportUnits({ site_id: Number(siteid) });
         }}
         isDownloadingTemplate={loadingDownloadUnits}
-        downloadTemplateLabel="Download Template"
+        downloadTemplateLabel={t("imports.download_template")}
         children={
           <Text fontSize="sm" fontWeight="medium">
-            Upload Completed Template
+            {t("imports.upload_completed")}
           </Text>
         }
-        importLabel="Import"
-        uploadLabel="Upload Units File"
-        cancelLabel="Cancel"
+        importLabel={t("imports.import")}
+        uploadLabel={t("imports.units.upload")}
+        cancelLabel={t("translation:actions.cancel")}
         isSuccess={isSuccess}
         importDisabled={!file}
         isImporting={isImportingUnits}

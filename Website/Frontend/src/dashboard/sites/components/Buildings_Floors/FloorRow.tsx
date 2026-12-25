@@ -22,7 +22,7 @@ export default function FloorRow({
   isSelected,
   onClick,
 }: FloorRowProps) {
-  const { i18n } = useTranslation("sites");
+  const { t, i18n } = useTranslation("sites");
   const currentLang = i18n.language as Lang;
 
   // Both hooks run on every render (rules of hooks), then the results are combined.
@@ -76,7 +76,7 @@ export default function FloorRow({
               color={isSelected ? "white" : "gray.500"}
               bg={isSelected ? "green.500" : "gray.50"}
               fontWeight="medium">
-              {unitCount} {unitCount === 1 ? "Unit" : "Units"}
+              {t("hierarchy.units_count", { count: unitCount })}
             </Badge>
           </VStack>
         </HStack>

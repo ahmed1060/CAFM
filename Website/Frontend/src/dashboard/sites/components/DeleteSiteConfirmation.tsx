@@ -114,7 +114,7 @@ export default function DeleteSiteConfirmation({
 
           <VStack gap={4} alignItems="stretch" width="100%">
             <Text fontSize="sm" color={"gray.600"}>
-              To confirm deletion, please type:{" "}
+              {t("delete_confirm.instruction")}{" "}
               <Badge
                 userSelect="all"
                 colorPalette="red"
@@ -129,7 +129,7 @@ export default function DeleteSiteConfirmation({
               variant="subtle"
               colorPalette={"red"}
               size={"sm"}
-              placeholder="Type confirmation here..."
+              placeholder={t("delete_confirm.placeholder")}
               value={verifiedString}
               onChange={(e) => {
                 setVerifiedString(e.target.value);

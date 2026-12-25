@@ -2,7 +2,6 @@ import BaseTable, {
   type ColumnProps,
 } from "@/core/components/ui/tables/BaseTable";
 import {
-  Badge,
   Box,
   Button,
   Code,
@@ -258,26 +257,24 @@ export default function AssetsTable({
     <>
       {/* Delete Dialog */}
       <BaseDialog
-        title="Delete Asset"
-        description="This action cannot be undone."
+        title={t("delete_dialog.title")}
+        description={t("translation:form.cannot_undo")}
         onOpenChange={() => setIsDeleteModalOpen(!isDeleteModalOpen)}
         open={isDeleteModalOpen}>
         <Text mb={"4"}>
-          {" "}
-          Are you sure you want to delete{" "}
-          <Badge colorPalette={"red"}>
-            {selectedItem?.name[currentLang] || "- - -"}
-          </Badge>{" "}
-          ? This will remove it from the system.
+          {t("translation:form.confirm_delete", {
+            name: selectedItem?.name[currentLang] || "- - -",
+            interpolation: { escapeValue: false },
+          })}
         </Text>
         <HStack justifyContent={"end"}>
           <Button onClick={() => setIsDeleteModalOpen(false)} variant="outline">
-            Cancel
+            {t("translation:actions.cancel")}
           </Button>
           <Button
             colorPalette="red"
             onClick={() => handleDeleteAsset(selectedItem?.id || 0)}>
-            {isDeleting ? <BaseLoader /> : "Delete"}
+            {isDeleting ? <BaseLoader /> : t("translation:actions.delete")}
           </Button>
         </HStack>
       </BaseDialog>

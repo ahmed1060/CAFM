@@ -27,7 +27,7 @@ export default function LocationInformation({ asset }: { asset: AssetsType }) {
           <HStack bg="gray.50" p="3" rounded="md" color="gray.800">
             <LuBuilding2 />{" "}
             <Text fontWeight="medium" fontSize="sm">
-              Tameer Egypt
+              {asset?.site?.company?.name || "- - -"}
             </Text>
           </HStack>
         </VStack>

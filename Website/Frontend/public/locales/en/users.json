@@ -31,7 +31,9 @@
     "site": "Site",
     "action": "Action",
     "na": "N/A",
-    "performance_val": "Performance"
+    "performance_val": "Performance",
+    "avg_response": "Avg. Response:",
+    "completed_tickets": "Completed Tickets:"
   },
   "status": {
     "active": "Active",
@@ -41,7 +43,8 @@
   "actions": {
     "add_user": "Add User",
     "export": "Export",
-    "delete": "Delete"
+    "delete": "Delete",
+    "cancel": "Cancel"
   },
   "add_user": {
     "header": {
@@ -95,7 +98,13 @@
       "select_site": "Select Site",
       "site_error": "Site is required",
       "select_department": "Select Department",
-      "department_error": "Department is required"
+      "department_error": "Department is required",
+      "company_error": "Company is required",
+      "select_company": "Select Company",
+      "select_departments": "Select Departments",
+      "remove_selection": "Remove selection",
+      "set_primary": "Set as primary",
+      "remove_site": "Remove site"
     },
     "account_settings": {
       "title": "Account Settings",
@@ -114,6 +123,10 @@
       "validate_uppercase": "At least one uppercase letter required",
       "validate_number": "At least one number required",
       "validate_special": "At least one special character required"
+    },
+    "assignment": {
+      "selected_sites": "Assigned Sites",
+      "title": "Company & Site Assignment"
     }
   },
   "view_user": {
@@ -153,7 +166,8 @@
     "login_information": {
       "title": "Login Information",
       "last_login": "Last Login"
-    }
+    },
+    "departments": "Departments"
   },
   "edit_user": {
     "header": {

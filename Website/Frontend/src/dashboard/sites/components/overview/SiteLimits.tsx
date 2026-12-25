@@ -27,7 +27,7 @@ export default function SiteLimits({ site }: { site?: SiteType }) {
           <HStack justifyContent="space-between">
             <Text>{t("overview.asset_registrations")}</Text>
             <HStack>
-              <Badge colorPalette="green">Active {site?.active_assets_count}</Badge>
+              <Badge colorPalette="green">{t("overview.active")} {site?.active_assets_count}</Badge>
               <Text>
                 {site?.assets_count || 0}/{site?.company?.max_assets}
               </Text>

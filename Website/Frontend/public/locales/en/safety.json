@@ -56,14 +56,16 @@
         "mandatory": "mandatory"
       },
       "actions": {
-        "edit_checklist": "Edit Checklist"
+        "edit_checklist": "Edit Checklist",
+        "go_back": "Go Back"
       },
       "checklist_items": {
         "title": "Checklist Items",
         "total": "total",
         "required": "Required Items",
         "optional": "Optional Items",
-        "item_name": "Checklist Item"
+        "item_name": "Checklist Item",
+        "mandatory": "Mandatory"
       },
       "linked_asset_categories": "Linked Asset Categories",
       "statistics": {
@@ -81,7 +83,9 @@
         "title": "Metadata",
         "created_by": "Created By",
         "last_update": "Last Update"
-      }
+      },
+      "no_linked_assets": "No Linked Assets",
+      "applicable_site": "Applicable Site"
     },
     "actions": {
       "import": "Import Work Permits",
@@ -211,7 +215,8 @@
       "error_count": "Failed to Create",
       "error_details": "Error Details",
       "done_button": "Done"
-    }
+    },
+    "not_found": "Incident not found"
   },
   "create_work_permit": {
     "asset_category": "Asset Category",
@@ -304,7 +309,8 @@
       "placeholders": {
         "custom_ppe": "Type PPE name and press enter"
       }
-    }
+    },
+    "remove_task": "Remove Task"
   },
   "report_incident": {
     "title": "Report Incident",
@@ -320,7 +326,8 @@
       "action_taken": "Immediate Action Taken",
       "factors": "Contributing Factors",
       "comments": "Additional Comments",
-      "evidence": "Photos & Evidence"
+      "evidence": "Photos & Evidence",
+      "take_photo": "Add Photo"
     },
     "fields": {
       "title": "Incident Title",
@@ -394,6 +401,13 @@
     "description": "Update incident details and evidence",
     "actions": {
       "save": "Save Changes"
+    }
+  },
+  "corrective": {
+    "create": {
+      "form": {
+        "uploading": "Uploading..."
+      }
     }
   }
 }

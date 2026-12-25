@@ -643,7 +643,7 @@ export default function PPMPlanForm({
                                   </Text>
                                 )}
                                 <IconButton
-                                  aria-label="Remove asset"
+                                  aria-label={t("form.remove_asset")}
                                   size="2xs"
                                   variant="ghost"
                                   colorPalette="red"
@@ -910,7 +910,7 @@ export default function PPMPlanForm({
                         ) : null}
 
                         <IconButton
-                          aria-label="Remove selection"
+                          aria-label={t("form.remove_selection")}
                           size="xs"
                           variant="ghost"
                           colorPalette="red"
@@ -940,7 +940,7 @@ export default function PPMPlanForm({
                             fontSize="xs"
                             fontWeight="medium">
                             <LuWrench size={14} />
-                            <Text>Tools:</Text>
+                            <Text>{t("form.tools")}</Text>
                           </HStack>
                           {selectedChecklist.required_tools.map(
                             (tool: string, idx: number) => (
@@ -1099,7 +1099,7 @@ export default function PPMPlanForm({
                                                   colorPalette="red"
                                                   variant="subtle"
                                                   size="xs">
-                                                  Required
+                                                  {t("tasks.required")}
                                                 </Badge>
                                               )}
                                             </HStack>
@@ -1199,7 +1199,7 @@ export default function PPMPlanForm({
                                                 colorPalette="red"
                                                 variant="subtle"
                                                 size="xs">
-                                                Required
+                                                {t("tasks.required")}
                                               </Badge>
                                             )}
                                           </HStack>
@@ -1241,7 +1241,7 @@ export default function PPMPlanForm({
                                         colorPalette="red"
                                         variant="subtle"
                                         size="xs">
-                                        Required
+                                        {t("tasks.required")}
                                       </Badge>
                                     )}
                                   </HStack>
