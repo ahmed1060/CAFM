@@ -87,6 +87,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-27](#cc-27) | Each site has its own list of asset categories | 24 Dec 2026 | 🟢 |
 | [CC-28](#cc-28) | Work whose technician is no longer available | 24 Dec 2026 | 🟢 |
 | [CC-29](#cc-29) | What the mobile app shows an admin and a client | 24 Dec 2026 | 🟢 |
+| [CC-30](#cc-30) | A department or checklist in use can't be deleted | 25 Dec 2026 | 🟢 |
 
 ---
 
@@ -678,3 +679,27 @@ Branch ─> pull request into v2 ─> checks (CI) ─> review and merge ─> dep
 **Where.** `Mobile App/lib/features/main/main_page.dart` (the tabs per role), the pages named in the PR 102 row of `PHASE-1-LOG.md`. The old admin pages stay in the code, unreachable, until they are built with real data. Commit d78539e. Test: `dev_server_fixes_test.dart`.
 
 **Going back.** Put the routes back in `main_page.dart` and build the app again. Not advised while the pages hold made-up data.
+
+---
+
+<a id="cc-30"></a>
+## CC-30 · A department or checklist in use can't be deleted
+
+**Changed** 25 Dec 2026, found by the web checks on the laptop (step 1.4). 🟢 Server only.
+
+**Before.** Delete removed a department even with open work orders and running PPM plans, and a checklist that PPM plans still used. The department's people lost sight of that work, and the plan went on making work orders without the checklist's tasks.
+
+**Now.** The delete is refused, and the message says what still uses it:
+
+| Delete | Refused while there are | Not counted |
+|---|---|---|
+| A department | Work orders that aren't closed, or PPM plans that aren't completed | Closed work orders, completed or deleted plans |
+| A checklist | PPM plans that aren't completed | Completed or deleted plans |
+
+A company admin still deletes the departments they don't need (decision D2): close or move the work first.
+
+**Why.** Asset categories already work this way (INT-03); these two were missed.
+
+**Where.** `DepartmentService::delete`, `ChecklistService::delete`. Tests: `DepartmentCompanyTest`, `ChecklistSitesTest`.
+
+**Going back.** Remove the two `delete` methods. Nothing in the database changes.

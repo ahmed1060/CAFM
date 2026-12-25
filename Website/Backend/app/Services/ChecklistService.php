@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\PpmPlanStatusEnum;
 use App\Models\Asset;
 use App\Models\Checklist;
 use App\Models\PpmPlan;
@@ -172,6 +173,23 @@ class ChecklistService extends BaseService
         private ChecklistRepository $checklistRepository
     ) {
         parent::__construct($checklistRepository);
+    }
+
+    /**
+     * CC-30: a checklist that a PPM plan still uses can't be deleted. The plan would go on
+     * making work orders without its tasks.
+     */
+    public function delete($model, bool $force_delete = false): void
+    {
+        $plans = $model->ppmPlans()->where('ppm_plans.status', '!=', PpmPlanStatusEnum::COMPLETED)->count();
+
+        if ($plans > 0) {
+            throw ValidationException::withMessages([
+                'checklist' => "PPM plans still use this checklist ({$plans}). Take it off those plans first.",
+            ]);
+        }
+
+        parent::delete($model, $force_delete);
     }
 
     /**
