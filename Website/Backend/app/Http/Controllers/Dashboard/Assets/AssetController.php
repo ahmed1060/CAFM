@@ -321,7 +321,7 @@ class AssetController extends Controller implements WritesListExport
 
         $lastIssueAt = (clone $workOrdersBase)->max('created_at');
         $daysSinceLastIssue = $lastIssueAt
-            ? now()->diffInDays(\Carbon\Carbon::parse($lastIssueAt))
+            ? (int) now()->diffInDays(\Carbon\Carbon::parse($lastIssueAt), true)
             : null;
 
         $asset->setAttribute('total_maintenance_events', (int) $totalMaintenanceEvents);
