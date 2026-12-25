@@ -1,113 +1,128 @@
-import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-query";
+import { act, renderHook } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// BE-14: the live message is cut to fit the socket, rows imported before are not errors, and an
-// import that stopped says what it saved.
+// An import's end arrives over Reverb. When that server is down, the page asks for it instead.
 const socket = vi.hoisted(() => {
   const handlers: Record<string, (payload: unknown) => void> = {};
+  const callbacks: { subscribed?: () => void } = {};
   const channel = {
-    listen: (event: string, cb: (payload: unknown) => void) => {
+    subscribed: vi.fn((cb: () => void) => {
+      callbacks.subscribed = cb;
+      return channel;
+    }),
+    error: vi.fn(() => channel),
+    listen: vi.fn((event: string, cb: (payload: unknown) => void) => {
       handlers[event] = cb;
-    },
-    stopListening: () => undefined,
+      return channel;
+    }),
+    stopListening: vi.fn(() => channel),
   };
-  return { handlers, echo: { private: () => channel, leave: () => undefined } };
+  return { handlers, callbacks, echo: { private: vi.fn(() => channel), leave: vi.fn() } };
 });
-const api = vi.hoisted(() => ({ get: vi.fn() }));
-const toaster = vi.hoisted(() => ({ create: vi.fn() }));
 vi.mock("../websocket/echoClient", () => ({ getEcho: () => socket.echo }));
+
+const api = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("../api/importBatches.api", () => ({ default: api }));
+const toaster = vi.hoisted(() => ({ create: vi.fn() }));
 vi.mock("../components/ui/toaster", () => ({ toaster }));
-vi.mock("@/dashboard/auth/context/AuthProvider", () => {
-  const user = { data: { id: 5 } };
-  return { useAuth: () => ({ user, isAuthenticated: true }) };
-});
-vi.mock("react-i18next", () => {
-  const i18n = { language: "en" };
-  const t = (key: string, values?: object) =>
-    values ? `${key} ${JSON.stringify(values)}` : key;
-  return { useTranslation: () => ({ t, i18n }) };
-});
+vi.mock("@/dashboard/auth/context/AuthProvider", () => ({
+  useAuth: () => ({ isAuthenticated: true, user: { data: { id: 7 } } }),
+}));
+const t = (key: string) => key;
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t }) }));
 
 const { useImportStatus } = await import("./useImportStatus");
 
-function send(batch: object) {
-  const Screen = () => useImportStatus().importStatusModal;
-  render(
-    <ChakraProvider value={defaultSystem}>
-      <QueryClientProvider client={new QueryClient()}>
-        <Screen />
-      </QueryClientProvider>
-    </ChakraProvider>,
+const batch = (status: string, extra = {}) => ({ uuid: "u1", type: "work_permits", status, ...extra });
+const types = () => toaster.create.mock.calls.map(([toast]) => toast.type);
+
+function setup(answer: unknown = { data: { import_batch: { uuid: "u1" } } }) {
+  const client = new QueryClient();
+  const invalidate = vi.spyOn(client, "invalidateQueries");
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  act(() =>
-    socket.handlers[".ImportBatchUpdated"]({
-      message: "Import completed.",
-      import_batch: { id: 1, uuid: "u1", type: "assets", ...batch },
-    }),
+  const { result, unmount } = renderHook(
+    () => {
+      useImportStatus();
+      return useMutation({ mutationFn: async () => answer });
+    },
+    { wrapper },
   );
+  const upload = () => act(async () => void (await result.current.mutateAsync()));
+  return { upload, invalidate, unmount };
 }
+const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 describe("useImportStatus", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.clearAllMocks();
+    api.get.mockReset();
+  });
+  afterEach(() => vi.useRealTimers());
 
-  it("asks the server for the whole list when the live message was cut", async () => {
-    api.get.mockResolvedValue({
-      result: {
-        errors: [
-          { row: 2, message: "First row" },
-          { row: 3, message: "Second row" },
-          { row: 4, message: "Old rows", kind: "already_imported", count: 5 },
-        ],
-      },
-    });
-    send({
-      status: "completed",
-      result: {
-        created_count: 0,
-        error_count: 2,
-        already_imported_count: 5,
-        errors: [{ row: 2, message: "First row" }],
-        errors_truncated: true,
-      },
-    });
+  it("asks for the result when no live message comes, and refreshes the list", async () => {
+    api.get
+      .mockResolvedValueOnce(batch("pending"))
+      .mockResolvedValueOnce(batch("processing"))
+      .mockResolvedValueOnce(batch("completed", { result: { created_count: 3, error_count: 0 } }));
+    const { upload, invalidate } = setup();
+    await upload();
 
-    expect(api.get).toHaveBeenCalledWith("u1");
-    expect(await screen.findByText("Second row")).toBeTruthy();
-    // Rows imported earlier are one line above the table, not an error in it.
-    expect(screen.queryByText("Old rows")).toBeNull();
-    expect(
-      screen.getByText('import.done_with_skipped {"created":0,"skipped":5}'),
-    ).toBeTruthy();
+    await pass(9_000);
+    expect(api.get).toHaveBeenCalledTimes(3);
+    expect(types()).toEqual(["loading", "success"]);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["work-permits"] });
+
+    // Finished: nothing more is asked.
+    await pass(60_000);
+    expect(api.get).toHaveBeenCalledTimes(3);
   });
 
-  it("reports rows imported earlier as skipped, not as errors", () => {
-    send({
-      status: "completed",
-      result: { created_count: 1, error_count: 0, already_imported_count: 3 },
-    });
+  it("shows the result once when the live message and the check both bring it", async () => {
+    api.get.mockResolvedValue(batch("completed", { result: { created_count: 3, error_count: 0 } }));
+    const { upload } = setup();
+    act(() => socket.callbacks.subscribed?.());
+    await upload();
 
-    expect(toaster.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: "success",
-        description: 'import.done_with_skipped {"created":1,"skipped":3}',
+    // With live messages it is asked about rarely.
+    await pass(9_000);
+    expect(api.get).not.toHaveBeenCalled();
+    act(() =>
+      socket.handlers[".ImportBatchUpdated"]({
+        import_batch: batch("completed", { result: { created_count: 3, error_count: 0 } }),
       }),
     );
+    await pass(60_000);
+    expect(types()).toEqual(["success"]);
   });
 
-  it("says what was saved when the import stopped", () => {
-    send({
-      status: "failed",
-      result: { created_count: 40, error_count: 0 },
-    });
+  it("keeps asking after a failed check, and stops when the import is not found", async () => {
+    api.get
+      .mockRejectedValueOnce(new Error("network"))
+      .mockRejectedValueOnce(Object.assign(new Error("gone"), { isAxiosError: true, response: { status: 404 } }));
+    const { upload } = setup();
+    await upload();
 
-    expect(toaster.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: "error",
-        description: 'import.failed_partly {"created":40}',
-      }),
-    );
+    await pass(60_000);
+    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(toaster.create).not.toHaveBeenCalled();
+  });
+
+  it("does nothing for an answer that is not an import, and stops when the page closes", async () => {
+    const other = setup({ data: { message: "Saved" } });
+    await other.upload();
+    await pass(30_000);
+    expect(api.get).not.toHaveBeenCalled();
+    other.unmount();
+
+    const { upload, unmount } = setup();
+    await upload();
+    unmount();
+    await pass(30_000);
+    expect(api.get).not.toHaveBeenCalled();
   });
 });

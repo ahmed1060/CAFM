@@ -26,9 +26,10 @@ export interface ImportBatch {
 
 const importBatchesApi = {
   get: (uuid: string): Promise<ImportBatch> =>
-    Axios.get<{ import_batch: ImportBatch }>(`/v1/import-batches/${uuid}`).then(
-      (response) => response.data.import_batch,
-    ),
+    // The caller carries on without an answer, so a failed check shows no error.
+    Axios.get<{ import_batch: ImportBatch }>(`/v1/import-batches/${uuid}`, {
+      quietErrors: true,
+    }).then((response) => response.data.import_batch),
 };
 
 export default importBatchesApi;
