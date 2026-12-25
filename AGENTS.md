@@ -4,7 +4,7 @@ This file is read automatically by coding agents working in this repository. **R
 
 ## The program in one paragraph
 
-This repository is the CAFM system (brand Tameer / hemaiah): a Laravel 10 API (`Website/Backend`), a React 19 web dashboard (`Website/Frontend`) and a Flutter mobile app (`Mobile App/`). A full review (Nov–Dec 2026) produced findings and a plan to build **V2** in three phases:
+This repository is the CAFM system (brand Tameer / hemaiah): a Laravel 12 API (`Website/Backend`), a React 19 web dashboard (`Website/Frontend`) and a Flutter mobile app (`Mobile App/`). A full review (Nov–Dec 2026) produced findings and a plan to build **V2** in three phases:
 
 1. **Phase 1: fix, enhance and stabilise.** This is your job.
 2. Phase 2: prepare the system for the new modules.

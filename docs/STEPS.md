@@ -33,7 +33,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 4.2 | Imports: read the file once, safe to repeat, text cells | | Importing the same file twice adds nothing | Built 25 Dec 2026; to be tried on the development server |
 | 4.3 | API standards: one reply shape, times with a time zone, versions | | Old app builds still work | To do |
 | 4.4 | Mobile foundations, translation, accessibility | Laptop, GitHub | As in the plan | Web done 25 Dec 2026: translation (PR 122) and accessibility (`claude/v7-web-accessibility`). Mobile left, after the phone tests of 2.1: it changes the sign-in code those tests cover |
-| 4.5 | Laravel 12 and dependency clean-up | | CI green, no open High advisory | To do |
+| 4.5 | Laravel 12 and dependency clean-up | | CI green, no open High advisory | Built and tested on the laptop 26 Dec 2026 (`claude/v7-laravel-12`); **not to be merged before Phase 1 is in `main`** (`docs/v2/BRANCHING.md`) |
 | **5** | **The rest of Phase 3** | One pull request each | | To do |
 | 5.1 | Warehouse: stock, issue and receive, reorder, the keeper's role | | Design approved, then built | Design approved by Moez, 25 Dec 2026 (`docs/v7/WAREHOUSE-DESIGN.md`); built after 4.5 |
 | 5.2 | Pilot machine set up | | The pilot decisions in `DECISIONS.md` ("Deferred") are taken | Machine chosen by Moez, 25 Dec 2026, and rehearsed on the laptop (`docs/v7/PILOT.md`); needs the plant's answers and step 3 |
