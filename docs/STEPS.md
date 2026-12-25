@@ -35,7 +35,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 4.4 | Mobile foundations, translation, accessibility | Laptop, GitHub | As in the plan | Web translation done (`claude/v7-web-translation`); web accessibility and the mobile foundations left |
 | 4.5 | Laravel 12 and dependency clean-up | | CI green, no open High advisory | To do |
 | **5** | **The rest of Phase 3** | One pull request each | | To do |
-| 5.1 | Warehouse: stock, issue and receive, reorder, the keeper's role | | Design approved, then built | To do; needs the keeper's role decided |
+| 5.1 | Warehouse: stock, issue and receive, reorder, the keeper's role | | Design approved, then built | Design written (`docs/v7/WAREHOUSE-DESIGN.md`); waits for Moez's answers to its six questions |
 | 5.2 | Pilot machine set up | | The pilot decisions in `DECISIONS.md` ("Deferred") are taken | To do |
 | 5.3 | Audit log (P8) | | Scope written, then built | To do |
 | **6** | **The full test** | Development server, phones | Every role, web and mobile, and the upgrade on a fresh copy of the live data; signed by name and date | To do |
