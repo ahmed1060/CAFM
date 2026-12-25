@@ -1,5 +1,12 @@
 {
   "work_permit": {
+    "permit_type": {
+      "label": "Permit Type",
+      "select": "Select permit type",
+      "filter": "Filter by Permit Type",
+      "all": "All Permit Types",
+      "not_set": "Not set"
+    },
     "header": {
       "title": "Work Permits",
       "incidents": "Incidents",
@@ -206,8 +213,8 @@
       "done_button": "Done"
     }
   },
-
   "create_work_permit": {
+    "asset_category": "Asset Category",
     "title": "Create Work Permit",
     "description": "Create a new work permit checklist and set approval requirements",
     "basic_info": "Basic Information",

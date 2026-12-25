@@ -278,7 +278,7 @@ Already admin-managed (no code change): departments, asset categories, checklist
 - **Intended owner of PPM dispatch.** Is only the company admin meant to assign PPMs (the matrix as written), or should site managers and supervisors as well (the mobile supervisor UI implies yes)?
 - **`assets.service_class`.** Nothing in the web UI sets or reads it. Is it meant to drive the plan's class (CLS-03)?
 - **PPM building/floor in the UI.** Confirmed in the export and in work-order search. Whether any screen not reviewed here shows them depends on unreviewed components.
-- **Work permit `work_type`.** Whether the per-task Hot Work/Confined Space type is meant to appear in the UI or is legacy (CLS-07).
+- **Work permit `work_type`.** Whether the per-task Hot Work/Confined Space type is meant to appear in the UI or is legacy (CLS-07). **Answered by the fix plan (2.B step 3):** it becomes the permit's own type (IC-14, `docs/v7/CONCEPT-CHANGES.md`).
 - **Mobile severity "Major".** Whether the rename and the hidden "Serious" option are a deliberate product choice for technicians.
 
 ## Connected, already reported elsewhere (not repeated)

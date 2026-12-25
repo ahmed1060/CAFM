@@ -26,6 +26,8 @@ export interface WorkPermitType {
   description?: string;
   category: string;
   category_id: number;
+  work_type?: number | null;
+  work_type_label?: string | null;
   tasks: TaskType[];
   mandatory: boolean;
   total_completions: number;
@@ -55,6 +57,7 @@ export interface LinkedPPM {
 export interface WorkPermitFiltersType {
   search_key: string;
   category: number | string;
+  work_type: number | string;
   site_id?: string;
 }
 
@@ -168,6 +171,7 @@ export interface WorkPermitFormValues {
   name: string;
   description: string;
   category: number | string;
+  work_type: number | string;
   site: number | string;
   mandatory: boolean;
   asset_category_id: number | string;

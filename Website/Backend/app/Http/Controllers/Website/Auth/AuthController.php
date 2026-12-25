@@ -116,7 +116,10 @@ class AuthController extends Controller
         $user->password = (string) $data['password'];
         $user->save();
 
+        // The mobile app shows "password changed" only when `success` is true (auth_bloc,
+        // the same check delete-account uses), so the flag has to be in the reply.
         return $this->responseData([
+            'success' => true,
             'message' => 'Password changed successfully.',
         ]);
     }

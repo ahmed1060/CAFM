@@ -17,6 +17,7 @@ use App\Enums\UserStatusEnum;
 use App\Enums\WorkOrderPriorityEnum;
 use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
+use App\Enums\WorkPermitWorkTypeEnum;
 use App\Models\Asset;
 use App\Models\Building;
 use App\Models\Checklist;
@@ -795,13 +796,17 @@ class SiteScopedFullDataExport
             $writer,
             'Checklists',
             ['Site', 'Name EN', 'Name AR', 'Category', 'Frequency', 'Duration', 'Safety Notes', 'Created At'],
-            Checklist::query()->with('category:id,name')->whereHas('sites', fn ($sites) => $sites->whereIn('sites.id', $siteIds)),
+            Checklist::query()->with([
+                'category:id,name',
+                // CLS-06: how often a checklist runs comes from the PPM plans that use it.
+                'ppmPlans' => fn ($plans) => $plans->whereIn('ppm_plans.site_id', $siteIds)->select(['ppm_plans.id', 'ppm_plans.frequency', 'ppm_plans.hours_interval', 'ppm_plans.calendar_every']),
+            ])->whereHas('sites', fn ($sites) => $sites->whereIn('sites.id', $siteIds)),
             fn (Checklist $c) => [
                 $this->siteNameById($c->site_id),
                 $this->t($c, 'name', 'en'),
                 $this->t($c, 'name', 'ar'),
                 $this->t($c->category, 'name', 'en'),
-                FrequencyEnum::labels()[(int) $c->frequency] ?? (string) $c->frequency,
+                $c->planFrequencyLabels(),
                 $c->duration,
                 $c->safety_notes,
                 $c->created_at?->format('Y-m-d H:i:s'),
@@ -847,7 +852,7 @@ class SiteScopedFullDataExport
         return $this->streamChunkedSheet(
             $writer,
             'Work Permits',
-            ['Site', 'Checklist Number', 'Name', 'Description', 'Assets Count', 'Created By', 'Created At'],
+            ['Site', 'Checklist Number', 'Name', 'Description', 'Assets Count', 'Created By', 'Created At', 'Permit Type'],
             WorkPermit::query()
                 ->with(['createdBy:id,first_name,middle_name,last_name'])
                 ->withCount('assets')
@@ -864,6 +869,7 @@ class SiteScopedFullDataExport
                     (int) ($wp->assets_count ?? 0),
                     $wp->createdBy?->full_name,
                     $wp->created_at?->format('Y-m-d H:i:s'),
+                    WorkPermitWorkTypeEnum::labels()[$wp->work_type] ?? '',
                 ];
             }
         );

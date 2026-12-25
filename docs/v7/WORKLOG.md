@@ -116,7 +116,8 @@ Moez, 25 Dec: the project's packages are installed and tried on his laptop only.
 
 | PR | Branch | Result | Date |
 |---|---|---|---|
-| Incidents: types and links | `claude/v7-incident-types-links` | not tried yet | — |
+| Incidents: types and links | `claude/v7-incident-types-links` | **Passed.** Tried on three copies: the live database of 30 Nov (7 incidents), the plant database (none) and the test one (4). Types and classifications are the same before and after, the three new columns are empty, and rolling back and running again gives the same. | 25 Dec 2026 |
+| Checklists' frequency and permits' type | `claude/v7-checklists-permits` | **Passed after one fix.** Tried on three copies: the live database of 30 Nov (32 permits, 2,947 checklists), the plant database (171 checklists) and the test one (12 permits). Counts are the same before and after, and after rolling back and running again. The fix: the first version gave 8 live permits a type from their tasks, and 7 of the 8 were an asset category's id; the migration now fills nothing. | 25 Dec 2026 |
 
 ### Incidents: types and links
 
@@ -137,7 +138,30 @@ What it does to old rows: adds three empty columns to `incidents`. No incident's
 7. Try the way back once: `php artisan migrate:rollback --path=database/migrations/2026_12_25_100000_add_asset_and_location_to_incidents.php`, run step 2 again (same results), then `php artisan migrate`.
    If the rollback itself fails, restore the backup: `mysql -h 127.0.0.1 -P 3307 -u root tameer_v7 < before-incidents.sql`
 
-**When v2 comes into v7 next:** v2's PR 107 rewrote `IncidentController::resolveMobileClassification()`, which this branch removes. Keep this branch's side: `IncidentTypeEnum::fromReported()` reads every wording PR 107 reads.
+
+
+### Checklists' frequency and permits' type
+
+What it does to old rows: `ppm_checklists.frequency` may be empty, and no saved value changes. `work_permits` gets a new column, empty on every old permit.
+
+1. Back up first (MySQL port and database as in `LOCAL-SETUP.md`):
+   `mysqldump -h 127.0.0.1 -P 3307 -u root --single-transaction --routines tameer_v7 > before-checklists-permits.sql`
+2. Count before, and keep the results:
+   `SELECT frequency, COUNT(*) FROM ppm_checklists GROUP BY frequency ORDER BY 1;`
+   `SELECT COUNT(*) FROM work_permits;`
+   `SELECT work_type, COUNT(*) FROM work_permit_tasks GROUP BY work_type ORDER BY 1;`
+3. Take the branch:
+   `git fetch origin claude/v7-checklists-permits` then `git checkout claude/v7-checklists-permits`
+4. In `Website/Backend`: `php artisan migrate:status` (write down anything else that is pending), then
+   `php artisan migrate --pretend`, then `php artisan migrate`
+5. Count after: the first three queries of step 2 give **the same** results, and
+   `SELECT COUNT(work_type) FROM work_permits;` gives **0**.
+6. On the web (`npm run build` or `npm run dev` in `Website/Frontend`): the checklists list shows the plans' frequency, or "Not on a plan"; a new checklist saves with no Frequency field. Open an old permit with no type, change its name and save. Make a new permit: it asks for the type.
+7. Try the way back once, newest first:
+   `php artisan migrate:rollback --path=database/migrations/2026_12_25_120000_add_work_type_to_work_permits.php`
+   `php artisan migrate:rollback --path=database/migrations/2026_12_25_110000_make_checklist_frequency_nullable.php`
+   Run the first three queries of step 2 again: the same results, except that a checklist made in step 6 now has a frequency. Then `php artisan migrate`.
+   If the rollback itself fails, restore the backup: `mysql -h 127.0.0.1 -P 3307 -u root tameer_v7 < before-checklists-permits.sql`
 
 ## Branches waiting for v7 (2026-12-22)
 
@@ -505,6 +529,7 @@ Merge order (`docs/v2/BRANCHING.md`): `v2-phase1` → `main` first (Moez reviews
 | Date | Who | What | Commit | Left |
 |---|---|---|---|---|
 | 2026-12-25 | Moez / Claude | **Incidents: one list of types, and links to the machine, building and floor** (`claude/v7-incident-types-links`, CLS-05, IC-12; item 2 of 4 in "ابدأ بالأربعة"). For the whole system; only the machine link is Industrial. **Server:** the type carries the classification (`IncidentTypeEnum::classificationMap()`), only Other takes one; old incidents and older app builds keep working. **Web:** 16 types, the classification shown and not picked, optional building, floor and (not on a Facility site) machine; the details page shows them. **App:** the 16 types, a classification for Other only, and the machine (list or scan) on Industrial and Both sites. **Migration:** `2026_12_25_100000_add_asset_and_location_to_incidents` (three empty columns). Tests: `IncidentTypeAndLinksTest`, `IncidentForm.test.tsx`, `incident_type_and_machine_test.dart`, run by CI | (this commit) | The upgrade on the laptop (section above), then the merge; test on a device |
+| 2026-12-25 | Moez / Claude | **Checklists take their frequency from the PPM plans, and a work permit has its own type** (`claude/v7-checklists-permits`, CLS-06 and CLS-07, IC-13 and IC-14; item 3 of 4 in "ابدأ بالأربعة"). For the whole system. **Checklists:** no Frequency field on the form or in the template; the list, filter, cards and exports show the plans' frequency. **Permits:** one of eight types on the permit, asked for on a new one, with a column, a filter, the template and the exports; the asset category on the form is no longer labelled from the "work type" text. Fixed on the way: attaching an asset that is already linked to a permit failed with a server error. **Migrations:** `2026_12_25_110000_make_checklist_frequency_nullable`, `2026_12_25_120000_add_work_type_to_work_permits`. Tests: `ChecklistFrequencyTest`, `WorkPermitTypeTest`, `PermitTypeBadge.test.tsx`, run by CI | (this commit) | The upgrade on the laptop (section above), then the merge |
 | 2026-12-25 | Moez / Claude | **Statuses, priorities and types come from one list on the server** (`claude/v7-enums-from-api`, CLS-12, plan step 2.A.1, IC-15; item 4 of 4 in "ابدأ بالأربعة"). For the whole system. **Server:** `GET /api/v1/meta/enums`, 31 lists, each value with its id and its English and Arabic name; signed-in users, cached five minutes. **Web and app:** names are found by id, their own translation first, then the server's name, never another value's name. The app keeps the last copy for a start without a connection. Fixed on the way (web): site filters showed raw keys in Arabic; the client page read the contract type by wrong ids; two site statuses read "Inactive"; user, asset and PPM statuses and the site form's contract and working hours lists were English only; an overdue PPM had no status name. Fixed on the way (app): a PPM plan's frequency was a number after an English word; the request filter had no Overdue. The hard-coded asset category (`parent_id=1`) was already gone. **No migration.** `/service-types` and `/company-industries` stay for older app builds. Tests: `EnumCatalogTest`, `enumCatalog.test.ts`, `enumLabels.test.ts`, `useEnumLabels.test.tsx`, `enum_catalog_test.dart`. Run by CI only | (this commit) | The app on a real phone; the incident and permit types of PRs 113 and 114 join these lists when `v7-industrial` is merged into them; INT-20 (who owns the global tables) needs Moez's decision |
 | 2026-12-24 | Moez / Claude | **App: Change machine on a request (S2) and the counter when a PPM is finished (S4)** (`claude/v7-mobile-machine-meter`; Moez, 25 Dec: "ابدأ بالأربعة", item 1 of 4). **Change machine:** the request details show the machine, scanned or picked, and the note, as the web does (a Facility request with an asset shows it too). A user with `corrective_requests.edit` changes or removes it until the request is closed, from the request's own site, with the same scan rule as the new-request form. **Counter:** a PPM of a running-hours plan asks for the running hours, shows the last reading, and sends it before the finish; offline it is queued with the finish. Server: `ppm_plan` (`id`, `hours_interval`) on the technician's list. Fixed on the way: a reading's `read_at` sent in UTC was saved two hours early (`ClientTime`, as PPM hold); refreshing the app's list wiped the checklist cached for offline work, and a change made offline dropped the order's department and sub-location. No migration. Tests: `v7_request_machine_and_counter_test.dart`, `RunningHoursPpmTest` (2 new), run by CI | (this commit) | Test on a device; a reading outside a PPM in the app (optional) |
 | 2026-12-24 | Claude (Moez: mark what is checked as done) | **Status check of this log against the code on `v7-industrial` eafbe93.** Every feature and parts branch is in v7's history, so the "not merged" headings and the "Branches waiting for v7" table now say so. Built: the parts catalog and the app's parts screen. Still open, from the code: the S2 supervisor Change machine in the app, the S4 counter on finishing a PPM in the app, the store keeper, and S7's rehearsal on the VM. In `S7-qa-and-demo.md`, TC-20 and TC-22 are marked as clicked on 2026-12-23. Docs only; the log rows below are kept as written. | (this commit) | S2 and S4 mobile parts; store keeper; S7 VM rehearsal |

@@ -37,6 +37,8 @@ class StoreWorkPermitRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'category' => ['required', 'integer', Rule::in(SafetyCategoryEnum::all())],
+            // CLS-07: optional here, so an older client still saves; the web form asks for it.
+            'work_type' => ['nullable', 'integer', Rule::in(WorkPermitWorkTypeEnum::all())],
             'mandatory' => ['sometimes', 'boolean'],
             'last_updated' => ['nullable', 'date'],
             'tasks' => ['sometimes', 'array'],

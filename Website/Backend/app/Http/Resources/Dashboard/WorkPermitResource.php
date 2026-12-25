@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Dashboard;
 
 use App\Enums\SafetyCategoryEnum;
+use App\Enums\WorkPermitWorkTypeEnum;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -30,6 +31,9 @@ class WorkPermitResource extends JsonResource
             'category_id' => $this->category !== null ? (int) $this->category : null,
             // Return human-readable category label instead of the raw integer value.
             'category' => $categoryLabel ?? $this->category,
+            // CLS-07: the permit's own type (Hot Work, Confined Space Entry…); null when never picked.
+            'work_type' => $this->work_type,
+            'work_type_label' => WorkPermitWorkTypeEnum::labels()[$this->work_type] ?? null,
             'mandatory' => $this->mandatory,
             'last_updated' => $this->last_updated?->toDateTimeString(),
             'created_by_id' => $this->created_by,

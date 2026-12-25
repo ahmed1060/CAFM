@@ -196,7 +196,8 @@
     "tasks": "Tasks",
     "actions": "Actions",
     "duration_placeholder": "{{count}} min",
-    "sites": "Sites"
+    "sites": "Sites",
+    "not_on_a_plan": "Not on a plan"
   },
   "actions": {
     "add_plan": "Add PPM Plan",
@@ -348,7 +349,7 @@
       "description": "Import preventive maintenance checklists from an Excel file.",
       "instructions_title": "Import Instructions",
       "instruction_1": "Download the template file and fill in checklist information",
-      "instruction_2": "Required fields: Checklist Name, Category, Frequency, Site, Assets",
+      "instruction_2": "Required fields: Checklist Name and Category. How often it runs is set on the PPM plan",
       "instruction_3": "Upload the completed Excel file",
       "instruction_4": "System will validate and import checklists automatically",
       "download_template": "Download Template",

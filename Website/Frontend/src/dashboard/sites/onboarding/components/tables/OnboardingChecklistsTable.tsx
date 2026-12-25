@@ -5,6 +5,7 @@ import { Badge, Button, HStack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { LuPencil, LuTrash2 } from "react-icons/lu";
 import type { ChecklistType } from "@/dashboard/ppms/types/ppms.types";
+import ChecklistFrequencies from "@/dashboard/ppms/components/ChecklistFrequencies";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { a11yLabel } from "@/core/utils/a11y";
 
@@ -64,9 +65,7 @@ export default function OnboardingChecklistsTable({
     {
       id: "frequency",
       name: t("checklist_table.frequency"),
-      render: (item) => (
-        <Badge variant="outline">{t(`frequencies.${item.frequency}`)}</Badge>
-      ),
+      render: (item) => <ChecklistFrequencies schedules={item.schedules} />,
     },
     {
       id: "tasks",

@@ -23,6 +23,7 @@ import { useGetTaskGroups } from "@/dashboard/settings/hooks/taskGroupsQueries";
 import { LuArrowLeft, LuLayers, LuListChecks } from "react-icons/lu";
 import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import { checklistSiteNames } from "../utils/checklistSites";
+import ChecklistFrequencies from "../components/ChecklistFrequencies";
 
 const DetailItem = ({
   label,
@@ -165,9 +166,7 @@ export default function ChecklistView() {
               <DetailItem
                 label={t("form.frequency")}
                 value={
-                  <Badge variant="outline">
-                    {t(`frequencies.${checklist.frequency}`)}
-                  </Badge>
+                  <ChecklistFrequencies schedules={checklist.schedules} />
                 }
               />
               <DetailItem

@@ -162,6 +162,13 @@ export interface ChecklistFiltersType {
   asset_id: string;
 }
 
+/** How often a PPM plan that uses the checklist runs; hours and "every" are set on machine plans. */
+export interface ChecklistScheduleType {
+  frequency: number;
+  hours_interval: number | null;
+  calendar_every: number | null;
+}
+
 export interface ChecklistType {
   id: number;
   ppm_plan_id: number | null;
@@ -176,7 +183,10 @@ export interface ChecklistType {
     ar: string;
     en: string;
   };
-  frequency: number;
+  // CLS-06: read only, from the PPM plans that use the checklist.
+  frequencies?: number[];
+  frequency?: number | null;
+  schedules?: ChecklistScheduleType[];
   duration: string;
   safety_notes: string;
   description: string;
@@ -431,7 +441,6 @@ export interface ChecklistTaskFormValues {
 export interface ChecklistFormValues {
   name: { en: string; ar: string };
   description: string;
-  frequency: number;
   duration: number;
   asset_assignment_type: "category" | "specific";
   category_id: number | undefined | null | string;

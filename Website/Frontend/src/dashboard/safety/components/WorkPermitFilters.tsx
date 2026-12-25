@@ -14,7 +14,7 @@ import type {
   WorkPermitFiltersType,
 } from "../types/safety.types";
 import { LuSearch } from "react-icons/lu";
-import { safetyCategoryOptions } from "../utils/saftey.constants";
+import { permitTypeOptions, safetyCategoryOptions } from "../utils/saftey.constants";
 import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { useParams } from "react-router-dom";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
@@ -31,6 +31,7 @@ export default function WorkPermitFilters({
   const { id } = useParams();
   const { t, i18n } = useTranslation("safety");
   const categories = useEnumOptions(safetyCategoryOptions);
+  const permitTypes = useEnumOptions(permitTypeOptions);
   const currentLang = i18n.language as "en" | "ar";
   const { checkPermission } = usePermissions();
 
@@ -52,6 +53,7 @@ export default function WorkPermitFilters({
   const [filters, setFilters] = useState<WorkPermitFiltersType>({
     search_key: "",
     category: "",
+    work_type: "",
     site_id: "",
   });
 
@@ -92,6 +94,21 @@ export default function WorkPermitFilters({
               }}
             />
           </InputGroup>
+        </BaseField>
+        <BaseField>
+          <BaseSelect
+            value={[String(filters.work_type)]}
+            options={[
+              { label: t("work_permit.permit_type.all"), value: "" },
+              ...permitTypes.map((option) => ({
+                label: option.label,
+                value: String(option.value),
+              })),
+            ]}
+            placeholder={t("work_permit.permit_type.filter")}
+            w="full"
+            onValueChange={(e) => handleSelectChange(e, "work_type")}
+          />
         </BaseField>
         <BaseField>
           <BaseSelect
