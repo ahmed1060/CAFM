@@ -15,7 +15,7 @@ The live system (**V1**) is run by an outside vendor from their own repository a
 | Track | Who | Branch |
 |---|---|---|
 | Phase 1 (this work) | Arafa (Ahmed Hossam) with Codex | `v2`, which merges into `main` **first** |
-| Phase 2, with the V7 demo items (Vitality client, January 2027 visit) | Moez with Claude | `v7-industrial` (Moez's Phase 2 branch), which merges into `main` **after** Phase 1. Don't touch it |
+| Phase 2 and the industrial module (running-hours PPM, spare parts) | Moez with Claude | `v7-industrial` (Moez's Phase 2 branch), which merges into `main` **after** Phase 1. Don't touch it |
 | Review and plan documents | — | `claude/serene-clarke-kgbolo`, merged into `main` before work starts |
 
 **Branch rules:** `docs/v2/BRANCHING.md`. In short:
@@ -27,6 +27,7 @@ The live system (**V1**) is run by an outside vendor from their own repository a
 
 ## Read first (in this order)
 
+0. `docs/STEPS.md`: the steps to the live release in order, where we are, and how every change is made.
 1. `docs/v2/DECISIONS.md`: every product and technical decision already taken. **Do not re-decide any of them.**
 2. `docs/v2/PHASE-1.md`: the ordered Phase 1 task list (P1-00 … P1-43) with what each task closes, how to do it and when it is done.
 3. `docs/v2/PHASE-1-LOG.md`: who is on what, and what has been done. Pick the next task from here.

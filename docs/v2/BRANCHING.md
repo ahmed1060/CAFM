@@ -8,7 +8,7 @@ Two developers build V2 in parallel, each on their own branch. **Phase 1 merges 
 |---|---|---|---|
 | `main` | — | The stable base. Only reviewed pull requests, plus the owner's small app fixes | — |
 | `v2` | Arafa (Ahmed Hossam), with Codex | Phase 1: `docs/v2/PHASE-1.md` | **First**, when the Phase 1 exit gate passes |
-| `v7-industrial` (Moez's Phase 2 branch; another name may be used if Moez's log says so) | Moez, with Claude | Phase 2 of the plan, together with the V7 demo items (`docs/v7/WORKLOG.md` there) | **Second**, after `main` (with Phase 1) has been merged into it |
+| `v7-industrial` (Moez's Phase 2 branch; another name may be used if Moez's log says so) | Moez, with Claude | Phase 2 of the plan, together with the industrial module (`docs/v7/WORKLOG.md` there) | **Second**, after `main` (with Phase 1) has been merged into it |
 
 **Order:**
 
