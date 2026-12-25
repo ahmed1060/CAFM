@@ -42,6 +42,7 @@ A work order In progress or On hold ─> the machine shows Under maintenance ─
 | [IC-13](#ic-13) | How often a checklist runs (whole system, Facility too) | 25 Dec 2026 | 🟢 |
 | [IC-14](#ic-14) | The type of a work permit (whole system, Facility too) | 25 Dec 2026 | 🟢 |
 | [IC-15](#ic-15) | Where the names of statuses and types come from | 25 Dec 2026 | 🟢 |
+| [IC-16](#ic-16) | Importing a file twice | 25 Dec 2026 | 🟢 |
 
 ---
 
@@ -314,3 +315,22 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 **Where.** Server: `app/Support/EnumCatalog.php`, `EnumCatalogController`; a new enum is added to that one list. Web: `core/hooks/useEnumLabels.ts`, `core/utils/enumLabels.ts` and `enumCatalog.ts`. App: `core/utils/enum_catalog.dart`, `AuthRepository.loadEnumCatalog`. `/service-types` and `/company-industries` stay for app builds from before this.
 
 **Going back.** Remove the call to `/meta/enums` in the web and the app: every value they know today keeps its name.
+
+<a id="ic-16"></a>
+## IC-16 · Importing a file twice
+
+**Changed** 25 Dec 2026 (BE-14, PERF-05, step 4.2). 🟢 For **both** domains.
+
+**Before.** Uploading a file again made its records again, unless a serial number or code stopped them. An import that stopped half way didn't say what it had saved. An error could name the wrong row. Every part of an import opened the whole workbook again.
+
+**Now.** The system remembers each row that made a record. The same row, uploaded again to the same site, adds nothing, and the result says how many rows were already imported. So a corrected file can be uploaded whole: only its new or changed rows are added. A row whose record was deleted is imported again, and a file may hold the same row twice. An import that stops says how many it saved; uploading the file again adds the rest. Errors name the row as it is in Excel.
+
+**A changed row is a new row.** An import adds, it doesn't edit: correcting a building's name in the file adds a second building. This is as before. The parts file is different: it updates (IC-8).
+
+**Templates.** Serial numbers, codes, models and part numbers are text cells, so `00123` stays `00123`.
+
+**Data.** New table `import_rows` (migration 25). Files imported before this are not known to it.
+
+**Going back.** Revert the code and roll the migration back.
+
+**Where.** `app/Imports/Support/SheetRows.php`, `app/Services/ImportRowLedger.php`, `ReadsImportSpreadsheet`, `ImportBatchCompletionService`. Web: `core/hooks/useImportStatus.tsx`.

@@ -7,17 +7,19 @@ use App\Enums\SiteStatusEnum;
 use App\Enums\SiteTypeEnum;
 use App\Enums\WorkingHoursTypeEnum;
 use App\Imports\Concerns\ImportsRowRange;
+use App\Imports\Concerns\ReadsImportSpreadsheet;
+use App\Models\Site;
 use App\Services\SiteService;
 use App\Support\ActiveExists;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
 class SiteTemplateImport
 {
     use ImportsRowRange;
+    use ReadsImportSpreadsheet;
 
     private const SHEET_NAME = 'Sites';
 
@@ -52,7 +54,7 @@ class SiteTemplateImport
     {
         $companyId = (int) $options['company_id'];
 
-        $spreadsheet = IOFactory::load($filePath);
+        $spreadsheet = $this->loadSpreadsheetRows($filePath, self::SHEET_NAME, $chunkStartRow, $chunkEndRow);
         $sheet = $spreadsheet->getSheetByName(self::SHEET_NAME) ?? $spreadsheet->getActiveSheet();
 
         $created = [];
@@ -63,6 +65,9 @@ class SiteTemplateImport
         for ($row = $fromRow; $row <= $toRow; $row++) {
             $rowData = $this->readRow($sheet, $row);
             if ($this->isEmptyRow($rowData)) {
+                continue;
+            }
+            if ($this->rowAlreadyImported($options, $row, Site::class, $created)) {
                 continue;
             }
 
@@ -80,12 +85,15 @@ class SiteTemplateImport
             }
 
             try {
-                $site = $this->siteService->create($validator->validated());
-                $created[] = [
-                    'id' => $site->id,
-                    'site_code' => $site->site_code,
-                    'row' => $row,
-                ];
+                array_push($created, ...$this->importRowOnce($options, $row, Site::class, function () use ($validator, $row) {
+                    $site = $this->siteService->create($validator->validated());
+
+                    return [
+                        'id' => $site->id,
+                        'site_code' => $site->site_code,
+                        'row' => $row,
+                    ];
+                }));
             } catch (\Throwable $e) {
                 $errors[] = [
                     'row' => $row,
@@ -94,7 +102,7 @@ class SiteTemplateImport
             }
         }
 
-        return ['created' => $created, 'errors' => $errors];
+        return ['created' => $created, 'errors' => [...$errors, ...$this->alreadyImportedNote()]];
     }
 
     private function readRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row): array
@@ -108,17 +116,6 @@ class SiteTemplateImport
         }
 
         return $values;
-    }
-
-    private function getCellValue(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, string $coordinate): mixed
-    {
-        $cell = $sheet->getCell($coordinate);
-        $value = $cell->getValue();
-        if ($value instanceof \PhpOffice\PhpSpreadsheet\RichText\RichText) {
-            return $value->getPlainText();
-        }
-
-        return $value;
     }
 
     private function getCellTimeValue(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, string $coordinate): string
@@ -144,15 +141,6 @@ class SiteTemplateImport
         }
 
         return trim((string) $value);
-    }
-
-    private function isEmptyRow(array $rowData): bool
-    {
-        $trimmed = array_map(function ($v) {
-            return is_scalar($v) ? trim((string) $v) : $v;
-        }, $rowData);
-
-        return implode('', $trimmed) === '';
     }
 
     /**
@@ -234,18 +222,6 @@ class SiteTemplateImport
     private function trim(mixed $v): string
     {
         return is_scalar($v) ? trim((string) $v) : '';
-    }
-
-    private function toInt(mixed $v): ?int
-    {
-        if ($v === null || $v === '') {
-            return null;
-        }
-        if (is_numeric($v)) {
-            return (int) $v;
-        }
-
-        return null;
     }
 
     private function toFloat(mixed $v): ?float

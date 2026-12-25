@@ -5,6 +5,7 @@ namespace App\Imports;
 use App\Imports\Concerns\ImportsRowRange;
 use App\Imports\Concerns\ReadsImportSpreadsheet;
 use App\Models\Building;
+use App\Models\Floor;
 use App\Services\FloorService;
 use App\Support\ActiveExists;
 use Illuminate\Support\Facades\Validator;
@@ -47,6 +48,9 @@ class FloorTemplateImport
             if ($this->isEmptyRow($rowData)) {
                 continue;
             }
+            if ($this->rowAlreadyImported($options, $row, Floor::class, $created)) {
+                continue;
+            }
 
             $buildingId = $this->resolveBuildingId($rowData[0] ?? null, $siteId);
             if ($buildingId === null) {
@@ -74,11 +78,14 @@ class FloorTemplateImport
             }
 
             try {
-                $floor = $this->floorService->create($validator->validated());
-                $created[] = [
-                    'id' => $floor->id,
-                    'row' => $row,
-                ];
+                array_push($created, ...$this->importRowOnce($options, $row, Floor::class, function () use ($validator, $row) {
+                    $floor = $this->floorService->create($validator->validated());
+
+                    return [
+                        'id' => $floor->id,
+                        'row' => $row,
+                    ];
+                }));
             } catch (\Throwable $e) {
                 $errors[] = [
                     'row' => $row,
@@ -87,7 +94,7 @@ class FloorTemplateImport
             }
         }
 
-        return ['created' => $created, 'errors' => $errors];
+        return ['created' => $created, 'errors' => [...$errors, ...$this->alreadyImportedNote()]];
     }
 
     private function readRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row): array

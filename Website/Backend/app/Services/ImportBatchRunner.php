@@ -33,6 +33,11 @@ class ImportBatchRunner
         $actor = User::query()->findOrFail($batch->user_id);
         $options['allowed_site_ids'] = $actor->getAllowedSiteIds();
         $options['actor_id'] = (int) $actor->id;
+        if ($batch->exists) {
+            // BE-14: each row is recorded under its batch (ImportRowLedger).
+            $options['import_batch_id'] = (int) $batch->id;
+            $options['import_type'] = $batch->type;
+        }
 
         $permission = match ($batch->type) {
             ImportBatchType::BUILDINGS, ImportBatchType::FLOORS, ImportBatchType::UNITS => PermissionEnum::SITES_EDIT,

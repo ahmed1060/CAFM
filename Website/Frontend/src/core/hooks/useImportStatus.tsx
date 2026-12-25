@@ -6,12 +6,16 @@ import { toaster } from "../components/ui/toaster";
 import BaseDialog from "../components/ui/dialogs/BaseDialog";
 import { Stack, Text, Box, Table, Badge } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
+import importBatchesApi, {
+  type ImportResult,
+  type ImportRowMessage,
+} from "../api/importBatches.api";
 
 export const useImportStatus = () => {
   const { t, i18n } = useTranslation();
   const { user, isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
-  const [importErrors, setImportErrors] = useState<any[]>([]);
+  const [importErrors, setImportErrors] = useState<ImportRowMessage[]>([]);
   const [errorCount, setErrorCount] = useState(0);
   const [showErrorModal, setShowErrorModal] = useState(false);
 
@@ -36,11 +40,19 @@ export const useImportStatus = () => {
           type: "loading",
         });
       } else if (payload.import_batch.status === "completed") {
-        const result = payload.import_batch.result;
-        if (result?.error_count > 0) {
-          setImportErrors(result.errors || []);
+        const result: ImportResult | undefined = payload.import_batch.result;
+        const alreadyImported = result?.already_imported_count ?? 0;
+        if (result && result.error_count > 0) {
+          setImportErrors(result.errors ?? []);
           setErrorCount(result.error_count);
           setShowErrorModal(true);
+          if (result.errors_truncated) {
+            // The live message carries the first rows only; the rest come from the server.
+            importBatchesApi
+              .get(payload.import_batch.uuid)
+              .then((batch) => setImportErrors(batch.result?.errors ?? []))
+              .catch(() => undefined);
+          }
           toaster.create({
             id: toastId,
             title: t("import.completed_with_errors"),
@@ -53,7 +65,13 @@ export const useImportStatus = () => {
           toaster.create({
             id: toastId,
             title: t("import.title"),
-            description: localizedMessage,
+            description:
+              alreadyImported > 0
+                ? t("import.done_with_skipped", {
+                    created: result?.created_count ?? 0,
+                    skipped: alreadyImported,
+                  })
+                : localizedMessage,
             type: "success",
           });
         }
@@ -66,10 +84,19 @@ export const useImportStatus = () => {
           queryKey: [payload.import_batch.type + "-stats"],
         });
       } else if (payload.import_batch.status === "failed") {
+        const saved = payload.import_batch.result?.created_count ?? 0;
+        if (saved > 0) {
+          queryClient.invalidateQueries({
+            queryKey: [payload.import_batch.type],
+          });
+        }
         toaster.create({
           id: toastId,
           title: t("import.title"),
-          description: localizedMessage,
+          description:
+            saved > 0
+              ? t("import.failed_partly", { created: saved })
+              : localizedMessage,
           type: "error",
         });
       }
@@ -111,7 +138,7 @@ export const useImportStatus = () => {
               </Table.Row>
             </Table.Header>
             <Table.Body>
-              {importErrors.map((err: any, i: number) => (
+              {importErrors.map((err, i) => (
                 <Table.Row key={i}>
                   <Table.Cell>
                     <Badge variant="outline" colorPalette="red">

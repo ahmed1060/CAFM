@@ -6,9 +6,11 @@ use App\Enums\FrequencyEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Enums\ServiceClassEnum;
 use App\Imports\Concerns\ImportsRowRange;
+use App\Imports\Concerns\ReadsImportSpreadsheet;
 use App\Models\Asset;
 use App\Models\Checklist;
 use App\Models\Department;
+use App\Models\PpmPlan;
 use App\Models\User;
 use App\Rules\FitsPpmCycle;
 use App\Services\PpmPlanService;
@@ -19,12 +21,12 @@ use App\Support\PpmPlanSiteLinks;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
 class PpmPlanTemplateImport
 {
     use ImportsRowRange;
+    use ReadsImportSpreadsheet;
 
     /** Template columns: A=Plan Number, B=Name EN, C=Name AR, D=Frequency, E=Status, F=Start Date, G=Asset Serial Number, H=Checklist ID/IDs, I=Service Class, J=Due Within Days, K=Department (P1-32). Site ID from form data only.
      *  V7 / CAFM Industrial (S6): L=Every (running hours), M=Calendar every N x Frequency, N=Last done date, O=Last done hours (of the row's asset).
@@ -75,18 +77,20 @@ class PpmPlanTemplateImport
      */
     public function import(string $filePath, array $options = [], ?int $chunkStartRow = null, ?int $chunkEndRow = null): array
     {
-        $spreadsheet = IOFactory::load($filePath);
+        $spreadsheet = $this->loadSpreadsheetRows($filePath, self::SHEET_NAME, $chunkStartRow, $chunkEndRow);
         $sheet = $spreadsheet->getSheetByName(self::SHEET_NAME) ?? $spreadsheet->getActiveSheet();
 
         $created = [];
         $errors = [];
-        $rowNumber = 2;
         $highestRow = $sheet->getHighestDataRow();
         [$fromRow, $toRow] = $this->rowLoopBounds($highestRow, 2, $chunkStartRow, $chunkEndRow);
 
         for ($row = $fromRow; $row <= $toRow; $row++) {
             $rowData = $this->readRow($sheet, $row);
             if ($this->isEmptyRow($rowData)) {
+                continue;
+            }
+            if ($this->rowAlreadyImported($options, $row, PpmPlan::class, $created)) {
                 continue;
             }
 
@@ -106,10 +110,9 @@ class PpmPlanTemplateImport
             unset($mapped['start_date_unreadable']);
             if ($unreadableStart !== null) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => "The start date (column F) \"{$unreadableStart}\" is not a date.",
                 ];
-                $rowNumber++;
 
                 continue;
             }
@@ -122,10 +125,9 @@ class PpmPlanTemplateImport
             $validator = Validator::make($data, $this->validationRules(), ['start_date.required_if' => 'An active plan needs a start date (column F).']);
             if ($validator->fails()) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => implode(' ', $validator->errors()->all()),
                 ];
-                $rowNumber++;
 
                 continue;
             }
@@ -140,10 +142,9 @@ class PpmPlanTemplateImport
                     : PpmPlanDepartment::problems($departmentId, null, (int) $data['site_id'], $actor));
             if ($departmentProblems !== []) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => implode(' ', $departmentProblems),
                 ];
-                $rowNumber++;
 
                 continue;
             }
@@ -159,10 +160,9 @@ class PpmPlanTemplateImport
                     : PpmPlanSiteLinks::checklistsAtSite($checklistIds, (int) $data['site_id']);
                 if ($serialAssetId && PpmPlanSiteLinks::uncoveredAssetIds([(int) $serialAssetId], $rowChecklistIds) !== []) {
                     $errors[] = [
-                        'row' => $rowNumber,
+                        'row' => $row,
                         'message' => "No checklist in this row covers the asset \"".trim($assetSerialNumber).'" (column G).',
                     ];
-                    $rowNumber++;
 
                     continue;
                 }
@@ -209,8 +209,7 @@ class PpmPlanTemplateImport
                     $assetIdsToSync,
                 );
                 if ($machineProblem !== null) {
-                    $errors[] = ['row' => $rowNumber, 'message' => $machineProblem.' (columns L-O)'];
-                    $rowNumber++;
+                    $errors[] = ['row' => $row, 'message' => $machineProblem.' (columns L-O)'];
 
                     continue;
                 }
@@ -221,48 +220,48 @@ class PpmPlanTemplateImport
                     $validChecklistIds,
                 );
                 if ($checklistProblem !== null) {
-                    $errors[] = ['row' => $rowNumber, 'message' => $checklistProblem.' (column H)'];
-                    $rowNumber++;
+                    $errors[] = ['row' => $row, 'message' => $checklistProblem.' (column H)'];
 
                     continue;
                 }
 
-                // P1-26: the person who ran the import is the plans' creator.
-                $plan = $this->ppmPlanService->create(array_merge($validator->validated(), [
-                    'created_by' => isset($options['actor_id']) ? (int) $options['actor_id'] : null,
-                    'department_id' => $departmentId,
-                ]));
+                array_push($created, ...$this->importRowOnce($options, $row, PpmPlan::class, function () use ($validator, $options, $departmentId, $assetIdsToSync, $validChecklistIds, $assetId, $lastDone, $row) {
+                    // P1-26: the person who ran the import is the plans' creator.
+                    $plan = $this->ppmPlanService->create(array_merge($validator->validated(), [
+                        'created_by' => isset($options['actor_id']) ? (int) $options['actor_id'] : null,
+                        'department_id' => $departmentId,
+                    ]));
 
-                if (! empty($assetIdsToSync)) {
-                    $this->ppmPlanService->syncRelations($plan, 'assets', $assetIdsToSync);
-                }
+                    if (! empty($assetIdsToSync)) {
+                        $this->ppmPlanService->syncRelations($plan, 'assets', $assetIdsToSync);
+                    }
 
-                if (! empty($validChecklistIds)) {
-                    $this->ppmPlanService->syncRelations($plan, 'checklists', $validChecklistIds);
-                }
+                    if (! empty($validChecklistIds)) {
+                        $this->ppmPlanService->syncRelations($plan, 'checklists', $validChecklistIds);
+                    }
 
-                // V7 S6: where the row's asset stands on a plan counted per machine (decision Q2).
-                if ($assetId && ($lastDone['date'] !== null || $lastDone['hours'] !== null)) {
-                    app(\App\Services\Industrial\RunningHoursSchedule::class)
-                        ->setLastDone($plan->fresh(), (int) $assetId, $lastDone['date'], $lastDone['hours']);
-                }
+                    // V7 S6: where the row's asset stands on a plan counted per machine (decision Q2).
+                    if ($assetId && ($lastDone['date'] !== null || $lastDone['hours'] !== null)) {
+                        app(\App\Services\Industrial\RunningHoursSchedule::class)
+                            ->setLastDone($plan->fresh(), (int) $assetId, $lastDone['date'], $lastDone['hours']);
+                    }
 
-                $created[] = [
-                    'id' => $plan->id,
-                    'plan_number' => $plan->plan_number,
-                    'row' => $rowNumber,
-                ];
+                    return [
+                        'id' => $plan->id,
+                        'plan_number' => $plan->plan_number,
+                        'row' => $row,
+                    ];
+                }));
             } catch (\Throwable $e) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => $e->getMessage(),
                 ];
             }
 
-            $rowNumber++;
         }
 
-        return ['created' => $created, 'errors' => $errors];
+        return ['created' => $created, 'errors' => [...$errors, ...$this->alreadyImportedNote()]];
     }
 
     private function readRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row): array
@@ -280,17 +279,6 @@ class PpmPlanTemplateImport
         }
 
         return $values;
-    }
-
-    private function getCellValue(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, string $coordinate): mixed
-    {
-        $cell = $sheet->getCell($coordinate);
-        $value = $cell->getValue();
-        if ($value instanceof \PhpOffice\PhpSpreadsheet\RichText\RichText) {
-            return $value->getPlainText();
-        }
-
-        return $value;
     }
 
     private function getCellFormattedValue(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, string $coordinate): string
@@ -316,15 +304,6 @@ class PpmPlanTemplateImport
         }
 
         return trim((string) $value);
-    }
-
-    private function isEmptyRow(array $rowData): bool
-    {
-        $trimmed = array_map(function ($v) {
-            return is_scalar($v) ? trim((string) $v) : $v;
-        }, $rowData);
-
-        return implode('', $trimmed) === '';
     }
 
     private function mapRowToPlanData(array $row): array
@@ -462,18 +441,6 @@ class PpmPlanTemplateImport
     private function trim(mixed $v): string
     {
         return is_scalar($v) ? trim((string) $v) : '';
-    }
-
-    private function toInt(mixed $v): ?int
-    {
-        if ($v === null || $v === '') {
-            return null;
-        }
-        if (is_numeric($v)) {
-            return (int) $v;
-        }
-
-        return null;
     }
 
     private function parseDate(string $s): ?string

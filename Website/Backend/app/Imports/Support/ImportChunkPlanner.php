@@ -5,15 +5,13 @@ namespace App\Imports\Support;
 use App\Enums\ImportBatchType;
 use App\Imports\SparePartTemplateImport;
 use InvalidArgumentException;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class ImportChunkPlanner
 {
     /**
      * Build inclusive row ranges for chunked import jobs.
      *
-     * Uses listWorksheetInfo() so large XLSX files are not fully loaded into memory
-     * just to discover the row count (full IOFactory::load OOMs at ~128MB).
+     * The workbook is read here once, row by row (SheetRows); the chunks read their rows from that.
      *
      * @param  array<string, mixed>  $options  the batch's options (the parts file can name its sheet)
      * @return list<array{start: int, end: int}>
@@ -33,7 +31,7 @@ class ImportChunkPlanner
         // The parts file finds its sheet by name in any capitals, or by its header (SparePartTemplateImport).
         $highestRow = $type === ImportBatchType::SPARE_PARTS
             ? SparePartTemplateImport::sheetFor($absolutePath, SparePartTemplateImport::wantedSheet($options))['totalRows']
-            : $this->resolveHighestDataRow($absolutePath, $sheetName);
+            : SheetRows::highestRow($absolutePath, $sheetName);
 
         if ($highestRow < $startRow) {
             return [];
@@ -49,23 +47,5 @@ class ImportChunkPlanner
         }
 
         return $chunks;
-    }
-
-    private function resolveHighestDataRow(string $absolutePath, string $preferredSheetName): int
-    {
-        $reader = IOFactory::createReaderForFile($absolutePath);
-        $worksheets = $reader->listWorksheetInfo($absolutePath);
-
-        if ($worksheets === []) {
-            return 0;
-        }
-
-        foreach ($worksheets as $worksheet) {
-            if (($worksheet['worksheetName'] ?? '') === $preferredSheetName) {
-                return (int) ($worksheet['totalRows'] ?? 0);
-            }
-        }
-
-        return (int) ($worksheets[0]['totalRows'] ?? 0);
     }
 }

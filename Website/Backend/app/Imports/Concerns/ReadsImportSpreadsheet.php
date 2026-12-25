@@ -2,10 +2,20 @@
 
 namespace App\Imports\Concerns;
 
+use App\Imports\Support\SheetRows;
+use App\Services\ImportRowLedger;
+
 trait ReadsImportSpreadsheet
 {
+    /** @var array<int, string> row number => content key, for the rows loaded last */
+    private array $rowKeys = [];
+
+    /** @var array<int, int> rows an earlier upload already imported */
+    private array $alreadyImported = [];
+
     /**
-     * Load spreadsheet rows, optionally filtered to a row range to limit memory use.
+     * The rows of a range, plus row 1 for the headers, at their own row numbers. The workbook itself
+     * is read once per upload (SheetRows).
      */
     protected function loadSpreadsheetRows(
         string $filePath,
@@ -13,65 +23,85 @@ trait ReadsImportSpreadsheet
         ?int $startRow = null,
         ?int $endRow = null
     ): \PhpOffice\PhpSpreadsheet\Spreadsheet {
-        $resolvedSheet = $this->resolveWorksheetName($filePath, $sheetName);
-        $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($filePath);
-        $reader->setReadDataOnly(true);
-        $reader->setLoadSheetsOnly([$resolvedSheet]);
+        $this->rowKeys = SheetRows::keys($filePath, $sheetName, $startRow, $endRow);
+        $this->alreadyImported = [];
 
-        if ($startRow !== null && $endRow !== null) {
-            $reader->setReadFilter(new class ($resolvedSheet, $startRow, $endRow) implements \PhpOffice\PhpSpreadsheet\Reader\IReadFilter {
-                public function __construct(
-                    private string $sheetName,
-                    private int $startRow,
-                    private int $endRow
-                ) {
-                }
-
-                public function readCell(string $columnAddress, int $row, string $worksheetName = ''): bool
-                {
-                    if ($worksheetName !== '' && $worksheetName !== $this->sheetName) {
-                        return false;
-                    }
-
-                    // Keep row 1 available for header / first-data detection.
-                    if ($row === 1) {
-                        return true;
-                    }
-
-                    return $row >= $this->startRow && $row <= $this->endRow;
-                }
-            });
-        }
-
-        return $reader->load($filePath);
+        return SheetRows::load($filePath, $sheetName, $startRow, $endRow);
     }
 
     protected function resolveWorksheetName(string $filePath, string $preferredName): string
     {
-        $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($filePath);
-        $worksheets = $reader->listWorksheetInfo($filePath);
-
-        foreach ($worksheets as $worksheet) {
-            if (($worksheet['worksheetName'] ?? '') === $preferredName) {
-                return $preferredName;
-            }
-        }
-
-        return (string) ($worksheets[0]['worksheetName'] ?? $preferredName);
+        return SheetRows::sheetName($filePath, $preferredName);
     }
 
     protected function resolveWorksheetHighestRow(string $filePath, string $preferredName): int
     {
-        $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($filePath);
-        $worksheets = $reader->listWorksheetInfo($filePath);
+        return SheetRows::highestRow($filePath, $preferredName);
+    }
 
-        foreach ($worksheets as $worksheet) {
-            if (($worksheet['worksheetName'] ?? '') === $preferredName) {
-                return (int) ($worksheet['totalRows'] ?? 0);
-            }
+    /**
+     * Make a row's record once, however often the row is imported (ImportRowLedger).
+     *
+     * @param  array<string, mixed>  $options
+     * @param  class-string<\Illuminate\Database\Eloquent\Model>  $model
+     * @param  callable(): array<string, mixed>  $create  makes the record and returns its line for the report
+     * @return list<array<string, mixed>>  the line, or nothing when an earlier upload already imported the row
+     */
+    protected function importRowOnce(array $options, int $row, string $model, callable $create): array
+    {
+        [$outcome, $line] = app(ImportRowLedger::class)->once($options, $row, $this->rowKeys[$row] ?? null, $model, $create);
+        if ($outcome === ImportRowLedger::ALREADY_IMPORTED) {
+            $this->alreadyImported[] = $row;
+
+            return [];
         }
 
-        return (int) ($worksheets[0]['totalRows'] ?? 0);
+        return [$line];
+    }
+
+    /**
+     * Asked before a row is checked, so a row that is in already isn't refused for its own serial
+     * number. A row this same import made before it was stopped goes to its report as made.
+     *
+     * @param  array<string, mixed>  $options
+     * @param  class-string<\Illuminate\Database\Eloquent\Model>  $model
+     * @param  list<array<string, mixed>>  $created
+     */
+    protected function rowAlreadyImported(array $options, int $row, string $model, array &$created): bool
+    {
+        $done = app(ImportRowLedger::class)->find($options, $row, $this->rowKeys[$row] ?? null, $model);
+        if ($done === null) {
+            return false;
+        }
+        if ($done[0] === ImportRowLedger::ALREADY_IMPORTED) {
+            $this->alreadyImported[] = $row;
+        } else {
+            $created[] = $done[1];
+        }
+
+        return true;
+    }
+
+    /**
+     * One note for all the rows of this range that an earlier upload already imported.
+     *
+     * @return list<array{row: int, kind: string, count: int, message: string}>
+     */
+    protected function alreadyImportedNote(): array
+    {
+        if ($this->alreadyImported === []) {
+            return [];
+        }
+        $count = count($this->alreadyImported);
+
+        return [[
+            'row' => $this->alreadyImported[0],
+            'kind' => 'already_imported',
+            'count' => $count,
+            'message' => $count === 1
+                ? 'Row ' . $this->alreadyImported[0] . ' was already imported earlier, so it was not added again.'
+                : $count . ' rows (from row ' . $this->alreadyImported[0] . ') were already imported earlier, so they were not added again.',
+        ]];
     }
 
     protected function getCellValue(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, string $coordinate): mixed

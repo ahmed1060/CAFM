@@ -8,6 +8,7 @@ use App\Models\Building;
 use App\Models\Floor;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class UnitTemplateExport
@@ -63,6 +64,10 @@ class UnitTemplateExport
         }
 
         $sheet->getStyle('A1:H1')->getFont()->setBold(true);
+        // Codes are text, so Excel keeps their leading zeros and doesn't turn long ones into 1.2E+12.
+        foreach (['G'] as $column) {
+            $sheet->getStyle($column . ':' . $column)->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+        }
         $sheet->freezePane('A2');
 
         $buildingFormula = sprintf('=\'Buildings\'!$D$2:$D$%d', self::REF_VALIDATION_MAX_ROWS);
