@@ -71,6 +71,21 @@ journalctl -u cafm-backup -n 20
 
 **If it fails:** stop here. Don't release without a backup.
 
+### 3b. Prepare the live database (first V2 release only)
+
+**What:** the live `migrations` table lists only the vendor's last changes, so `migrate` would start from the first file and stop at "Table 'users' already exists". A few old rows also point at sites that no longer exist, and MySQL refuses the new foreign keys while they are there. This script adds the missing names and clears those rows. It leaves alone anything a work order names. Found and tried on a copy of the live data on 25 Dec 2026: it cleared 12 buildings, 13 floors, 19 units, 1 zone and 17 notifications, all of sites or users that are gone.
+
+From the repository folder on your computer, then on the server:
+
+```sh
+scp deploy/mysql/prepare-live-upgrade.sql <admin-user>@<server>:/tmp/
+mysql -u cafm_admin -p cafm_v2 < /tmp/prepare-live-upgrade.sql
+```
+
+**Check:** every line of the table it prints shows `0`. Then `mysql -u cafm_admin -p cafm_v2 -N -e "SELECT COUNT(*) FROM migrations;"` shows at least `112`.
+
+**If it fails:** nothing is live yet. Restore the database from step 3 before trying again. If a line is not `0`, look at those rows before you go on; don't delete them by hand.
+
 ### 4. Update `.env`
 
 **What:** settings the new release needs. Edit `/var/www/cafm/shared/.env` (keep a copy of the old one first: `sudo cp /var/www/cafm/shared/.env /var/www/cafm/shared/.env.before-phase1`).
