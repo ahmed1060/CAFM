@@ -134,7 +134,7 @@ export default function CompletePPMTasks() {
                   total: total_items,
                 }) || `${completed_items}/${total_items} items completed`}
               </Text>
-              <Text fontSize="3xl" color="brand.600">
+              <Text fontSize="3xl" color="brand.700">
                 {progress}%
               </Text>
             </HStack>

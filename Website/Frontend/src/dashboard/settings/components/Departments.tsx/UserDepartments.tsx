@@ -42,7 +42,7 @@ function UserDepartments() {
         mt={4}
         title={
           <HStack>
-            <Icon as={LuUsersRound} size="md" color="brand.500" />
+            <Icon as={LuUsersRound} size="md" color="brand.700" />
             <Text fontSize="md">{t("departments.title")}</Text>
           </HStack>
         }>
@@ -60,7 +60,7 @@ function UserDepartments() {
               p={3}
               mt={3}
               rounded="md">
-              <HStack gap={3} pl={1}>
+              <HStack gap={3} ps={1}>
                 <Flex
                   rounded="full"
                   bg="brand.200"

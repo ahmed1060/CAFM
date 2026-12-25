@@ -105,7 +105,7 @@ export default function BaseMultipleImageUpload({
             _hover={isUploading ? undefined : { bg: "gray.50" }}
             {...keyboardClick} onClick={() => !isUploading && inputRef.current?.click()}>
             {isUploading ? (
-              <Spinner size="md" color="brand.600" />
+              <Spinner size="md" color="brand.700" />
             ) : (
               <Icon size="md" as={LuUpload} />
             )}
@@ -141,7 +141,7 @@ export default function BaseMultipleImageUpload({
                 alignItems="center"
                 justifyContent="center"
                 top={1}
-                right={1}
+                insetEnd={1}
                 bg="white"
                 rounded="full"
                 cursor="pointer"

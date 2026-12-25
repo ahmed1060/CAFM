@@ -1,4 +1,3 @@
-import i18n from "@/core/lib/i18n";
 import { Box, Button, HStack, Text, VStack } from "@chakra-ui/react";
 
 interface SolidTopBarProps {
@@ -31,18 +30,10 @@ export default function SolidTopBar({
     >
       <HStack
         justify={"space-between"}
-        flexDirection={
-          i18n.language === "ar"
-            ? { base: "column-reverse", lg: "row-reverse" }
-            : {
-                base: "column",
-                lg: "row",
-              }
-        }
+        flexDirection={{ base: "column", lg: "row" }}
       >
         <HStack
           gap={3}
-          flexDirection={i18n.language === "ar" ? "row-reverse" : "row"}
         >
           <Button aria-label={a11yLabel("back")}
             variant="ghost"
@@ -50,10 +41,10 @@ export default function SolidTopBar({
             _hover={{ bg: "gray.100" }}
             onClick={() => navigate(-1)}
           >
-            <IoArrowBack />
+            <IoArrowBack className="rtl-flip" />
           </Button>
           <VStack align="start" gap={0}>
-            <Text fontSize="2xl" fontWeight="medium">
+            <Text as="h1" fontSize="2xl" fontWeight="medium">
               {title}
             </Text>
             <Text fontSize="sm" color="fg.muted">

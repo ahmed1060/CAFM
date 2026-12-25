@@ -15,7 +15,7 @@ const LoginPage = () => {
   return (
     <Container maxW="100%" minH="100vh" display="flex" px="0" bg="gray.50">
       {/* login form part */}
-      <Box w={ {base: "100%", md: "42%"}} minW="360px" bg="gray.100" px={{ base: 6, md: 10 }} py={12}>
+      <Box w={ {base: "100%", md: "42%"}} minW={{ base: "auto", md: "360px" }} bg="gray.100" px={{ base: 6, md: 10 }} py={12}>
         <Stack h="full" justify="center" maxW="md" mx="auto" gap={6}>
           <Stack gap={1}>
             <Heading size="xl" color="gray.800">

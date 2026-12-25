@@ -10,7 +10,7 @@ import { AiOutlineCloseCircle } from "react-icons/ai";
 export const cardContent = [
   {
     bGLayer: 900,
-    bgColor: "brand.600",
+    bgColor: "brand.700",
     title: "Open PPMS",
     subtitle: "Pending PPM Tasks",
     trend: "+12 vs last month",

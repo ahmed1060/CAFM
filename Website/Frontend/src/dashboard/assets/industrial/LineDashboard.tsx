@@ -128,7 +128,7 @@ export default function LineDashboard() {
                       <Table.Cell color="gray.500">{m.line_position ?? "—"}</Table.Cell>
                       <Table.Cell>
                         <Link to={`/assets/${m.id}`}>
-                          <Text fontWeight="medium" color="brand.600">{nameOf(m.name, lang)}</Text>
+                          <Text fontWeight="medium" color="brand.700">{nameOf(m.name, lang)}</Text>
                         </Link>
                         <Text fontSize="xs" color="gray.500">
                           {[m.serial_number, m.line_area, m.criticality ? t("industrial.lineboard.criticality", { value: m.criticality }) : null]

@@ -278,7 +278,7 @@ export default function ChecklistView() {
                             h="7"
                             align="center"
                             justify="center">
-                            <Icon as={LuLayers} size="xs" color="brand.600" />
+                            <Icon as={LuLayers} size="xs" color="brand.700" />
                           </Flex>
                           <Text
                             fontWeight="semibold"
@@ -507,7 +507,7 @@ export default function ChecklistView() {
             <Text fontSize="xs" color="fg.muted">
               {t("created_at")}: {checklist.created_at}
             </Text>
-            <Text fontSize="xs" color="fg.muted" textAlign={{ md: "right" }}>
+            <Text fontSize="xs" color="fg.muted" textAlign={{ md: "end" }}>
               {t("last_updated")}: {checklist.updated_at}
             </Text>
           </SimpleGrid>

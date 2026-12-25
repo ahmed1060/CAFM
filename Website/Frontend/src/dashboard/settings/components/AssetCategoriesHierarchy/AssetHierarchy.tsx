@@ -18,7 +18,7 @@ export default function AssetHierarchy() {
         <HStack justify="space-between" align="center">
           <VStack align="start" gap="0">
             <HStack>
-              <Icon as={LuFolderTree} size="md" color="brand.500" />
+              <Icon as={LuFolderTree} size="md" color="brand.700" />
               <Text fontSize="md">{t("hierarchy.title")}</Text>
             </HStack>
             <Text fontSize="xs" color="gray.500">

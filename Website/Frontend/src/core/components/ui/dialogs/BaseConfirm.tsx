@@ -41,7 +41,7 @@ export default function BaseConfirm({
             onClick={() => onOpenChange(false)}
             disabled={isPending}
           >
-            {cancelText || t("actions.cancel") || "Cancel"}
+            {cancelText || t("translation:actions.cancel")}
           </Button>
           <Button
             colorPalette={colorPalette}
@@ -50,7 +50,7 @@ export default function BaseConfirm({
             }}
             loading={isPending}
           >
-            {confirmText || "Confirm"}
+            {confirmText || t("translation:actions.confirm")}
           </Button>
         </HStack>
       </VStack>

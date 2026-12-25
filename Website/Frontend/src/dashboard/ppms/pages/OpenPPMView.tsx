@@ -155,7 +155,7 @@ export default function OpenPPMView() {
             <VStack align="stretch" gap={4}>
               <HStack gap={3} align="start">
                 <Box flexShrink={0} bg="brand.50" rounded="lg" p={2.5}>
-                  <Icon as={LuShoppingCart} color="brand.500" boxSize={5} />
+                  <Icon as={LuShoppingCart} color="brand.700" boxSize={5} />
                 </Box>
                 <Text fontSize="sm" color="gray.600" lineHeight="tall">
                   {t("view.purchase_spare_parts_desc")}

@@ -1,13 +1,10 @@
-.rtl * {
-  direction: rtl;
-}
 /* Back and next arrows point the other way in Arabic. */
 [dir="rtl"] .rtl-flip {
   transform: scaleX(-1);
 }
-svg,
-g,
-path:focus {
+svg:focus:not(:focus-visible),
+g:focus:not(:focus-visible),
+path:focus:not(:focus-visible) {
   outline: none !important;
 }
 
@@ -38,4 +35,12 @@ path:focus {
 
 .animate-pulse-soft {
   animation: pulse-soft 2s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .animate-fly-in,
+  .animate-pulse-soft {
+    animation: none;
+  }
 }
