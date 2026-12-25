@@ -93,7 +93,7 @@ export default function AddCategoryType() {
             <Controller
               control={control}
               name="category_id"
-              rules={{ required: "Category is required" }}
+              rules={{ required: t("translation:form.required") }}
               render={({ field }) => (
                 <Field.Root invalid={!!errors.category_id} w="full">
                   <BaseSelect
@@ -119,7 +119,7 @@ export default function AddCategoryType() {
             <Controller
               control={control}
               name="subcategory_id"
-              rules={{ required: "Subcategory is required" }}
+              rules={{ required: t("translation:form.required") }}
               render={({ field }) => (
                 <Field.Root invalid={!!errors.subcategory_id} w="full">
                   <BaseSelect

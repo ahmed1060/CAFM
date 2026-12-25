@@ -91,7 +91,7 @@ export default function PPMDetails() {
           description={t("header.description")}>
           <HStack>
             <Button variant="outline" onClick={() => navigate("/ppms")}>
-              <Icon as={LuArrowLeft} />
+              <Icon as={LuArrowLeft} className="rtl-flip" />
               {t("actions.back_to_plans")}
             </Button>
 

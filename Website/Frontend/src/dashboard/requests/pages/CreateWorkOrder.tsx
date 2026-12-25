@@ -41,7 +41,7 @@ export default function CreateWorkOrder() {
         onClick={() => navigate("/corrective-requests")}
         variant="plain"
       >
-        <Icon as={LuArrowLeft} size="md" />
+        <Icon as={LuArrowLeft} className="rtl-flip" size="md" />
         {t("corrective.create.header.back_button")}
       </Button>
       <TopBar

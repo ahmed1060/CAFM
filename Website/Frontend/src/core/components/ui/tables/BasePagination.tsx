@@ -18,7 +18,7 @@ export default function BasePagination({
       <ButtonGroup variant="ghost" size="sm" wrap="wrap">
         <Pagination.PrevTrigger asChild>
           <IconButton aria-label={a11yLabel("previous")} onClick={() => onPageChange(page - 1)}>
-            <LuChevronLeft />
+            <LuChevronLeft className="rtl-flip" />
           </IconButton>
         </Pagination.PrevTrigger>
 
@@ -35,7 +35,7 @@ export default function BasePagination({
 
         <Pagination.NextTrigger asChild>
           <IconButton aria-label={a11yLabel("next")} onClick={() => onPageChange(page + 1)}>
-            <LuChevronRight />
+            <LuChevronRight className="rtl-flip" />
           </IconButton>
         </Pagination.NextTrigger>
       </ButtonGroup>

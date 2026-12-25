@@ -431,7 +431,7 @@ export default function SiteHierarchy() {
                 textAlign="center"
                 my="auto">
                 <Text fontSize="xs" color="gray.500">
-                  Select a building to view floors
+                  {t("hierarchy.pick_building")}
                 </Text>
               </Box>
             ) : (
@@ -476,7 +476,7 @@ export default function SiteHierarchy() {
                 textAlign="center"
                 my="auto">
                 <Text fontSize="xs" color="gray.500">
-                  Select a floor to view units
+                  {t("hierarchy.pick_floor")}
                 </Text>
               </Box>
             ) : (

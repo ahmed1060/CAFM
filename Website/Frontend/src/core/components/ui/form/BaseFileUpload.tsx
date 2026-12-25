@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Box,
   Button,
@@ -14,6 +15,7 @@ export default function BaseFileUpload({
   label,
   ...props
 }: BaseFileUploadProps) {
+  const { t } = useTranslation();
   return (
     <FileUpload.Root alignItems="stretch" {...props}>
       <FileUpload.HiddenInput />
@@ -22,9 +24,9 @@ export default function BaseFileUpload({
           <LuUpload />
         </Icon>
         <FileUpload.DropzoneContent>
-          <Box>{label || "Drag and drop files here"}</Box>
+          <Box>{label || t("form.drop_files")}</Box>
           <Button size="xs" variant="outline" pointerEvents="none">
-            <LuUpload /> Browse Files
+            <LuUpload /> {t("form.browse_files")}
           </Button>
         </FileUpload.DropzoneContent>
       </FileUpload.Dropzone>

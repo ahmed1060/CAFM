@@ -189,10 +189,10 @@ export default function AddCompanyForm({
               control={control}
               name="admin_id"
               render={({ field }) => (
-                <BaseField label="Admin">
+                <BaseField label={t("form.admin")}>
                   <BaseSelect
                     options={adminOptions}
-                    placeholder="Select Admin (optional)"
+                    placeholder={t("form.admin_placeholder")}
                     loading={isLoadingAdmins}
                     value={field.value ? [String(field.value)] : []}
                     onValueChange={(e) =>

@@ -1,3 +1,4 @@
+import { message } from "@/core/lib/zodMessage";
 import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import BaseSteps from "@/core/components/ui/steps/BaseSteps";
 import { Button, IconButton } from "@chakra-ui/react";
@@ -23,18 +24,18 @@ import { LuPencil } from "react-icons/lu";
 import { a11yLabel } from "@/core/utils/a11y";
 
 const assetSchema = z.object({
-  category_id: z.string().min(1, "Category is required"),
+  category_id: z.string().min(1, message("form.required")),
   sub_category_id: z.string().optional(),
   status: z.number(),
   type_id: z.string().optional(),
-  site_id: z.string().min(1, "Site is required"),
+  site_id: z.string().min(1, message("form.required")),
   name: z.object({
-    en: z.string().min(1, "Asset English Name is required"),
-    ar: z.string().min(1, "Asset Arabic Name is required"),
+    en: z.string().min(1, message("form.required")),
+    ar: z.string().min(1, message("form.required")),
   }),
-  manufacturer: z.string().min(1, "Manufacturer is required"),
+  manufacturer: z.string().min(1, message("form.required")),
   model: z.string().optional(),
-  location_details: z.string().min(1, "Specific Location is required"),
+  location_details: z.string().min(1, message("form.required")),
   installation_date: z.string().optional(),
   warranty_expiry: z.string().optional(),
   notes: z.string().optional(),

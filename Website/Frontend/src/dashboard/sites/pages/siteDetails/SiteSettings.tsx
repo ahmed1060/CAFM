@@ -1,3 +1,4 @@
+import { message } from "@/core/lib/zodMessage";
 import {
   Box,
   Button,
@@ -52,31 +53,31 @@ import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 const siteSchema = z.object({
   name: z.object({
-    en: z.string().min(1, "English Name is required"),
-    ar: z.string().min(1, "Arabic Name is required"),
+    en: z.string().min(1, message("form.required")),
+    ar: z.string().min(1, message("form.required")),
   }),
-  site_type: z.coerce.number().min(1, "Site Type is required"),
-  site_domain: z.coerce.number().min(1, "Site domain is required"),
-  status: z.coerce.number().min(1, "Status is required"),
+  site_type: z.coerce.number().min(1, message("form.required")),
+  site_domain: z.coerce.number().min(1, message("form.required")),
+  status: z.coerce.number().min(1, message("form.required")),
   address: z.object({
-    en: z.string().min(1, "English Address is required"),
-    ar: z.string().min(1, "Arabic Address is required"),
+    en: z.string().min(1, message("form.required")),
+    ar: z.string().min(1, message("form.required")),
   }),
-  city: z.string().min(1, "City is required"),
-  country: z.string().min(1, "Country is required"),
+  city: z.string().min(1, message("form.required")),
+  country: z.string().min(1, message("form.required")),
   latitude: z.coerce
     .number()
-    .min(-90, "Invalid latitude")
-    .max(90, "Invalid latitude"),
+    .min(-90, message("form.latitude"))
+    .max(90, message("form.latitude")),
   longitude: z.coerce
     .number()
-    .min(-180, "Invalid longitude")
-    .max(180, "Invalid longitude"),
-  qr_scan_radius_meters: z.coerce.number().min(0, "Invalid radius").optional(),
+    .min(-180, message("form.longitude"))
+    .max(180, message("form.longitude")),
+  qr_scan_radius_meters: z.coerce.number().min(0, message("form.not_negative")).optional(),
   zones: z.coerce.number().min(0),
   building: z.coerce.number().min(0),
   site_manager_id: z.coerce.number().optional().nullable(),
-  company_id: z.coerce.number().min(1, "Company is required"),
+  company_id: z.coerce.number().min(1, message("form.required")),
 });
 
 type SiteSettingsValues = z.infer<typeof siteSchema>;
@@ -456,7 +457,7 @@ function SiteSettingsForm({ site }: { site: SiteType }) {
                         whiteSpace="nowrap">
                         {t("settings.manage_sla")}
                       </Text>
-                      <Icon as={LuArrowRight} />
+                      <Icon as={LuArrowRight} className="rtl-flip" />
                     </Button>
                   </a>
                 </Link>
@@ -577,7 +578,7 @@ export default function SiteSettings() {
   const site = data?.data?.data as SiteType | undefined;
 
   if (isLoading) {
-    return <Box p="8">Loading...</Box>;
+    return <Box p="8">{t("settings.loading")}</Box>;
   }
 
   if (!site) {

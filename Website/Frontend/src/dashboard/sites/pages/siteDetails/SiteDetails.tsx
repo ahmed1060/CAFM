@@ -91,7 +91,7 @@ export default function SiteDetails() {
         <VStack alignItems="stretch">
           <Box>
             <Button variant="ghost" onClick={() => navigate("/sites")}>
-              <LuArrowLeft />
+              <LuArrowLeft className="rtl-flip" />
               {t("details.back_to_sites")}
             </Button>
           </Box>

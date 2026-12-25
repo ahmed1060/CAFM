@@ -32,7 +32,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 4.1 | Shared tables, as decided in 1.5 | | INT-20 ticked | To do |
 | 4.2 | Imports: read the file once, safe to repeat, text cells | | Importing the same file twice adds nothing | Built 25 Dec 2026; to be tried on the development server |
 | 4.3 | API standards: one reply shape, times with a time zone, versions | | Old app builds still work | To do |
-| 4.4 | Mobile foundations, translation, accessibility | | As in the plan | To do |
+| 4.4 | Mobile foundations, translation, accessibility | Laptop, GitHub | As in the plan | Web translation done (`claude/v7-web-translation`); web accessibility and the mobile foundations left |
 | 4.5 | Laravel 12 and dependency clean-up | | CI green, no open High advisory | To do |
 | **5** | **The rest of Phase 3** | One pull request each | | To do |
 | 5.1 | Warehouse: stock, issue and receive, reorder, the keeper's role | | Design approved, then built | To do; needs the keeper's role decided |

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
 import { Box, Button, Input, Stack } from "@chakra-ui/react";
 import { Controller, useForm } from "react-hook-form";
@@ -9,6 +10,7 @@ import { PasswordInput } from "@/core/components/ui/form/password-input";
 import { useNavigate } from "react-router";
 
 const LoginForm = () => {
+  const { t } = useTranslation("auth");
   const {
     login: { mutate: loginMutate, isPending },
   } = useAuth();
@@ -49,24 +51,24 @@ const LoginForm = () => {
       <form onSubmit={handleSubmit(onSubmit)}>
         <Stack gap={3}>
           <BaseField
-            label="Email Address"
+            label={t("login.email")}
             error={errors.email?.message}
             invalid={!!errors.email}
           >
             <Input
               type="email"
               placeholder="name@company.com"
-              {...register("email", { required: "Email is required" })}
+              {...register("email", { required: t("login.email_required") })}
             />
           </BaseField>
           <BaseField
-            label="Password"
+            label={t("login.password")}
             error={errors.password?.message}
             invalid={!!errors.password}
           >
             <PasswordInput
-              placeholder="Enter your password"
-              {...register("password", { required: "Password is required" })}
+              placeholder={t("login.password_placeholder")}
+              {...register("password", { required: t("login.password_required") })}
             />
           </BaseField>
 
@@ -75,7 +77,7 @@ const LoginForm = () => {
             control={control}
             render={({ field }) => (
               <BaseCheckbox
-                label="Remember me for 30 days"
+                label={t("login.remember")}
                 checked={!!field.value}
                 onCheckedChange={(e) => field.onChange(e.checked === true)}
               />
@@ -89,7 +91,7 @@ const LoginForm = () => {
             colorPalette="brand"
             mt={1}
           >
-            Log In
+            {t("login.submit")}
           </Button>
         </Stack>
       </form>

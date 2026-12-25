@@ -191,12 +191,12 @@ export default function EditCompanyForm({ company }: { company: CompanyType }) {
                 name="admin_id"
                 render={({ field }) => (
                   <BaseField
-                    label="Admin"
+                    label={t("form.admin")}
                     error={errors.admin_id?.message}
                     invalid={!!errors.admin_id}>
                     <BaseSelect
                       options={adminOptions}
-                      placeholder="Select Admin (optional)"
+                      placeholder={t("form.admin_placeholder")}
                       loading={isLoadingAdmins}
                       value={field.value ? [field.value.toString()] : []}
                       onValueChange={(e) =>

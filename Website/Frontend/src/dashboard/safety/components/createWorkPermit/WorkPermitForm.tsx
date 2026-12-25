@@ -479,7 +479,7 @@ export default function WorkPermitForm({
                     {t("create_work_permit.tasks.task_number")} {index + 1}
                   </Badge>
                   <IconButton
-                    aria-label="Remove Task"
+                    aria-label={t("create_work_permit.remove_task")}
                     variant="ghost"
                     colorPalette="red"
                     size="sm"

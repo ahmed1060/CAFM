@@ -33,7 +33,6 @@
         "emergency": "طوارئ"
       }
     },
-
     "table": {
       "checklist_no": "رقم تصريح العمل",
       "name": "الاسم",
@@ -57,14 +56,16 @@
         "mandatory": "إلزامي"
       },
       "actions": {
-        "edit_checklist": "تعديل القائمة"
+        "edit_checklist": "تعديل القائمة",
+        "go_back": "رجوع"
       },
       "checklist_items": {
         "title": "عناصر القائمة",
         "total": "الإجمالي",
         "required": "العناصر المطلوبة",
         "optional": "العناصر الاختيارية",
-        "item_name": "عنصر القائمة"
+        "item_name": "عنصر القائمة",
+        "mandatory": "إلزامي"
       },
       "linked_asset_categories": "فئات الأصول المرتبطة",
       "statistics": {
@@ -82,7 +83,9 @@
         "title": "البيانات الوصفية",
         "created_by": "أنشئ بواسطة",
         "last_update": "آخر تحديث"
-      }
+      },
+      "no_linked_assets": "لا توجد أصول مرتبطة",
+      "applicable_site": "الموقع"
     },
     "actions": {
       "import": "استيراد تصاريح العمل",
@@ -156,7 +159,6 @@
       "6": "أمن",
       "7": "وشيك الوقوع"
     },
-
     "types": {
       "slip": "انزلاق",
       "leak": "تسرب",
@@ -213,7 +215,8 @@
       "error_count": "فشل في الإنشاء",
       "error_details": "تفاصيل الأخطاء",
       "done_button": "تم"
-    }
+    },
+    "not_found": "الحادث غير موجود"
   },
   "create_work_permit": {
     "asset_category": "فئة الأصل",
@@ -306,11 +309,11 @@
       "placeholders": {
         "custom_ppe": "اكتب اسم المعدات واضغط enter"
       }
-    }
+    },
+    "remove_task": "إزالة المهمة"
   },
   "report_incident": {
     "title": "الإبلاغ عن حادث",
-
     "description": "الإبلاغ عن حادث سلامة جديد أو خطر",
     "alert": {
       "title": "هام: الإبلاغ عن الحوادث",
@@ -323,7 +326,8 @@
       "action_taken": "الإجراء الفوري المتخذ",
       "factors": "العوامل المساهمة",
       "comments": "تعليقات إضافية",
-      "evidence": "الصور والأدلة"
+      "evidence": "الصور والأدلة",
+      "take_photo": "إضافة صورة"
     },
     "fields": {
       "title": "عنوان الحادث",
@@ -383,7 +387,7 @@
       "classification_required": "التصنيف مطلوب",
       "site_required": "الموقع مطلوب",
       "date_required": "التاريخ مطلوب",
-      "location_required": "الموقع مطلوب",
+      "location_required": "المكان مطلوب",
       "time_required": "الوقت مطلوب"
     },
     "hints": {
@@ -397,6 +401,13 @@
     "description": "تحديث تفاصيل الحادث والأدلة",
     "actions": {
       "save": "حفظ التغييرات"
+    }
+  },
+  "corrective": {
+    "create": {
+      "form": {
+        "uploading": "جاري الرفع..."
+      }
     }
   }
 }

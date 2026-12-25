@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import TopBar from "@/core/components/layout/pages/Topbar";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import { Button, Field, HStack, Textarea, VStack } from "@chakra-ui/react";
@@ -8,6 +9,7 @@ import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { useForm } from "react-hook-form";
 
 export default function ReAssign() {
+  const { t } = useTranslation("requests");
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -39,8 +41,8 @@ export default function ReAssign() {
   return (
     <VStack align="start" m={6}>
       <TopBar
-        title="Re-assign to Same Technician"
-        description={`Work order: ${request?.wo_number || "N/A"} `}
+        title={t("corrective.reassign_same.title")}
+        description={t("corrective.reassign_same.description", { number: request?.wo_number || "N/A" })}
         props={{ flexDir: { base: "column", md: "row" } }}
       />
       <BaseCard w="full">
@@ -51,10 +53,10 @@ export default function ReAssign() {
             <HStack gap="10" width="full">
               <Field.Root required>
                 <Field.Label>
-                  Reason / Remark <Field.RequiredIndicator />
+                  {t("corrective.reassign_same.reason")} <Field.RequiredIndicator />
                 </Field.Label>
                 <Textarea
-                  placeholder="e.g., Please also check and fix adjacent toilet flush mechanism"
+                  placeholder={t("corrective.reassign_same.placeholder")}
                   minH="200px"
                   resize="none"
                   {...register("remarks", {
@@ -65,14 +67,14 @@ export default function ReAssign() {
             </HStack>
             <HStack mt={4} justifyContent="flex-end" gap={2} px={1}>
               <Button type="submit" loading={isReAssigning} disabled={!isValid}>
-                Confirm Re-Assignment
+                {t("corrective.reassign_same.confirm")}
               </Button>
               <Button
                 variant="outline"
                 onClick={() => navigate(-1)}
                 disabled={isReAssigning}
               >
-                Cancel
+                {t("translation:actions.cancel")}
               </Button>
             </HStack>
           </form>

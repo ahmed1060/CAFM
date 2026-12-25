@@ -43,7 +43,7 @@ export default function OnboardingPage() {
               color="gray.700"
               fontWeight="medium"
             >
-              <LuChevronLeft /> {t("actions.cancel")}
+              <LuChevronLeft className="rtl-flip" /> {t("actions.cancel")}
             </Button>
 
             <Box>

@@ -67,7 +67,8 @@
     "edit_title": "Edit department",
     "edit_description": "Change the department's name, code, class and categories.",
     "save": "Save department",
-    "inactive": "Inactive"
+    "inactive": "Inactive",
+    "delete_title": "Delete Department"
   },
   "task_groups": {
     "title": "Checklist Task Groups",
@@ -87,7 +88,8 @@
     "details_title": "Task Group Details",
     "edit_title": "Edit Task Group",
     "delete_title": "Delete Task Group",
-    "delete_confirmation": "Are you sure you want to delete \"{{name}}\"? Tasks in this group will not be deleted, but will have their group unassigned."
+    "delete_confirmation": "Are you sure you want to delete \"{{name}}\"? Tasks in this group will not be deleted, but will have their group unassigned.",
+    "tasks_count": "Assigned Tasks"
   },
   "forms": {
     "category": {
@@ -163,5 +165,56 @@
     "general": "General Settings",
     "configuration": "System Configuration",
     "departments": "Departments"
+  },
+  "password": {
+    "min": "Password must be at least 8 characters long",
+    "current_required": "Current password is required",
+    "confirm_required": "Please confirm your password",
+    "new_required": "New password is required",
+    "mismatch": "Passwords do not match",
+    "confirm": "Confirm New Password",
+    "current": "Current Password",
+    "title": "Change Password",
+    "new": "New Password"
+  },
+  "company_info": {
+    "title": "Client Information",
+    "procurement_email": "Procurement Email",
+    "backoffice_email": "Back Office Email",
+    "save": "Save Client Info",
+    "email": "Company Email",
+    "phone": "Company Phone",
+    "name": "Company Name"
+  },
+  "profile": {
+    "title": "User Profile",
+    "save": "Save Profile",
+    "email": "Email",
+    "phone": "Phone",
+    "name": "Name"
+  },
+  "notifications": {
+    "push_desc": "Browser push notifications for real-time updates",
+    "weekly_desc": "Comprehensive weekly performance report",
+    "sla_desc": "Get notified when SLAs are breached",
+    "daily_desc": "Daily operational summary report",
+    "email_desc": "Receive notifications via email",
+    "save": "Save Notification Settings",
+    "title": "Notification Settings",
+    "email": "Email Notifications",
+    "push": "Push Notifications",
+    "sla": "SLA Breach Alerts",
+    "daily": "Daily Summary",
+    "weekly": "Weekly Report"
+  },
+  "security": {
+    "two_factor_desc": "Enforce 2FA for all admin and manager accounts",
+    "two_factor": "Two-Factor Authentication",
+    "title": "Security Settings",
+    "save": "Configure 2FA"
+  },
+  "page": {
+    "description": "Configure global system settings and preferences",
+    "title": "Settings"
   }
 }

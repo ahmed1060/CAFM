@@ -116,8 +116,8 @@ export default function ChecklistFilters({
           <BaseSelect
             loading={assetsLoading}
             value={[filters.asset_id]}
-            options={[{ label: "All Asset", value: "" }, ...assetOptions]}
-            placeholder="Select Asset"
+            options={[{ label: t("filters.any_asset"), value: "" }, ...assetOptions]}
+            placeholder={t("filters.select_asset")}
             w="full"
             onValueChange={(e) => handleSelectChange(e, "asset_id")}
           />

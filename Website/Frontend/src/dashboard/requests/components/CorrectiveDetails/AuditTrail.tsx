@@ -69,7 +69,7 @@ export default function AuditTrail({
                     {item.description}
                   </Text>
                   <Text color="gray.500" fontSize="xs">
-                    By : {item.performed_by.name || "N/A"}
+                    {t("corrective.details.by")} {item.performed_by.name || "N/A"}
                   </Text>
                 </VStack>
               </HStack>

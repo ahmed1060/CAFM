@@ -48,7 +48,8 @@
     "open_requests": "Open Requests",
     "overdue_ppm": "Overdue PPM",
     "manager": "Manager",
-    "actions": "Actions"
+    "actions": "Actions",
+    "name": "Site"
   },
   "actions": {
     "add_site": "Add Site",
@@ -56,7 +57,10 @@
     "import": "Import Sites",
     "export": "Export",
     "start_onboarding": "Start Onboarding",
-    "save_changes": "Save Changes"
+    "save_changes": "Save Changes",
+    "add_building": "Add Building",
+    "add_floor": "Add Floor",
+    "add_unit": "Add Unit"
   },
   "edit_site": {
     "title": "Edit Site",
@@ -209,7 +213,19 @@
     "select_department": "Select department",
     "department_required": "Choose a department.",
     "sla_modal_description": "Set the response and resolution times for one department and priority at this site.",
-    "no_departments_offered": "This site offers no active departments yet. Tick the departments it offers in the site's Settings tab first."
+    "no_departments_offered": "This site offers no active departments yet. Tick the departments it offers in the site's Settings tab first.",
+    "delete_sla_title": "Delete SLA configuration",
+    "delete_sla": "Delete SLA",
+    "edit_sla": "Edit SLA",
+    "sla_update_title": "Update SLA Configuration",
+    "sla_during": "Working Hours Coverage",
+    "sla_add_title": "Add SLA Configuration",
+    "sla_resolution_min": "Resolution Time (Min)",
+    "sla_after": "After Hours Coverage",
+    "sla_response_min": "Response Time (Min)",
+    "sla_update": "Update SLA",
+    "sla_add": "Add SLA",
+    "active": "Active"
   },
   "settings": {
     "header": {
@@ -253,7 +269,9 @@
       "expand": "Show what is under {{name}}",
       "collapse": "Hide what is under {{name}}",
       "save": "Save categories"
-    }
+    },
+    "deactivate_confirm": "Are you sure you want to deactivate this site?",
+    "loading": "Loading..."
   },
   "messages": {
     "site_created_success": "Site created successfully",
@@ -283,5 +301,109 @@
     "delete_title": "Delete this site permanently?",
     "delete_description": "Its assets, buildings, plans and memberships are deleted. Work orders, incidents and permits stay. This cannot be undone.",
     "super_admin_only": "Only the super admin can see archived sites."
+  },
+  "buildings_floors": {
+    "title": "Buildings and Floors",
+    "description": "Buildings and Floors Management"
+  },
+  "hierarchy": {
+    "building_name": "Building",
+    "buildings": "Buildings",
+    "description": "Manage buildings, floors, and units for this site",
+    "floor_name": "Floor",
+    "floors": "Floors",
+    "title": "Site Hierarchy",
+    "unit_name": "Unit",
+    "units": "Units",
+    "pick_building": "Select a building to view floors",
+    "pick_floor": "Select a floor to view units",
+    "units_count": "Units: {{count}}"
+  },
+  "forms": {
+    "building": {
+      "add_title": "Add Building",
+      "add_description": "Create a new building for this site.",
+      "edit_title": "Edit Building",
+      "edit_description": "Update the details of this building.",
+      "delete_title": "Delete Building",
+      "name_en": "Name (EN)",
+      "name_ar": "Name (AR)",
+      "desc_en": "Description (EN)",
+      "desc_ar": "Description (AR)",
+      "desc_placeholder_en": "English Description",
+      "desc_placeholder_ar": "الوصف بالعربية",
+      "placeholder_en": "Building Name in English",
+      "placeholder_ar": "اسم المبنى بالعربية"
+    },
+    "floor": {
+      "add_title": "Add Floor",
+      "add_description": "Add a new floor to a specific building.",
+      "edit_title": "Edit Floor",
+      "edit_description": "Update the details of this floor.",
+      "delete_title": "Delete Floor",
+      "name_en": "Floor Name (EN)",
+      "name_ar": "Floor Name (AR)",
+      "desc_en": "Description (EN)",
+      "desc_ar": "Description (AR)",
+      "desc_placeholder_en": "English Description",
+      "desc_placeholder_ar": "الوصف بالعربية",
+      "placeholder_en": "Floor Name in English",
+      "placeholder_ar": "اسم الطابق بالعربية",
+      "placeholder_building": "Choose a building",
+      "select_building": "Select Building"
+    },
+    "unit": {
+      "add_title": "Add Unit",
+      "add_description": "Add a new unit to a specific floor.",
+      "edit_title": "Edit Unit",
+      "edit_description": "Update the details of this unit.",
+      "delete_title": "Delete Unit",
+      "name_en": "Unit Name (EN)",
+      "name_ar": "Unit Name (AR)",
+      "desc_en": "Description (EN)",
+      "desc_ar": "Description (AR)",
+      "desc_placeholder_en": "English Description",
+      "desc_placeholder_ar": "الوصف بالعربية",
+      "placeholder_en": "Unit Name in English",
+      "placeholder_ar": "اسم الوحدة بالعربية",
+      "placeholder_floor": "Choose a floor",
+      "select_floor": "Select Floor",
+      "no_floor": "No Floor"
+    }
+  },
+  "delete_confirm": {
+    "instruction": "To confirm deletion, please type:",
+    "placeholder": "Type confirmation here..."
+  },
+  "imports": {
+    "buildings": {
+      "step_download": "Download the template file and fill in building information",
+      "step_auto": "System will validate and import buildings automatically",
+      "description": "Import \"Buildings\" from a CSV or Excel file.",
+      "step_fields": "Required fields: Building Name (AR / EN)",
+      "title": "Import & Export Buildings",
+      "upload": "Upload Building File"
+    },
+    "floors": {
+      "step_download": "Download the template file and fill in floors information",
+      "step_auto": "System will validate and import floors automatically",
+      "description": "Import \"Floors\" from a CSV or Excel file.",
+      "step_fields": "Required fields: Floor Name (AR/EN)",
+      "title": "Import & Export Floors",
+      "upload": "Upload Floor File"
+    },
+    "units": {
+      "step_download": "Download the template file and fill in unit information",
+      "step_auto": "System will validate and import units automatically",
+      "description": "Import \"Units\" from a CSV or Excel file.",
+      "step_fields": "Required fields: Unit Name (AR/EN)",
+      "title": "Import & Export Units",
+      "upload": "Upload Units File"
+    },
+    "step_upload": "Upload the completed CSV or Excel file",
+    "upload_completed": "Upload Completed Template",
+    "instructions_title": "Important instructions",
+    "download_template": "Download Template",
+    "import": "Import"
   }
 }

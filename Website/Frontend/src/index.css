@@ -1,6 +1,10 @@
 .rtl * {
   direction: rtl;
 }
+/* Back and next arrows point the other way in Arabic. */
+[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
+}
 svg,
 g,
 path:focus {

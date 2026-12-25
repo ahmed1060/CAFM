@@ -40,7 +40,7 @@
   "table": {
     "company": "الشركة",
     "site_name": "اسم الموقع",
-    "location": "الموقع",
+    "location": "المكان",
     "type": "النوع",
     "status": "الحالة",
     "assets": "الأصول",
@@ -48,7 +48,8 @@
     "open_requests": "الطلبات المفتوحة",
     "overdue_ppm": "PPM المتأخرة",
     "manager": "المدير",
-    "actions": "الإجراءات"
+    "actions": "الإجراءات",
+    "name": "الموقع"
   },
   "actions": {
     "add_site": "إضافة موقع",
@@ -56,7 +57,10 @@
     "import": "استيراد المواقع",
     "export": "تصدير CSV",
     "start_onboarding": "بدء الإعداد",
-    "save_changes": "حفظ التغييرات"
+    "save_changes": "حفظ التغييرات",
+    "add_building": "إضافة مبنى",
+    "add_floor": "إضافة طابق",
+    "add_unit": "إضافة وحدة"
   },
   "edit_site": {
     "title": "تعديل الموقع",
@@ -64,7 +68,7 @@
   },
   "form": {
     "basic_information": "المعلومات الأساسية",
-    "location": "الموقع",
+    "location": "المكان",
     "working_hours": "ساعات العمل",
     "site_manager": "مدير الموقع",
     "sla_configuration": "تكوين SLA",
@@ -209,7 +213,19 @@
     "select_department": "اختر القسم",
     "department_required": "اختر قسمًا.",
     "sla_modal_description": "حدّد وقت الاستجابة ووقت الحل لقسم وأولوية في هذا الموقع.",
-    "no_departments_offered": "هذا الموقع لا يقدّم أي قسم نشط بعد. حدّد الأقسام التي يقدّمها من تبويب الإعدادات الخاص بالموقع أولًا."
+    "no_departments_offered": "هذا الموقع لا يقدّم أي قسم نشط بعد. حدّد الأقسام التي يقدّمها من تبويب الإعدادات الخاص بالموقع أولًا.",
+    "delete_sla_title": "حذف إعداد الـ SLA",
+    "delete_sla": "حذف الـ SLA",
+    "edit_sla": "تعديل الـ SLA",
+    "sla_update_title": "تعديل إعداد الـ SLA",
+    "sla_during": "أثناء ساعات العمل",
+    "sla_add_title": "إضافة إعداد SLA",
+    "sla_resolution_min": "وقت الحل (بالدقائق)",
+    "sla_after": "بعد ساعات العمل",
+    "sla_response_min": "وقت الاستجابة (بالدقائق)",
+    "sla_update": "تعديل الـ SLA",
+    "sla_add": "إضافة SLA",
+    "active": "نشط"
   },
   "settings": {
     "header": {
@@ -253,7 +269,9 @@
       "expand": "عرض ما تحت {{name}}",
       "collapse": "إخفاء ما تحت {{name}}",
       "save": "حفظ الفئات"
-    }
+    },
+    "deactivate_confirm": "هل أنت متأكد من تعطيل هذا الموقع؟",
+    "loading": "جاري التحميل..."
   },
   "messages": {
     "site_created_success": "تم إنشاء الموقع بنجاح",
@@ -283,5 +301,109 @@
     "delete_title": "حذف هذا الموقع نهائيًا؟",
     "delete_description": "تُحذف أصوله ومبانيه وخططه وعضوياته. تبقى أوامر العمل والحوادث والتصاريح. لا يمكن التراجع عن ذلك.",
     "super_admin_only": "المواقع المؤرشفة يراها مدير النظام الأعلى فقط."
+  },
+  "buildings_floors": {
+    "title": "المباني والطوابق",
+    "description": "إدارة المباني والطوابق"
+  },
+  "hierarchy": {
+    "building_name": "المبنى",
+    "buildings": "المباني",
+    "description": "إدارة مباني وطوابق ووحدات هذا الموقع",
+    "floor_name": "الطابق",
+    "floors": "الطوابق",
+    "title": "تقسيم الموقع",
+    "unit_name": "الوحدة",
+    "units": "الوحدات",
+    "pick_building": "اختر مبنى لعرض طوابقه",
+    "pick_floor": "اختر طابقًا لعرض وحداته",
+    "units_count": "الوحدات: {{count}}"
+  },
+  "forms": {
+    "building": {
+      "add_title": "إضافة مبنى",
+      "add_description": "أضف مبنى جديدًا لهذا الموقع.",
+      "edit_title": "تعديل المبنى",
+      "edit_description": "تحديث بيانات هذا المبنى.",
+      "delete_title": "حذف المبنى",
+      "name_en": "اسم المبنى (بالإنجليزية)",
+      "name_ar": "اسم المبنى (بالعربية)",
+      "desc_en": "الوصف (بالإنجليزية)",
+      "desc_ar": "الوصف (بالعربية)",
+      "desc_placeholder_en": "الوصف بالإنجليزية",
+      "desc_placeholder_ar": "الوصف بالعربية",
+      "placeholder_en": "اسم المبنى بالإنجليزية",
+      "placeholder_ar": "اسم المبنى بالعربية"
+    },
+    "floor": {
+      "add_title": "إضافة طابق",
+      "add_description": "أضف طابقًا جديدًا إلى أحد المباني.",
+      "edit_title": "تعديل الطابق",
+      "edit_description": "تحديث بيانات هذا الطابق.",
+      "delete_title": "حذف الطابق",
+      "name_en": "اسم الطابق (بالإنجليزية)",
+      "name_ar": "اسم الطابق (بالعربية)",
+      "desc_en": "الوصف (بالإنجليزية)",
+      "desc_ar": "الوصف (بالعربية)",
+      "desc_placeholder_en": "الوصف بالإنجليزية",
+      "desc_placeholder_ar": "الوصف بالعربية",
+      "placeholder_en": "اسم الطابق بالإنجليزية",
+      "placeholder_ar": "اسم الطابق بالعربية",
+      "placeholder_building": "اختر المبنى",
+      "select_building": "المبنى"
+    },
+    "unit": {
+      "add_title": "إضافة وحدة",
+      "add_description": "أضف وحدة جديدة إلى أحد الطوابق.",
+      "edit_title": "تعديل الوحدة",
+      "edit_description": "تحديث بيانات هذه الوحدة.",
+      "delete_title": "حذف الوحدة",
+      "name_en": "اسم الوحدة (بالإنجليزية)",
+      "name_ar": "اسم الوحدة (بالعربية)",
+      "desc_en": "الوصف (بالإنجليزية)",
+      "desc_ar": "الوصف (بالعربية)",
+      "desc_placeholder_en": "الوصف بالإنجليزية",
+      "desc_placeholder_ar": "الوصف بالعربية",
+      "placeholder_en": "اسم الوحدة بالإنجليزية",
+      "placeholder_ar": "اسم الوحدة بالعربية",
+      "placeholder_floor": "اختر الطابق",
+      "select_floor": "الطابق",
+      "no_floor": "بدون طابق"
+    }
+  },
+  "delete_confirm": {
+    "instruction": "لتأكيد الحذف، اكتب:",
+    "placeholder": "اكتب نص التأكيد هنا..."
+  },
+  "imports": {
+    "buildings": {
+      "step_download": "حمّل النموذج واملأ بيانات المباني",
+      "step_auto": "يراجع النظام المباني ويستوردها تلقائيًا",
+      "description": "استيراد المباني من ملف CSV أو Excel.",
+      "step_fields": "الحقول المطلوبة: اسم المبنى (عربي / إنجليزي)",
+      "title": "استيراد وتصدير المباني",
+      "upload": "رفع ملف المباني"
+    },
+    "floors": {
+      "step_download": "حمّل النموذج واملأ بيانات الطوابق",
+      "step_auto": "يراجع النظام الطوابق ويستوردها تلقائيًا",
+      "description": "استيراد الطوابق من ملف CSV أو Excel.",
+      "step_fields": "الحقول المطلوبة: اسم الطابق (عربي / إنجليزي)",
+      "title": "استيراد وتصدير الطوابق",
+      "upload": "رفع ملف الطوابق"
+    },
+    "units": {
+      "step_download": "حمّل النموذج واملأ بيانات الوحدات",
+      "step_auto": "يراجع النظام الوحدات ويستوردها تلقائيًا",
+      "description": "استيراد الوحدات من ملف CSV أو Excel.",
+      "step_fields": "الحقول المطلوبة: اسم الوحدة (عربي / إنجليزي)",
+      "title": "استيراد وتصدير الوحدات",
+      "upload": "رفع ملف الوحدات"
+    },
+    "step_upload": "ارفع ملف CSV أو Excel بعد استكماله",
+    "upload_completed": "رفع النموذج بعد استكماله",
+    "instructions_title": "تعليمات مهمة",
+    "download_template": "تحميل النموذج",
+    "import": "استيراد"
   }
 }

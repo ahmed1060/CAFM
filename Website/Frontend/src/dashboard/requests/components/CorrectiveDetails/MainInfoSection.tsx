@@ -163,7 +163,7 @@ export const MainInfoSection = ({
             <GridItem colSpan={{ base: 1, md: 2 }}>
               <Button asChild w="full" size="lg" colorPalette="brand"><Link to={`/corrective-requests/${id}/assign`}>
                   {t("corrective.assign.assign_button")}
-                  <Icon as={LuArrowRight} size="xs" />
+                  <Icon as={LuArrowRight} className="rtl-flip" size="xs" />
                 </Link></Button>
             </GridItem>
           )}

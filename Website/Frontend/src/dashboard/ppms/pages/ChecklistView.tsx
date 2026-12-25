@@ -138,7 +138,7 @@ export default function ChecklistView() {
             <Button
               variant="outline"
               onClick={() => navigate("/ppms/checklist")}>
-              <Icon as={LuArrowLeft} />
+              <Icon as={LuArrowLeft} className="rtl-flip" />
               {t("actions.back_to_checklists")}
             </Button>
             <Button

@@ -68,7 +68,7 @@ export const HistoryItem = ({ history, isLast }: HistoryItemProps) => {
         </Text>
         {history.comments && (
           <Text fontSize="sm" color="gray.600">
-            Reason :{" "}
+            {t("corrective.details.reason_label")}{" "}
             <Text as="span" fontStyle="italic">
               {history.comments}
             </Text>

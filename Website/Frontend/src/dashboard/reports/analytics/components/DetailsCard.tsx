@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { formatNumber } from "@/core/utils/main.constants";
 import { Box, HStack, Icon, Text, VStack } from "@chakra-ui/react";
 import type { CardItems } from "../types/analytics.types";
@@ -8,11 +9,9 @@ export default function DetailsCard({
   value,
   valueSign,
   description,
-  period,
-  trendIcon,
-  trendValue,
-  trendSign,  
+  note,
 }: CardItems) {
+  const { t } = useTranslation();
   return (
     <Box
       mb={"5px"}
@@ -38,21 +37,14 @@ export default function DetailsCard({
           >
             <Icon color={`${mainColor}.600`} size="md" as={icon} />
           </Box>
-          <HStack gap={1} color={"green.600"} alignItems={"center"}>
-            <Icon size="sm" as={trendIcon} />
-            <Text fontSize={"sm"} fontWeight={"medium"}>
-              {trendValue}
-              {trendSign}
-            </Text>
-          </HStack>
         </HStack>
         <Text fontSize={"2xl"} fontWeight={"bold"}>
-          {formatNumber(value) + valueSign}
+          {formatNumber(value) + (valueSign === "min" ? ` ${t("units.min")}` : valueSign)}
         </Text>
         <Text fontSize={"sm"} fontWeight={"medium"}>
           {description}
         </Text>
-        <Text fontSize={"xs"}>{period}</Text>
+        {note && <Text fontSize={"xs"}>{note}</Text>}
       </VStack>
     </Box>
   );

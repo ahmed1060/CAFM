@@ -107,7 +107,7 @@ export function UserProfile() {
             {user?.role === "site_manager" ? (
               <Box>
                 <Text fontSize="sm" color="gray.500" mb={1}>
-                  Departments
+                  {t("view_user.departments")}
                 </Text>
                 <Box gap={2} display={"flex"} flexWrap="wrap">
                   {user?.departments?.map((department: DepartmentsTypes) => (

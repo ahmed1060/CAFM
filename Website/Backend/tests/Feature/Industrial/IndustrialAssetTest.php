@@ -84,6 +84,7 @@ class IndustrialAssetTest extends TestCase
         $this->assertSame('B', $component->json('data.criticality'));
 
         $machine = $this->getJson('/api/v1/assets/'.$machineId)->assertOk();
+        $this->assertSame($site->company->name, $machine->json('data.site.company.name'), 'the page names the company of the site');
         $this->assertSame([$unitId], collect($machine->json('data.children'))->pluck('id')->all());
         $this->assertSame(6, $machine->json('data.line_position'));
     }

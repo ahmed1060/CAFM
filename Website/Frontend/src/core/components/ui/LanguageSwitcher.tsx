@@ -20,12 +20,7 @@ export default function LanguageSwitcher() {
     setIsSwitching(true);
 
     setTimeout(() => {
-      const dir = lang === "ar" ? "rtl" : "ltr";
-
       i18n.changeLanguage(lang);
-      document.documentElement.dir = dir;
-      document.body.classList.remove("rtl", "ltr");
-      document.body.classList.add(dir);
 
       setIsSwitching(false);
       setOpen(false);
@@ -44,9 +39,6 @@ export default function LanguageSwitcher() {
     if (i18n.language.includes("-")) {
       i18n.changeLanguage("en");
     }
-    document.documentElement.dir = i18n.dir();
-    document.body.classList.remove("rtl", "ltr");
-    document.body.classList.add(i18n.dir());
   }, []);
 
   useEffect(() => {

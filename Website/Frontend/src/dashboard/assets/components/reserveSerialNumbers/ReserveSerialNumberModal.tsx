@@ -108,7 +108,7 @@ export default function ReserveSerialNumberModal() {
               <Controller
                 name="category_code"
                 control={control}
-                rules={{ required: "Category is required" }}
+                rules={{ required: t("translation:form.required") }}
                 render={({ field }) => (
                   <BaseSelect
                     autoSelectSingle
@@ -161,9 +161,9 @@ export default function ReserveSerialNumberModal() {
                 min={1}
                 max={500}
                 {...control.register("count", {
-                  required: "Count is required",
-                  min: { value: 1, message: "Minimum is 1" },
-                  max: { value: 500, message: "Maximum is 500" },
+                  required: t("translation:form.required"),
+                  min: { value: 1, message: t("translation:form.range", { min: 1, max: 500 }) },
+                  max: { value: 500, message: t("translation:form.range", { min: 1, max: 500 }) },
                   valueAsNumber: true,
                 })}
               />

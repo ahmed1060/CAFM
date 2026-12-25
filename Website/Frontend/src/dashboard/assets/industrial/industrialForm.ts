@@ -1,3 +1,4 @@
+import i18n from "@/core/lib/i18n";
 // V7 / CAFM Industrial (S1): the industrial part of the asset form, shared by the
 // Register Asset modal and the Edit Asset page so the two stay the same.
 import * as z from "zod";
@@ -53,7 +54,7 @@ export function refineIndustrial(v: IndustrialValues, ctx: z.RefinementCtx) {
     ctx.addIssue({
       code: "custom",
       path: ["industrial_level"],
-      message: "Choose the level: machine, unit or component",
+      message: i18n.t("assets:industrial.errors.level"),
     });
     return;
   }
@@ -65,8 +66,8 @@ export function refineIndustrial(v: IndustrialValues, ctx: z.RefinementCtx) {
       path: ["parent_id"],
       message:
         level === INDUSTRIAL_LEVEL.UNIT
-          ? "Choose the machine this unit belongs to"
-          : "Choose the machine or unit this component belongs to",
+          ? i18n.t("assets:industrial.errors.machine")
+          : i18n.t("assets:industrial.errors.parent"),
     });
   }
 
@@ -76,7 +77,7 @@ export function refineIndustrial(v: IndustrialValues, ctx: z.RefinementCtx) {
       ctx.addIssue({
         code: "custom",
         path: ["line_position"],
-        message: "Position must be a whole number from 1",
+        message: i18n.t("assets:industrial.errors.position"),
       });
     }
   }

@@ -116,7 +116,7 @@ export default function CompletePPMTasks() {
             size="sm"
             variant="outline"
             onClick={() => navigate(`/open-ppms/${ppmId}`)}>
-            <Icon as={LuArrowLeft} />
+            <Icon as={LuArrowLeft} className="rtl-flip" />
             {t("view.back_to_open_ppms") || "Back"}
           </Button>
         </TopBar>
@@ -163,7 +163,7 @@ export default function CompletePPMTasks() {
         <form onSubmit={handleSubmit(onSubmit)}>
           <VStack gap={4} alignItems="stretch" w="full">
             {workOrders.map((item, index) => {
-              // const itemStatus = item.required ? "required" : "optional";
+              // const itemStatus = item.required ? t("complete.required") : t("complete.optional");
               const taskName = item.name?.[lang] || item.name?.en || "";
               const hasError = !!errors.tasks?.[index]?.completed;
 
@@ -187,7 +187,7 @@ export default function CompletePPMTasks() {
                                 validate: (val) =>
                                   !item.required ||
                                   val ||
-                                  "This required task must be completed",
+                                  t("complete.task_required"),
                               }}
                               render={({ field }) => (
                                 <BaseCheckbox
@@ -221,7 +221,7 @@ export default function CompletePPMTasks() {
                           colorPalette={item.required ? "red" : "blue"}
                           px={1.5}
                           py={0.5}>
-                          {item.required ? "required" : "optional"}
+                          {item.required ? t("complete.required") : t("complete.optional")}
                         </Badge>
                       </HStack>
 
@@ -235,11 +235,11 @@ export default function CompletePPMTasks() {
                       {/* Notes area */}
                       <Box>
                         <Text fontSize="xs" color="gray.500" pb={1}>
-                          Notes
+                          {t("complete.notes")}
                         </Text>
                         <Textarea
                           {...register(`tasks.${index}.notes`)}
-                          placeholder="Write task completion notes..."
+                          placeholder={t("complete.notes_placeholder")}
                           rows={2}
                           size="sm"
                         />
@@ -256,14 +256,14 @@ export default function CompletePPMTasks() {
                 variant="outline"
                 colorPalette="gray"
                 onClick={() => navigate(`/open-ppms/${ppmId}`)}>
-                Cancel
+                {t("translation:actions.cancel")}
               </Button>
               <Button
                 type="submit"
                 colorPalette="brand"
                 loading={isSubmitting}
                 disabled={!allRequiredCompleted}>
-                Submit
+                {t("translation:actions.submit")}
               </Button>
             </HStack>
           </VStack>
