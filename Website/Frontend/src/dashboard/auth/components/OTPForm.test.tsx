@@ -3,7 +3,10 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import OTPForm from "./OTPForm";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  verify.mockClear();
+});
 
 vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
@@ -33,5 +36,33 @@ describe("the code boxes on an Arabic page", () => {
     boxes.forEach((box, i) => fireEvent.change(box, { target: { value: String(i + 1) } }));
     fireEvent.click(screen.getByText("otp.verify"));
     expect(verify.mock.calls[0][0]).toEqual({ code: "123456" });
+  });
+
+  const boxes = () => {
+    render(
+      <ChakraProvider value={defaultSystem}>
+        <OTPForm />
+      </ChakraProvider>,
+    );
+    return screen.getAllByLabelText<HTMLInputElement>("otp.digit");
+  };
+
+  it("take the digits of an Arabic keyboard, and send them as 0-9", () => {
+    boxes().forEach((box, i) => fireEvent.change(box, { target: { value: "٠١٢٧٨٩"[i] } }));
+    fireEvent.click(screen.getByText("otp.verify"));
+    expect(verify.mock.calls[0][0]).toEqual({ code: "012789" });
+  });
+
+  it("take a pasted code in Arabic or Persian digits", () => {
+    const [first] = boxes();
+    fireEvent.paste(first, { clipboardData: { getData: () => " ٤٥٦ ۴۵۶ " } });
+    fireEvent.click(screen.getByText("otp.verify"));
+    expect(verify.mock.calls[0][0]).toEqual({ code: "456456" });
+  });
+
+  it("still refuse a letter", () => {
+    const [first] = boxes();
+    fireEvent.change(first, { target: { value: "س" } });
+    expect(first.value).toBe("");
   });
 });
