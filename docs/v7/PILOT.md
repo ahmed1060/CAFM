@@ -45,7 +45,7 @@ The other 11 tasks of the manual have no period: 4 are "before starting producti
 | How machine data is read | By hand for the pilot. Reading the machine directly comes later, when the plant says what it can export |
 | Job permits and their approver | Not part of the pilot. The plant's own permit goes on as it is |
 
-**The 500 h check of the pneumatic system.** The manual disagrees with itself on the period, not on the hours: the heading of its section says 3 months; the table of activities and the task's own card say one month, as the other 500 h sections do. **Recommended: one month**, the stricter one. The development plan keeps a disputed rule off until the plant confirms it, so Moez decides.
+**The 500 h check of the pneumatic system.** The manual disagrees with itself on the period, not on the hours: the heading of its section says 3 months; the table of activities and the task's own card say one month, as the other 500 h sections do. **Decided by Moez, 25 Dec 2026: one month**, the stricter one; the plant is asked to confirm it. Nothing changes in the data: the check is already in the "500 h or 1 month" plan. Every other Krones machine with a 500 h pneumatic check has it at one month too. The plans at "500 h or 3 months" on other machines hold other tasks and stay as they are.
 
 ## Rehearsal, 2026-12-25 (local copy, 14 checks, all passed)
 
