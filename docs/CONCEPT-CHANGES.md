@@ -87,6 +87,8 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-27](#cc-27) | Each site has its own list of asset categories | 24 Dec 2026 | 🟢 |
 | [CC-28](#cc-28) | Work whose technician is no longer available | 24 Dec 2026 | 🟢 |
 | [CC-29](#cc-29) | What the mobile app shows an admin and a client | 24 Dec 2026 | 🟢 |
+| [CC-30](#cc-30) | A department or checklist in use can't be deleted | 25 Dec 2026 | 🟢 |
+| [CC-31](#cc-31) | What "Completed Corrective" counts | 25 Dec 2026 | 🟢 |
 
 ---
 
@@ -415,7 +417,7 @@ Technician: hold ─> On hold ─> the department's supervisors are notified
 
 - While a request waits for assignment, it can go to **any** department its site offers, not only the user's own. Whoever moves it out of their departments stops seeing it (CC-10).
 - The new department's supervisors and company admins get a notice. The SLA is worked out again from when the request was raised (CC-11).
-- Once a technician is assigned, the department doesn't change.
+- Once a technician is assigned, the department doesn't change. That holds too when the technician was taken off while the request was on hold (CC-28): give it a new technician instead (25 Dec 2026; before, the server still let it move between the user's own departments).
 - Finished work given to a different technician counts as open again: its completion time is cleared, as with the same technician. The technician taken off is told.
 - The technician page lists the technicians of the request's own department. The current one is marked and can't be chosen.
 
@@ -430,7 +432,7 @@ Pending review ─ same technician, with a reason ─> Reassigned
 
 **Where.** `UpdateCorrectiveWorkOrderRequest`, `CorrectiveWorkOrderService` (`update`, `applyAssign`), `WorkOrderNotifier::movedToDepartment()`. Web: `ChangeDepartmentDialog.tsx`, `CorrectiveDetails.tsx`, `CorrectiveAssign.tsx`. Tests: `CorrectiveDepartmentIntegrityTest`, `WorkOrderTransitionsTest`.
 
-**Going back.** Remove the status check in `UpdateCorrectiveWorkOrderRequest::validateDepartmentAndPriority()`, and supervisors and admins are limited to their own departments again.
+**Going back.** In `UpdateCorrectiveWorkOrderRequest::validateDepartmentAndPriority()`, replace the status check with one that limits supervisors and admins to their own departments.
 
 <a id="cc-26"></a>
 ## CC-26 · A required drop-down with one choice fills itself
@@ -678,3 +680,42 @@ Branch ─> pull request into v2 ─> checks (CI) ─> review and merge ─> dep
 **Where.** `Mobile App/lib/features/main/main_page.dart` (the tabs per role), the pages named in the PR 102 row of `PHASE-1-LOG.md`. The old admin pages stay in the code, unreachable, until they are built with real data. Commit d78539e. Test: `dev_server_fixes_test.dart`.
 
 **Going back.** Put the routes back in `main_page.dart` and build the app again. Not advised while the pages hold made-up data.
+
+---
+
+<a id="cc-30"></a>
+## CC-30 · A department or checklist in use can't be deleted
+
+**Changed** 25 Dec 2026, found by the web checks on the laptop (step 1.4). 🟢 Server only.
+
+**Before.** Delete removed a department even with open work orders and running PPM plans, and a checklist that PPM plans still used. The department's people lost sight of that work, and the plan went on making work orders without the checklist's tasks.
+
+**Now.** The delete is refused, and the message says what still uses it:
+
+| Delete | Refused while there are | Not counted |
+|---|---|---|
+| A department | Work orders that aren't closed, or PPM plans that aren't completed | Closed work orders, completed or deleted plans |
+| A checklist | PPM plans that aren't completed | Completed or deleted plans |
+
+A company admin still deletes the departments they don't need (decision D2): close or move the work first.
+
+**Why.** Asset categories already work this way (INT-03); these two were missed.
+
+**Where.** `DepartmentService::delete`, `ChecklistService::delete`. Tests: `DepartmentCompanyTest`, `ChecklistSitesTest`.
+
+**Going back.** Remove the two `delete` methods. Nothing in the database changes.
+
+---
+
+<a id="cc-31"></a>
+## CC-31 · What "Completed Corrective" counts
+
+**Changed** 25 Dec 2026, by Moez's decision. 🟢 Server only; the web and the mobile app show the server's number.
+
+**Before.** The dashboard card counted every corrective request whose work was finished, also the ones still waiting for review. Those were counted in "Open Corrective" at the same time.
+
+**Now.** Only **Closed** requests, by the date the work was finished, as the card's own text says ("This is closed Corrective"). Its list holds the same rows. A request in Pending review is open until someone closes it.
+
+**Where.** `DashboardCardService` (`summary`, `completedDetailsQuery`). Test: `DashboardCardsTest`.
+
+**Going back.** Remove the two status conditions. Nothing in the database changes.

@@ -3,7 +3,9 @@
 namespace Tests\Feature\Departments;
 
 use App\Enums\CompanyTypeEnum;
+use App\Enums\FrequencyEnum;
 use App\Enums\MaintenanceCategoryEnum;
+use App\Enums\PpmPlanStatusEnum;
 use App\Enums\ServiceTypeEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\UserRoleEnum;
@@ -13,6 +15,7 @@ use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
 use App\Models\Company;
 use App\Models\Department;
+use App\Models\PpmPlan;
 use App\Models\Site;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -229,6 +232,49 @@ class DepartmentCompanyTest extends TestCase
         foreach (['departments.view_details', 'departments.create', 'departments.edit', 'departments.delete'] as $permission) {
             $this->assertTrue($admin->hasPermissionTo($permission), $permission);
         }
+    }
+
+    public function test_the_list_counts_everyone_in_a_department_and_leaves_out_deleted_companies(): void
+    {
+        $this->member(UserRoleEnum::TECHNICIAN, $this->siteA, [$this->plumbingA->id]);
+        $both = $this->member(UserRoleEnum::TECHNICIAN, $this->siteA, [$this->plumbingA->id]);
+        $both->forceFill(['department_id' => $this->plumbingA->id])->save();
+        $legacyOnly = $this->member(UserRoleEnum::TECHNICIAN, $this->siteA);
+        $legacyOnly->forceFill(['department_id' => $this->plumbingA->id])->save();
+        $this->companyB->delete();
+
+        Sanctum::actingAs($this->member(UserRoleEnum::SUPER_ADMIN, $this->siteA));
+        $rows = collect($this->getJson('/api/v1/departments?per_page=100')->assertOk()->json('data'))->keyBy('id');
+
+        $this->assertSame(3, $rows[$this->plumbingA->id]['users_count']);
+        $this->assertFalse($rows->has($this->plumbingB->id));
+    }
+
+    public function test_a_department_with_open_work_or_plans_cannot_be_deleted(): void
+    {
+        Sanctum::actingAs($this->member(UserRoleEnum::ADMIN, $this->siteA));
+        $url = "/api/v1/departments/{$this->plumbingA->id}";
+        $orderId = $this->makeOrder($this->siteA, $this->plumbingA);
+
+        $this->deleteJson($url)->assertStatus(422)->assertJsonValidationErrors('department');
+        $this->assertNotSoftDeleted('departments', ['id' => $this->plumbingA->id]);
+
+        // Closed work is history and doesn't hold it; a plan that still runs does.
+        DB::table('work_orders')->where('id', $orderId)->update(['status' => WorkOrderStatusEnum::CLOSED]);
+        $plan = PpmPlan::query()->create([
+            'plan_number' => 'PPM-9001',
+            'site_id' => $this->siteA->id,
+            'department_id' => $this->plumbingA->id,
+            'name' => ['en' => 'Monthly', 'ar' => 'شهري'],
+            'frequency' => FrequencyEnum::MONTHLY,
+            'status' => PpmPlanStatusEnum::ACTIVE,
+            'start_date' => '2026-12-17',
+        ]);
+        $this->deleteJson($url)->assertStatus(422)->assertJsonValidationErrors('department');
+
+        $plan->update(['status' => PpmPlanStatusEnum::COMPLETED]);
+        $this->deleteJson($url)->assertOk();
+        $this->assertSoftDeleted('departments', ['id' => $this->plumbingA->id]);
     }
 
     private function site(Company $company): Site

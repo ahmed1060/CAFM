@@ -91,9 +91,11 @@ class DashboardCardService
             ->whereBetween('completed_at', [$dateRange['start'], $dateRange['end']])
             ->count();
 
+        // Closed only: work waiting for review is still open, and the open card counts it.
         $completedCorrective = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->where('work_order_type', WorkOrderTypeEnum::CORRECTIVE)
+            ->where('status', WorkOrderStatusEnum::CLOSED)
             ->whereNotNull('completed_at')
             ->whereBetween('completed_at', [$dateRange['start'], $dateRange['end']])
             ->count();
@@ -317,6 +319,7 @@ class DashboardCardService
         $query = WorkOrder::query()->departmentVisibleTo()
             ->whereIn('site_id', $siteIds)
             ->where('work_order_type', $workOrderType)
+            ->when($workOrderType === WorkOrderTypeEnum::CORRECTIVE, fn (Builder $q) => $q->where('status', WorkOrderStatusEnum::CLOSED))
             ->whereNotNull('completed_at')
             ->whereBetween('completed_at', [$dateRange['start'], $dateRange['end']])
             ->with(['reportedBy', 'assignedTo', 'site', 'ppmPlan', 'department'])

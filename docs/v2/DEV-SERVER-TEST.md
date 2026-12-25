@@ -356,7 +356,7 @@ Start with the smoke test by role at the top of this file, then work through the
 
 ### Signed out
 
-- Web: `/horizon` gives 403 (P1-01); the two debug routes, `/api-docs/`, `GET /api/v1/auth/sites` and `POST /api/v1/auth/register` give 404 (P1-04, P1-17).
+- Web: `/horizon` gives 403 (P1-01); the two debug routes, `/api-docs/`, `GET /api/v1/auth/sites` and `POST /api/v1/auth/register` give 404 (P1-04, P1-17). Open `/api-docs/` on the **API** address: the web address answers any path with the web app itself (200), which is not the API reference.
 - Web: 5 wrong passwords, then the 6th try says too many attempts; the 4th password reset email in a row is refused (P1-17). A browser in another language gets the sign-in page and messages in English (P1-24).
 - Mobile: there is no sign-up screen (P1-17 follow-up, removed in the end merge).
 

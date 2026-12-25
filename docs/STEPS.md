@@ -18,7 +18,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 1.1 | Bring the latest `v2` into `v7-industrial` | GitHub | CI green, merged | Done 25 Dec 2026 (PR 116) |
 | 1.2 | Incident types and links (PR 113), checklists and permits (PR 114) | Laptop, GitHub | Upgrade tried on copies of real data, rolled back and run again; CI green; merged into `v7-industrial` | In progress |
 | 1.3 | The upgrade on the live data | Laptop | Every migration runs on a copy of the live database; record counts compared | In progress (PR 117) |
-| 1.4 | Web checks of `v2` on the laptop | Laptop | Each screen tried; problems fixed in a pull request | To do |
+| 1.4 | Web checks of `v2` on the laptop | Laptop | Each screen tried; problems fixed in a pull request | Done 25 Dec 2026; the fixes wait for Moez's yes |
 | 1.5 | Shared tables: who owns each one (INT-20) | GitHub | Table and recommendation written; Moez decides | To do |
 | **2** | **Close Phase 1 on the development server** | Company network, phone | Rows 2.1 to 2.4 are done | Waiting for the network |
 | 2.1 | Web, mobile and SLA checks, on the newest app build | Development server | Every line of "Full Phase 1 regression" passes or is accepted in writing | Started 24 Dec |

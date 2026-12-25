@@ -187,6 +187,23 @@ class ChecklistSitesTest extends TestCase
             ->assertOk()->assertJsonPath('data.site_ids', [$this->siteA->id]);
     }
 
+    public function test_a_checklist_a_ppm_plan_uses_cannot_be_deleted(): void
+    {
+        Sanctum::actingAs($this->supervisor([$this->siteA]));
+        $checklist = $this->makeChecklist([$this->siteA]);
+        $plan = $this->makePlan($this->siteA);
+        $plan->checklists()->attach($checklist->id);
+
+        $this->deleteJson("/api/v1/checklists/{$checklist->id}")
+            ->assertStatus(422)->assertJsonValidationErrors('checklist');
+        $this->assertNotSoftDeleted('ppm_checklists', ['id' => $checklist->id]);
+
+        // A completed plan, or one that no longer has it, doesn't hold it.
+        $plan->update(['status' => PpmPlanStatusEnum::COMPLETED]);
+        $this->deleteJson("/api/v1/checklists/{$checklist->id}")->assertOk();
+        $this->assertSoftDeleted('ppm_checklists', ['id' => $checklist->id]);
+    }
+
     public function test_a_ppm_plan_uses_only_checklists_offered_at_its_site(): void
     {
         Carbon::setTestNow('2026-12-17 09:00:00');
