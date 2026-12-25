@@ -440,7 +440,12 @@ class _Remote implements RequestRepository {
   Future<OrdersResponse> getTechnicianOrders(int? workOrderType) async => list;
 
   @override
-  Future<AssetOptionsResponse> getAssetOptions({String? search, int? limit, int? siteId}) async {
+  Future<AssetOptionsResponse> getAssetOptions({
+    String? search,
+    int? limit,
+    int? siteId,
+    bool forIncident = false,
+  }) async {
     optionSites.add(siteId);
     return options;
   }

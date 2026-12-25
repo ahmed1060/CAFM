@@ -168,7 +168,12 @@
       "hazard": "خطر",
       "alarm": "إنذار",
       "safety_incident": "حادث سلامة",
-      "environmental": "بيئي"
+      "environmental": "بيئي",
+      "equipment_failure": "عطل معدات",
+      "process_deviation": "انحراف العملية",
+      "property_damage": "أضرار بالممتلكات",
+      "security": "أمن",
+      "other": "أخرى"
     },
     "table": {
       "id": "رقم الحادث",
@@ -197,7 +202,7 @@
       "description": "استيراد الحوادث من ملف Excel.",
       "instructions_title": "تعليمات الاستيراد",
       "instruction_1": "قم بتنزيل ملف القالب وتعبئة معلومات الحوادث",
-      "instruction_2": "الحقول المطلوبة: العنوان، النوع، الشدة، التصنيف، الموقع، التاريخ",
+      "instruction_2": "الحقول المطلوبة: العنوان، النوع، الشدة، الموقع، التاريخ. التصنيف فقط للنوع أخرى (Other)",
       "instruction_3": "قم بتحميل ملف Excel المكتمل",
       "instruction_4": "سيقوم النظام بالتحقق واستيراد الحوادث تلقائياً",
       "download_template": "تنزيل النموذج",
@@ -334,11 +339,17 @@
       "witnesses": "الشهود",
       "action": "الإجراء الفوري المتخذ",
       "factors": "العوامل المساهمة",
-      "comments": "تعليقات إضافية"
+      "comments": "تعليقات إضافية",
+      "machine": "الماكينة",
+      "building": "المبنى",
+      "floor": "الطابق",
+      "building_floor": "المبنى / الطابق"
     },
     "actions": {
       "submit": "الإبلاغ عن الحادث",
-      "cancel": "إلغاء"
+      "cancel": "إلغاء",
+      "clear_links": "مسح الماكينة والمكان",
+      "correct_classification": "تصحيح"
     },
     "placeholders": {
       "title": "أدخل عنوان الحادث",
@@ -349,7 +360,10 @@
       "action": "صف الإجراءات المتخذة فور وقوع الحادث",
       "comments": "أي معلومات أخرى ذات صلة...",
       "no_evidence": "لم يتم تحميل أي أدلة",
-      "site": "اختر الموقع"
+      "site": "اختر الموقع",
+      "machine": "اختر الماكينة (اختياري)",
+      "building": "اختر المبنى (اختياري)",
+      "floor": "اختر الطابق (اختياري)"
     },
     "factors": {
       "inadequate_training": "نقص التدريب",
@@ -371,6 +385,11 @@
       "date_required": "التاريخ مطلوب",
       "location_required": "الموقع مطلوب",
       "time_required": "الوقت مطلوب"
+    },
+    "hints": {
+      "classification_from_type": "يحدده نوع الحادث.",
+      "classification_differs": "محفوظ قبل أن يحدده النوع. تصنيف هذا النوع هو {{classification}}.",
+      "machine": "الماكينة الصناعية التي وقع عليها الحادث."
     }
   },
   "edit_incident": {

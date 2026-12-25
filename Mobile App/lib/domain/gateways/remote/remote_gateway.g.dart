@@ -589,12 +589,14 @@ class _RemoteGateway implements RemoteGateway {
     String? search,
     int? limit, [
     int? siteId,
+    String? purpose,
   ]) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
       r'search': search,
       r'limit': limit,
       r'site_id': siteId,
+      r'for': purpose,
     };
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
@@ -625,11 +627,13 @@ class _RemoteGateway implements RemoteGateway {
   Future<HttpResponse<AssetLookupResponse>> lookupAsset(
     int id, [
     int? siteId,
+    String? purpose,
   ]) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
       r'id': id,
       r'site_id': siteId,
+      r'for': purpose,
     };
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};

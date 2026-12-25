@@ -29,10 +29,9 @@ The schema itself lives in the migration files (`Website/Backend/database/migrat
 | 19 | `2026_12_23_100250_create_suppliers_tables.php` | 2026-12-23, parts catalog | New tables `suppliers` (per company) and `spare_part_suppliers` (several suppliers per part) | Drops both tables |
 | 20 | `2026_12_23_100300_add_spare_part_to_work_order_parts_table.php` | 2026-12-23, parts catalog | `work_order_parts.spare_part_id` (empty for free-text parts) | Drops the column and its key |
 | 21 | `2026_12_23_100400_grant_spare_parts_manage_permission.php` | 2026-12-23, parts catalog | New permission `spare_parts.manage`, given to super admin only through `RolePermissions::grant` (adds only) | Takes it back from super admin |
+| 22 | `2026_12_25_100000_add_asset_and_location_to_incidents.php` | 2026-12-25, incidents (CLS-05, IC-12) | `incidents.asset_id`, `incidents.building_id`, `incidents.floor_id`, all empty on existing incidents | Drops the three columns and their keys; links chosen since are lost |
 | 23 | `2026_12_25_110000_make_checklist_frequency_nullable.php` | 2026-12-25, checklists (CLS-06, IC-13) | `ppm_checklists.frequency` may be empty. Saved values stay and are no longer read | Fills the empty ones (most frequent PPM plan of the checklist, or Monthly), then the column is required again |
 | 24 | `2026_12_25_120000_add_work_type_to_work_permits.php` | 2026-12-25, permits (CLS-07, IC-14) | `work_permits.work_type`. **Data:** none; an existing permit stays empty until someone picks its type | Drops the column; types chosen since are lost |
-
-(Number 22 is on the incidents branch, `claude/v7-incident-types-links`.)
 
 All are additive, except that migration 23 lets one existing column be empty: no existing column is removed, no existing row is rewritten or deleted (the two old spare-parts tables stay, unread, until the V2 release). Every existing asset becomes **facility** through the column default. Migration 14 is the one exception that writes existing rows: it sets `site_domain` to Both on sites that already hold an Industrial asset (owner, 2026-12-22, "ممكن تعمله بوث"), so nothing already there is refused. Every other existing site becomes Facility through the column default. Migration 24 also writes existing rows, but only its own new column.
 
@@ -78,6 +77,16 @@ Indexes: unique (`site_id`, `code`); index (`site_id`, `sort_order`).
 | `machine_source` | tinyint unsigned | yes | NULL | How the machine got onto the request: 1 scanned, 2 picked from the list; NULL when there is no machine |
 | `machine_note` | varchar(255) | yes | NULL | Why a machine was picked instead of scanned (for example a damaged sticker) |
 | `request_domain` | tinyint unsigned | yes | NULL | 2026-12-22, decision #11: the request's domain, 1 Facility or 2 Industrial (`AssetDomainEnum`). From the asset, otherwise the site; chosen by the user only on a Both site with no asset. NULL on older work orders |
+
+## Changed table: `incidents` (3 new columns)
+
+| Column | Type | Meaning |
+|---|---|---|
+| `asset_id` | FK to `assets`, nullable, set to NULL if the asset is deleted for good | The Industrial machine it happened on. Empty on every incident made before it |
+| `building_id` | FK to `buildings`, nullable, same rule | Where it happened. Any site |
+| `floor_id` | FK to `floors`, nullable, same rule | Always a floor of `building_id` |
+
+`type` stays text and `classification` stays a number: no row is rewritten. `App\Services\IncidentLinks` keeps the rules: the machine is Industrial and at the incident's site, the building is at the site, the floor is in the building; moving the incident to another site clears the links that aren't sent again.
 
 ## Changed tables: `ppm_checklists` and `work_permits` (2026-12-25)
 

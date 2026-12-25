@@ -145,6 +145,8 @@ abstract class RemoteGateway {
     @Query("limit") int? limit, [
     // Changing a request's machine reads the request's own site.
     @Query("site_id") int? siteId,
+    // "incident": Industrial machines only, for who may report incidents (CLS-05).
+    @Query("for") String? purpose,
   ]);
 
   // The machine a scanned QR sticker points to (the sticker holds the asset id), with a
@@ -153,6 +155,7 @@ abstract class RemoteGateway {
   Future<HttpResponse<AssetLookupResponse>> lookupAsset(
     @Query("id") int id, [
     @Query("site_id") int? siteId,
+    @Query("for") String? purpose,
   ]);
 
   // V7 S2: correct a request's machine until it is closed (corrective_requests.edit).

@@ -103,9 +103,15 @@ abstract class RequestRepository {
   Future<DepartmentResponse> getDepartments();
 
   /// [siteId] is for a request at another site than the user's current one.
-  Future<AssetOptionsResponse> getAssetOptions({String? search, int? limit, int? siteId});
+  /// [forIncident] lists Industrial machines only, the ones an incident can point at (CLS-05).
+  Future<AssetOptionsResponse> getAssetOptions({
+    String? search,
+    int? limit,
+    int? siteId,
+    bool forIncident = false,
+  });
 
-  Future<AssetLookupResponse> lookupAsset(int id, {int? siteId});
+  Future<AssetLookupResponse> lookupAsset(int id, {int? siteId, bool forIncident = false});
 
   /// V7 S2: sets, changes or (with no [assetId]) removes a request's machine.
   Future<GeneralResponse> changeRequestMachine(
@@ -349,13 +355,22 @@ class RequestRepositoryImpl extends RequestRepository {
   }
 
   @override
-  Future<AssetOptionsResponse> getAssetOptions({String? search, int? limit, int? siteId}) async {
-    return await _remoteGateway.getAssetOptions(search, limit, siteId).getDateOrThrowException();
+  Future<AssetOptionsResponse> getAssetOptions({
+    String? search,
+    int? limit,
+    int? siteId,
+    bool forIncident = false,
+  }) async {
+    return await _remoteGateway
+        .getAssetOptions(search, limit, siteId, forIncident ? 'incident' : null)
+        .getDateOrThrowException();
   }
 
   @override
-  Future<AssetLookupResponse> lookupAsset(int id, {int? siteId}) async {
-    return await _remoteGateway.lookupAsset(id, siteId).getDateOrThrowException();
+  Future<AssetLookupResponse> lookupAsset(int id, {int? siteId, bool forIncident = false}) async {
+    return await _remoteGateway
+        .lookupAsset(id, siteId, forIncident ? 'incident' : null)
+        .getDateOrThrowException();
   }
 
   @override

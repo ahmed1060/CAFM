@@ -419,7 +419,7 @@ Checked 24 Dec 2026 on `v2` 396df9c: 1.A to 1.H are closed by P1-03 and P1-18 to
 | 1.H | [x] CLS-11 · [x] CLS-13 · [x] WO-10 |
 | 1.I | [ ] PROD-08 own repo, pipeline and accounts · [ ] PROD-02 PHP only via index.php · [ ] PROD-01 no public phpMyAdmin · [ ] PROD-05 real client IPs · [ ] PROD-06 TLS and Cloudflare-only access · [ ] PROD-09 backups · [ ] PROD-07 one queue consumer |
 | 2.A | [x] CLS-12 (`claude/v7-enums-from-api`, on `v7-industrial`; app not tested on a device) · [ ] INT-20 |
-| 2.B | [ ] CLS-05 · [ ] CLS-06 · [ ] CLS-07 (both built on `claude/v7-checklists-permits`; its PR waits for the upgrade on the laptop) |
+| 2.B | [ ] CLS-05 (`claude/v7-incident-types-links`) · [ ] CLS-06 · [ ] CLS-07 (`claude/v7-checklists-permits`) |
 | 2.C | [x] CLS-09 (on `v7-industrial`, Industrial assets only) · [x] Machine on corrective requests (G11, web and app; app not tested on a device) |
 | 2.D | [x] CLS-10 (on `v7-industrial`) |
 

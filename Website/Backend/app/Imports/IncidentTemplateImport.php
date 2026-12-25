@@ -67,7 +67,7 @@ class IncidentTemplateImport
             $data['site_id'] = $data['site_id'] ?? $options['site_id'] ?? null;
             $data['reported_by_id'] = $data['reported_by_id'] ?? $options['reported_by_id'] ?? null;
 
-            $validator = Validator::make($data, $this->validationRules());
+            $validator = Validator::make($data, $this->validationRules($data));
             if ($validator->fails()) {
                 $errors[] = [
                     'row' => $rowNumber,
@@ -335,12 +335,19 @@ class IncidentTemplateImport
         return date('Y-m-d H:i:s', $ts);
     }
 
-    private function validationRules(): array
+    /** @param  array<string, mixed>  $data */
+    private function validationRules(array $data): array
     {
         return [
             'title' => ['required', 'string', 'max:255'],
             'type' => ['required', 'string', 'max:100', Rule::in(IncidentTypeEnum::all())],
-            'classification' => ['required', 'integer', 'in:' . implode(',', IncidentClassificationEnum::all())],
+            // CLS-05: the type carries it; only "Other" needs the column filled.
+            'classification' => [
+                Rule::requiredIf(IncidentTypeEnum::classificationOf($data['type'] ?? null) === null),
+                'nullable',
+                'integer',
+                'in:' . implode(',', IncidentClassificationEnum::all()),
+            ],
             'severity' => ['required', 'integer', 'in:' . implode(',', IncidentSeverityEnum::all())],
             'status' => ['nullable', 'integer', 'in:' . implode(',', IncidentStatusEnum::all())],
             'description' => ['nullable', 'string'],

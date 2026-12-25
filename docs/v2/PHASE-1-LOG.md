@@ -115,6 +115,7 @@ Moez has finished his Track B part. No more notes go to him. The web, mobile and
 
 | Date | Who | Task | What | Files | Tests | Suite vs baseline | V7 overlap | Left |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-25 | Claude (Moez: a reference for the steps, and sign by name) | The steps of the whole project | New `docs/STEPS.md`: the order up to the live release, where we are, how every change is made and who says yes. Decisions P9 (the whole system, no demo, nothing live before it is finished on the development server) and P10 (stages are signed by name and date). "Signed by" and "Date" columns in the sign-off table; nothing is signed yet. | `docs/STEPS.md`, `DECISIONS.md`, `BRANCHING.md`, `AGENTS.md`, `CLAUDE.md`, this log | Docs only | — | — | Signing after the checks of step 2 |
 | 2026-12-25 | Claude (Moez: update the sign-off with what was tested) | Stage sign-off status | "Deployed to dev server" filled in from the Deploy runs (on dev since 20 Dec, 91058b0; now 60b767d). New table under "Stage sign-off": the 11 checks that were tried on the development server and worked, each with who ran it, the date and its evidence. Checks that failed, were fixed but not tried again, or were not run are left out. The owner's Result column is unchanged. | this log | Docs only, no test. | Code untouched. | — | The owner's (Arafa's) stage sign-off |
 | 2026-12-24 | Claude (Moez: plan merges after a double check) | P1-15 | The High npm advisory `es-toolkit` (GHSA-mc5p-3gj7-h877, code injection through `compat` `template`), which came through `recharts` after P1-15, is fixed by a lockfile update to `es-toolkit` 1.54.0 (patched from 1.53.1), inside `recharts`' range `^1.39.3`. The app does not import `es-toolkit` itself. P1-15 ticked. | `Website/Frontend/package-lock.json`, `PHASE-1.md`, `PROJECT_REVIEW.md`, this log | Web: `tsc -b`, build, vitest 111 pass, lint 0 errors. | `npm audit --omit=dev`: no High or Critical; `i18next` moderate and `i18next-http-backend` low are left, both need a major version. | Reaches v7 with the next v2 into v7 merge. | — |
 | 2026-12-24 | Claude (Moez: fix bugs whose fix is clear) | Incident type from the app (API-04, the Track B ask of 16 Dec) | An incident reported from the app as **Process Deviation** or **Security** was saved as Personnel: the server picks the classification by keyword from the app's English label and had no keyword for these two. `deviation` and `security` are added, and a number from 1 to 7 (what builds before P1-20 sent) is taken as the classification itself. Other labels are unchanged; unknown wording stays Personnel. The web form sends the classification as a number and was not affected. No app build needed. | `app/Http/Controllers/Dashboard/Incidents/IncidentController.php` | New `MobileIncidentClassificationTest` (11): each of the app's 7 labels, an old build's number, older and unknown wording, and the web form keeping Process Deviation and Security. 3 fail before the fix. | 609 pass on MySQL 8, Pint pass | none | Incidents already saved with the wrong classification are not changed (owner's choice). v7-industrial gets this with the next v2 into v7 merge. |
@@ -271,18 +272,20 @@ On 2026-12-10, the owner deferred the Stage 0 development-server checks to a lat
 
 **2026-12-15 (owner): one dev-server test after all of Phase 1.** Work no longer stops at a stage gate. The Stage 0 and Stage 1 checks, and every later stage's, are run together after P1-43. Tasks still add their deploy notes and checks to their stage's section of `DEV-SERVER-TEST.md`.
 
-**25 Dec 2026 (Moez, asked for in chat):** "Deployed to dev server" is filled in from the Deploy workflow's runs, and the table "Tested and passed on the development server" under this one lists the checks that were tried on the development server and worked. It covers only those checks: a check listed there does not mean its stage has passed, and checks not listed are not done yet. The owner's (Arafa's) sign-off in "Result (owner)" is separate and still open (decision P7).
+**25 Dec 2026 (Moez, asked for in chat):** "Deployed to dev server" is filled in from the Deploy workflow's runs, and the table "Tested and passed on the development server" under this one lists the checks that were tried on the development server and worked. It covers only those checks: a check listed there does not mean its stage has passed, and checks not listed are not done yet. The sign-off itself is separate and still open (decisions P7 and P10).
 
-| Stage | Ready for test (agent) | Deployed to dev server (owner) | Result (owner) |
-|---|---|---|---|
-| 0 Foundations | Stage 0 ready for the dev-server test (2026-12-10) | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — |
-| 1 Security | — | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — |
-| 2 Broken features and contracts | — | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — |
-| 3 Data integrity | — | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — |
-| 4 Departments | Stage 4 ready for the dev-server test (2026-12-17); tested with the rest after P1-43 | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — |
-| 5 Integrity sweep and notifications | Stage 5 ready for the dev-server test (2026-12-17); tested with the rest after P1-43 | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — |
-| 6 Safety net and V2 operations | Stage 6 ready for the dev-server test (2026-12-17); tested with the rest after P1-43. P1-38 and the Track B half of P1-37 arrive with the phase1-moez merge | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — |
-| 7 Enhancements and clean-up (P1-43) | Stage 7 ready for the dev-server test (2026-12-17); the full upgrade rehearsal and the full Phase 1 regression run after the phase1-moez merge | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — |
+**How to sign (decision P10, 25 Dec 2026):** when a stage's checks have passed on the development server, Moez or Arafa writes "passed", their name and the date in its row.
+
+| Stage | Ready for test (agent) | Deployed to dev server (owner) | Result ("passed" or what is left) | Signed by | Date |
+|---|---|---|---|---|---|
+| 0 Foundations | Stage 0 ready for the dev-server test (2026-12-10) | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — | — | — |
+| 1 Security | — | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — | — | — |
+| 2 Broken features and contracts | — | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — | — | — |
+| 3 Data integrity | — | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — | — | — |
+| 4 Departments | Stage 4 ready for the dev-server test (2026-12-17); tested with the rest after P1-43 | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — | — | — |
+| 5 Integrity sweep and notifications | Stage 5 ready for the dev-server test (2026-12-17); tested with the rest after P1-43 | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — | — | — |
+| 6 Safety net and V2 operations | Stage 6 ready for the dev-server test (2026-12-17); tested with the rest after P1-43. P1-38 and the Track B half of P1-37 arrive with the phase1-moez merge | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — | — | — |
+| 7 Enhancements and clean-up (P1-43) | Stage 7 ready for the dev-server test (2026-12-17); the full upgrade rehearsal and the full Phase 1 regression run after the phase1-moez merge | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — | — | — |
 
 ### Tested and passed on the development server (recorded 25 Dec 2026)
 

@@ -25,12 +25,19 @@ class AssetOptionsController extends Controller
 
     public function __construct(private MachineOnRequestGuard $guard, private AssetMaintenanceState $state)
     {
-        $this->middleware('permission:'.PermissionEnum::CORRECTIVE_CREATE.'|'.PermissionEnum::CORRECTIVE_EDIT);
+        // CLS-05: who may report or edit an incident picks its machine from here too.
+        $this->middleware('permission:'.implode('|', [
+            PermissionEnum::CORRECTIVE_CREATE,
+            PermissionEnum::CORRECTIVE_EDIT,
+            PermissionEnum::INCIDENTS_CREATE,
+            PermissionEnum::INCIDENTS_EDIT,
+        ]));
     }
 
     /**
-     * GET /assets/options?search=&limit=&site_id=
-     * Assets at the actor's site, for the request form's machine picker.
+     * GET /assets/options?search=&limit=&site_id=&for=incident
+     * Assets at the actor's site, for the request form's machine picker. for=incident lists only
+     * Industrial machines, the only ones an incident can point at (CLS-05).
      */
     public function options(Request $request): JsonResponse
     {
@@ -38,11 +45,12 @@ class AssetOptionsController extends Controller
             'search' => ['nullable', 'string', 'max:100'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_LIMIT],
             'site_id' => ['nullable', 'integer'],
+            'for' => ['nullable', 'string'],
         ]);
         $siteId = $this->siteFor($request);
 
         // IC-11 (owner, 24 Dec): a client user sees only the site's Industrial machines.
-        $industrialOnly = $this->guard->industrialOnly($request->user());
+        $industrialOnly = $this->industrialOnly($request);
 
         $query = Asset::query()
             ->where('site_id', $siteId)
@@ -80,7 +88,7 @@ class AssetOptionsController extends Controller
     }
 
     /**
-     * GET /assets/lookup?id=
+     * GET /assets/lookup?id=&site_id=&for=incident
      * The asset a scanned QR sticker points to, if it is at the actor's site; 404 otherwise, so
      * an id from another site or company tells nothing. The answer carries a short-lived scan
      * token the request form sends back, which proves the machine was scanned (M2, part 3).
@@ -96,7 +104,7 @@ class AssetOptionsController extends Controller
         $asset = Asset::query()
             ->where('site_id', $siteId)
             // IC-11: a client user finds only Industrial machines; any other sticker says nothing.
-            ->when($this->guard->industrialOnly($request->user()), fn (Builder $q) => $q->where('asset_domain', \App\Enums\AssetDomainEnum::INDUSTRIAL))
+            ->when($this->industrialOnly($request), fn (Builder $q) => $q->where('asset_domain', \App\Enums\AssetDomainEnum::INDUSTRIAL))
             ->with('parent:id,name,serial_number,industrial_level,parent_id', 'parent.parent:id,name,serial_number')
             ->find($data['id']);
 
@@ -108,6 +116,19 @@ class AssetOptionsController extends Controller
             'open_work_order' => $this->state->openWorkFor([$asset->id])[$asset->id] ?? null,
             'scan_token' => $this->guard->scanToken($asset, $request->user()),
         ]]);
+    }
+
+    /**
+     * Industrial machines only: for a client user (IC-11), for an incident, and for someone who may
+     * report incidents but not requests, who gets nothing more than an incident needs.
+     */
+    private function industrialOnly(Request $request): bool
+    {
+        $user = $request->user();
+
+        return $request->input('for') === 'incident'
+            || $this->guard->industrialOnly($user)
+            || ! $user->canAny([PermissionEnum::CORRECTIVE_CREATE, PermissionEnum::CORRECTIVE_EDIT]);
     }
 
     /**

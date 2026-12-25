@@ -28,6 +28,14 @@ import { FiAlertCircle } from "react-icons/fi";
 import { useEffect } from "react";
 import BaseMultipleImageUpload from "@/core/components/ui/form/BaseMultipleImageUpload";
 import type { IncidentFormValues } from "../../types/safety.types";
+import {
+  incidentTypeClassification,
+  incidentTypeKey,
+  incidentTypeOptions,
+} from "../../utils/saftey.constants";
+import IncidentClassificationField from "./IncidentClassificationField";
+import IncidentLinkFields from "./IncidentLinkFields";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 import { usePermissions } from "@/core/hooks/usePermissions";
 
 interface IncidentFormProps {
@@ -64,6 +72,7 @@ export default function IncidentForm({
     control,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<IncidentFormValues>({
     defaultValues: {
@@ -74,6 +83,9 @@ export default function IncidentForm({
       status: "1",
       description: "",
       site_id: "",
+      asset_id: "",
+      building_id: "",
+      floor_id: "",
       specific_location: "",
       date: "",
       time: "",
@@ -86,21 +98,29 @@ export default function IncidentForm({
     },
   });
 
-  // incident types
-
+  // incident types: the server's list, plus the type an old incident was saved with
+  const savedType = incidentData?.data?.data?.type;
+  const typeOptions = useEnumOptions(incidentTypeOptions);
   const incidentTypes = [
-    { value: "Slip", label: t("incidents.types.slip") },
-    { value: "Leak", label: t("incidents.types.leak") },
-    { value: "Fire", label: t("incidents.types.fire") },
-    { value: "Theft", label: t("incidents.types.theft") },
-    { value: "Injury", label: t("incidents.types.injury") },
-    { value: "Accident", label: t("incidents.types.accident") },
-    { value: "Near Miss", label: t("incidents.types.near_miss") },
-    { value: "Hazard", label: t("incidents.types.hazard") },
-    { value: "Alarm", label: t("incidents.types.alarm") },
-    { value: "Safety Incident", label: t("incidents.types.safety_incident") },
-    { value: "Environmental", label: t("incidents.types.environmental") },
-  ];
+    ...typeOptions,
+    ...(savedType && !typeOptions.some(({ value }) => value === savedType)
+      ? [{ value: savedType, label: savedType }]
+      : []),
+  ].map(({ value, label }) => {
+    const key = incidentTypeKey(value);
+    return { value, label: key ? t(key) : label };
+  });
+
+  // The type carries its classification; "Other" starts empty. Going back to the type the
+  // incident was saved with brings its saved classification back.
+  const onTypeChange = (type: string) => {
+    const saved = incidentData?.data?.data;
+    const classification =
+      saved && type === saved.type ? saved.classification : incidentTypeClassification[type];
+    setValue("classification_id", classification ? String(classification) : "", {
+      shouldDirty: true,
+    });
+  };
 
   const severityLevels = [
     { value: "1", label: t("incidents.severities.1"), color: "green" },
@@ -130,16 +150,6 @@ export default function IncidentForm({
       label: t("incidents.statuses.4") || "Closed",
       color: "blue",
     },
-  ];
-
-  const classificationOptions = [
-    { value: "1", label: t("incidents.classifications.1") },
-    { value: "2", label: t("incidents.classifications.2") },
-    { value: "3", label: t("incidents.classifications.3") },
-    { value: "4", label: t("incidents.classifications.4") },
-    { value: "5", label: t("incidents.classifications.5") },
-    { value: "6", label: t("incidents.classifications.6") },
-    { value: "7", label: t("incidents.classifications.7") },
   ];
 
   const contributingFactors = [
@@ -194,6 +204,9 @@ export default function IncidentForm({
         status: incident.status ? String(incident.status) : "1",
         description: incident.description || "",
         site_id: incident.site_id ? String(incident.site_id) : "",
+        asset_id: incident.asset_id ? String(incident.asset_id) : "",
+        building_id: incident.building_id ? String(incident.building_id) : "",
+        floor_id: incident.floor_id ? String(incident.floor_id) : "",
         specific_location: incident.specific_location || "",
         date: date,
         time: time?.slice(0, 5) || "",
@@ -236,6 +249,9 @@ export default function IncidentForm({
           ? (incidentData?.data?.data?.status ?? 1)
           : 1,
       description: data.description,
+      asset_id: data.asset_id ? Number(data.asset_id) : null,
+      building_id: data.building_id ? Number(data.building_id) : null,
+      floor_id: data.floor_id ? Number(data.floor_id) : null,
       specific_location: data.specific_location,
       injured_affected_persons: data.injured_affected_persons,
       witnesses: data.witnesses,
@@ -371,9 +387,13 @@ export default function IncidentForm({
                 render={({ field }) => (
                   <BaseRadioCardRoot
                     value={field.value}
-                    onValueChange={(e: any) => field.onChange(e.value)}
+                    onValueChange={(e: any) => {
+                      field.onChange(e.value);
+                      onTypeChange(e.value);
+                    }}
                     w="full">
-                    <SimpleGrid columns={{ base: 2, md: 3, lg: 5 }} gap={3}>
+                    {/* as many per row as fit: the longest names overlapped at five */}
+                    <SimpleGrid minChildWidth="10rem" gap={3}>
                       {incidentTypes.map((type) => (
                         <BaseRadioCard
                           w="full"
@@ -390,34 +410,12 @@ export default function IncidentForm({
               />
             </BaseField>
 
-            {/* classification */}
-            <BaseField
-              label={t("incidents.filters.classification") + "*"}
-              error={errors.classification_id?.message}>
-              <Controller
-                control={control}
-                name="classification_id"
-                rules={{
-                  required: t("report_incident.errors.classification_required"),
-                }}
-                render={({ field }) => (
-                  <BaseRadioCardRoot
-                    value={field.value}
-                    onValueChange={(e: any) => field.onChange(e.value)}
-                    w="full">
-                    <SimpleGrid columns={{ base: 2, md: 4 }} gap={3}>
-                      {classificationOptions.map((opt) => (
-                        <BaseRadioCard
-                          key={opt.value}
-                          value={opt.value}
-                          label={t(String(opt.label))}
-                        />
-                      ))}
-                    </SimpleGrid>
-                  </BaseRadioCardRoot>
-                )}
-              />
-            </BaseField>
+            {/* classification: set by the type, chosen only where the type carries none (IC-12) */}
+            <IncidentClassificationField
+              control={control}
+              setValue={setValue}
+              error={errors.classification_id?.message}
+            />
 
             {/*  severity  */}
             <BaseField
@@ -487,7 +485,15 @@ export default function IncidentForm({
                     options={siteOptions}
                     loading={isLoadingSites}
                     value={field.value ? [field.value] : []}
-                    onValueChange={(e: any) => field.onChange(e.value[0])}
+                    onValueChange={(e: any) => {
+                      if (e.value[0] !== field.value) {
+                        // They belong to the site that was chosen before.
+                        setValue("asset_id", "");
+                        setValue("building_id", "");
+                        setValue("floor_id", "");
+                      }
+                      field.onChange(e.value[0]);
+                    }}
                   />
                 )}
               />
@@ -510,6 +516,14 @@ export default function IncidentForm({
                 )}
               />
             </BaseField>
+
+            <IncidentLinkFields
+              control={control}
+              setValue={setValue}
+              errors={errors}
+              incident={incidentData?.data?.data}
+            />
+
             {/* date */}
             <BaseField
               label={t("report_incident.fields.date") + "*"}
@@ -533,7 +547,7 @@ export default function IncidentForm({
 
             {/* time */}
             <BaseField
-              label={t("report_incident.fields.time")}
+              label={t("report_incident.fields.time") + "*"}
               error={errors.time?.message}>
               <Controller
                 rules={{

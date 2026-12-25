@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tameer_client/core/di/injection_container.dart';
 import 'package:tameer_client/domain/entities/orders/incident_dto.dart';
+import 'package:tameer_client/domain/respositories/request_repo.dart';
 import 'package:tameer_client/features/Roles/technician/orders/bloc/orders_bloc.dart';
 import 'package:tameer_client/features/general_components/overlay_loading.dart';
+import 'package:tameer_client/features/requests/add/component/machine_picker_widget.dart';
+import 'package:tameer_client/features/requests/add/component/machine_rules.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
 import 'package:tameer_client/core/theme/app_colors.dart';
@@ -24,21 +27,17 @@ class _CreateIncidentPageState extends State<CreateIncidentPage> {
   final ordersBloc = getIt<OrdersBloc>();
   final loading = LoadingOverlay();
 
-  IncidentClassificationEnum? selectedIncidentType =
-      IncidentClassificationEnum.personnel;
+  IncidentTypeEnum selectedIncidentType = IncidentTypeEnum.safetyIncident;
+
+  /// Chosen by the reporter, for the type Other only.
+  IncidentClassificationEnum? otherClassification;
+
+  /// An incident points at Industrial machines only, so a Facility site shows no machine field.
+  bool _showsMachine = false;
+  int? _assetId;
   IncidentSeverityEnum selectedSeverity = IncidentSeverityEnum.minor;
   final TextEditingController _locationController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
-
-  final List<IncidentClassificationEnum> incidentTypes = [
-    IncidentClassificationEnum.personnel,
-    IncidentClassificationEnum.equipmentAsset,
-    IncidentClassificationEnum.environment,
-    IncidentClassificationEnum.processDeviation,
-    IncidentClassificationEnum.propertyDamage,
-    IncidentClassificationEnum.security,
-    IncidentClassificationEnum.nearMiss,
-  ];
 
   final List<IncidentSeverityEnum> severities = [
     IncidentSeverityEnum.minor,
@@ -46,6 +45,24 @@ class _CreateIncidentPageState extends State<CreateIncidentPage> {
     IncidentSeverityEnum.serious,
     IncidentSeverityEnum.critical,
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSiteDomain();
+  }
+
+  Future<void> _loadSiteDomain() async {
+    try {
+      final response = await getIt<RequestRepository>().getAssetOptions(limit: 1, forIncident: true);
+      final domain = response.meta?.siteDomain;
+      if (mounted && domain != null && domain != MachineRules.siteFacility) {
+        setState(() => _showsMachine = true);
+      }
+    } catch (_) {
+      // Offline, or a server that doesn't offer this yet: the incident goes without a machine.
+    }
+  }
 
   @override
   void dispose() {
@@ -85,10 +102,22 @@ class _CreateIncidentPageState extends State<CreateIncidentPage> {
               children: [
                 _buildIncidentTypeSection(),
                 const SizedBox(height: 16),
+                if (selectedIncidentType == IncidentTypeEnum.other) ...[
+                  _buildClassificationSection(),
+                  const SizedBox(height: 16),
+                ],
                 _buildSeveritySection(),
                 const SizedBox(height: 16),
                 _buildLocationSection(),
                 const SizedBox(height: 16),
+                if (_showsMachine) ...[
+                  _buildCard(
+                    child: MachinePickerWidget.forIncident(
+                      onChanged: (selection) => _assetId = selection.asset?.id,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 _buildWhatHappenedSection(),
                 const SizedBox(height: 24),
                 _buildActionButtons(),
@@ -159,44 +188,69 @@ class _CreateIncidentPageState extends State<CreateIncidentPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildSectionTitle(AppLocalizations.of(context)!.incident_type),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: incidentTypes.map((type) {
-              final isSelected = selectedIncidentType == type;
-              return GestureDetector(
-                onTap: () => setState(() => selectedIncidentType = type),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected ? AppColors.primarySurfaceSelected : AppColors.white,
-                    border: Border.all(
-                      color: isSelected
-                          ? AppColors.primary
-                          : AppColors.gray300,
-                      width: isSelected ? 1.5 : 1,
-                    ),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    type.getName(context),
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w500,
-                      color: isSelected
-                          ? AppColors.primary
-                          : AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
+          _buildChips(
+            values: IncidentTypeEnum.values,
+            selected: selectedIncidentType,
+            label: (type) => type.getName(context),
+            onSelected: (type) => setState(() => selectedIncidentType = type),
           ),
         ],
       ),
+    );
+  }
+
+  /// Every type but Other carries its classification (CLS-05), so only Other asks for it.
+  Widget _buildClassificationSection() {
+    return _buildCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionTitle(AppLocalizations.of(context)!.incidentClassification),
+          _buildChips(
+            values: IncidentClassificationEnum.values,
+            selected: otherClassification,
+            label: (value) => value.getName(context),
+            onSelected: (value) => setState(() => otherClassification = value),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChips<T>({
+    required List<T> values,
+    required T? selected,
+    required String Function(T) label,
+    required ValueChanged<T> onSelected,
+  }) {
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: values.map((value) {
+        final isSelected = selected == value;
+        return GestureDetector(
+          onTap: () => onSelected(value),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: isSelected ? AppColors.primarySurfaceSelected : AppColors.white,
+              border: Border.all(
+                color: isSelected ? AppColors.primary : AppColors.gray300,
+                width: isSelected ? 1.5 : 1,
+              ),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              label(value),
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w500,
+                color: isSelected ? AppColors.primary : AppColors.textSecondary,
+              ),
+            ),
+          ),
+        );
+      }).toList(),
     );
   }
 
@@ -374,6 +428,15 @@ class _CreateIncidentPageState extends State<CreateIncidentPage> {
   }
 
   void _submitReport() {
+    final isOther = selectedIncidentType == IncidentTypeEnum.other;
+    if (isOther && otherClassification == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.selectIncidentClassification),
+        ),
+      );
+      return;
+    }
     if (_locationController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -394,9 +457,11 @@ class _CreateIncidentPageState extends State<CreateIncidentPage> {
       return;
     }
     final dto = IncidentDto(
-      // The backend takes the English label (it stores it as the title and reads the
-      // classification from it), not the id (P1-20, API-04).
-      incidentType: selectedIncidentType?.name,
+      // The server takes the English name, not an id (P1-20, API-04), and reads the
+      // classification from it.
+      incidentType: selectedIncidentType.name,
+      classification: isOther ? otherClassification?.id : null,
+      assetId: _assetId,
       severity: selectedSeverity.id,
       location: _locationController.text,
       description: _descriptionController.text,

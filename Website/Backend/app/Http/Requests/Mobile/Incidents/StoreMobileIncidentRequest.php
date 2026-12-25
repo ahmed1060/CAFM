@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Mobile\Incidents;
 
+use App\Enums\IncidentClassificationEnum;
 use App\Enums\IncidentSeverityEnum;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -15,7 +16,9 @@ class StoreMobileIncidentRequest extends FormRequest
 
     /**
      * Mobile create incident (based on the screen):
-     * - incident_type (string)
+     * - incident_type (one of IncidentTypeEnum; older builds send a classification's label or number)
+     * - classification (optional; used only when the type is "Other")
+     * - asset_id (optional; an Industrial machine at the user's site)
      * - severity (enum int)
      * - location (optional free text; maps to specific_location)
      * - description (what happened) (required)
@@ -26,6 +29,8 @@ class StoreMobileIncidentRequest extends FormRequest
     {
         return [
             'incident_type' => ['required', 'string', 'max:100'],
+            'classification' => ['nullable', 'integer', Rule::in(IncidentClassificationEnum::all())],
+            'asset_id' => ['nullable', 'integer'],
             'severity' => ['required', 'integer', Rule::in(IncidentSeverityEnum::all())],
             'location' => ['nullable', 'string', 'max:500'],
             'description' => ['required', 'string'],

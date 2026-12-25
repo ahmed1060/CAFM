@@ -38,6 +38,7 @@ A work order In progress or On hold ─> the machine shows Under maintenance ─
 | [IC-9](#ic-9) | The machine's ID | 23 Dec 2026 | 🟢 |
 | [IC-10](#ic-10) | Who may use the mobile app | 22 Dec 2026 | 🟢 |
 | [IC-11](#ic-11) | Which machines a client may put on a request | 24 Dec 2026 | 🟢 |
+| [IC-12](#ic-12) | An incident's type, classification and place (whole system, Facility too) | 25 Dec 2026 | 🟢 |
 | [IC-13](#ic-13) | How often a checklist runs (whole system, Facility too) | 25 Dec 2026 | 🟢 |
 | [IC-14](#ic-14) | The type of a work permit (whole system, Facility too) | 25 Dec 2026 | 🟢 |
 | [IC-15](#ic-15) | Where the names of statuses and types come from | 25 Dec 2026 | 🟢 |
@@ -223,10 +224,42 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 
 **Going back.** Make `industrialOnly()` return false: the client picks any asset again, as in IC-6.
 
+<a id="ic-12"></a>
+## IC-12 · An incident's type, classification and place
+
+**Changed** 25 Dec 2026 (fix plan 2.B step 1, CLS-05; owner, Moez: "ابدأ بالأربعة"). 🟢 **This one is for the whole system, Facility too.** Only the machine link is Industrial.
+
+**Before.** An incident had a **type** (11 words such as Slip or Leak) and a **classification** (7, such as Personnel or Security), picked separately, so the two could disagree (Theft filed under Personnel). The phone had no types at all: it sent a classification's name as the type, and the server guessed the classification back from the words. An incident could not say which machine it happened on, nor the building or floor, except in free text.
+
+**Now.**
+- **One list of 16 types**, the same on the web, the phone, the Excel template and the server: the 11 old ones plus Equipment Failure, Process Deviation, Property Damage, Security and Other.
+- **The type sets the classification.** Nobody picks both. Only **Other** asks for a classification.
+
+| Type | Classification |
+|---|---|
+| Slip, Injury, Accident, Hazard, Safety Incident | Personnel |
+| Leak, Equipment Failure | Equipment Asset |
+| Environmental | Environment |
+| Alarm, Process Deviation | Process Deviation |
+| Fire, Property Damage | Property Damage |
+| Theft, Security | Security |
+| Near Miss | Near Miss |
+| Other | chosen by the reporter |
+
+- **An incident may point at a building and a floor** (web), on any site, and at a **machine** (web and phone), which must be an Industrial asset of the incident's site. On a Facility site there is no machine field. All three are optional.
+
+**What a Facility user will notice.** The classification is no longer picked by hand, except for Other; five more types; optional building and floor on the web form; the phone lists types where it listed classifications.
+
+**Why.** Two lists that say the same thing drift apart, and the reports by classification were only as good as the second pick. The machine link is what "which machines have incidents" needs later.
+
+**Data.** Nothing old is rewritten. An incident saved before keeps its type, even a free-text one, and its classification, even if the type now carries another; the web form shows the difference with a **Correct it** button. Changing the type sets the new classification. Old incidents have no machine, building or floor. Phones with an older build keep working: the server turns the classification they send into its type (Personnel becomes Safety Incident, Equipment Asset becomes Equipment Failure, and so on).
+
+**Where.** `IncidentTypeEnum::classificationMap()`; the web adds a type that only the server knows from the `incident_type` list of `/meta/enums` (IC-15); `IncidentService` create and update; `IncidentLinks`; `IncidentController::storeMobile`; `/assets/options` and `/assets/lookup` with `for=incident`; `IncidentTemplateImport`; the web `IncidentForm.tsx`, `IncidentClassificationField.tsx`, `IncidentLinkFields.tsx`; the app's `IncidentTypeEnum` and `create_incident_page.dart`; migration `2026_12_25_100000_add_asset_and_location_to_incidents`.
+
+**Going back.** Revert the branch. Rolling the migration back drops the three links, so any chosen since are lost; types and classifications stay, and an incident saved with one of the five new types shows that word as it is.
+
 <a id="ic-13"></a>
 ## IC-13 · How often a checklist runs
-
-(IC-12 is on the incidents branch, `claude/v7-incident-types-links`.)
 
 **Changed** 25 Dec 2026 (fix plan 2.B step 2, CLS-06; owner, Moez: "ابدأ بالأربعة"). 🟢 **This one is for the whole system, Facility too.**
 

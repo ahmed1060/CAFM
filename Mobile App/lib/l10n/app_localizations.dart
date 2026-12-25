@@ -3196,6 +3196,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The counter can't be lower than the last reading ({value} h)'**
   String counterReadingTooLow(String value);
+
+  /// No description provided for @enumIncidentTypeSlip.
+  ///
+  /// In en, this message translates to:
+  /// **'Slip'**
+  String get enumIncidentTypeSlip;
+
+  /// No description provided for @enumIncidentTypeLeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Leak'**
+  String get enumIncidentTypeLeak;
+
+  /// No description provided for @enumIncidentTypeFire.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire'**
+  String get enumIncidentTypeFire;
+
+  /// No description provided for @enumIncidentTypeTheft.
+  ///
+  /// In en, this message translates to:
+  /// **'Theft'**
+  String get enumIncidentTypeTheft;
+
+  /// No description provided for @enumIncidentTypeInjury.
+  ///
+  /// In en, this message translates to:
+  /// **'Injury'**
+  String get enumIncidentTypeInjury;
+
+  /// No description provided for @enumIncidentTypeAccident.
+  ///
+  /// In en, this message translates to:
+  /// **'Accident'**
+  String get enumIncidentTypeAccident;
+
+  /// No description provided for @enumIncidentTypeNearMiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Near Miss'**
+  String get enumIncidentTypeNearMiss;
+
+  /// No description provided for @enumIncidentTypeHazard.
+  ///
+  /// In en, this message translates to:
+  /// **'Hazard'**
+  String get enumIncidentTypeHazard;
+
+  /// No description provided for @enumIncidentTypeAlarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarm'**
+  String get enumIncidentTypeAlarm;
+
+  /// No description provided for @enumIncidentTypeSafetyIncident.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety Incident'**
+  String get enumIncidentTypeSafetyIncident;
+
+  /// No description provided for @enumIncidentTypeEnvironmental.
+  ///
+  /// In en, this message translates to:
+  /// **'Environmental'**
+  String get enumIncidentTypeEnvironmental;
+
+  /// No description provided for @enumIncidentTypeEquipmentFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipment Failure'**
+  String get enumIncidentTypeEquipmentFailure;
+
+  /// No description provided for @enumIncidentTypeProcessDeviation.
+  ///
+  /// In en, this message translates to:
+  /// **'Process Deviation'**
+  String get enumIncidentTypeProcessDeviation;
+
+  /// No description provided for @enumIncidentTypePropertyDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'Property Damage'**
+  String get enumIncidentTypePropertyDamage;
+
+  /// No description provided for @enumIncidentTypeSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get enumIncidentTypeSecurity;
+
+  /// No description provided for @enumIncidentTypeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get enumIncidentTypeOther;
+
+  /// No description provided for @incidentClassification.
+  ///
+  /// In en, this message translates to:
+  /// **'Classification'**
+  String get incidentClassification;
+
+  /// No description provided for @selectIncidentClassification.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select the classification'**
+  String get selectIncidentClassification;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
