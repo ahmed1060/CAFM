@@ -117,7 +117,6 @@ class ChecklistSeeder extends DemoSeeder
         $payload = [
             'category_id' => $row['category_id'],
             'name' => $row['name'],
-            'frequency' => $row['frequency'],
             'duration' => $row['duration'],
             'safety_notes' => $row['safety_notes'],
             'description' => $row['description'],

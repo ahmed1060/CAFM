@@ -12,6 +12,7 @@ import {
 } from "@chakra-ui/react";
 import { LuBuilding, LuCalendar, LuShield, LuUser } from "react-icons/lu";
 import CheckListItem from "../components/CheckListItem";
+import PermitTypeBadge from "../components/PermitTypeBadge";
 import { useTranslation } from "react-i18next";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useGetWorkPermitDetails } from "../hooks/safetyQueries";
@@ -51,7 +52,7 @@ export default function WorkPermitDetails() {
               <Text fontSize="2xl" fontWeight="medium">
                 {workPermit?.checklist_number}
               </Text>
-              <Badge>{t("work_permit.details.badges.per_work")}</Badge>
+              <PermitTypeBadge permit={workPermit} />
               {workPermit?.mandatory && (
                 <Badge colorPalette="red" textTransform={"capitalize"}>
                   {t("work_permit.details.badges.mandatory")}

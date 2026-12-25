@@ -2,7 +2,6 @@
 
 namespace App\Exports;
 
-use App\Enums\FrequencyEnum;
 use App\Models\Checklist;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -12,9 +11,10 @@ class ChecklistCsvExport
      * Stream checklists into an XLSX file with constant memory (chunked DB + streaming writer).
      *
      * @param  Builder<\App\Models\Checklist>  $query
+     * @param  array<string, \Closure>  $planRelation  ppmPlans, limited to the plans the user may see
      * @return array{path: string, rows: int}
      */
-    public function buildFromQuery(Builder $query, int $chunkSize = 200): array
+    public function buildFromQuery(Builder $query, array $planRelation, int $chunkSize = 200): array
     {
         $writer = new StreamingXlsxWriter('PPM Checklists');
 
@@ -40,7 +40,6 @@ class ChecklistCsvExport
         ];
         $writer->addRow($headers);
 
-        $frequencyLabels = FrequencyEnum::labels();
         $rows = 0;
 
         $exportQuery = (clone $query)->select([
@@ -48,7 +47,6 @@ class ChecklistCsvExport
             'name',
             'category_id',
             'asset_id',
-            'frequency',
             'duration',
             'safety_notes',
             'description',
@@ -61,17 +59,17 @@ class ChecklistCsvExport
             ->with([
                 'category:id,name',
                 'asset:id,serial_number',
+                ...$planRelation,
             ])
             ->withCount(['maintenanceTasks', 'ppmPlans'])
             ->orderBy('id')
             ->chunkById($chunkSize, function ($checklists) use (
                 $writer,
-                &$rows,
-                $frequencyLabels
+                &$rows
             ) {
                 foreach ($checklists as $checklist) {
                     /** @var Checklist $checklist */
-                    $writer->addRow($this->row($checklist, $frequencyLabels));
+                    $writer->addRow($this->row($checklist));
                     $rows++;
                 }
 
@@ -93,17 +91,17 @@ class ChecklistCsvExport
     }
 
     /**
-     * @param  array<int, string>  $frequencyLabels
      * @return array<int, mixed>
      */
-    private function row(Checklist $checklist, array $frequencyLabels): array
+    private function row(Checklist $checklist): array
     {
         $name = $this->translations($checklist->getTranslations('name'));
         $categoryName = $checklist->relationLoaded('category') && $checklist->category
             ? $this->translations($checklist->category->getTranslations('name'))
             : ['en' => '', 'ar' => ''];
 
-        $frequency = (int) ($checklist->frequency ?? 0);
+        // CLS-06: how often it runs comes from the PPM plans that use it.
+        $frequencies = $checklist->planFrequencies();
 
         $requiredTools = is_array($checklist->required_tools)
             ? implode(' | ', array_map(fn ($t) => (string) $t, $checklist->required_tools))
@@ -120,8 +118,8 @@ class ChecklistCsvExport
             $checklist->relationLoaded('asset') && $checklist->asset
                 ? (string) ($checklist->asset->serial_number ?? '')
                 : '',
-            $frequency ?: null,
-            $frequencyLabels[$frequency] ?? '',
+            count($frequencies) === 1 ? $frequencies[0] : implode(', ', $frequencies),
+            $checklist->planFrequencyLabels(),
             $checklist->duration,
             (string) ($checklist->safety_notes ?? ''),
             (string) ($checklist->description ?? ''),

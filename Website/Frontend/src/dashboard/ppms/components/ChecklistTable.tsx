@@ -11,6 +11,7 @@ import { useState } from "react";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { useDeletePPMChecklist } from "../hooks/ppmsMutations";
 import { checklistSiteNames, checklistSitesLabel } from "../utils/checklistSites";
+import ChecklistFrequencies from "./ChecklistFrequencies";
 
 interface ChecklistTableProps {
   items: ChecklistType[];
@@ -100,11 +101,7 @@ export default function ChecklistTable({
     {
       id: "frequency",
       name: t("checklist_table.frequency"),
-      render: (item) => (
-        <Badge variant="outline">
-          {t(`frequencies.${item.frequency}`) || "- - -"}
-        </Badge>
-      ),
+      render: (item) => <ChecklistFrequencies schedules={item.schedules} />,
     },
     {
       id: "duration",

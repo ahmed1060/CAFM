@@ -423,6 +423,16 @@
       "4": "Equipment Tools",
       "5": "Safety Isolation",
       "6": "Emergency"
+    },
+    "work_permit_work_type": {
+      "1": "Hot Work",
+      "2": "Confined Space Entry",
+      "3": "Working at Heights",
+      "4": "Electrical Work",
+      "5": "Excavation",
+      "6": "Chemical Handling",
+      "7": "Heavy Lifting",
+      "8": "General Maintenance"
     }
   }
 }

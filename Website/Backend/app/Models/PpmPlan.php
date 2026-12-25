@@ -218,4 +218,28 @@ class PpmPlan extends Model
     {
         return $this->belongsTo(User::class, 'updated_by')->withTrashed();
     }
+
+    /**
+     * CLS-06: false for a machine plan by running hours only, or every N (more than one) of its
+     * frequency: there the frequency is only a unit and says nothing about how often it runs.
+     */
+    public function runsAtItsFrequency(): bool
+    {
+        return $this->calendar_every === null
+            ? $this->hours_interval === null
+            : (int) $this->calendar_every === 1;
+    }
+
+    /**
+     * The same rule for a query.
+     *
+     * @param  Builder<PpmPlan>  $query
+     * @return Builder<PpmPlan>
+     */
+    public function scopeRunningAtTheirFrequency(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $plans) => $plans
+            ->where('ppm_plans.calendar_every', 1)
+            ->orWhere(fn (Builder $classic) => $classic->whereNull('ppm_plans.calendar_every')->whereNull('ppm_plans.hours_interval')));
+    }
 }

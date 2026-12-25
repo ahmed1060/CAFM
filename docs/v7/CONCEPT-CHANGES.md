@@ -38,6 +38,8 @@ A work order In progress or On hold ─> the machine shows Under maintenance ─
 | [IC-9](#ic-9) | The machine's ID | 23 Dec 2026 | 🟢 |
 | [IC-10](#ic-10) | Who may use the mobile app | 22 Dec 2026 | 🟢 |
 | [IC-11](#ic-11) | Which machines a client may put on a request | 24 Dec 2026 | 🟢 |
+| [IC-13](#ic-13) | How often a checklist runs (whole system, Facility too) | 25 Dec 2026 | 🟢 |
+| [IC-14](#ic-14) | The type of a work permit (whole system, Facility too) | 25 Dec 2026 | 🟢 |
 | [IC-15](#ic-15) | Where the names of statuses and types come from | 25 Dec 2026 | 🟢 |
 
 ---
@@ -220,6 +222,46 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 **Where.** `MachineOnRequestGuard::industrialOnly` and `assertClientMayPick` (the client is the `client_user` role); `/assets/options` (its `meta.industrial_only`) and `/assets/lookup`; `CorrectiveWorkOrderController` store and update; `RequestMachineController`; the web `DetailInputs.tsx`; the app's `MachineRules.showsPicker`.
 
 **Going back.** Make `industrialOnly()` return false: the client picks any asset again, as in IC-6.
+
+<a id="ic-13"></a>
+## IC-13 · How often a checklist runs
+
+(IC-12 is on the incidents branch, `claude/v7-incident-types-links`.)
+
+**Changed** 25 Dec 2026 (fix plan 2.B step 2, CLS-06; owner, Moez: "ابدأ بالأربعة"). 🟢 **This one is for the whole system, Facility too.**
+
+**Before.** A frequency was asked for twice: on the checklist and on the PPM plan. Only the plan's was used. A Monthly checklist on a Weekly plan ran weekly, and its screen still said Monthly.
+
+**Now.** Only the **plan** has a frequency. A checklist **shows** the frequency of the plans that use it, one or several, or "Not on a plan". A machine plan shows its own interval ("500 h", "6 months"): its frequency is only the unit of its calendar limit, so the filter and the cards count it only when that limit is every 1. The filter, the cards and the exports go by the same thing, counting only plans the user may see.
+
+**What a Facility user will notice.** No Frequency field on the checklist form or in its Excel template. The list may show another frequency than before, because it is now the one that really runs. A checklist on no plan shows none.
+
+**Why.** Two values for one thing, one of them ignored, told people the wrong schedule.
+
+**Data.** The old value stays in `ppm_checklists.frequency` and is no longer read; new checklists leave it empty. An older client that still sends a frequency is answered as before, and the value is ignored. An Excel file made from the old template, with its Frequency column, still imports.
+
+**Where.** `Checklist::planFrequencies()` and `planSchedules()`; `PpmPlan::runsAtItsFrequency()`; `ChecklistResource` (`schedules`, `frequencies`, and `frequency` when there is exactly one); `ChecklistController`; the checklist template, import and exports; the web `ChecklistFrequencies.tsx`; migration `2026_12_25_110000_make_checklist_frequency_nullable`. The other half of CLS-06 (a plan's assets must match its checklists' categories) was done in Phase 1: `PpmPlanSiteLinks::assertAssetsCovered`.
+
+**Going back.** Revert the branch and roll the migration back: a checklist saved without a frequency takes the most frequent of its plans, or Monthly when it has none.
+
+<a id="ic-14"></a>
+## IC-14 · The type of a work permit
+
+**Changed** 25 Dec 2026 (fix plan 2.B step 3, CLS-07; owner, Moez: "ابدأ بالأربعة"). 🟢 **This one is for the whole system, Facility too.**
+
+**Before.** The kind of work a permit covers (Hot Work, Confined Space Entry…) was kept on each of its **tasks**, and only the tasks' Excel import could set it. No screen showed it. The permit itself had a "safety category" that mixes when (Pre Work, Post Work) with what (Emergency).
+
+**Now.** The **permit** has a type, one of eight: Hot Work, Confined Space Entry, Working at Heights, Electrical Work, Excavation, Chemical Handling, Heavy Lifting, General Maintenance. The web form asks for it on a new permit; the list, the filter, the details page, the Excel template and the exports carry it. The safety category stays as a second, separate label.
+
+**What a Facility user will notice.** One more required field on a new permit, a Permit Type column and filter, and the type in place of the fixed "per work" badge on the details page. An old permit without a type says "Not set" and can still be edited without choosing one.
+
+**Why.** The permit type is what a safety officer looks for first, and one permit covers one kind of work.
+
+**Data.** An old permit says "Not set" until someone picks its type. Its tasks can't tell: on the live data their `work_type` holds an asset category's id, because the old form offered categories under the label "Work type" (found on a copy, 25 Dec). The tasks keep what they have. The API doesn't require the type, so an older client still saves; a value outside the eight is refused. An old Excel file without the column still imports.
+
+**Where.** `work_permits.work_type` (`WorkPermitWorkTypeEnum`); the permit requests, resource, counts, template, import and exports; the names come from the `work_permit_work_type` list (IC-15); the web `WorkPermitForm.tsx`, `PermitTypeBadge.tsx`, `WorkPermitFilters.tsx`; migration `2026_12_25_120000_add_work_type_to_work_permits`. The other half of CLS-07 (assets linked by hand are checked against the site and kept on the next edit) was done in Phase 1: `WorkPermitService::resyncAssetsKeepingManual`.
+
+**Going back.** Revert the branch and roll the migration back: the column goes, with the types chosen since. The tasks' own types are untouched.
 
 <a id="ic-15"></a>
 ## IC-15 · Where the names of statuses and types come from

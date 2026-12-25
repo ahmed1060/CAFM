@@ -37,7 +37,6 @@ export default function PPMChecklistForm({
     defaultValues: {
       name: { en: "", ar: "" },
       description: "",
-      frequency: 0,
       duration: 0,
       asset_assignment_type: "category",
       category_id: null,
@@ -91,7 +90,6 @@ export default function PPMChecklistForm({
       reset({
         name: checklist.name,
         description: checklist.description || "",
-        frequency: checklist.frequency,
         duration: numericDuration,
         asset_assignment_type: checklist.asset_id ? "specific" : "category",
         category_id: catId ?? null,
@@ -127,7 +125,6 @@ export default function PPMChecklistForm({
       ppm_plan_id: ppmPlanId,
       category_id: data.category_id,
       name: data.name,
-      frequency: data.frequency,
       duration: data.duration ? `${data.duration} minutes` : undefined,
       safety_notes: data.safety_notes,
       description: data.description,

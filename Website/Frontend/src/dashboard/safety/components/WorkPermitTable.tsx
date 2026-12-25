@@ -16,6 +16,7 @@ import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { Tooltip } from "@/core/components/ui/tooltip";
 import { a11yLabel } from "@/core/utils/a11y";
+import PermitTypeBadge from "./PermitTypeBadge";
 import { enumLabel } from "@/core/utils/enumLabels";
 
 export default function WorkPermitTable({
@@ -89,6 +90,11 @@ export default function WorkPermitTable({
           ) : null}
         </VStack>
       ),
+    },
+    {
+      id: "permit_type",
+      name: t("work_permit.permit_type.label"),
+      render: (item) => <PermitTypeBadge permit={item} />,
     },
     {
       id: "category",

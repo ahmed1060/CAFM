@@ -27,6 +27,18 @@ export const classificationMap: Record<
   7: { name: "near_miss", color: "yellow" },
 };
 
+/** CLS-07: what kind of work a permit covers (WorkPermitWorkTypeEnum on the server). */
+export const permitTypeOptions = labelled("work_permit_work_type", [
+  { value: 1, label: "Hot Work" },
+  { value: 2, label: "Confined Space Entry" },
+  { value: 3, label: "Working at Heights" },
+  { value: 4, label: "Electrical Work" },
+  { value: 5, label: "Excavation" },
+  { value: 6, label: "Chemical Handling" },
+  { value: 7, label: "Heavy Lifting" },
+  { value: 8, label: "General Maintenance" },
+]);
+
 export const safetyCategoryOptions = labelled("safety_category", [
   { value: 1, label: "Pre Work", color: "blue" },
   { value: 2, label: "Active Work", color: "green" },

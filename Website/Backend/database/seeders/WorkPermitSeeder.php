@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\SafetyCategoryEnum;
+use App\Enums\WorkPermitWorkTypeEnum;
 use App\Models\Site;
 use App\Models\WorkPermit;
 
@@ -82,6 +83,7 @@ class WorkPermitSeeder extends DemoSeeder
             [
                 'checklist_number' => 'SCL-009',
                 'name' => 'Lockout/Tagout Verification',
+                'work_type' => WorkPermitWorkTypeEnum::ELECTRICAL_WORK,
                 'description' => 'Verify all energy sources are properly isolated and locked out before work begins.',
                 'category' => SafetyCategoryEnum::SAFETY_ISOLATION,
                 'mandatory' => true,
@@ -111,7 +113,7 @@ class WorkPermitSeeder extends DemoSeeder
         ];
 
         foreach ($permits as $permit) {
-            WorkPermit::create(array_merge($permit, [
+            WorkPermit::create(array_merge(['work_type' => WorkPermitWorkTypeEnum::GENERAL_MAINTENANCE], $permit, [
                 'site_id' => $siteId,
                 'last_updated' => now(),
             ]));
