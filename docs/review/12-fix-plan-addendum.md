@@ -405,16 +405,18 @@ No addendum finding belongs to Phase 3. Its prerequisites from this plan:
 
 ## 6. Tracking checklist (all 74 findings)
 
+Checked 24 Dec 2026 on `v2` 396df9c: 1.A to 1.H are closed by P1-03 and P1-18 to P1-42 (see `docs/v2/PHASE-1.md`). 1.I needs the V2 production server (owner); 2.A to 2.D are Phase 2.
+
 | Workstream | Findings |
 |---|---|
-| 1.A | [~] Seeded roles aligned with production (owner request; lists done for all 5 roles; non-destructive seeder still to do) · [~] CLS-01 (server done in P1-18; Roles screen in Track B) · [~] FRM-01 (server done in P1-18) · [~] WO-03 (server done in P1-19; forms in Track B) · [~] FRM-02 (server done in P1-19) · [x] INT-01 |
-| 1.B | [ ] FRM-03 · [ ] FRM-04 · [ ] FRM-05 · [ ] FRM-07 · [ ] FRM-08 · [ ] FRM-09 · [ ] FRM-10 · [ ] FRM-11 · [ ] FRM-12 · [ ] FRM-13 · [ ] FRM-20 · [ ] FRM-21 · [ ] FRM-24 · [ ] FRM-25 |
-| 1.C | [ ] WO-02 · [ ] WO-04 · [ ] FRM-26 · [ ] WO-05 · [ ] INT-10 · [x] WO-07 · [x] WO-09 · [ ] INT-08 · [ ] WO-06 · [ ] WO-01 · [ ] CLS-03 |
-| 1.D | [ ] PPM department (new) · [ ] CLS-02 · [ ] CLS-04 · [ ] INT-06 · [ ] FRM-14 · [ ] WO-08 · [ ] FRM-16 |
-| 1.E | [x] INT-17 (P1-07 foundation) · [ ] INT-02 · [ ] INT-03 · [ ] INT-25 · [ ] INT-13 · [ ] INT-14 · [ ] INT-15 · [ ] INT-21 |
-| 1.F | [ ] INT-04 · [ ] INT-05 · [ ] INT-07 · [ ] INT-09 · [ ] INT-11 · [ ] INT-12 · [ ] INT-16 · [ ] CLS-08 · [ ] INT-18 · [ ] INT-19 · [ ] INT-22 · [ ] INT-23 · [x] INT-24 |
-| 1.G | [ ] FRM-06 · [ ] FRM-15 · [ ] FRM-17 · [ ] FRM-18 · [ ] FRM-19 · [ ] FRM-22 · [ ] FRM-23 |
-| 1.H | [ ] CLS-11 · [ ] CLS-13 · [ ] WO-10 |
+| 1.A | [x] Seeded roles aligned with production (owner request; non-destructive seeder in P1-03) · [x] CLS-01 (P1-18) · [x] FRM-01 (P1-18) · [x] WO-03 (P1-19) · [x] FRM-02 (P1-19) · [x] INT-01 |
+| 1.B | [x] FRM-03 · [x] FRM-04 · [x] FRM-05 · [x] FRM-07 · [x] FRM-08 · [x] FRM-09 · [x] FRM-10 · [x] FRM-11 · [x] FRM-12 · [x] FRM-13 · [x] FRM-20 · [x] FRM-21 · [x] FRM-24 · [x] FRM-25 |
+| 1.C | [x] WO-02 · [x] WO-04 · [x] FRM-26 · [x] WO-05 · [x] INT-10 · [x] WO-07 · [x] WO-09 · [x] INT-08 · [x] WO-06 · [x] WO-01 · [x] CLS-03 |
+| 1.D | [x] PPM department (new) · [x] CLS-02 · [x] CLS-04 · [x] INT-06 · [x] FRM-14 · [x] WO-08 · [x] FRM-16 |
+| 1.E | [x] INT-17 (P1-07 foundation) · [x] INT-02 · [x] INT-03 · [x] INT-25 · [x] INT-13 · [x] INT-14 · [x] INT-15 · [x] INT-21 |
+| 1.F | [x] INT-04 · [x] INT-05 · [x] INT-07 · [x] INT-09 · [x] INT-11 · [x] INT-12 · [x] INT-16 · [x] CLS-08 · [x] INT-18 · [x] INT-19 · [x] INT-22 · [x] INT-23 · [x] INT-24 |
+| 1.G | [x] FRM-06 · [x] FRM-15 · [x] FRM-17 · [x] FRM-18 · [x] FRM-19 · [x] FRM-22 · [x] FRM-23 |
+| 1.H | [x] CLS-11 · [x] CLS-13 · [x] WO-10 |
 | 1.I | [ ] PROD-08 own repo, pipeline and accounts · [ ] PROD-02 PHP only via index.php · [ ] PROD-01 no public phpMyAdmin · [ ] PROD-05 real client IPs · [ ] PROD-06 TLS and Cloudflare-only access · [ ] PROD-09 backups · [ ] PROD-07 one queue consumer |
 | 2.A | [x] CLS-12 (`claude/v7-enums-from-api`, on `v7-industrial`; app not tested on a device) · [ ] INT-20 |
 | 2.B | [ ] CLS-05 · [ ] CLS-06 · [ ] CLS-07 (both built on `claude/v7-checklists-permits`; its PR waits for the upgrade on the laptop) |
