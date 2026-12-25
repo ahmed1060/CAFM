@@ -1,6 +1,6 @@
 # Warehouse (step 5.1): design for review
 
-Status: **draft for Moez, 2026-12-25. Nothing is built.** Building starts after Q1 to Q6 are answered and after Laravel 12 (step 4.3), as `docs/STEPS.md` says.
+Status: **approved by Moez, 2026-12-25, with the recommendation on each of Q1 to Q6. Nothing is built yet.** Building starts after Laravel 12 (step 4.5), as `docs/STEPS.md` says.
 
 ## Goal and how we check it
 
@@ -63,16 +63,16 @@ A part whose stock is **unknown** can be issued without touching a number, as to
 
 Purchase orders with their own approval, prices and stock value, barcode labels, stock for Facility.
 
-## Questions for Moez
+## Decisions (Moez, 2026-12-25)
 
-| # | Question | Recommendation |
+| # | Question | Decision |
 |---|---|---|
 | **Q1** | **Who is the warehouse keeper?** | A new role, **Store Keeper**, tied to its site(s), on the web. It holds three new permissions: see stock, receive and issue, count. On a site with no keeper, you give the same permissions to the supervisor on the Roles screen; no code change |
 | **Q2** | **May the person who approves also issue?** | Yes where there is no keeper. Where there is one, the approver loses the issue step: the two signatures are the point |
 | **Q3** | **One store per site, or several?** | One per site, with a shelf location. Several stores in one site can be added later without changing the movements |
 | **Q4** | **Issue more than the stock shows?** | No. The keeper counts first, with a reason, then issues. Otherwise the number stops meaning anything |
 | **Q5** | **Who is told about a reorder?** | The keeper and the site manager, once when the part falls to its minimum, and again only after it was refilled |
-| **Q6** | **Who may correct a count?** | The keeper, with a reason. A change over a limit you choose waits for the site manager. Start without a limit |
+| **Q6** | **Who may correct a count?** | The keeper, with a reason. No limit to start with; later, a change over a limit can wait for the site manager |
 
 ## Needed from the client
 

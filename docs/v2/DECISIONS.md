@@ -109,4 +109,4 @@ Source: the review conversation and documents of 23 Nov – 10 Dec 2026 (`PROJEC
   - what happens when several thresholds are missed
   - job-specific permits and who approves them
   - how live machine data is read
-  - who the warehouse keeper is
+  - who the warehouse keeper is: **decided 25 Dec 2026** (Moez), a new Store Keeper role; see `docs/v7/WAREHOUSE-DESIGN.md`
