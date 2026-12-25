@@ -90,7 +90,7 @@
     },
     "create": {
       "header": {
-        "title": "أنشاء طلب عمل جديد",
+        "title": "إنشاء طلب عمل جديد",
         "description": "تقديم طلب صيانة تصحيحية جديد",
         "back_button": "الرجوع للطلبات"
       },
@@ -165,6 +165,7 @@
     },
     "details": {
       "not_available": "غير متوفر",
+      "request_details": "بيانات الطلب",
       "assignment_timeline": "التعيين والتوقيت",
       "not_assigned": "غير معين",
       "status_history": "سجل الحالات",

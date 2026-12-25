@@ -1,58 +1,60 @@
-import { HStack } from "@chakra-ui/react";
+import { HStack, SkipNavLink, VisuallyHidden } from "@chakra-ui/react";
+import { useTranslation } from "react-i18next";
 import MainContent from "../components/layout/MainContent";
 import Sidebar from "../components/layout/Sidebar/Sidebar";
 import { useEffect } from "react";
 import { useLocation } from "react-router";
 import { useEnumCatalog } from "../hooks/useEnumCatalog";
 
+/** The names are in translation.json, under "page_titles". */
 const titles: Record<string, string> = {
-  "/": "Dashboard",
-  "/dashboard": "Dashboard",
-  "/analytics": "Analytics",
-  "/clients": "Clients",
-  "/sites": "Sites",
-  "/assets": "Assets",
-  "/open-ppms": "Open PPMs",
-  "/ppms": "PPMs",
-  "/ppms/checklist": "PPMs Checklist",
-  "/settings/general": "General Settings",
-  "/settings/configuration": "Configuration",
-  "/settings/departments": "Departments",
-  "/roles": "Roles",
-  "/safety": "Safety",
-  "/safety/incidents": "Incidents",
-  "/users": "Users",
-  "/corrective-requests/pending_assignment": "Pending Assignment",
-  "/corrective-requests/open_requests": "Open Requests",
-  "/corrective-requests/inprogress": "In Progress",
-  "/corrective-requests/pending_review": "Pending Review",
-  "/corrective-requests/reassigned": "Reassigned",
-  "/corrective-requests/on_hold": "On Hold",
-  "/corrective-requests/closed": "Closed",
-  "/corrective-requests/overdue": "Corrective Requests",
+  "/": "dashboard",
+  "/dashboard": "dashboard",
+  "/analytics": "analytics",
+  "/clients": "clients",
+  "/sites": "sites",
+  "/assets": "assets",
+  "/open-ppms": "open_ppms",
+  "/ppms": "ppms",
+  "/ppms/checklist": "ppms_checklist",
+  "/settings/general": "general_settings",
+  "/settings/configuration": "configuration",
+  "/settings/departments": "departments",
+  "/roles": "roles",
+  "/safety": "safety",
+  "/safety/incidents": "incidents",
+  "/users": "users",
+  "/corrective-requests/pending_assignment": "pending_assignment",
+  "/corrective-requests/open_requests": "open_requests",
+  "/corrective-requests/inprogress": "in_progress",
+  "/corrective-requests/pending_review": "pending_review",
+  "/corrective-requests/reassigned": "reassigned",
+  "/corrective-requests/on_hold": "on_hold",
+  "/corrective-requests/closed": "closed",
+  "/corrective-requests/overdue": "corrective_requests",
 };
 
 export default function MainLayout() {
+  const { t } = useTranslation();
   const location = useLocation();
   useEnumCatalog();
 
+  const matchedRoute = Object.keys(titles).find(
+    (path) =>
+      location.pathname === path || location.pathname.startsWith(path + "/"),
+  );
+  const key = titles[location.pathname] ?? (matchedRoute && titles[matchedRoute]);
+  const page = key ? t(`page_titles.${key}`) : "";
+
   useEffect(() => {
-    const matchedRoute = Object.keys(titles).find(
-      (path) =>
-        location.pathname === path || location.pathname.startsWith(path + "/"),
-    );
-
-
-    document.title =
-      titles[location.pathname] !== undefined
-        ? "Tameer | " + titles[location.pathname]
-        : matchedRoute
-          ? "Tameer | " + titles[matchedRoute]
-          : "Tameer";
-  }, [location.pathname]);
+    document.title = page ? `Tameer | ${page}` : "Tameer";
+  }, [page]);
 
   return (
     <HStack alignItems="flex-start" gap={0}>
+      <SkipNavLink id="main">{t("a11y.skip_to_content")}</SkipNavLink>
+      {/* Read out when the page changes: nothing else says so in a single-page app. */}
+      <VisuallyHidden role="status">{page}</VisuallyHidden>
       <Sidebar />
       <MainContent />
     </HStack>

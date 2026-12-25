@@ -8,7 +8,7 @@ export const sidebarRecipe = defineSlotRecipe({
       width: "320px",
       height: "100vh",
       backgroundColor: "white",
-      borderRightWidth: "1px",
+      borderInlineEndWidth: "1px",
       borderColor: "gray.200",
       pos: "fixed",
       display: "flex",
@@ -19,10 +19,15 @@ export const sidebarRecipe = defineSlotRecipe({
         width: "100%",
         height: "100%",
         transform: "translateX(-100%)",
-        transition: "transform 0.3s ease",
+        // Closed, it is out of the tab order and not read out (A11Y-04).
+        visibility: "hidden",
+        transition: "transform 0.3s ease, visibility 0.3s",
       },
       "&.open": {
         transform: "translateX(0)",
+        visibility: "visible",
+        // Visible at once, or the focus cannot move into it.
+        transition: "transform 0.3s ease, visibility 0s",
       },
     },
 
@@ -52,9 +57,9 @@ export const sidebarRecipe = defineSlotRecipe({
       color: "gray.700",
       "&.active": {
         backgroundColor: "blue.100",
-        color: "blue.600",
+        color: "blue.700",
         "& *": {
-          color: "blue.600",
+          color: "blue.700",
         },
       },
     },
@@ -62,7 +67,7 @@ export const sidebarRecipe = defineSlotRecipe({
     footer: {
       padding: "4",
       borderTopWidth: "1px",
-      borderRightWidth: "1px",
+      borderInlineEndWidth: "1px",
       borderColor: "gray.200",
     },
   },

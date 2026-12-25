@@ -64,7 +64,7 @@ export default function RecentActivity() {
                     </Text>
                   </Box>
                 </HStack>
-                <Text fontSize="xs" color="fg.muted" textAlign="right">
+                <Text fontSize="xs" color="fg.muted" textAlign="end">
                   {item.created_at || "- - -"}
                 </Text>
               </Flex>

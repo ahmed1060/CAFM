@@ -25,7 +25,7 @@ export const DetailRow = ({
       </Text>
       <Skeleton loading={isLoading}>
         <Text fontWeight="medium" fontSize={fontSize} color={color}>
-          {value || "—"}
+          <bdi>{value || "—"}</bdi>
         </Text>
       </Skeleton>
     </HStack>

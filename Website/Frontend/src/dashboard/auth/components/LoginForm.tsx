@@ -57,6 +57,7 @@ const LoginForm = () => {
           >
             <Input
               type="email"
+              autoComplete="username"
               placeholder="name@company.com"
               {...register("email", { required: t("login.email_required") })}
             />
@@ -67,6 +68,7 @@ const LoginForm = () => {
             invalid={!!errors.password}
           >
             <PasswordInput
+              autoComplete="current-password"
               placeholder={t("login.password_placeholder")}
               {...register("password", { required: t("login.password_required") })}
             />

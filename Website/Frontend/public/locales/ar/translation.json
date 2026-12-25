@@ -84,7 +84,8 @@
     "show_less": "عرض أقل",
     "show_more": "عرض المزيد",
     "import": "استيراد",
-    "logout": "تسجيل الخروج"
+    "logout": "تسجيل الخروج",
+    "confirm": "تأكيد"
   },
   "errors": {
     "failed_to_load": "فشل تحميل البيانات. يرجى المحاولة مرة أخرى.",
@@ -348,7 +349,9 @@
     "next": "التالي",
     "remove": "إزالة",
     "notifications": "الإشعارات",
-    "settings": "الإعدادات"
+    "settings": "الإعدادات",
+    "main_menu": "القائمة الرئيسية",
+    "skip_to_content": "الانتقال إلى المحتوى"
   },
   "enums": {
     "site_domain": {
@@ -496,5 +499,30 @@
     "supervisor": "لوحة المشرف",
     "technician": "لوحة الفني",
     "client_user": "لوحة العميل"
+  },
+  "page_titles": {
+    "dashboard": "لوحة التحكم",
+    "analytics": "التحليلات",
+    "clients": "العملاء",
+    "sites": "المواقع",
+    "assets": "الأصول",
+    "open_ppms": "مهام الصيانة الدورية المفتوحة",
+    "ppms": "خطط الصيانة الدورية",
+    "ppms_checklist": "قوائم فحص الصيانة الدورية",
+    "general_settings": "الإعدادات العامة",
+    "configuration": "إعدادات النظام",
+    "departments": "الأقسام",
+    "roles": "الأدوار",
+    "safety": "السلامة",
+    "incidents": "الحوادث",
+    "users": "المستخدمون",
+    "pending_assignment": "بانتظار التعيين",
+    "open_requests": "الطلبات المفتوحة",
+    "in_progress": "قيد التنفيذ",
+    "pending_review": "بانتظار المراجعة",
+    "reassigned": "أعيد تعيينه",
+    "on_hold": "معلّق",
+    "closed": "مغلق",
+    "corrective_requests": "الطلبات التصحيحية"
   }
 }

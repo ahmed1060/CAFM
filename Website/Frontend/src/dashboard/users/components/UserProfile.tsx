@@ -64,7 +64,7 @@ export function UserProfile() {
             gap={6}>
             <Box>
               <Flex align="center" gap={1.5} mb={1}>
-                <Icon as={LuMail} color="gray.400" boxSize={4} />
+                <Icon as={LuMail} color="gray.500" boxSize={4} />
                 <Text fontSize="sm" color="gray.500">
                   {t("view_user.profile.email")}
                 </Text>
@@ -76,19 +76,19 @@ export function UserProfile() {
 
             <Box>
               <Flex align="center" gap={1.5} mb={1}>
-                <Icon as={LuPhone} color="gray.400" boxSize={4} />
+                <Icon as={LuPhone} color="gray.500" boxSize={4} />
                 <Text fontSize="sm" color="gray.500">
                   {t("view_user.profile.phone")}
                 </Text>
               </Flex>
               <Text fontSize="sm" fontWeight="bold" color="gray.800">
-                {user?.phone || "- - -"}
+                <bdi>{user?.phone || "- - -"}</bdi>
               </Text>
             </Box>
 
             <Box>
               <Flex align="center" gap={1.5} mb={1}>
-                <Icon as={LuShield} color="gray.400" boxSize={4} />
+                <Icon as={LuShield} color="gray.500" boxSize={4} />
                 <Text fontSize="sm" color="gray.500">
                   {t("view_user.profile.role")}
                 </Text>

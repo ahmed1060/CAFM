@@ -41,7 +41,7 @@ export const MainInfoSection = ({
       <SimpleGrid columns={{ base: 1, md: 2 }} gap={10}>
         <GridItem>
           <VStack alignItems="stretch" gap="4">
-            <Heading size="md">{t("corrective.create.header.title")}</Heading>
+            <Heading size="md">{t("corrective.details.request_details")}</Heading>
             <VStack alignItems="stretch" gap="3">
               {/* The department is the type, with its category (P1-31, contract C3);
                   older records show their type. */}

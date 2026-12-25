@@ -77,7 +77,7 @@ export default function UsersProfileTable({
     {
       id: "contact",
       name: t("table.contact"),
-      render: (user) => <Text>{user.phone || "_ _ _"}</Text>,
+      render: (user) => <Text><bdi>{user.phone || "_ _ _"}</bdi></Text>,
     },
     {
       id: "role",
