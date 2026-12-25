@@ -111,22 +111,6 @@ const OTPPage = () => {
                 {t("otp.enabled")}
               </Text>
             </Box>
-            <Box>
-              <Text fontWeight="bold" fontSize="2xl">
-                AES-256
-              </Text>
-              <Text fontSize="xs" color="whiteAlpha.800">
-                {t("otp.encryption")}
-              </Text>
-            </Box>
-            <Box>
-              <Text fontWeight="bold" fontSize="2xl">
-                ISO
-              </Text>
-              <Text fontSize="xs" color="whiteAlpha.800">
-                {t("otp.compliant")}
-              </Text>
-            </Box>
           </HStack>
         </Stack>
       </Box>

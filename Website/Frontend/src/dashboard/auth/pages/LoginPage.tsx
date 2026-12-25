@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 import {
-  Badge,
   Box,
   Container,
   Heading,
@@ -51,15 +50,6 @@ const LoginPage = () => {
           color="white"
           gap={4}
         >
-          <Badge
-            w="fit-content"
-            borderRadius="full"
-            px={3}
-            py={1}
-            bg="whiteAlpha.250"
-          >
-            {t("login.hero_badge")}
-          </Badge>
           <Heading size="2xl" lineHeight="1.1">
             {t("login.hero_title")}
           </Heading>
