@@ -100,8 +100,8 @@ Source: the review conversation and documents of 23 Nov – 10 Dec 2026 (`PROJEC
 ## Deferred (don't implement without a new decision)
 
 - AI drafting of maintenance rules: provider, cost, whether OEM manuals may be sent outside.
-- Pilot decisions:
-  - the pilot machine's asset ID
+- Pilot decisions (state of each one: `docs/v7/PILOT.md`):
+  - the pilot machine: **decided 25 Dec 2026** (Moez), the can seamer
   - the counter behind each rule
   - the OEM anchor and reset behaviour
   - the deadline after a threshold is crossed

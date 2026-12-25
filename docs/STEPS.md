@@ -36,7 +36,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 4.5 | Laravel 12 and dependency clean-up | | CI green, no open High advisory | To do |
 | **5** | **The rest of Phase 3** | One pull request each | | To do |
 | 5.1 | Warehouse: stock, issue and receive, reorder, the keeper's role | | Design approved, then built | Design approved by Moez, 25 Dec 2026 (`docs/v7/WAREHOUSE-DESIGN.md`); built after 4.5 |
-| 5.2 | Pilot machine set up | | The pilot decisions in `DECISIONS.md` ("Deferred") are taken | To do |
+| 5.2 | Pilot machine set up | | The pilot decisions in `DECISIONS.md` ("Deferred") are taken | Machine chosen by Moez, 25 Dec 2026, and rehearsed on the laptop (`docs/v7/PILOT.md`); needs the plant's answers and step 3 |
 | 5.3 | Audit log (P8) | | Scope written, then built | To do |
 | **6** | **The full test** | Development server, phones | Every role, web and mobile, and the upgrade on a fresh copy of the live data; signed by name and date | To do |
 | **7** | **Production** | Owner | `RELEASE-MANUAL.md`, step by step | To do |
@@ -78,4 +78,4 @@ Laravel 12 comes before the warehouse because it touches the whole backend: the 
 | The company network | Steps 2, 3.2 and 6: the development server is reachable only from there |
 | A phone with the newest build | The mobile checks in 2.1 and 6 |
 | Moez or Arafa | Signing, merging code into `v2`, merging into `main`, clearing old rows on the live database (PR 117) |
-| A decision | Shared tables (1.5), the pilot machine (5.2) |
+| A decision | Shared tables (1.5) |
