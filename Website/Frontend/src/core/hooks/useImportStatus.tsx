@@ -11,12 +11,16 @@ import importBatchesApi, {
   type ImportRowMessage,
 } from "../api/importBatches.api";
 
+/** Rows imported earlier are counted in one line above the table: they are not errors. */
+const isError = (row: ImportRowMessage) => row.kind !== "already_imported";
+
 export const useImportStatus = () => {
   const { t, i18n } = useTranslation();
   const { user, isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
   const [importErrors, setImportErrors] = useState<ImportRowMessage[]>([]);
   const [errorCount, setErrorCount] = useState(0);
+  const [counts, setCounts] = useState({ created: 0, skipped: 0 });
   const [showErrorModal, setShowErrorModal] = useState(false);
 
   useEffect(() => {
@@ -45,6 +49,10 @@ export const useImportStatus = () => {
         if (result && result.error_count > 0) {
           setImportErrors(result.errors ?? []);
           setErrorCount(result.error_count);
+          setCounts({
+            created: result.created_count,
+            skipped: alreadyImported,
+          });
           setShowErrorModal(true);
           if (result.errors_truncated) {
             // The live message carries the first rows only; the rest come from the server.
@@ -119,6 +127,9 @@ export const useImportStatus = () => {
         <Text color="fg.muted" fontSize="sm">
           {t("import.results_description")}
         </Text>
+        {counts.skipped > 0 && (
+          <Text fontSize="sm">{t("import.done_with_skipped", counts)}</Text>
+        )}
         <Box
           maxH="400px"
           overflowY="auto"
@@ -138,7 +149,7 @@ export const useImportStatus = () => {
               </Table.Row>
             </Table.Header>
             <Table.Body>
-              {importErrors.map((err, i) => (
+              {importErrors.filter(isError).map((err, i) => (
                 <Table.Row key={i}>
                   <Table.Cell>
                     <Badge variant="outline" colorPalette="red">

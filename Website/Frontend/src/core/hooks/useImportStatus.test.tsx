@@ -59,6 +59,7 @@ describe("useImportStatus", () => {
         errors: [
           { row: 2, message: "First row" },
           { row: 3, message: "Second row" },
+          { row: 4, message: "Old rows", kind: "already_imported", count: 5 },
         ],
       },
     });
@@ -67,6 +68,7 @@ describe("useImportStatus", () => {
       result: {
         created_count: 0,
         error_count: 2,
+        already_imported_count: 5,
         errors: [{ row: 2, message: "First row" }],
         errors_truncated: true,
       },
@@ -74,6 +76,11 @@ describe("useImportStatus", () => {
 
     expect(api.get).toHaveBeenCalledWith("u1");
     expect(await screen.findByText("Second row")).toBeTruthy();
+    // Rows imported earlier are one line above the table, not an error in it.
+    expect(screen.queryByText("Old rows")).toBeNull();
+    expect(
+      screen.getByText('import.done_with_skipped {"created":0,"skipped":5}'),
+    ).toBeTruthy();
   });
 
   it("reports rows imported earlier as skipped, not as errors", () => {
