@@ -37,7 +37,8 @@ Already one shape: `{message}`, with `errors` for a form, and `code` where the a
 | `pagination: {current_page, last_page, per_page, total}` | 5: `supervisor/tasks`, `supervisor/members`, `parts-catalog`, `assets/{id}/spare-parts`, `work-orders/{id}/part-options` |
 | `meta` without `last_page` | 4: the technicians lists |
 
-A list called without `page` returns every row.
+A list called without `page` returns the first 100 rows and `meta.total` (since Phase 1). Short lists that feed a
+drop-down (roles, permissions, service types, categories, production lines) return all their rows with no `meta`.
 
 ### Dates and times
 
@@ -59,7 +60,8 @@ The app sends `X-Client: mobile` but not its version. The server can't tell an o
 
 1. **Success:** `{data, message?, meta?}`. `data` is always there.
 2. **Error:** `{message, errors?, code?}` with a real 4xx or 5xx status.
-3. **Lists:** always in pages, `meta` with at least `current_page`, `last_page`, `per_page`, `total`; at most 100 rows a page.
+3. **Lists:** `meta` with at least `current_page`, `last_page`, `per_page`, `total`; at most 100 rows a page, as now.
+   Short drop-down lists stay whole, without `meta`.
 4. **A moment in time:** ISO 8601 with the offset, `2026-12-23T11:39:53+02:00`. A day stays `2026-12-23`. No written
    dates: the screen writes "2 days ago" in its own language.
 5. **Versions:** we stay on `/api/v1`; no `/api/v2`. The app sends `X-App-Version`. The server keeps the lowest version
@@ -84,9 +86,6 @@ The web is released together with the server, so its addresses can change in one
 | D | The addresses the app reads: new fields beside the old | No (old and new builds both work) |
 | E | The app reads the new fields; `scan-qr` gets a real status | Yes |
 | F | Raise the lowest version, then remove the old fields | No |
-
-A list that returns every row today (`page` missing) changes in B for the web and in F for the app, after its screens
-load page by page.
 
 ## To decide
 
