@@ -392,7 +392,8 @@ export default function IncidentForm({
                       onTypeChange(e.value);
                     }}
                     w="full">
-                    <SimpleGrid columns={{ base: 2, md: 3, lg: 5 }} gap={3}>
+                    {/* as many per row as fit: the longest names overlapped at five */}
+                    <SimpleGrid minChildWidth="10rem" gap={3}>
                       {incidentTypes.map((type) => (
                         <BaseRadioCard
                           w="full"
@@ -546,7 +547,7 @@ export default function IncidentForm({
 
             {/* time */}
             <BaseField
-              label={t("report_incident.fields.time")}
+              label={t("report_incident.fields.time") + "*"}
               error={errors.time?.message}>
               <Controller
                 rules={{

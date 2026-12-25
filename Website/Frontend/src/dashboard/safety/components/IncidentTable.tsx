@@ -157,7 +157,7 @@ export default function IncidentTable({
       name: t("incidents.table.date"),
       render: (item) => (
         <Text fontSize="sm">
-          {moment(item.created_at).format("YYYY-MM-DD , hh:mm A") || "- - - "}
+          {moment(item.occurred_at ?? item.created_at).format("YYYY-MM-DD , hh:mm A") || "- - - "}
         </Text>
       ),
     },

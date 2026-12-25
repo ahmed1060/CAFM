@@ -36,7 +36,7 @@ export default function IncidentClassificationField({ control, setValue, error }
     const differs = !!classification && classification !== String(carried);
     return (
       <BaseField
-        label={t("incidents.filters.classification")}
+        label={t("incidents.table.classification")}
         helperText={
           differs
             ? t("report_incident.hints.classification_differs", { classification: name(carried) })
@@ -67,7 +67,7 @@ export default function IncidentClassificationField({ control, setValue, error }
   }
 
   return (
-    <BaseField label={t("incidents.filters.classification") + "*"} error={error}>
+    <BaseField label={t("incidents.table.classification") + "*"} error={error}>
       <Controller
         control={control}
         name="classification_id"
