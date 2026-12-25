@@ -119,7 +119,7 @@ export default function Companies() {
       render: (item) => (
         <HStack alignItems="center">
           <FiPhone />
-          {item.contact_phone || "- - -"}
+          <bdi>{item.contact_phone || "- - -"}</bdi>
         </HStack>
       ),
     },

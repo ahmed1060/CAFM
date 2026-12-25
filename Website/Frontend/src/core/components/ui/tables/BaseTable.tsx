@@ -163,7 +163,7 @@ function TableRowInner<T>({
           whiteSpace="nowrap"
           {...column.props}
           position={column.id === "actions" ? "sticky" : "static"}
-          right={0}
+          insetEnd={0}
           bg={column.id === "actions" ? (isSelected ? "brand.50" : "bg") : ""}
           _dark={
             column.id === "actions"
@@ -344,6 +344,7 @@ export default function BaseTable<T extends { id: string | number }>({
         {!hideSearch && (
           <InputGroup flex="1" startElement={<LuSearch />}>
             <Input
+              aria-label={t("filters.search")}
               {...searchProps}
               placeholder={
                 searchPlaceholder ||
@@ -449,7 +450,7 @@ export default function BaseTable<T extends { id: string | number }>({
                         minW={"fit-content"}
                         whiteSpace="nowrap"
                         {...column.props}
-                        right={0}
+                        insetEnd={0}
                         textAlign={
                           column.id === "actions" ? "center" : "start"
                         }>

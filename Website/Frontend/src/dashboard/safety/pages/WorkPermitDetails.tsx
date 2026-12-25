@@ -116,7 +116,7 @@ export default function WorkPermitDetails() {
 
                   <ChakraHeading size="md">
                     {t("work_permit.details.checklist_items.optional")}
-                    <Badge ml={2}> {optionalTasks.length}</Badge>
+                    <Badge ms={2}> {optionalTasks.length}</Badge>
                   </ChakraHeading>
                   {optionalTasks.map((task, index) => (
                     <CheckListItem

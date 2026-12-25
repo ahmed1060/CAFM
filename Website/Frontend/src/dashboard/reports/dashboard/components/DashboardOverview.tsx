@@ -68,7 +68,7 @@ export default function DashboardOverview({
     },
     {
       bGLayer: 900,
-      bgColor: "brand.600",
+      bgColor: "brand.700",
       title: t("reports_dashboard.overview.open_ppms.title"),
       subtitle: t("reports_dashboard.overview.open_ppms.subtitle"),
       value: countsObject.open_ppms_pending ?? 0,

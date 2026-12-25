@@ -10,10 +10,10 @@ export const buttonRecipe = defineRecipe({
     variant: {
       solid: {
         className: "solid-button",
-        bg: "colorPalette.600",
+        bg: "colorPalette.700",
         color: "white",
         _hover: {
-          bg: "colorPalette.700",
+          bg: "colorPalette.800",
         },
       },
     },

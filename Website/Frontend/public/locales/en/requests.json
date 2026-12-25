@@ -165,6 +165,7 @@
     },
     "details": {
       "not_available": "N/A",
+      "request_details": "Request details",
       "assignment_timeline": "Assignment & Timeline",
       "not_assigned": "Not Assigned",
       "status_history": "Status History",

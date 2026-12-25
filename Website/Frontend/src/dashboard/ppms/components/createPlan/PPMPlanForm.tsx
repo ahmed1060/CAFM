@@ -981,7 +981,7 @@ export default function PPMPlanForm({
                             align="stretch"
                             gap={2.5}
                             overflowY="auto"
-                            pr={1}>
+                            pe={1}>
                             {checklistGroupedTasks.groups.length > 0 ? (
                               <>
                                 <VirtualizedList

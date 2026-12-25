@@ -77,7 +77,7 @@ export default function MachineCounterCard({ assetId, isIndustrial }: { assetId:
         {!isOwnCounter && (
           <Text fontSize="sm" color="gray.600">
             {t("industrial.counter.uses_machine")}{" "}
-            <Link to={`/assets/${info.machine.id}`}><Text as="span" color="brand.600" fontWeight="medium">
+            <Link to={`/assets/${info.machine.id}`}><Text as="span" color="brand.700" fontWeight="medium">
               {nameOf(info.machine.name, lang)} ⟶ {info.machine.serial_number}
             </Text></Link>
           </Text>
@@ -137,13 +137,13 @@ export default function MachineCounterCard({ assetId, isIndustrial }: { assetId:
                   {info.plans.map((p) => (
                     <Table.Row key={p.schedule_id}>
                       <Table.Cell whiteSpace="normal" minW="150px">
-                        <Link to={`/ppms/${p.plan.id}`}><Text fontWeight="medium" color="brand.600">{p.plan.plan_number}</Text></Link>
+                        <Link to={`/ppms/${p.plan.id}`}><Text fontWeight="medium" color="brand.700">{p.plan.plan_number}</Text></Link>
                         <Text fontSize="xs" color="gray.500">
                           {nameOf(p.plan.name, lang)}{p.asset.id !== info.machine.id ? ` · ${nameOf(p.asset.name, lang)}` : ""}
                         </Text>
                         {p.open_work_order && (
                           <Link to={`/open-ppms/${p.open_work_order.id}`}>
-                            <Text fontSize="xs" color="brand.600">{t("industrial.counter.open_ppm")}: {p.open_work_order.wo_number}</Text>
+                            <Text fontSize="xs" color="brand.700">{t("industrial.counter.open_ppm")}: {p.open_work_order.wo_number}</Text>
                           </Link>
                         )}
                       </Table.Cell>

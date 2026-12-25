@@ -140,6 +140,8 @@ const OTPForm = () => {
               {otpValues.map((value, index) => (
                 <Input
                   key={index}
+                  id={`otp-${index}`}
+                  aria-label={t("otp.digit", { number: index + 1, count: otpValues.length })}
                   ref={(el) => {
                     inputRefs.current[index] = el;
                   }}
@@ -182,13 +184,13 @@ const OTPForm = () => {
           <Text fontSize="sm" textAlign="center" color="gray.600">
             {t("otp.not_received")}{" "}
             {cooldown > 0 ? (
-              <Text as="span" color="gray.400" fontWeight="medium">
+              <Text as="span" color="gray.500" fontWeight="medium">
                 {t("otp.resend_in", { seconds: cooldown })}
               </Text>
             ) : (
               <Text
                 as="span"
-                color="brand.500"
+                color="brand.700"
                 fontWeight="medium"
                 cursor="pointer"
                 {...keyboardClick} onClick={handleResend}

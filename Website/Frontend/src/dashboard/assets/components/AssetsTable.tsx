@@ -119,7 +119,7 @@ export default function AssetsTable({
               }>
               <HStack>
                 <Icon
-                  color="brand.500"
+                  color="brand.700"
                   _hover={{ cursor: "pointer" }}
                   {...keyboardClick} onClick={() => {}}
                   size="md">

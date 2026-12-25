@@ -39,7 +39,7 @@ export default function TaskGroups() {
       title={
         <HStack justify="space-between" align="center" w="full">
           <HStack gap={2}>
-            <Icon as={LuLayers} size="md" color="brand.500" />
+            <Icon as={LuLayers} size="md" color="brand.700" />
             <VStack align="start" gap={0}>
               <Text fontSize="md" fontWeight="bold">
                 {t("settings:task_groups.title", {
@@ -75,7 +75,7 @@ export default function TaskGroups() {
               defaultValue: "No task groups found",
             })}
           </Text>
-          <Text fontSize="xs" color="gray.400" mt={1}>
+          <Text fontSize="xs" color="gray.500" mt={1}>
             {t("settings:task_groups.empty_desc", {
               defaultValue:
                 "Create your first task group to organize tasks in checklists.",
@@ -118,7 +118,7 @@ export default function TaskGroups() {
                 mt={3}
                 rounded="md"
               >
-                <HStack gap={3} pl={1}>
+                <HStack gap={3} ps={1}>
                   <Flex
                     rounded="full"
                     bg="brand.100"
@@ -127,7 +127,7 @@ export default function TaskGroups() {
                     align="center"
                     justify="center"
                   >
-                    <Icon as={LuLayers} size="sm" color="brand.600" />
+                    <Icon as={LuLayers} size="sm" color="brand.700" />
                   </Flex>
                   <VStack align="start" gap={0.5}>
                     <HStack gap={2}>
