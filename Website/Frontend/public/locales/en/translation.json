@@ -119,6 +119,9 @@
     "total_errors": "Total errors: {{count}}",
     "row": "Row {{count}}",
     "done_with_skipped": "{{created}} added. {{skipped}} were already imported earlier, so they were not added again.",
+    "processing": "Your file is being imported.",
+    "completed": "Import completed.",
+    "failed": "The import failed. Check the file and try again.",
     "failed_partly": "The import stopped after adding {{created}}. Upload the same file again to add the rest.",
     "download_template": "Download Template"
   },

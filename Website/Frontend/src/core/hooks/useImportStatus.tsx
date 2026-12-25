@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { isAxiosError } from "axios";
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
 import { useQueryClient } from "@tanstack/react-query";
 import { getEcho } from "../websocket/echoClient";
@@ -7,44 +8,73 @@ import BaseDialog from "../components/ui/dialogs/BaseDialog";
 import { Stack, Text, Box, Table, Badge } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import importBatchesApi, {
-  type ImportResult,
+  type ImportBatch,
   type ImportRowMessage,
 } from "../api/importBatches.api";
 
 /** Rows imported earlier are counted in one line above the table: they are not errors. */
 const isError = (row: ImportRowMessage) => row.kind !== "already_imported";
 
+/** How often an unfinished import is asked about: without live messages, and with them. */
+const CHECK_MS = 3_000;
+const LIVE_CHECK_MS = 15_000;
+const GIVE_UP_MS = 30 * 60_000;
+
+/** The lists an import changes, where their query keys don't follow its type. */
+const QUERY_KEYS: Record<string, string[]> = {
+  maintenance_tasks: ["checklists"],
+  work_permits: ["work-permits", "work-permits-stats"],
+  work_permit_tasks: ["work-permits", "work-permit-details"],
+  spare_parts: ["parts-catalog", "machine-spare-parts"],
+};
+const queryKeysOf = (type: string) => QUERY_KEYS[type] ?? [type, `${type}-stats`];
+
+/** The uuid in the answer to an upload that was queued as an import; undefined for any other. */
+function startedImport(answer: unknown): string | undefined {
+  return (answer as { data?: { import_batch?: { uuid?: string } } } | undefined)
+    ?.data?.import_batch?.uuid;
+}
+
 export const useImportStatus = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { user, isAuthenticated } = useAuth();
+  const userId = isAuthenticated ? user?.data?.id : undefined;
   const queryClient = useQueryClient();
   const [importErrors, setImportErrors] = useState<ImportRowMessage[]>([]);
   const [errorCount, setErrorCount] = useState(0);
   const [counts, setCounts] = useState({ created: 0, skipped: 0 });
   const [showErrorModal, setShowErrorModal] = useState(false);
 
-  useEffect(() => {
-    if (!isAuthenticated || !user) return;
+  // What was last shown for each import, so a live message and a check never show it twice.
+  const shown = useRef(new Map<string, string>());
+  // The imports sent from this page that haven't finished, with when each one started.
+  const waiting = useRef(new Map<string, number>());
+  const isLive = useRef(false);
 
-    const channelName = `import-batches.${user?.data?.id}`;
-    const echo = getEcho();
-    const channel = echo.private(channelName);
+  const showBatch = useCallback(
+    (batch: ImportBatch) => {
+      const last = shown.current.get(batch.uuid);
+      const status = batch.status === "pending" ? "processing" : batch.status;
+      if (last === status || last === "completed" || last === "failed") return;
+      shown.current.set(batch.uuid, status);
 
-    channel.listen(".ImportBatchUpdated", (payload: any) => {
-      const toastId = `import-${payload.import_batch.id}`;
+      const toastId = `import-${batch.uuid}`;
+      const refresh = () => {
+        for (const queryKey of queryKeysOf(batch.type)) {
+          queryClient.invalidateQueries({ queryKey: [queryKey] });
+        }
+      };
 
-      const localizedMessage =
-        payload?.message_i18n?.[i18n.language] || payload?.message;
-
-      if (payload.import_batch.status === "processing") {
+      if (status === "processing") {
         toaster.create({
           id: toastId,
           title: t("import.title"),
-          description: localizedMessage,
+          description: t("import.processing"),
           type: "loading",
         });
-      } else if (payload.import_batch.status === "completed") {
-        const result: ImportResult | undefined = payload.import_batch.result;
+      } else if (status === "completed") {
+        waiting.current.delete(batch.uuid);
+        const result = batch.result;
         const alreadyImported = result?.already_imported_count ?? 0;
         if (result && result.error_count > 0) {
           setImportErrors(result.errors ?? []);
@@ -57,8 +87,8 @@ export const useImportStatus = () => {
           if (result.errors_truncated) {
             // The live message carries the first rows only; the rest come from the server.
             importBatchesApi
-              .get(payload.import_batch.uuid)
-              .then((batch) => setImportErrors(batch.result?.errors ?? []))
+              .get(batch.uuid)
+              .then((full) => setImportErrors(full.result?.errors ?? []))
               .catch(() => undefined);
           }
           toaster.create({
@@ -79,42 +109,107 @@ export const useImportStatus = () => {
                     created: result?.created_count ?? 0,
                     skipped: alreadyImported,
                   })
-                : localizedMessage,
+                : t("import.completed"),
             type: "success",
           });
         }
-
-        // Invalidate relevant queries
-        queryClient.invalidateQueries({
-          queryKey: [payload.import_batch.type],
-        });
-        queryClient.invalidateQueries({
-          queryKey: [payload.import_batch.type + "-stats"],
-        });
-      } else if (payload.import_batch.status === "failed") {
-        const saved = payload.import_batch.result?.created_count ?? 0;
-        if (saved > 0) {
-          queryClient.invalidateQueries({
-            queryKey: [payload.import_batch.type],
-          });
-        }
+        refresh();
+      } else if (status === "failed") {
+        waiting.current.delete(batch.uuid);
+        const saved = batch.result?.created_count ?? 0;
+        if (saved > 0) refresh();
         toaster.create({
           id: toastId,
           title: t("import.title"),
           description:
             saved > 0
               ? t("import.failed_partly", { created: saved })
-              : localizedMessage,
+              : t("import.failed"),
           type: "error",
         });
       }
+    },
+    [queryClient, t],
+  );
+
+  useEffect(() => {
+    if (!userId) return;
+
+    const channelName = `import-batches.${userId}`;
+    let echo: ReturnType<typeof getEcho>;
+    try {
+      echo = getEcho();
+    } catch {
+      return; // No websocket: the checks below carry on.
+    }
+    const channel = echo.private(channelName);
+    channel.subscribed(() => {
+      isLive.current = true;
     });
+    channel.error(() => {
+      isLive.current = false;
+    });
+    channel.listen(
+      ".ImportBatchUpdated",
+      (payload: { import_batch: ImportBatch }) => showBatch(payload.import_batch),
+    );
 
     return () => {
+      isLive.current = false;
       channel.stopListening(".ImportBatchUpdated");
       echo.leave(channelName);
     };
-  }, [user, isAuthenticated, queryClient, t, i18n]);
+  }, [userId, showBatch]);
+
+  // The live message can be missed (its server is down, or the connection dropped), so every
+  // import sent from this page is also asked about until it ends: rarely while messages arrive.
+  useEffect(() => {
+    if (!userId) return;
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+
+    const schedule = () => {
+      if (stopped || timer !== undefined || waiting.current.size === 0) return;
+      timer = setTimeout(check, isLive.current ? LIVE_CHECK_MS : CHECK_MS);
+    };
+
+    const check = async () => {
+      await Promise.all(
+        [...waiting.current].map(async ([uuid, since]) => {
+          if (Date.now() - since > GIVE_UP_MS) {
+            waiting.current.delete(uuid);
+            return;
+          }
+          try {
+            const batch = await importBatchesApi.get(uuid);
+            if (!stopped) showBatch(batch);
+          } catch (error) {
+            // Not found or not allowed won't change; anything else is asked again.
+            const status = isAxiosError(error) ? error.response?.status : undefined;
+            if (status === 403 || status === 404) waiting.current.delete(uuid);
+          }
+        }),
+      );
+      timer = undefined;
+      schedule();
+    };
+
+    const unsubscribe = queryClient.getMutationCache().subscribe((event) => {
+      if (event.type !== "updated" || event.action.type !== "success") return;
+      const uuid = startedImport(event.action.data);
+      if (!uuid || waiting.current.has(uuid)) return;
+      waiting.current.set(uuid, Date.now());
+      schedule();
+    });
+    schedule();
+
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [userId, queryClient, showBatch]);
 
   const importStatusModal = (
     <BaseDialog
