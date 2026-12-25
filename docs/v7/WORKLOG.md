@@ -116,11 +116,11 @@ Moez, 25 Dec: the project's packages are installed and tried on his laptop only.
 
 | PR | Branch | Result | Date |
 |---|---|---|---|
-| Checklists' frequency and permits' type | `claude/v7-checklists-permits` | not tried yet | — |
+| Checklists' frequency and permits' type | `claude/v7-checklists-permits` | **Passed after one fix.** Tried on three copies: the live database of 30 Nov (32 permits, 2,947 checklists), the plant database (171 checklists) and the test one (12 permits). Counts are the same before and after, and after rolling back and running again. The fix: the first version gave 8 live permits a type from their tasks, and 7 of the 8 were an asset category's id; the migration now fills nothing. | 25 Dec 2026 |
 
 ### Checklists' frequency and permits' type
 
-What it does to old rows: `ppm_checklists.frequency` may be empty, and no saved value changes. `work_permits` gets a new column, filled only where the permit's tasks agree on one type.
+What it does to old rows: `ppm_checklists.frequency` may be empty, and no saved value changes. `work_permits` gets a new column, empty on every old permit.
 
 1. Back up first (MySQL port and database as in `LOCAL-SETUP.md`):
    `mysqldump -h 127.0.0.1 -P 3307 -u root --single-transaction --routines tameer_v7 > before-checklists-permits.sql`
@@ -128,14 +128,12 @@ What it does to old rows: `ppm_checklists.frequency` may be empty, and no saved 
    `SELECT frequency, COUNT(*) FROM ppm_checklists GROUP BY frequency ORDER BY 1;`
    `SELECT COUNT(*) FROM work_permits;`
    `SELECT work_type, COUNT(*) FROM work_permit_tasks GROUP BY work_type ORDER BY 1;`
-   and the number of permits that should get a type, **N**:
-   `SELECT COUNT(*) FROM (SELECT work_permit_id FROM work_permit_tasks WHERE deleted_at IS NULL AND work_type IS NOT NULL GROUP BY work_permit_id HAVING COUNT(DISTINCT work_type) = 1) t;`
 3. Take the branch:
    `git fetch origin claude/v7-checklists-permits` then `git checkout claude/v7-checklists-permits`
 4. In `Website/Backend`: `php artisan migrate:status` (write down anything else that is pending), then
    `php artisan migrate --pretend`, then `php artisan migrate`
 5. Count after: the first three queries of step 2 give **the same** results, and
-   `SELECT COUNT(work_type) FROM work_permits;` gives **N**.
+   `SELECT COUNT(work_type) FROM work_permits;` gives **0**.
 6. On the web (`npm run build` or `npm run dev` in `Website/Frontend`): the checklists list shows the plans' frequency, or "Not on a plan"; a new checklist saves with no Frequency field. Open an old permit with no type, change its name and save. Make a new permit: it asks for the type.
 7. Try the way back once, newest first:
    `php artisan migrate:rollback --path=database/migrations/2026_12_25_120000_add_work_type_to_work_permits.php`

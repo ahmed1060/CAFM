@@ -30,7 +30,7 @@ The schema itself lives in the migration files (`Website/Backend/database/migrat
 | 20 | `2026_12_23_100300_add_spare_part_to_work_order_parts_table.php` | 2026-12-23, parts catalog | `work_order_parts.spare_part_id` (empty for free-text parts) | Drops the column and its key |
 | 21 | `2026_12_23_100400_grant_spare_parts_manage_permission.php` | 2026-12-23, parts catalog | New permission `spare_parts.manage`, given to super admin only through `RolePermissions::grant` (adds only) | Takes it back from super admin |
 | 23 | `2026_12_25_110000_make_checklist_frequency_nullable.php` | 2026-12-25, checklists (CLS-06, IC-13) | `ppm_checklists.frequency` may be empty. Saved values stay and are no longer read | Fills the empty ones (most frequent PPM plan of the checklist, or Monthly), then the column is required again |
-| 24 | `2026_12_25_120000_add_work_type_to_work_permits.php` | 2026-12-25, permits (CLS-07, IC-14) | `work_permits.work_type`. **Data:** an existing permit takes the type of its tasks when all that have one agree; otherwise empty | Drops the column; types chosen since are lost |
+| 24 | `2026_12_25_120000_add_work_type_to_work_permits.php` | 2026-12-25, permits (CLS-07, IC-14) | `work_permits.work_type`. **Data:** none; an existing permit stays empty until someone picks its type | Drops the column; types chosen since are lost |
 
 (Number 22 is on the incidents branch, `claude/v7-incident-types-links`.)
 
@@ -84,7 +84,7 @@ Indexes: unique (`site_id`, `code`); index (`site_id`, `sort_order`).
 | Column | Type | Meaning |
 |---|---|---|
 | `ppm_checklists.frequency` | tinyint unsigned, now nullable | No longer read or written. How often a checklist runs comes from `ppm_plans.frequency` of the plans that use it |
-| `work_permits.work_type` | tinyint unsigned, nullable | The kind of work the permit covers (`WorkPermitWorkTypeEnum`, 1 to 8). Empty on an old permit whose tasks have no type or disagree. `work_permit_tasks.work_type` stays as it was |
+| `work_permits.work_type` | tinyint unsigned, nullable | The kind of work the permit covers (`WorkPermitWorkTypeEnum`, 1 to 8). Empty on an old permit until someone picks it. `work_permit_tasks.work_type` stays as it was and is not read: on old data it holds an asset category's id |
 
 ## New table: `work_order_parts`
 

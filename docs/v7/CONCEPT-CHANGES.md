@@ -232,7 +232,7 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 
 **Before.** A frequency was asked for twice: on the checklist and on the PPM plan. Only the plan's was used. A Monthly checklist on a Weekly plan ran weekly, and its screen still said Monthly.
 
-**Now.** Only the **plan** has a frequency. A checklist **shows** the frequency of the plans that use it, one or several, or "Not on a plan". The filter, the cards and the exports go by the same thing, counting only plans the user may see.
+**Now.** Only the **plan** has a frequency. A checklist **shows** the frequency of the plans that use it, one or several, or "Not on a plan". A machine plan shows its own interval ("500 h", "6 months"): its frequency is only the unit of its calendar limit, so the filter and the cards count it only when that limit is every 1. The filter, the cards and the exports go by the same thing, counting only plans the user may see.
 
 **What a Facility user will notice.** No Frequency field on the checklist form or in its Excel template. The list may show another frequency than before, because it is now the one that really runs. A checklist on no plan shows none.
 
@@ -240,7 +240,7 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 
 **Data.** The old value stays in `ppm_checklists.frequency` and is no longer read; new checklists leave it empty. An older client that still sends a frequency is answered as before, and the value is ignored. An Excel file made from the old template, with its Frequency column, still imports.
 
-**Where.** `Checklist::planFrequencies()`; `ChecklistResource` (`frequencies`, and `frequency` when there is exactly one); `ChecklistController`; the checklist template, import and exports; the web `ChecklistFrequencies.tsx`; migration `2026_12_25_110000_make_checklist_frequency_nullable`. The other half of CLS-06 (a plan's assets must match its checklists' categories) was done in Phase 1: `PpmPlanSiteLinks::assertAssetsCovered`.
+**Where.** `Checklist::planFrequencies()` and `planSchedules()`; `PpmPlan::runsAtItsFrequency()`; `ChecklistResource` (`schedules`, `frequencies`, and `frequency` when there is exactly one); `ChecklistController`; the checklist template, import and exports; the web `ChecklistFrequencies.tsx`; migration `2026_12_25_110000_make_checklist_frequency_nullable`. The other half of CLS-06 (a plan's assets must match its checklists' categories) was done in Phase 1: `PpmPlanSiteLinks::assertAssetsCovered`.
 
 **Going back.** Revert the branch and roll the migration back: a checklist saved without a frequency takes the most frequent of its plans, or Monthly when it has none.
 
@@ -257,7 +257,7 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 
 **Why.** The permit type is what a safety officer looks for first, and one permit covers one kind of work.
 
-**Data.** An old permit takes the type of its tasks when all the tasks that have one agree; otherwise it stays empty. The tasks keep theirs. The API doesn't require the type, so an older client still saves; a value outside the eight is refused. An old Excel file without the column still imports.
+**Data.** An old permit says "Not set" until someone picks its type. Its tasks can't tell: on the live data their `work_type` holds an asset category's id, because the old form offered categories under the label "Work type" (found on a copy, 25 Dec). The tasks keep what they have. The API doesn't require the type, so an older client still saves; a value outside the eight is refused. An old Excel file without the column still imports.
 
 **Where.** `work_permits.work_type` (`WorkPermitWorkTypeEnum`); the permit requests, resource, counts, template, import and exports; the names come from the `work_permit_work_type` list (IC-15); the web `WorkPermitForm.tsx`, `PermitTypeBadge.tsx`, `WorkPermitFilters.tsx`; migration `2026_12_25_120000_add_work_type_to_work_permits`. The other half of CLS-07 (assets linked by hand are checked against the site and kept on the next edit) was done in Phase 1: `WorkPermitService::resyncAssetsKeepingManual`.
 

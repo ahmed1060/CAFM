@@ -110,28 +110,15 @@ class WorkPermitTypeTest extends TestCase
         $this->getJson('/api/v1/work-permits/stats' . $query)->assertOk()->assertJsonFragment(['total_checklists' => 1]);
     }
 
-    public function test_old_permits_take_the_type_their_tasks_agree_on(): void
+    public function test_an_old_permit_does_not_take_its_type_from_its_tasks(): void
     {
-        $agreed = $this->permit('SCL-911', null);
-        $this->task($agreed, WorkPermitWorkTypeEnum::HOT_WORK);
-        $this->task($agreed, WorkPermitWorkTypeEnum::HOT_WORK);
-        $this->task($agreed, null);
-        $this->task($agreed, WorkPermitWorkTypeEnum::EXCAVATION)->delete();
+        // The old form saved an asset category's id as the task's work type (live data, 30 Nov 2026).
+        $old = $this->permit('SCL-911', null);
+        $this->task($old, WorkPermitWorkTypeEnum::HOT_WORK);
 
-        $mixed = $this->permit('SCL-912', null);
-        $this->task($mixed, WorkPermitWorkTypeEnum::HOT_WORK);
-        $this->task($mixed, WorkPermitWorkTypeEnum::EXCAVATION);
-
-        $untyped = $this->permit('SCL-913', null);
-        $this->task($untyped, null);
-
-        $migration = require database_path('migrations/2026_12_25_120000_add_work_type_to_work_permits.php');
-        $migration->fillFromTasks();
-
-        $this->assertSame(WorkPermitWorkTypeEnum::HOT_WORK, $agreed->fresh()->work_type);
-        $this->assertNull($mixed->fresh()->work_type);
-        $this->assertNull($untyped->fresh()->work_type);
-        $this->assertSame(2, $mixed->tasks()->whereNotNull('work_type')->count());
+        $this->getJson("/api/v1/work-permits/{$old->id}")->assertOk()
+            ->assertJsonPath('data.work_type', null)
+            ->assertJsonPath('data.work_type_label', null);
     }
 
     public function test_the_excel_template_carries_the_type_and_a_file_without_it_still_imports(): void
