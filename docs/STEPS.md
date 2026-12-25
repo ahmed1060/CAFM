@@ -18,8 +18,8 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 1.1 | Bring the latest `v2` into `v7-industrial` | GitHub | CI green, merged | Done 25 Dec 2026 (PR 116) |
 | 1.2 | Incident types and links (PR 113), checklists and permits (PR 114) | Laptop, GitHub | Upgrade tried on copies of real data, rolled back and run again; CI green; merged into `v7-industrial` | Done 25 Dec 2026 (PR 113, PR 114) |
 | 1.3 | The upgrade on the live data | Laptop | Every migration runs on a copy of the live database; record counts compared | Ran well on the laptop 25 Dec 2026; PR 117 waits for Moez |
-| 1.4 | Web checks of `v2` on the laptop | Laptop | Each screen tried; problems fixed in a pull request | To do |
-| 1.5 | Shared tables: who owns each one (INT-20) | GitHub | Table and recommendation written; Moez decides | Written (`docs/v7/SHARED-TABLES.md`); waits for Moez |
+| 1.4 | Web checks of `v2` on the laptop | Laptop | Each screen tried; problems fixed in a pull request | Tried 25 Dec 2026; the fixes for `v2` are in PR 121, which Moez approved for Sunday 27 Dec |
+| 1.5 | Shared tables: who owns each one (INT-20) | GitHub | Table and recommendation written; Moez decides | Done 25 Dec 2026: Moez accepted the recommendations (`docs/v7/SHARED-TABLES.md`) |
 | **2** | **Close Phase 1 on the development server** | Company network, phone | Rows 2.1 to 2.4 are done | Waiting for the network |
 | 2.1 | Web, mobile and SLA checks, on the newest app build | Development server | Every line of "Full Phase 1 regression" passes or is accepted in writing | Started 24 Dec |
 | 2.2 | Full upgrade rehearsal on the Stage 0 backup | Development server | Record counts match, as in `DEV-SERVER-TEST.md` | To do |
@@ -29,7 +29,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 3.1 | `main` into `v7-industrial`, then `v7-industrial` into `main` | GitHub | CI green; Arafa reviews | To do |
 | 3.2 | The development server deploys the one version | Deploy workflow | The machines, spare parts and running-hours screens open there | To do |
 | **4** | **The rest of Phase 2** | One pull request each | Each one tried on the development server | To do |
-| 4.1 | Shared tables, as decided in 1.5 | | INT-20 ticked | To do |
+| 4.1 | Shared tables, as decided in 1.5 | | INT-20 ticked | Nothing left to build, INT-20 ticked 25 Dec 2026; to be tried on the development server |
 | 4.2 | Imports: read the file once, safe to repeat, text cells | | Importing the same file twice adds nothing | Built 25 Dec 2026; to be tried on the development server |
 | 4.3 | API standards: one reply shape, times with a time zone, versions | | Old app builds still work | To do |
 | 4.4 | Mobile foundations, translation, accessibility | Laptop, GitHub | As in the plan | Web done 25 Dec 2026: translation (PR 122) and accessibility (`claude/v7-web-accessibility`). Mobile left, after the phone tests of 2.1: it changes the sign-in code those tests cover |
@@ -78,4 +78,3 @@ Laravel 12 comes before the warehouse because it touches the whole backend: the 
 | The company network | Steps 2, 3.2 and 6: the development server is reachable only from there |
 | A phone with the newest build | The mobile checks in 2.1 and 6 |
 | Moez or Arafa | Signing, merging code into `v2`, merging into `main`, clearing old rows on the live database (PR 117) |
-| A decision | Shared tables (1.5) |
