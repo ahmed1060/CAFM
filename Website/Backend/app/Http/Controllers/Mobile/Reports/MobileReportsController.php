@@ -48,7 +48,7 @@ class MobileReportsController extends Controller
             'cost_analysis' => $this->buildCostAnalysisPayload(),
         ]);
 
-        return $this->responseData($payload);
+        return $this->responseWithData($payload);
     }
 
     /**

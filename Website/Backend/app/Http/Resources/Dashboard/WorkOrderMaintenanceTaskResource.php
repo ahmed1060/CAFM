@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Dashboard;
 
+use App\Support\ApiTime;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -18,9 +19,9 @@ class WorkOrderMaintenanceTaskResource extends JsonResource
         // Handle pivot completed_at (can be string or Carbon instance)
         $completedAt = null;
         if ($this->pivot && $this->pivot->completed_at) {
-            $completedAt = is_string($this->pivot->completed_at)
-                ? Carbon::parse($this->pivot->completed_at)->toDateTimeString()
-                : $this->pivot->completed_at->toDateTimeString();
+            $completedAt = ApiTime::of(is_string($this->pivot->completed_at)
+                ? Carbon::parse($this->pivot->completed_at)
+                : $this->pivot->completed_at);
         }
 
         return [
@@ -54,8 +55,8 @@ class WorkOrderMaintenanceTaskResource extends JsonResource
                 return UserResource::make(app(\App\Support\RequestUserLookup::class)->find((int) $this->pivot->completed_by));
             }),
             'notes' => $this->pivot->notes ?? null,
-            'created_at' => $this->created_at?->toDateTimeString(),
-            'updated_at' => $this->updated_at?->toDateTimeString(),
+            'created_at' => ApiTime::of($this->created_at),
+            'updated_at' => ApiTime::of($this->updated_at),
         ];
     }
 }

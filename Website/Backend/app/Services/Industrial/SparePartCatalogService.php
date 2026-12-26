@@ -318,19 +318,6 @@ class SparePartCatalogService
             ->paginate($perPage);
     }
 
-    /**
-     * @return array{current_page: int, last_page: int, per_page: int, total: int}
-     */
-    public static function pagination(LengthAwarePaginator $page): array
-    {
-        return [
-            'current_page' => $page->currentPage(),
-            'last_page' => $page->lastPage(),
-            'per_page' => $page->perPage(),
-            'total' => $page->total(),
-        ];
-    }
-
     private function listQuery(Asset $machine, bool $withChildren): Builder
     {
         $assetIds = $withChildren ? $this->assetIdsUnder($machine) : [$machine->id];

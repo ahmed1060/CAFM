@@ -12,7 +12,7 @@ export default function IncidentsOverview({ siteId }: { siteId?: string } = {}) 
   const { data: statsData, isLoading } = useGetIncidentsStats(
     currentSiteId ? { site_id: currentSiteId } : undefined,
   );
-  const stats = statsData?.data;
+  const stats = statsData?.data?.data;
   return (
     <SimpleGrid
       columns={{

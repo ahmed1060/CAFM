@@ -50,7 +50,7 @@ export default function CorrectiveAssign() {
   const { mutate: assign, isPending: isAssigning } = useAssignTechnician();
 
   const request = requestResponse?.data;
-  const technicians: UsersType[] = availableTechnicians?.data?.technicians || [];
+  const technicians: UsersType[] = availableTechnicians?.data?.data || [];
   const currentTechnicianId = request?.assignedTo?.id;
   const meta = availableTechnicians?.data?.meta;
 

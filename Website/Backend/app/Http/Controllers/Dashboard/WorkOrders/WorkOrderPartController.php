@@ -12,6 +12,7 @@ use App\Models\WorkOrder;
 use App\Models\WorkOrderPart;
 use App\Services\Industrial\WorkOrderPartService;
 use App\Support\CorrectiveWorkOrderDepartmentScope;
+use App\Support\PageMeta;
 use App\Traits\AuthorizesSiteAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -82,11 +83,14 @@ class WorkOrderPartController extends Controller
         ]);
         $page = $this->service->optionsFor($workOrder, $filters['search'] ?? null, (int) ($filters['per_page'] ?? 25));
 
+        $pages = $page ? PageMeta::of($page) : PageMeta::empty();
+
         return response()->json([
             'message' => 'Spare part options retrieved successfully',
             'data' => $page ? AssetSparePartResource::collection($page->getCollection()) : [],
-            'pagination' => $page ? \App\Services\Industrial\SparePartCatalogService::pagination($page) : ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 0],
+            'pagination' => $pages,
             'meta' => [
+                ...$pages,
                 'industrial' => $this->service->isIndustrial($workOrder),
                 'has_machine' => $workOrder->asset_id !== null,
             ],

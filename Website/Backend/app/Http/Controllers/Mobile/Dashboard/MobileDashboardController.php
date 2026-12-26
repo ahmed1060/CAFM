@@ -23,7 +23,7 @@ class MobileDashboardController extends Controller
         $siteIds = $scope['site_ids'];
 
         if ($siteIds === []) {
-            return $this->responseData([
+            return $this->responseWithData([
                 'operations_overview' => [
                     'total_orders' => 0,
                     'completed' => 0,
@@ -47,7 +47,7 @@ class MobileDashboardController extends Controller
         [$monthlyTrends, $rangeStart, $rangeEnd] = $this->monthlyTrendsCurrentYear($siteIds);
         $sitePerformance = $this->sitePerformance($siteIds, $rangeStart, $rangeEnd);
 
-        return $this->responseData([
+        return $this->responseWithData([
             'operations_overview' => $operations,
             'monthly_trends' => $monthlyTrends,
             'site_performance' => $sitePerformance,

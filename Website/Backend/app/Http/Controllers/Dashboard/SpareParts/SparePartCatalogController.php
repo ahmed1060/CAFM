@@ -15,6 +15,7 @@ use App\Models\SparePart;
 use App\Models\SparePartSupplier;
 use App\Services\Industrial\SparePartCatalogService;
 use App\Services\QueuedImportService;
+use App\Support\PageMeta;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -89,12 +90,8 @@ class SparePartCatalogController extends Controller
         return response()->json([
             'message' => 'Spare parts retrieved successfully',
             'data' => $parts->getCollection()->map(fn (SparePart $part) => $this->row($part))->values(),
-            'pagination' => [
-                'current_page' => $parts->currentPage(),
-                'last_page' => $parts->lastPage(),
-                'per_page' => $parts->perPage(),
-                'total' => $parts->total(),
-            ],
+            'pagination' => PageMeta::of($parts),
+            'meta' => PageMeta::of($parts),
         ]);
     }
 

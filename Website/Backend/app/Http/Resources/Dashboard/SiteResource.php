@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Dashboard;
 
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -65,10 +66,10 @@ class SiteResource extends JsonResource
             'overdue_ppm_count' => $this->when(isset($this->overdue_ppm_count), fn () => $this->overdue_ppm_count),
 
             // P1-27: set only on archived sites (super admin archive list).
-            'archived_at' => $this->archived_at?->toDateTimeString(),
+            'archived_at' => ApiTime::of($this->archived_at),
             'archived_by' => $this->archived_by,
-            'created_at' => $this->created_at?->toDateTimeString(),
-            'updated_at' => $this->updated_at?->toDateTimeString(),
+            'created_at' => ApiTime::of($this->created_at),
+            'updated_at' => ApiTime::of($this->updated_at),
         ];
     }
 }

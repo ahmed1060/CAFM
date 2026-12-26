@@ -17,6 +17,7 @@ use App\Models\Site;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Support\CorrectiveAssignableTechnicians;
+use App\Support\PageMeta;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
@@ -65,7 +66,7 @@ class SupervisorHomeController extends Controller
             ->limit(5)
             ->get();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'team_members_count' => $teamMembersCount,
             'open_tasks_count' => $openTasksCount,
             'pending_count' => $pendingCount,
@@ -112,7 +113,7 @@ class SupervisorHomeController extends Controller
             ->whereBetween('completed_at', [$monthStart, $monthEnd])
             ->count();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'name' => $user->full_name,
             'role' => $user->hasRole(UserRoleEnum::SUPERVISOR)
                 ? 'Supervisor'
@@ -176,7 +177,7 @@ class SupervisorHomeController extends Controller
 
         $topPerformers = $this->topPerformersThisWeek($siteId, $weekStart, $weekEnd);
 
-        return $this->responseData([
+        return $this->responseWithData([
             'team_overview' => [
                 'total_team' => $totalTeam,
                 'on_duty' => $onDuty,
@@ -235,12 +236,8 @@ class SupervisorHomeController extends Controller
         return $this->responseData([
             'filter' => $filter,
             'data' => SupervisorWorkOrderTaskResource::collection($paginator->items())->resolve(),
-            'pagination' => [
-                'current_page' => $paginator->currentPage(),
-                'last_page' => $paginator->lastPage(),
-                'per_page' => $paginator->perPage(),
-                'total' => $paginator->total(),
-            ],
+            'pagination' => PageMeta::of($paginator),
+            'meta' => PageMeta::of($paginator),
         ]);
     }
 
@@ -286,12 +283,8 @@ class SupervisorHomeController extends Controller
 
         return $this->responseData([
             'data' => SupervisorTeamMemberResource::collection($paginator->items())->resolve(),
-            'pagination' => [
-                'current_page' => $paginator->currentPage(),
-                'last_page' => $paginator->lastPage(),
-                'per_page' => $paginator->perPage(),
-                'total' => $paginator->total(),
-            ],
+            'pagination' => PageMeta::of($paginator),
+            'meta' => PageMeta::of($paginator),
         ]);
     }
 
@@ -339,7 +332,7 @@ class SupervisorHomeController extends Controller
             ->orderBy('last_name')
             ->get();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'task' => SupervisorTaskDetailWorkOrderResource::make($workOrder)->resolve(),
             'available_technicians' => SupervisorAvailableTechnicianResource::collection($availableTechnicians)->resolve(),
         ]);
@@ -463,7 +456,7 @@ class SupervisorHomeController extends Controller
             ];
         })->values()->all();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'period' => [
                 'year' => (int) $start->format('Y'),
                 'month' => (int) $start->format('n'),

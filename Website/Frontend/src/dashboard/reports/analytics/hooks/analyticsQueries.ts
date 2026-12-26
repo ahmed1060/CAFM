@@ -11,7 +11,7 @@ export interface AnalyticsFiltersParams {
   end_date?: string;
 }
 
-type AnalyticsApiResponse = AnalyticsResponse | { data: AnalyticsResponse };
+type AnalyticsApiResponse = { data: { data: AnalyticsResponse } };
 
 export function useGetAnalytics(
   params: AnalyticsFiltersParams,
@@ -20,10 +20,7 @@ export function useGetAnalytics(
   return useQuery<AnalyticsApiResponse, Error, AnalyticsResponse>({
     queryKey: ["reports-analytics", params],
     queryFn: () => analyticsApi.get("", params),
-    select: (response) =>
-      "data" in response && response.data?.permissions
-        ? response.data
-        : (response as AnalyticsResponse),
+    select: (response) => response.data.data,
     enabled: options?.enabled ?? true,
   });
 }
