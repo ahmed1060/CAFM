@@ -25,15 +25,17 @@ export default function ActionButtons({
       >
         <FiEdit />
       </IconButton>
-      <IconButton
-        aria-label={t("actions.delete")}
-        size="xs"
-        variant="ghost"
-        color="red.500"
-        onClick={onDelete?.onClick}
-      >
-        <FiTrash2 size={16} />
-      </IconButton>
+      {checkPermission("sites.delete_locations") && (
+        <IconButton
+          aria-label={t("actions.delete")}
+          size="xs"
+          variant="ghost"
+          color="red.500"
+          onClick={onDelete?.onClick}
+        >
+          <FiTrash2 size={16} />
+        </IconButton>
+      )}
     </HStack>
   );
 }

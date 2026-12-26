@@ -134,11 +134,13 @@ export default function PartsCatalogPage() {
                                   {s.lead_time && <Text fontSize="xs" color="gray.500">· <bdi>{s.lead_time}</bdi></Text>}
                                   {s.is_test_data && <Badge colorPalette="gray">{t("spare_parts.test_data")}</Badge>}
                                 </HStack>
-                                <Button size="2xs" flexShrink={0} variant="ghost" colorPalette="red" aria-label={t("spare_parts.remove")}
-                                  loading={removeSupplier.isPending && removeSupplier.variables?.supplierId === s.id && removeSupplier.variables?.id === part.id}
-                                  onClick={() => removeSupplier.mutate({ id: part.id, supplierId: s.id })}>
-                                  <LuX />
-                                </Button>
+                                {checkPermission("spare_parts.delete") && (
+                                  <Button size="2xs" flexShrink={0} variant="ghost" colorPalette="red" aria-label={t("spare_parts.remove")}
+                                    loading={removeSupplier.isPending && removeSupplier.variables?.supplierId === s.id && removeSupplier.variables?.id === part.id}
+                                    onClick={() => removeSupplier.mutate({ id: part.id, supplierId: s.id })}>
+                                    <LuX />
+                                  </Button>
+                                )}
                               </HStack>
                             ))}
                             {supplierDraft?.id === part.id ? (

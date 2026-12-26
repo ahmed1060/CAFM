@@ -121,6 +121,7 @@ export default function MachineSparePartsCard({ assetId, isIndustrial }: { asset
   const parts = useMemo(() => data?.data?.data ?? [], [data]);
   const total = data?.data?.meta?.total ?? parts.length;
   const canManage = !!data?.data?.meta?.can_manage;
+  const canDelete = !!data?.data?.meta?.can_delete;
   // The number on the shelf is changed only by who counts it (warehouse.count).
   const canCount = !!data?.data?.meta?.can_count;
 
@@ -274,11 +275,13 @@ export default function MachineSparePartsCard({ assetId, isIndustrial }: { asset
                       <Button size="xs" variant="ghost" aria-label={t("spare_parts.edit")} onClick={() => startEdit(part)}>
                         <LuPencil />
                       </Button>
-                      <Button size="xs" variant="ghost" colorPalette="red" aria-label={t("spare_parts.remove")}
-                        loading={removePart.isPending && removePart.variables === part.id}
-                        onClick={() => { if (window.confirm(t("spare_parts.remove_confirm"))) removePart.mutate(part.id); }}>
-                        <LuTrash2 />
-                      </Button>
+                      {canDelete && (
+                        <Button size="xs" variant="ghost" colorPalette="red" aria-label={t("spare_parts.remove")}
+                          loading={removePart.isPending && removePart.variables === part.id}
+                          onClick={() => { if (window.confirm(t("spare_parts.remove_confirm"))) removePart.mutate(part.id); }}>
+                          <LuTrash2 />
+                        </Button>
+                      )}
                     </HStack>
                   )}
                 </HStack>

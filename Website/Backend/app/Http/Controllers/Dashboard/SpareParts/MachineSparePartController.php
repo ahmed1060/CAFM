@@ -24,7 +24,7 @@ use Illuminate\Validation\ValidationException;
  *   GET    /assets/{id}/spare-parts           the machine's list, with its units and components (assets.view_details)
  *   POST   /assets/{id}/spare-parts           the form under the machine (spare_parts.manage)
  *   PATCH  /asset-spare-parts/{id}            change a row (spare_parts.manage)
- *   DELETE /asset-spare-parts/{id}            take a row off the list (spare_parts.manage)
+ *   DELETE /asset-spare-parts/{id}            take a row off the list (spare_parts.manage and spare_parts.delete)
  */
 class MachineSparePartController extends Controller
 {
@@ -34,6 +34,7 @@ class MachineSparePartController extends Controller
     {
         $this->middleware('permission:'.PermissionEnum::ASSETS_VIEW_DETAILS)->only('index');
         $this->middleware('permission:'.PermissionEnum::SPARE_PARTS_MANAGE)->only(['store', 'update', 'destroy']);
+        $this->middleware('permission:'.PermissionEnum::SPARE_PARTS_DELETE)->only('destroy');
     }
 
     public function index(Request $request, string $assetId): JsonResponse
@@ -56,6 +57,9 @@ class MachineSparePartController extends Controller
                 ...$pages,
                 'industrial' => $industrial,
                 'can_manage' => $industrial && $request->user()->can(PermissionEnum::SPARE_PARTS_MANAGE),
+                'can_delete' => $industrial
+                    && $request->user()->can(PermissionEnum::SPARE_PARTS_MANAGE)
+                    && $request->user()->can(PermissionEnum::SPARE_PARTS_DELETE),
                 'can_count' => $industrial && $request->user()->can(PermissionEnum::WAREHOUSE_COUNT),
             ],
         ]);

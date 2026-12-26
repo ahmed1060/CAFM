@@ -265,13 +265,15 @@ export default function OpenPPMsTable({
           placeholder: t("filters.search_open_ppms"),
         }}
         tableHeadingSlot={
-          <Box me={5}>
-            <ExportButton
-              loading={isExporting}
-              onExport={handleExport}
-              label={t("actions.export")}
-            />
-          </Box>
+          checkPermission("ppm.export") && (
+            <Box me={5}>
+              <ExportButton
+                loading={isExporting}
+                onExport={handleExport}
+                label={t("actions.export")}
+              />
+            </Box>
+          )
         }
         // Enable Multi-Select:
         selectable={true}

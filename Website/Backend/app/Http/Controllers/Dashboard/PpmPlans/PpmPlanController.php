@@ -48,6 +48,7 @@ class PpmPlanController extends Controller
     ) {
         $this->middleware('current.site')->only(['index', 'store', 'import']);
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_LIST)->only(['index', 'stats', 'export']);
+        $this->middleware('permission:'.PermissionEnum::PPM_EXPORT)->only('export');
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_DETAILS)->only(['show', 'getTechnicians']);
         $this->middleware('permission:'.PermissionEnum::PPM_CREATE_PLAN)->only(['store', 'update', 'destroy', 'downloadTemplate', 'import', 'renew']);
     }

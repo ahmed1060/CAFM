@@ -87,6 +87,7 @@
       "export": "Export",
       "generate_qr": "Generate QR",
       "import_bulk": "Import from a file",
+      "manage_lines": "Manage production lines",
       "register": "Register an asset",
       "scan_qr": "Scan QR",
       "update_serial": "Reserve serial numbers",
@@ -98,6 +99,7 @@
       "create": "Create",
       "delete": "Delete",
       "edit": "Edit",
+      "export": "Export",
       "toggle_2fa": "Turn two-step sign-in on or off",
       "view_details": "View details",
       "view_list": "View list"
@@ -139,6 +141,7 @@
       "create": "Create",
       "delete": "Delete",
       "edit": "Edit",
+      "export": "Export",
       "import_bulk": "Import from a file",
       "view_details": "View details",
       "view_list": "View list"
@@ -151,6 +154,7 @@
     "onboarding": "Set up a new site",
     "ppm": {
       "create_plan": "Manage plans and checklists (add, edit, delete)",
+      "export": "Export",
       "view_details": "View details",
       "view_list": "View list"
     },
@@ -175,14 +179,17 @@
       "create": "Create",
       "deactivate": "Deactivate",
       "delete": "Delete",
+      "delete_locations": "Delete buildings, floors and units",
       "download_template": "Download the template",
       "edit": "Edit the site and what is in it",
+      "edit_sla": "Edit the site's SLA",
       "export": "Export",
       "import_bulk": "Import from a file",
       "view_details": "View details",
       "view_list": "View list"
     },
     "spare_parts": {
+      "delete": "Remove parts and suppliers",
       "manage": "Manage the parts catalog"
     },
     "users": {
@@ -230,6 +237,7 @@
       "delete": "Delete",
       "detach_assets": "Unlink assets",
       "edit": "Edit",
+      "export": "Export",
       "import_bulk": "Import from a file",
       "sync_assets": "Replace linked assets",
       "view_details": "View details",
@@ -247,10 +255,11 @@
     },
     "assets": {
       "delete": "Deletes an asset.",
-      "edit": "Changes an asset's data, photos and files. Includes adding, changing and deleting production lines.",
+      "edit": "Changes an asset's data, photos and files.",
       "export": "Exports the list of assets.",
       "generate_qr": "Not used at the moment. Downloading a QR code follows \"View details\".",
       "import_bulk": "Downloads the Excel template and adds many assets from it.",
+      "manage_lines": "Adds, changes and deletes production lines. A line with machines on it cannot be deleted.",
       "register": "Adds a new asset.",
       "scan_qr": "Scans an asset's QR code in the mobile app to open it.",
       "update_serial": "Shows the button that reserves serial numbers and downloads an asset template with them. Needs \"Import from a file\" too.",
@@ -262,9 +271,10 @@
       "create": "Adds a new client.",
       "delete": "Deletes a client.",
       "edit": "Shows the edit button and opens its page. Saving needs \"Client settings\" too.",
+      "export": "Exports the list of clients to Excel. Needs \"View list\" too.",
       "toggle_2fa": "Turns two-step sign-in on or off for all of the client's users. Needs \"Client settings\" too.",
       "view_details": "Shows the view button and opens the client's page. Needs \"Client settings\" too: the page's data does not load without it.",
-      "view_list": "Shows the list of clients and their totals, exports it, and shows the sites' SLA."
+      "view_list": "Shows the list of clients and their totals, and the sites' SLA."
     },
     "corrective_requests": {
       "assign": "Shows the buttons that assign or change the technician on a request. Saving needs \"Work orders: Assign a technician\" too.",
@@ -303,9 +313,10 @@
       "create": "Reports a new incident, on the web or in the mobile app.",
       "delete": "Deletes an incident.",
       "edit": "Changes an incident and adds photos and files to it.",
+      "export": "Exports the list of incidents to Excel. Needs \"View list\" too.",
       "import_bulk": "Downloads the Excel template and adds many incidents from it.",
       "view_details": "Opens an incident.",
-      "view_list": "Shows the list of incidents and their totals, and exports it."
+      "view_list": "Shows the list of incidents and their totals."
     },
     "mobile": {
       "access": "Signs in to the mobile app. Without it the user works on the web only.",
@@ -315,8 +326,9 @@
     "onboarding": "Opens the steps that set up a new site: users, assets and PPM plans.",
     "ppm": {
       "create_plan": "Adds, changes, deletes and imports PPM plans, checklists and their tasks. Adding cannot be given without deleting.",
+      "export": "Exports PPM plans and open PPM work to Excel. Needs \"View list\" too. Exporting checklists needs \"Manage plans and checklists\".",
       "view_details": "Opens a plan, a PPM work order or a checklist.",
-      "view_list": "Shows PPM plans, open PPM work and checklists, and exports them."
+      "view_list": "Shows PPM plans, open PPM work and checklists."
     },
     "ppm_holds": {
       "decide": "Accepts or refuses a technician's request to put PPM work on hold, or to extend the hold."
@@ -339,15 +351,18 @@
       "create": "Adds a new site.",
       "deactivate": "Turns a site off without deleting it. Its button is in the site's settings, a page that needs \"Client settings\".",
       "delete": "Deletes a site.",
+      "delete_locations": "Deletes buildings, floors, units and zones inside a site. Needs \"Edit the site and what is in it\" too.",
       "download_template": "Downloads the empty Excel file used to import sites.",
-      "edit": "Changes a site and everything in it: buildings, floors, units and zones, departments, asset categories and SLA. Includes adding, deleting and importing buildings, floors and units.",
+      "edit": "Changes a site and what is in it: adds, changes and imports buildings, floors, units and zones, and picks its departments and asset categories. Deleting them and the SLA are separate permissions.",
+      "edit_sla": "Adds, changes and deletes the site's own SLA times, which decide when a request is late.",
       "export": "Exports the list of sites, or everything about one site in a file.",
       "import_bulk": "Adds many sites from an Excel file.",
       "view_details": "Opens a site's page, its departments and its asset categories.",
       "view_list": "Shows the sites the user may see, with their buildings, floors, units and SLA."
     },
     "spare_parts": {
-      "manage": "Adds, changes, deletes and imports spare parts and suppliers, and sets each machine's parts. Does not change the quantity in stock."
+      "delete": "Takes a part off a machine's list, or a supplier off a part. Needs \"Manage the parts catalog\" too.",
+      "manage": "Adds, changes and imports spare parts and suppliers, and sets each machine's parts. Does not delete, and does not change the quantity in stock."
     },
     "users": {
       "activate": "Turns a suspended account on again. Only the super admin activates many at once.",
@@ -394,10 +409,11 @@
       "delete": "Deletes a work permit.",
       "detach_assets": "Takes assets off a permit. No screen has its own button for it yet.",
       "edit": "Changes a work permit.",
+      "export": "Exports the list of work permits to Excel. Needs \"View list\" too.",
       "import_bulk": "Downloads the Excel template and adds many permits from it.",
       "sync_assets": "Replaces all of a permit's assets at once. No screen has its own button for it yet.",
       "view_details": "Opens a permit and its items.",
-      "view_list": "Shows the list of work permits and their totals, and exports it."
+      "view_list": "Shows the list of work permits and their totals."
     }
   },
   "names": {

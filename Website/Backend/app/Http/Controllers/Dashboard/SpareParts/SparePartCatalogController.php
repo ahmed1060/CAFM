@@ -65,6 +65,7 @@ class SparePartCatalogController extends Controller
         private QueuedImportService $queuedImportService,
     ) {
         $this->middleware('permission:'.PermissionEnum::SPARE_PARTS_MANAGE)->except(['index', 'stock', 'receive', 'movements']);
+        $this->middleware('permission:'.PermissionEnum::SPARE_PARTS_DELETE)->only('removeSupplier');
         $this->middleware('permission:'.PermissionEnum::SPARE_PARTS_MANAGE.'|'.PermissionEnum::WAREHOUSE_VIEW)->only('index');
         $this->middleware('permission:'.PermissionEnum::WAREHOUSE_COUNT)->only('stock');
         $this->middleware('permission:'.PermissionEnum::WAREHOUSE_MOVE)->only('receive');

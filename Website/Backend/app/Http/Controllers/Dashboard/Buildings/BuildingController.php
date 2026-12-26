@@ -33,6 +33,7 @@ class BuildingController extends Controller
         $this->middleware('permission:'.PermissionEnum::SITES_VIEW_LIST.'|'.PermissionEnum::CORRECTIVE_VIEW_LIST)->only(['index', 'floors', 'units']);
         $this->middleware('permission:'.PermissionEnum::SITES_VIEW_LIST)->only('show');
         $this->middleware('permission:'.PermissionEnum::SITES_EDIT)->except(['index', 'show', 'floors', 'units']);
+        $this->middleware('permission:'.PermissionEnum::SITES_DELETE_LOCATIONS)->only('destroy');
         $this->middleware('current.site')->only(['index', 'store', 'downloadTemplate', 'import']);
     }
 

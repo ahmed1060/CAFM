@@ -50,6 +50,7 @@ class IncidentController extends Controller implements WritesListExport
         private IncidentMediaService $incidentMediaService
     ) {
         $this->middleware('permission:'.PermissionEnum::INCIDENTS_VIEW_LIST)->only(['index', 'contributingFactors', 'stats', 'export']);
+        $this->middleware('permission:'.PermissionEnum::INCIDENTS_EXPORT)->only('export');
         $this->middleware('permission:'.PermissionEnum::INCIDENTS_VIEW_DETAILS)->only(['show']);
         $this->middleware('permission:'.PermissionEnum::INCIDENTS_CREATE)->only(['store', 'storeMobile']);
         $this->middleware('permission:'.PermissionEnum::INCIDENTS_EDIT)->only(['update']);

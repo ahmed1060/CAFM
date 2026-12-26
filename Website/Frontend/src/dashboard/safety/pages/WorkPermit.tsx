@@ -130,7 +130,7 @@ export default function WorkPermit() {
                     }}
                   />
                 )}
-                {checkPermission("work_permits.import_bulk") && (
+                {checkPermission("work_permits.export") && (
                   <ExportButton
                     loading={isExporting}
                     label={t("work_permit.actions.export")}

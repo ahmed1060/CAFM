@@ -46,6 +46,7 @@ A work order In progress or On hold ─> the machine shows Under maintenance ─
 | [IC-17](#ic-17) | The stock of a spare part | 26 Dec 2026 | 🟡 |
 | [IC-18](#ic-18) | Who hands out a spare part | 26 Dec 2026 | 🟢 |
 | [IC-19](#ic-19) | When a spare part must be ordered again | 26 Dec 2026 | 🟢 |
+| [IC-20](#ic-20) | Permissions that opened more than their name says | 26 Dec 2026 | 🟢 |
 
 ---
 
@@ -398,3 +399,29 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 **Going back.** Take `warehouse:alert-reorder` out of `Console/Kernel.php`: no more notices; the list stays.
 
 **Where.** `ReorderList`, `AlertReorder`, `ReorderListExport`. Web: `spareParts/WarehouseReorder.tsx`.
+
+## IC-20 · Permissions that opened more than their name says
+
+**Before.** Seeing a list also meant exporting it. Editing a site also meant deleting its buildings and changing its SLA. Editing an asset also meant deleting production lines.
+
+**Now.** Each of these is a permission of its own:
+
+| New | Came out of | Needs the old one too |
+|---|---|---|
+| Export PPM, clients, incidents, work permits | View list | Yes |
+| Delete buildings, floors, units and zones | Edit a site | Yes |
+| The site's SLA | Edit a site | No |
+| Production lines | Edit an asset | No |
+| Remove a part from a machine, or a supplier from a part | Manage the parts catalog | Yes |
+
+- **No role lost or gained a right.** Every role that had the old one was given the new one. Taking it away is a choice on the Roles screen.
+- **The export buttons** now follow the export permission. Before, some of them followed "import", so a role that could export did not always see the button. It does now.
+- `ppm.create_plan` was left as it is.
+
+**Why.** Moez asked for permissions with more detail, 26 Dec 2026.
+
+**Data.** Eight permissions (migration 30).
+
+**Going back.** Roll back migration 30 with the code: the wide permissions open everything again.
+
+**Where.** `PermissionEnum`, the `__construct` of each controller. Test: `SplitPermissionsTest`.

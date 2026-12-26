@@ -123,7 +123,7 @@ export interface PartListParams {
   per_page?: number;
 }
 
-type MachineList = { data: MachinePart[]; meta: Pagination & { industrial: boolean; can_manage: boolean; can_count: boolean } };
+type MachineList = { data: MachinePart[]; meta: Pagination & { industrial: boolean; can_manage: boolean; can_delete: boolean; can_count: boolean } };
 
 const cleanParams = (params: PartListParams) =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== ""));

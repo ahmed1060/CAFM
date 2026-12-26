@@ -60,10 +60,10 @@ describe("the explanation of a permission", () => {
   it("opens from the ? and does not tick the permission", async () => {
     render(<ChakraProvider value={defaultSystem}><AssignRolePermissionsPage /></ChakraProvider>);
     // One "?" only: a permission with no explanation yet has none.
-    const help = screen.getAllByRole("button", { name: /^About the permission/ });
+    const help = screen.getAllByLabelText(/^About the permission/);
     expect(help).toHaveLength(1);
     fireEvent.click(help[0]);
     expect(await screen.findByText(en.permission_help.ppm.create_plan)).toBeTruthy();
-    expect(screen.getAllByRole("checkbox").every((box) => !(box as HTMLInputElement).checked)).toBe(true);
+    expect([...document.querySelectorAll("input[type=checkbox]")].every((box) => !(box as HTMLInputElement).checked)).toBe(true);
   });
 });

@@ -33,6 +33,7 @@ class CompanyController extends Controller implements WritesListExport
         private CompanyExport $companyExport
     ) {
         $this->middleware('permission:'.PermissionEnum::COMPANIES_VIEW_LIST)->only(['index', 'stats', 'export']);
+        $this->middleware('permission:'.PermissionEnum::COMPANIES_EXPORT)->only('export');
         // Company settings should only be visible/editable by Admin/Super Admin.
         $this->middleware('permission:'.PermissionEnum::COMPANIES_CONFIGURE_SETTINGS)->only(['show', 'update']);
         $this->middleware('permission:'.PermissionEnum::COMPANIES_CREATE)->only(['store']);

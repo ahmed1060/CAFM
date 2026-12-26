@@ -106,7 +106,7 @@ export default function PPMPlans() {
                 {checkPermission("ppm.create_plan") && (
                   <ImportPpmPlansModal params={{ ...params, ...filters }} />
                 )}
-                {checkPermission("ppm.create_plan") && (
+                {checkPermission("ppm.export") && (
                   <ExportButton
                     loading={isExporting}
                     label={t("ppm_plans.actions.export")}
