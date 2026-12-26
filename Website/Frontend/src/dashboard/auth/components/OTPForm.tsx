@@ -6,6 +6,7 @@ import BaseField from "@/core/components/ui/form/BaseField";
 import { useSendOtp, useVerifyOtp } from "../hooks/otp";
 import { useNavigate } from "react-router";
 import { keyboardClick } from "@/core/utils/a11y";
+import { toLatinDigits } from "@/core/utils/digits";
 
 const OTP_LENGTH = 6;
 const RESEND_COOLDOWN = 60;
@@ -48,7 +49,8 @@ const OTPForm = () => {
     };
   }, [cooldown]);
 
-  const handleChange = (index: number, value: string) => {
+  const handleChange = (index: number, typed: string) => {
+    const value = toLatinDigits(typed);
     if (/\D/.test(value)) return;
 
     const newOtp = [...otpValues];
@@ -77,8 +79,7 @@ const OTPForm = () => {
 
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     e.preventDefault();
-    const pasted = e.clipboardData
-      .getData("text")
+    const pasted = toLatinDigits(e.clipboardData.getData("text"))
       .replace(/\D/g, "")
       .slice(0, OTP_LENGTH);
 

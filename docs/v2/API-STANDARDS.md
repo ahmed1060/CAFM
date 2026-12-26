@@ -1,0 +1,96 @@
+# API standards: what we have, and the proposal (step 4.3)
+
+**Status: proposal, for review.** Nothing is built. It is built after Phase 1 is in `main` (`BRANCHING.md`).
+Closes API-09, API-10, API-16 and API-17 of `docs/review/06-api-contract.md`.
+
+## How it was measured
+
+26 Dec 2026, on `v7-industrial`, on a laptop: every read address of `/api/v1` except downloads (116 addresses) was
+called as each role, 2,212 calls. Replies that write data were counted in the code, not called.
+
+## What the replies look like today
+
+### Success
+
+| Shape | Addresses | Examples |
+|---|---|---|
+| `{data, …}`: what we want | most lists and single records | sites, assets, buildings, checklists |
+| No `data`: the values stand alone, or under a name of their own | 29 | every `stats` address, home and analytics screens, technicians lists |
+
+Of the 29, at least 12 are read by the mobile app: `supervisor/home`, `supervisor/task-details`, `supervisor/analytics`,
+`manager/home`, `manager/analytics`, `corrective-work-orders/stats`, `reports/analytics`, `reports/dashboard`,
+`notifications/unread-count`, `work-orders/my-assigned/stats`, `work-orders/my-assigned/performance`,
+`auth/security-overview`.
+
+### Errors
+
+Already one shape: `{message}`, with `errors` for a form, and `code` where the app must act on it. Two exceptions:
+
+- `assets/scan-qr` answers **200** with `success: false` when the scan failed.
+- `checklists/filter-assets` answers **500** every time it has something to return. No screen uses it.
+
+### Pages of a list
+
+| Shape | Addresses |
+|---|---|
+| `meta: {current_page, last_page, per_page, total, …}`: what we want | 27 |
+| `pagination: {current_page, last_page, per_page, total}` | 5: `supervisor/tasks`, `supervisor/members`, `parts-catalog`, `assets/{id}/spare-parts`, `work-orders/{id}/part-options` |
+| `meta` without `last_page` | 4: the technicians lists |
+
+A list called without `page` returns the first 100 rows and `meta.total` (since Phase 1). Short lists that feed a
+drop-down (roles, permissions, service types, categories, production lines) return all their rows with no `meta`.
+
+### Dates and times
+
+| Written as | Where |
+|---|---|
+| `2026-12-23 11:36:20`, no time zone | most fields (150 places in the code) |
+| `2026-12-23T11:39:53+02:00` | the newer screens (51 places) |
+| `2026-12-23T14:49:51.000000Z` | one field, `last_active_at` |
+| "2 days ago", always in English | recent activity in `manager/home`, `reports/dashboard`, `users/{id}` |
+
+The same field comes in two or three of these: `created_at`, `occurred_at`, `read_at`, `target_resolution_at`.
+A phone or a browser outside Egypt shows a time without a zone wrongly.
+
+### Versions
+
+The app sends `X-Client: mobile` but not its version. The server can't tell an old build, or ask for an update.
+
+## The proposal
+
+1. **Success:** `{data, message?, meta?}`. `data` is always there.
+2. **Error:** `{message, errors?, code?}` with a real 4xx or 5xx status.
+3. **Lists:** `meta` with at least `current_page`, `last_page`, `per_page`, `total`; at most 100 rows a page, as now.
+   Short drop-down lists stay whole, without `meta`.
+4. **A moment in time:** ISO 8601 with the offset, `2026-12-23T11:39:53+02:00`. A day stays `2026-12-23`. No written
+   dates: the screen writes "2 days ago" in its own language.
+5. **Versions:** we stay on `/api/v1`; no `/api/v2`. The app sends `X-App-Version`. The server keeps the lowest version
+   it accepts and answers an older one with `426` and `code: app_update_required`; the app shows an update screen.
+
+### How old builds keep working
+
+The web is released together with the server, so its addresses can change in one step. The phone can't, so:
+
+- **Add, don't move.** An address the app reads gets `data` *beside* its old fields, and `meta` beside `pagination`.
+- The old fields go only when the lowest accepted version is a build that reads the new ones.
+- A changed date format is tried on the oldest build in use before it is merged.
+- A build that sends no version counts as old.
+
+## Order of work
+
+| Step | What | Touches the app? |
+|---|---|---|
+| A | One helper for the reply and one for dates; a test that calls every read address and fails on a new shape | No |
+| B | The addresses only the web reads: `data`, `meta`, ISO dates | No |
+| C | The app sends its version and has the update screen; the server's lowest version is set to "any" | Yes |
+| D | The addresses the app reads: new fields beside the old | No (old and new builds both work) |
+| E | The app reads the new fields; `scan-qr` gets a real status | Yes |
+| F | Raise the lowest version, then remove the old fields | No |
+
+## To decide
+
+| # | Question | Recommended |
+|---|---|---|
+| 1 | Stay on `/api/v1` and add beside the old, or open `/api/v2`? | **Stay on v1.** Two versions mean two copies of 270 addresses to keep right |
+| 2 | Do old builds get blocked? | **Yes, but only at step F**, with a message in Arabic and English and a link to the update |
+| 3 | When? | **A to D right after Laravel 12; E and F with the first app build of the release**, so the users change app once |
