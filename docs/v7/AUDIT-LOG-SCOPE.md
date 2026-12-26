@@ -1,6 +1,6 @@
 # Audit log (step 5.3, decision P8): scope
 
-Status: **scope written 2026-12-26, on Claude's recommendations as Moez asked. Nothing is built yet.** It is built after the warehouse (5.1) and the pilot machine (5.2), as `docs/STEPS.md` says, and only after Moez or Arafa has said yes to the six decisions below. A1 is decided; A2 to A6 are open.
+Status: **scope written 2026-12-26, on Claude's recommendations as Moez asked. Nothing is built yet.** It is built after the warehouse (5.1) and the pilot machine (5.2), as `docs/STEPS.md` says, and only after Moez or Arafa has said yes to the six decisions below. A1 and A3 are decided; A2, A4, A5 and A6 are open.
 
 ## Goal and how we check it
 
@@ -76,7 +76,7 @@ Everything stays on `system_logs`. No second log.
 |---|---|---|
 | **A1** | Who sees the log? | A permission on the Roles screen. Super admin to start with; you give it to an admin or a site manager when you want. They see only their own company and sites. Sign-in lines stay with the super admin. **Decided by Moez, 26 Dec 2026: the super admin only** |
 | **A2** | Do notifications stay in the log? | They stay stored, because the work order's card shows them, and are hidden on the new screen unless asked for |
-| **A3** | How long do we keep lines? | Two years in the system, then moved to a file kept with the backups. To be checked against what clients' contracts ask for |
+| **A3** | How long do we keep lines? | Two years in the system, then moved to a file kept with the backups. To be checked against what clients' contracts ask for. **Decided by Moez, 26 Dec 2026: one year in the system, as long as nothing is ever deleted.** So older lines move to a file that is kept for good, outside the backups that are overwritten, and a line leaves the table only after its file was written and read back. The period is a setting |
 | **A4** | What raises an alert? | Three things, to the super admin: a role's permissions changed, someone was made super admin or admin, and an account was locked after wrong passwords. More alerts than that stop being read |
 | **A5** | Does a client see their own log? | Not now. The data allows it later with a permission |
 | **A6** | Do background changes get a line? | Yes, as "System", with the name of the job (for example a hold that ended by itself) |
