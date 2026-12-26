@@ -37,7 +37,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | **5** | **The rest of Phase 3** | One pull request each | | To do |
 | 5.1 | Warehouse: stock, issue and receive, reorder, the keeper's role | | Design approved, then built | Design approved by Moez, 25 Dec 2026 (`docs/v7/WAREHOUSE-DESIGN.md`). Parts 1 to 3 of 5 built and tested on the laptop 26 Dec 2026 (`claude/v7-warehouse-stock`, `claude/v7-warehouse-keeper`, `claude/v7-warehouse-reorder`, on top of 4.3); merged after 4.5 and 4.3 |
 | 5.2 | Pilot machine set up | | The pilot decisions in `DECISIONS.md` ("Deferred") are taken | Machine chosen by Moez, 25 Dec 2026, and rehearsed on the laptop (`docs/v7/PILOT.md`); needs the plant's answers and step 3 |
-| 5.3 | Audit log (P8) | | Scope written, then built | Scope written 26 Dec 2026 (`docs/v7/AUDIT-LOG-SCOPE.md`); A1 and A3 decided by Moez; four decisions wait for Moez or Arafa |
+| 5.3 | Audit log (P8) | | Scope written, then built | Scope written 26 Dec 2026 (`docs/v7/AUDIT-LOG-SCOPE.md`); its six decisions taken by Moez the same day; ready to build in its turn |
 | **6** | **The full test** | Development server, phones | Every role, web and mobile, and the upgrade on a fresh copy of the live data; signed by name and date | To do |
 | **7** | **Production** | Owner | `RELEASE-MANUAL.md`, step by step | To do |
 
