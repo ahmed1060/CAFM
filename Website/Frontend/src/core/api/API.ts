@@ -31,6 +31,8 @@ Axios.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
     // config.headers["X-License-Key"] = licenseKey;
+    // The API standards (D22): the web gets every time as ISO 8601 with its offset.
+    config.headers["X-Client"] = "web";
     if (i18n.language) {
       config.headers["accept-language"] = i18n.language;
     }

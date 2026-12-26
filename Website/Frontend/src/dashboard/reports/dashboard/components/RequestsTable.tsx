@@ -2,6 +2,7 @@ import BaseCard from "@/core/components/ui/cards/BaseCard";
 import { Box, HStack, Table, Text } from "@chakra-ui/react";
 import type { RecentActivity } from "../types/dashboard.types";
 import { useTranslation } from "react-i18next";
+import { timeAgo } from "@/core/utils/dateTime";
 
 interface RequestsTableProps {
   recentActivity?: RecentActivity[];
@@ -10,7 +11,7 @@ interface RequestsTableProps {
 export default function RequestsTable({
   recentActivity = [],
 }: RequestsTableProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <BaseCard
       title={
@@ -54,7 +55,7 @@ export default function RequestsTable({
                 <Table.Cell>
                   {item.detail ?? t("reports_dashboard.common.empty_value")}
                 </Table.Cell>
-                <Table.Cell textAlign="end">{item.created_at}</Table.Cell>
+                <Table.Cell textAlign="end">{timeAgo(item.created_at, i18n.language)}</Table.Cell>
               </Table.Row>
             ))}
           </Table.Body>

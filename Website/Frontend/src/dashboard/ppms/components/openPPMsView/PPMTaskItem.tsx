@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { listBoxVariant } from "../../utils/ppms.constants";
 import { getLocalizedText, type Lang } from "./groupTasks";
 import type { WorkOrderTasksType } from "../../types/ppms.types";
+import { formatDateTime } from "@/core/utils/dateTime";
 
 type Props = { task: WorkOrderTasksType; lang: Lang; order: number };
 
@@ -72,7 +73,7 @@ export default function PPMTaskItem({ task, lang, order }: Props) {
                   {task.completed_at && (
                     <HStack gap={1}>
                       <Icon as={FiClock} />
-                      <Text>{task.completed_at}</Text>
+                      <Text>{formatDateTime(task.completed_at)}</Text>
                     </HStack>
                   )}
                 </HStack>

@@ -770,7 +770,7 @@ class CorrectiveWorkOrderService extends BaseService
         }
 
         $freezeStartedAt = $workOrder->on_hold_started_at->copy();
-        $frozenMinutes = $workOrder->on_hold_started_at->diffInMinutes(now());
+        $frozenMinutes = (int) $workOrder->on_hold_started_at->diffInMinutes(now(), true);
         $currentFrozenMinutes = $workOrder->sla_frozen_minutes ?? 0;
         $totalFrozenMinutes = $currentFrozenMinutes + $frozenMinutes;
 

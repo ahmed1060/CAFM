@@ -6,7 +6,7 @@ import { useGetPpmsStats } from "../hooks/ppmsQueries";
 export default function PPMsOverview() {
   const { t } = useTranslation("ppms");
   const { data, isFetching } = useGetPpmsStats({});
-  const stats = data?.data;
+  const stats = data?.data?.data;
 
   return (
     <SimpleGrid
