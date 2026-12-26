@@ -10,6 +10,7 @@ use App\Http\Resources\Dashboard\AssetSparePartResource;
 use App\Http\Resources\Dashboard\WorkOrderPartResource;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderPart;
+use App\Services\Industrial\StockService;
 use App\Services\Industrial\WorkOrderPartService;
 use App\Support\CorrectiveWorkOrderDepartmentScope;
 use App\Support\PageMeta;
@@ -31,14 +32,14 @@ class WorkOrderPartController extends Controller
 {
     use AuthorizesSiteAccess;
 
-    private const WITH = ['asset', 'workOrder.assignment', 'requestedByUser', 'approvedByUser', 'issuedByUser', 'usedByUser'];
+    private const WITH = ['asset', 'workOrder.assignment', 'requestedByUser', 'approvedByUser', 'issuedByUser', 'usedByUser', 'returnedByUser'];
 
-    public function __construct(private WorkOrderPartService $service)
+    public function __construct(private WorkOrderPartService $service, private StockService $stock)
     {
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_VIEW.'|'.PermissionEnum::CORRECTIVE_VIEW_DETAILS)->only('index');
         // Merge #16 (owner, Dec 22): P1-18 is in, so adding, using and cancelling parts needs execute.
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['store', 'options', 'use', 'cancel']);
-        $this->middleware('permission:'.PermissionEnum::WORK_ORDER_PARTS_APPROVE)->only(['approve', 'reject', 'issue']);
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDER_PARTS_APPROVE)->only(['approve', 'reject', 'issue', 'giveBack']);
     }
 
     public function index(Request $request, string $workOrderId): JsonResponse
@@ -54,8 +55,10 @@ class WorkOrderPartController extends Controller
         $parts = WorkOrderPart::query()
             ->where('work_order_id', $workOrder->id)
             ->with(self::WITH)
+            ->withStockUse()
             ->orderByDesc('id')
             ->get();
+        $this->stock->loadForWorkOrder($parts->toBase(), $workOrder);
 
         return response()->json([
             'message' => 'Spare parts retrieved successfully',
@@ -134,6 +137,15 @@ class WorkOrderPartController extends Controller
         return $this->answer($this->service->cancel($this->part($request, $id), $request->user()), 'Spare part request cancelled');
     }
 
+    /** Parts issued from the stock and not used are back on the shelf. Nothing sent = all of them. */
+    public function giveBack(Request $request, string $id): JsonResponse
+    {
+        $data = $request->validate(['quantity' => ['nullable', 'numeric', 'min:0']]);
+        $quantity = isset($data['quantity']) ? (float) $data['quantity'] : null;
+
+        return $this->answer($this->service->giveBack($this->part($request, $id), $request->user(), $quantity), 'Spare part returned to the stock');
+    }
+
     private function workOrder(Request $request, string $id): WorkOrder
     {
         $workOrder = WorkOrder::query()->find($id);
@@ -163,9 +175,9 @@ class WorkOrderPartController extends Controller
 
     private function answer(WorkOrderPart $part, string $message, int $status = 200): JsonResponse
     {
-        return response()->json([
-            'message' => $message,
-            'data' => WorkOrderPartResource::make($part->fresh()->load(self::WITH)),
-        ], $status);
+        $part = WorkOrderPart::query()->with(self::WITH)->withStockUse()->findOrFail($part->id);
+        $this->stock->loadForWorkOrder(collect([$part]), $part->workOrder);
+
+        return response()->json(['message' => $message, 'data' => WorkOrderPartResource::make($part)], $status);
     }
 }

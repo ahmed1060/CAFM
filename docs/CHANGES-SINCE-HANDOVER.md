@@ -111,6 +111,7 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | A client's list of machines was empty | The machine is picked or scanned; a site can require the scan (IC-6, IC-11) | 13–24 Dec | S2, PR 105, 112 | V7 |
 | Parts asked for and parts used were two lists that never met | One list: requested, approved, issued, used (IC-7) | 13–22 Dec | S3 | V7 |
 | No list of a machine's parts | A parts catalog for each machine, with stock and suppliers, filled from a file, on the web and the app (IC-8) | 23 Dec | Rows of 23 Dec in `WORKLOG.md` | V7 |
+| No stock of spare parts | Each part's stock at each site, with a history of every change: counted, received, issued to a work order, returned. The last piece can't be promised or issued twice (IC-17) | 26 Dec | PR 137 | Open |
 | Our number for a machine was written in the serial number | An Asset ID of its own, unique in its site (IC-9) | 23 Dec | Rows of 23 Dec in `WORKLOG.md` | V7 |
 
 ### Sites, data and imports
@@ -154,7 +155,7 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | Preparing for the live data | Approved by Moez, to be merged after PR 121 | PR 117 |
 | Laravel 13 (by way of 12) | Tested on a laptop; merged after Phase 1 is in `main` | PR 134 |
 | One shape for the server's replies: the mobile app's part | After the phone tests; the server and the web are built (Open) | `docs/v2/API-STANDARDS.md` |
-| Warehouse | Design approved by Moez, 25 Dec; not built | `docs/v7/WAREHOUSE-DESIGN.md` |
+| Warehouse: the keeper's role, its own page, reorder, transfer between sites | Design approved by Moez, 25 Dec; part 1 of 5 is built (Open) | `docs/v7/WAREHOUSE-DESIGN.md` |
 
 ## Keeping this file up to date
 

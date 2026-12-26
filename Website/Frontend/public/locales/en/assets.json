@@ -289,12 +289,14 @@
         "reject": "Reject",
         "issue": "Issue",
         "use": "Mark used",
-        "cancel": "Cancel request"
+        "cancel": "Cancel request",
+        "return": "Return to stock"
       },
       "ask": {
         "reject": "Reason for rejecting",
         "issue": "PO number (optional)",
-        "use": "Quantity used"
+        "use": "Quantity used",
+        "return": "Quantity that came back"
       },
       "po_short": "PO"
     },
@@ -411,6 +413,33 @@
       "machine": "Choose the machine this unit belongs to",
       "parent": "Choose the machine or unit this component belongs to",
       "position": "Position must be a whole number from 1"
+    }
+  },
+  "warehouse": {
+    "location": "Shelf",
+    "why_changed": "Why did the number change?",
+    "receive_history": "Receive / history",
+    "receive_title": "New parts came in",
+    "receive": "Receive",
+    "reference": "Purchase order or delivery note",
+    "count_first": "This part was never counted at this site. Type what is on the shelf first, then receive.",
+    "history": "Stock history",
+    "history_empty": "No changes yet.",
+    "when": "When",
+    "change": "Change",
+    "balance": "Stock after",
+    "details": "Details",
+    "available_of": "{{available}} available, {{reserved}} kept for approved requests",
+    "on_shelf": "Shelf {{location}}",
+    "not_counted": "Stock not counted",
+    "enough": "In stock",
+    "not_enough": "Not enough in stock ({{count}} on hand)",
+    "returned_qty": "Returned: {{value}}",
+    "reasons": {
+      "opening_balance": "Opening balance",
+      "parts_file": "From the parts file",
+      "parts_form": "From the machine's parts list",
+      "test_data": "Test data"
     }
   },
   "spare_parts": {

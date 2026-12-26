@@ -35,9 +35,9 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 4.4 | Mobile foundations, translation, accessibility | Laptop, GitHub | As in the plan | Web done 25 Dec 2026: translation (PR 122) and accessibility (`claude/v7-web-accessibility`). Mobile left, after the phone tests of 2.1: it changes the sign-in code those tests cover |
 | 4.5 | Laravel 13 (by way of 12) and dependency clean-up | | CI green, no open High advisory | Built and tested on the laptop 26 Dec 2026 (`claude/v7-laravel-13`, which holds the Laravel 12 step too; `claude/v7-laravel-12` is the way back); **not to be merged before Phase 1 is in `main`** (`docs/v2/BRANCHING.md`) |
 | **5** | **The rest of Phase 3** | One pull request each | | To do |
-| 5.1 | Warehouse: stock, issue and receive, reorder, the keeper's role | | Design approved, then built | Design approved by Moez, 25 Dec 2026 (`docs/v7/WAREHOUSE-DESIGN.md`); built after 4.5 |
+| 5.1 | Warehouse: stock, issue and receive, reorder, the keeper's role | | Design approved, then built | Design approved by Moez, 25 Dec 2026 (`docs/v7/WAREHOUSE-DESIGN.md`). Part 1 of 5 built and tested on the laptop 26 Dec 2026 (`claude/v7-warehouse-stock`, on top of 4.3); merged after 4.5 and 4.3 |
 | 5.2 | Pilot machine set up | | The pilot decisions in `DECISIONS.md` ("Deferred") are taken | Machine chosen by Moez, 25 Dec 2026, and rehearsed on the laptop (`docs/v7/PILOT.md`); needs the plant's answers and step 3 |
-| 5.3 | Audit log (P8) | | Scope written, then built | To do |
+| 5.3 | Audit log (P8) | | Scope written, then built | Scope written 26 Dec 2026 (`docs/v7/AUDIT-LOG-SCOPE.md`); six decisions wait for Moez or Arafa |
 | **6** | **The full test** | Development server, phones | Every role, web and mobile, and the upgrade on a fresh copy of the live data; signed by name and date | To do |
 | **7** | **Production** | Owner | `RELEASE-MANUAL.md`, step by step | To do |
 

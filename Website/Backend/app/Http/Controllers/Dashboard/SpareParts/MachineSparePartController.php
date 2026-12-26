@@ -11,6 +11,7 @@ use App\Http\Resources\Dashboard\AssetSparePartResource;
 use App\Models\Asset;
 use App\Models\AssetSparePart;
 use App\Services\Industrial\SparePartCatalogService;
+use App\Services\Industrial\StockService;
 use App\Support\PageMeta;
 use App\Traits\AuthorizesSiteAccess;
 use Illuminate\Http\JsonResponse;
@@ -29,7 +30,7 @@ class MachineSparePartController extends Controller
 {
     use AuthorizesSiteAccess;
 
-    public function __construct(private SparePartCatalogService $catalog)
+    public function __construct(private SparePartCatalogService $catalog, private StockService $stock)
     {
         $this->middleware('permission:'.PermissionEnum::ASSETS_VIEW_DETAILS)->only('index');
         $this->middleware('permission:'.PermissionEnum::SPARE_PARTS_MANAGE)->only(['store', 'update', 'destroy']);
@@ -116,6 +117,8 @@ class MachineSparePartController extends Controller
             'sparePart.stocks' => fn ($q) => $q->where('site_id', $machine->site_id),
             'sparePart.supplierLinks.supplier:id,name',
         ]);
+
+        $this->stock->loadReserved([$place->sparePart], (int) $machine->site_id);
 
         return response()->json(['message' => $message, 'data' => AssetSparePartResource::make($place)], $status);
     }

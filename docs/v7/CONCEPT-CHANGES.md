@@ -43,6 +43,7 @@ A work order In progress or On hold ─> the machine shows Under maintenance ─
 | [IC-14](#ic-14) | The type of a work permit (whole system, Facility too) | 25 Dec 2026 | 🟢 |
 | [IC-15](#ic-15) | Where the names of statuses and types come from | 25 Dec 2026 | 🟢 |
 | [IC-16](#ic-16) | Importing a file twice | 25 Dec 2026 | 🟢 |
+| [IC-17](#ic-17) | The stock of a spare part | 26 Dec 2026 | 🟡 |
 
 ---
 
@@ -334,3 +335,25 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 **Going back.** Revert the code and roll the migration back.
 
 **Where.** `app/Imports/Support/SheetRows.php`, `app/Services/ImportRowLedger.php`, `ReadsImportSpreadsheet`, `ImportBatchCompletionService`. Web: `core/hooks/useImportStatus.tsx`.
+
+<a id="ic-17"></a>
+## IC-17 · The stock of a spare part
+
+**Changed** 26 Dec 2026 (step 5.1, part 1). 🟡 Industrial only. Facility parts keep free text and have no stock.
+
+**Before.** The stock on hand was a number typed over the old one. Nobody could see who changed it or why, and issuing a part to a work order didn't touch it.
+
+**Now.** Every change is a line in the part's history: counted, received, issued or returned, with who, when, how many, and the work order or the purchase order. The number is the sum of those lines.
+
+- **Approve** keeps the quantity for that work order. **Available** is what is on hand less what is kept.
+- **Issue** takes it out, and is refused when there isn't enough, or when what is there is kept for a work order approved earlier.
+- **Return** puts back what wasn't used, once, even after the work order is closed.
+- **Count** needs a reason when it changes a known number. **Receive** needs a first count.
+- An approved part can still be rejected until it is issued.
+- A part never counted at a site is issued as before, and no number changes.
+
+**Data.** New table `spare_part_movements`, with an opening line for each known stock, and four columns (migrations 26 and 27).
+
+**Going back.** Revert the code and roll the two migrations back: the stock numbers stay, the history is lost.
+
+**Where.** `StockService`, `WorkOrderPartService`, `SparePartMovement`; design in `WAREHOUSE-DESIGN.md`. Web: `spareParts/PartStockDialog.tsx`, `workOrderParts/WorkOrderPartsPanel.tsx`.

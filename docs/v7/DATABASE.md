@@ -33,6 +33,8 @@ The schema itself lives in the migration files (`Website/Backend/database/migrat
 | 23 | `2026_12_25_110000_make_checklist_frequency_nullable.php` | 2026-12-25, checklists (CLS-06, IC-13) | `ppm_checklists.frequency` may be empty. Saved values stay and are no longer read | Fills the empty ones (most frequent PPM plan of the checklist, or Monthly), then the column is required again |
 | 24 | `2026_12_25_120000_add_work_type_to_work_permits.php` | 2026-12-25, permits (CLS-07, IC-14) | `work_permits.work_type`. **Data:** none; an existing permit stays empty until someone picks its type | Drops the column; types chosen since are lost |
 | 25 | `2026_12_25_130000_create_import_rows_table.php` | 2026-12-25, imports (BE-14, IC-16) | New table `import_rows`. **Data:** none; files imported before this are not known to it | Drops the table; a file uploaded again would then be imported again |
+| 26 | `2026_12_26_100000_create_spare_part_movements_table.php` | 2026-12-26, warehouse (step 5.1, IC-17) | New table `spare_part_movements`. **Data:** one "opening balance" row for every stock that is known, equal to it | Drops the table; the history is lost, the stock numbers stay |
+| 27 | `2026_12_26_100100_add_location_and_return_for_the_warehouse.php` | 2026-12-26, warehouse (step 5.1, IC-17) | `spare_part_stocks.location`; `work_order_parts.quantity_returned`, `returned_by`, `returned_at`. **Data:** none | Drops the columns; shelves and who confirmed a return are lost |
 
 All are additive, except that migration 23 lets one existing column be empty: no existing column is removed, no existing row is rewritten or deleted (the two old spare-parts tables stay, unread, until the V2 release). Every existing asset becomes **facility** through the column default. Migration 14 is the one exception that writes existing rows: it sets `site_domain` to Both on sites that already hold an Industrial asset (owner, 2026-12-22, "ممكن تعمله بوث"), so nothing already there is refused. Every other existing site becomes Facility through the column default. Migration 24 also writes existing rows, but only its own new column.
 
@@ -172,6 +174,10 @@ Index: (`asset_id`, `read_at`).
 - `spare_part_stocks`: `spare_part_id`, `site_id`, `quantity_on_hand`, `min_stock` (both empty = unknown), `is_test_data`, `updated_by`. Unique: part + site.
 - `suppliers`: `company_id`, `name`, `name_key`, `phone`, `email`, `note`, `is_test_data`. Unique: company + name key.
 - `spare_part_suppliers`: `spare_part_id`, `supplier_id`, `supplier_part_number`, `lead_time`, `is_preferred`, `is_test_data`. Unique: part + supplier.
+
+## New table: stock movements (2026-12-26)
+
+- `spare_part_movements`: `spare_part_id`, `site_id`, `type` (`StockMovementTypeEnum`), `quantity` (plus or minus), `balance_after` (empty = the stock became unknown again), `work_order_part_id`, `reference`, `reason`, `created_by`, `created_at`. A row is never edited or deleted. A stock on hand always equals the sum of its rows. Written only by `App\Services\Industrial\StockService`, so never write `quantity_on_hand` anywhere else.
 
 ## How they relate
 

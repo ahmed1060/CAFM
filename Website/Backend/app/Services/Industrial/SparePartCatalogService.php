@@ -22,7 +22,8 @@ use Illuminate\Validation\ValidationException;
  *
  *   catalog part   one maker's part number per company (spare_parts)
  *   place          where a part is fitted on a machine, unit or component, with its quantity (asset_spare_parts)
- *   stock          on hand and minimum per part per site; empty means unknown (spare_part_stocks)
+ *   stock          on hand, minimum and shelf per part per site; empty means unknown (spare_part_stocks).
+ *                  Every change of the number on hand goes through StockService, as a count
  *   supplier       a company's suppliers, several per part (suppliers, spare_part_suppliers)
  *
  * Every write goes through here, from the form under the machine and from the import alike, so a
@@ -31,6 +32,10 @@ use Illuminate\Validation\ValidationException;
  */
 class SparePartCatalogService
 {
+    public function __construct(private StockService $stock)
+    {
+    }
+
     /** Fields of a catalog part that a form or a file may fill. */
     public const PART_FIELDS = [
         'maker', 'part_number', 'description', 'description_original', 'category',
@@ -175,7 +180,7 @@ class SparePartCatalogService
             [$part] = $this->savePart($this->companyIdOf($asset), $data, $user->id);
             [$place] = $this->savePlace($asset, $part, $data, $user->id);
             if (array_key_exists('quantity_on_hand', $data) || array_key_exists('min_stock', $data)) {
-                $this->saveStock($part, (int) $asset->site_id, $data, $user->id);
+                $this->saveStock($part, (int) $asset->site_id, $data, $user->id, reason: $this->formReason($data));
             }
 
             return $place;
@@ -209,7 +214,7 @@ class SparePartCatalogService
             }
             $place->fill($fields)->save();
             if (array_key_exists('quantity_on_hand', $data) || array_key_exists('min_stock', $data)) {
-                $this->saveStock($part, (int) $place->asset->site_id, $data, $user->id, true);
+                $this->saveStock($part, (int) $place->asset->site_id, $data, $user->id, true, reason: $this->formReason($data));
             }
 
             return $place->fresh(['sparePart']);
@@ -218,13 +223,17 @@ class SparePartCatalogService
 
     /**
      * Stock of a part at a site. From a file, an empty value leaves the stored one alone; from the
-     * form ($exact), the value sent is stored, empty meaning unknown.
+     * form ($exact), the value sent is stored, empty meaning unknown. The number on hand is a count
+     * of the shelf: StockService writes the difference as a movement, with the reason.
      *
-     * @param  array<string, mixed>  $data  quantity_on_hand, min_stock
+     * @param  array<string, mixed>  $data  quantity_on_hand, min_stock, location
      */
-    public function saveStock(SparePart $part, int $siteId, array $data, ?int $userId = null, bool $exact = false, bool $testData = false): ?SparePartStock
+    public function saveStock(SparePart $part, int $siteId, array $data, ?int $userId = null, bool $exact = false, bool $testData = false, ?string $reason = null): ?SparePartStock
     {
         $fields = [];
+        if (array_key_exists('location', $data) && ($exact || self::squash($data['location']) !== '')) {
+            $fields['location'] = self::squash($data['location']) ?: null;
+        }
         foreach (['quantity_on_hand', 'min_stock'] as $key) {
             if (! array_key_exists($key, $data)) {
                 continue;
@@ -243,13 +252,27 @@ class SparePartCatalogService
             return SparePartStock::query()->where(['spare_part_id' => $part->id, 'site_id' => $siteId])->first();
         }
 
-        $stock = SparePartStock::query()->firstOrNew(['spare_part_id' => $part->id, 'site_id' => $siteId]);
-        $stock->fill($fields + ['updated_by' => $userId]);
-        // Real numbers replace test ones; a test fill never marks real numbers as test data.
-        $stock->is_test_data = $testData && (! $stock->exists || $stock->is_test_data);
-        $stock->save();
+        return DB::transaction(function () use ($part, $siteId, $fields, $userId, $testData, $reason) {
+            $keys = ['spare_part_id' => $part->id, 'site_id' => $siteId];
+            // Real numbers replace test ones; a test fill never marks real numbers as test data.
+            $testRow = $testData && SparePartStock::query()->where($keys)->value('is_test_data') !== false;
+            if (array_key_exists('quantity_on_hand', $fields)) {
+                $this->stock->count($part, $siteId, $fields['quantity_on_hand'], $testData ? StockService::REASON_TEST_DATA : $reason, $userId);
+                unset($fields['quantity_on_hand']);
+            }
+            $stock = SparePartStock::query()->firstOrNew($keys);
+            $stock->fill($fields + ['updated_by' => $userId]);
+            $stock->is_test_data = $testRow;
+            $stock->save();
 
-        return $stock;
+            return $stock;
+        });
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function formReason(array $data): string
+    {
+        return self::squash($data['stock_reason'] ?? null) ?: StockService::REASON_PARTS_FORM;
     }
 
     /**
@@ -303,7 +326,7 @@ class SparePartCatalogService
      */
     public function pageFor(Asset $machine, ?string $search, int $perPage, bool $withChildren = true): LengthAwarePaginator
     {
-        return $this->listQuery($machine, $withChildren)
+        $page = $this->listQuery($machine, $withChildren)
             ->when($search !== null && trim($search) !== '', function (Builder $q) use ($search) {
                 $like = '%' . addcslashes(trim((string) $search), '%_\\') . '%';
                 $q->where(fn (Builder $w) => $w
@@ -316,6 +339,9 @@ class SparePartCatalogService
                         ->orWhere('maker', 'like', $like)));
             })
             ->paginate($perPage);
+        $this->stock->loadReserved($page->getCollection()->map(fn (AssetSparePart $place) => $place->sparePart), (int) $machine->site_id);
+
+        return $page;
     }
 
     private function listQuery(Asset $machine, bool $withChildren): Builder
