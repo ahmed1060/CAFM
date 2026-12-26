@@ -251,7 +251,7 @@ class CompanyController extends Controller implements WritesListExport
         $user = $request->user();
 
         if ($user->isSuperAdmin()) {
-            return $this->responseData([
+            return $this->responseWithData([
                 'total_companies' => Company::count(),
                 'total_sites' => Site::count(),
                 'active_users' => User::where('status', UserStatusEnum::ACTIVE)->count(),
@@ -265,7 +265,7 @@ class CompanyController extends Controller implements WritesListExport
         if ($user->isCompanyAdmin()) {
             $cid = $user->resolveCompanyIdFromContext();
             if ($cid === null) {
-                return $this->responseData([
+                return $this->responseWithData([
                     'total_companies' => 0,
                     'total_sites' => 0,
                     'active_users' => 0,
@@ -276,7 +276,7 @@ class CompanyController extends Controller implements WritesListExport
         } elseif ($user->hasRole(UserRoleEnum::SITE_MANAGER)) {
             $ids = $user->getCompanyIdsFromAssignedSites();
             if ($ids === []) {
-                return $this->responseData([
+                return $this->responseWithData([
                     'total_companies' => 0,
                     'total_sites' => 0,
                     'active_users' => 0,
@@ -287,7 +287,7 @@ class CompanyController extends Controller implements WritesListExport
         } else {
             $cid = $user->resolveCompanyIdFromContext();
             if ($cid === null) {
-                return $this->responseData([
+                return $this->responseWithData([
                     'total_companies' => 0,
                     'total_sites' => 0,
                     'active_users' => 0,
@@ -321,7 +321,7 @@ class CompanyController extends Controller implements WritesListExport
             ->distinct('industry')
             ->count('industry');
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total_companies' => $totalCompanies,
             'total_sites' => $totalSites,
             'active_users' => $activeUsers,

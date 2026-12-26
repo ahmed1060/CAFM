@@ -53,7 +53,8 @@
       "description": "قائمة مراجعة السلامة الإلزامية قبل البدء في أي أعمال صيانة",
       "badges": {
         "per_work": "لكل عمل",
-        "mandatory": "إلزامي"
+        "mandatory": "إلزامي",
+        "optional": "اختياري"
       },
       "actions": {
         "edit_checklist": "تعديل القائمة",

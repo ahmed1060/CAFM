@@ -60,7 +60,7 @@ function UserDepartments() {
               p={3}
               mt={3}
               rounded="md">
-              <HStack gap={3} ps={1}>
+              <HStack gap={3} ps={1} flexWrap="wrap" minW={0}>
                 <Flex
                   rounded="full"
                   bg="brand.200"

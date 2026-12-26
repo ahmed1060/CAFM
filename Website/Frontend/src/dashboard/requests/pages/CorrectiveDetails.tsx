@@ -35,6 +35,7 @@ import BaseCard from "@/core/components/ui/cards/BaseCard";
 
 export default function CorrectiveDetails() {
   const { checkPermission } = usePermissions();
+  const canExecute = checkPermission("work_orders.execute");
   const { id } = useParams();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation("requests");
@@ -82,9 +83,10 @@ export default function CorrectiveDetails() {
           <Icon as={LuArrowLeft} className="rtl-flip" size="xs" />
           {t("corrective.create.header.back_button")}
         </Button>
-        {isInProgressOrder && <CompeleteCorrective />}
+        {/* starting and finishing the work need work_orders.execute (as the server) */}
+        {isInProgressOrder && canExecute && <CompeleteCorrective />}
 
-        {isOpenOrder && (
+        {isOpenOrder && canExecute && (
           <Button
             mt={3}
             size="sm"

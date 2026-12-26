@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Dashboard;
 
 use App\Services\MediaService;
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,10 +21,10 @@ class IncidentMediaResource extends JsonResource
             'incident_id' => $this->incident_id,
             'file_url' => MediaService::fileUrl($this->file_url),
             'uploaded_by' => $this->uploaded_by,
-            'uploaded_at' => $this->uploaded_at?->toDateTimeString(),
+            'uploaded_at' => ApiTime::of($this->uploaded_at),
             'uploader' => UserResource::make($this->whenLoaded('uploader')),
-            'created_at' => $this->created_at?->toDateTimeString(),
-            'updated_at' => $this->updated_at?->toDateTimeString(),
+            'created_at' => ApiTime::of($this->created_at),
+            'updated_at' => ApiTime::of($this->updated_at),
         ];
     }
 }

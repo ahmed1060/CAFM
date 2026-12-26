@@ -250,7 +250,7 @@ class OpenPpmController extends Controller
             ->count();
         $total = (clone $base)->count();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total' => $total,
             'pending' => $pending,
             'assigned' => $assigned,

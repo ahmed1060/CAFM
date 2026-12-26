@@ -71,7 +71,7 @@ export function useGetUnitsByBuilding(
 export function useGetAvailableTechnicians(
   params: AxiosRequestConfig["params"],
 ) {
-  return useQuery<GeneralResponseType<{ technicians: []; meta: MetaType }>>({
+  return useQuery<GeneralResponseType<{ data: []; meta: MetaType }>>({
     queryKey: ["available-technicians", params],
     queryFn: () => requestsApi.get("/technicians", params),
   });

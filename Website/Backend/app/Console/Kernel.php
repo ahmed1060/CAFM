@@ -41,6 +41,10 @@ class Kernel extends ConsoleKernel
         $schedule->command('ppm-holds:lapse')->everyFiveMinutes()
             ->onOneServer()->withoutOverlapping();
 
+        // V7 warehouse (step 5.1): one notice per site for parts that must be reordered, told once.
+        $schedule->command('warehouse:alert-reorder')->hourly()
+            ->onOneServer()->withoutOverlapping();
+
         $schedule->job(new SendDailySummaryNotifications())->dailyAt('08:00')
             ->onOneServer()->withoutOverlapping();
         $schedule->job(new SendWeeklyReportNotifications())->weeklyOn(1, '09:00') // Monday

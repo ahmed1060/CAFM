@@ -31,6 +31,7 @@ final class SparePartPlaceRules
             'note' => ['nullable', 'string', 'max:2000'],
             'quantity_on_hand' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
             'min_stock' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
+            'stock_reason' => ['nullable', 'string', 'max:255'],
         ];
     }
 }

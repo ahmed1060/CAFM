@@ -605,7 +605,7 @@ class CorrectiveWorkOrderController extends Controller
             ->where('target_resolution_at', '<', now())
             ->count();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total' => $total,
             'submitted' => $submitted,
             'assigned' => $assigned,

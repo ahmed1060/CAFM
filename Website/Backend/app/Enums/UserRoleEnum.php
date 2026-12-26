@@ -11,6 +11,10 @@ class UserRoleEnum
 
     public const SITE_MANAGER = 'site_manager';
     public const SUPERVISOR = 'supervisor';
+
+    /** Warehouse (step 5.1, Q1): keeps the stock of their site(s), on the web. */
+    public const STORE_KEEPER = 'store_keeper';
+
     public const TECHNICIAN = 'technician';
     public const CLIENT_USER = 'client_user';
 
@@ -21,6 +25,7 @@ class UserRoleEnum
             self::ADMIN,
             self::SITE_MANAGER,
             self::SUPERVISOR,
+            self::STORE_KEEPER,
             self::TECHNICIAN,
             self::CLIENT_USER,
         ];

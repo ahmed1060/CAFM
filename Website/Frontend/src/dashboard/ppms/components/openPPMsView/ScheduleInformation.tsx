@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/core/utils/dateTime";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import { Box, Card, HStack, Icon, Text, VStack } from "@chakra-ui/react";
 import { LuUser, LuCalendar, LuClock } from "react-icons/lu";
@@ -6,7 +7,6 @@ import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { ppmStatus } from "../../utils/ppms.constants";
 import { useGetOpenPPM } from "../../hooks/ppmsQueries";
 import { useParams } from "react-router";
-import moment from "moment";
 import { lastDueDay } from "../../utils/dueDays";
 
 export default function ScheduleInformation() {
@@ -41,8 +41,7 @@ export default function ScheduleInformation() {
               </Text>
               <HStack fontSize={"sm"} gap={1}>
                 <Icon as={LuCalendar} color={"gray.500"} />{" "}
-                {moment(schedule?.opened_date).format("YYYY-MM-DD , h:mm A") ||
-                  " - - - "}
+                <bdi dir="ltr">{formatDateTime(schedule?.opened_date)}</bdi>
               </HStack>{" "}
             </VStack>
             <VStack

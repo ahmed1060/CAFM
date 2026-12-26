@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/core/utils/dateTime";
 import moment from "moment";
 import type { PpmHoldReason, PpmHoldType } from "../types/ppms.types";
 
@@ -33,7 +34,7 @@ export function approvalNeedsNewEnd(hold: Pick<PpmHoldType, "expected_until">, n
 }
 
 export function formatHoldTime(value: string | null | undefined): string {
-  return value ? moment(value).format("YYYY-MM-DD, h:mm A") : "-";
+  return value ? formatDateTime(value) : "-";
 }
 
 /** Minutes as "2 h 30 min". */

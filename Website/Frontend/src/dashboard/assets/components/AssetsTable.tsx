@@ -121,6 +121,7 @@ export default function AssetsTable({
                 <Icon
                   color="brand.700"
                   _hover={{ cursor: "pointer" }}
+                  aria-label={t("details.qr_code.view_qr")}
                   {...keyboardClick} onClick={() => {}}
                   size="md">
                   <LuQrCode />

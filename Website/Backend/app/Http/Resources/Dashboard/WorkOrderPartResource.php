@@ -38,6 +38,11 @@ class WorkOrderPartResource extends JsonResource
             'quantity' => $this->quantity,
             'unit' => $this->unit,
             'quantity_used' => $this->quantity_used,
+            // Warehouse: what came back to the shelf (null = nobody confirmed), and how many still may.
+            'quantity_returned' => $this->quantity_returned,
+            'returnable' => $this->returnable(),
+            // Only while the part waits (requested or approved) and only for a catalog part.
+            'stock' => $this->stockInfo,
             'status' => $this->status,
             'status_label' => S::label((int) $this->status),
             'reason' => $this->reason,
@@ -52,6 +57,8 @@ class WorkOrderPartResource extends JsonResource
             'issued_at' => $this->issued_at?->toIso8601String(),
             'used_by' => $person('usedByUser'),
             'used_at' => $this->used_at?->toIso8601String(),
+            'returned_by' => $person('returnedByUser'),
+            'returned_at' => $this->returned_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
             'can' => $this->actions($request),
         ];
@@ -64,22 +71,25 @@ class WorkOrderPartResource extends JsonResource
     {
         $user = $request->user();
         $workOrder = $this->relationLoaded('workOrder') ? $this->workOrder : null;
+        $approver = (bool) $user?->can(PermissionEnum::WORK_ORDER_PARTS_APPROVE);
+        // A part may come back after its work order is closed.
+        $return = $workOrder !== null && $this->mayHandOut && $this->returnable() > 0;
         if (! $user || ! $workOrder || (int) $workOrder->status === \App\Enums\WorkOrderStatusEnum::CLOSED) {
-            return ['approve' => false, 'reject' => false, 'issue' => false, 'use' => false, 'cancel' => false];
+            return ['approve' => false, 'reject' => false, 'issue' => false, 'use' => false, 'cancel' => false, 'return' => $return];
         }
 
         $status = (int) $this->status;
-        $approver = $user->can(PermissionEnum::WORK_ORDER_PARTS_APPROVE);
         $worker = $user->can(PermissionEnum::WORK_ORDERS_EDIT)
             && app(WorkOrderPartService::class)->worksOn($workOrder, $user);
 
         return [
             'approve' => $approver && $status === S::REQUESTED,
-            'reject' => $approver && $status === S::REQUESTED,
-            'issue' => $approver && $status === S::APPROVED,
+            'reject' => $approver && ($status === S::REQUESTED || ($status === S::APPROVED && $this->spare_part_id !== null)),
+            'issue' => $this->mayHandOut && $status === S::APPROVED,
             'use' => $worker && $status === S::ISSUED,
             'cancel' => $status === S::REQUESTED && (int) $this->requested_by === (int) $user->id
                 && $user->can(PermissionEnum::WORK_ORDERS_EDIT),
+            'return' => $return,
         ];
     }
 }

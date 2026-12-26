@@ -40,6 +40,7 @@ class RolePermissionSeederTest extends TestCase
             UserRoleEnum::ADMIN => PermissionEnum::forAdminRole(),
             UserRoleEnum::SITE_MANAGER => PermissionEnum::forSiteManagerRole(),
             UserRoleEnum::SUPERVISOR => PermissionEnum::forSupervisorRole(),
+            UserRoleEnum::STORE_KEEPER => PermissionEnum::forStoreKeeperRole(),
             UserRoleEnum::TECHNICIAN => PermissionEnum::forTechnicianRole(),
             UserRoleEnum::CLIENT_USER => PermissionEnum::forClientUserRole(),
         ];

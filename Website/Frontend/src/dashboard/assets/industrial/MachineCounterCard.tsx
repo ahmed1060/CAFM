@@ -1,6 +1,7 @@
 // V7 / CAFM Industrial (S5): a machine's running-hours counter on the asset details page.
 // A unit or component shows its machine's counter. Recording needs asset_meters.record; a replaced
 // counter can be recorded by staff only, with a reason (the backend checks both).
+import { formatDateTime } from "@/core/utils/dateTime";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
 import { usePermissions } from "@/core/hooks/usePermissions";
@@ -16,6 +17,7 @@ import {
   type PpmState,
   formatDate,
   formatHours,
+  hoursText,
   intervalText,
   nameOf,
 } from "./industrialFormat";
@@ -86,7 +88,7 @@ export default function MachineCounterCard({ assetId, isIndustrial }: { assetId:
         <HStack gap={8} flexWrap="wrap">
           <Box>
             <Text fontSize="xs" color="gray.500">{t("industrial.counter.current")}</Text>
-            <Text fontSize="2xl" fontWeight="bold">{info.current_hours !== null ? `${formatHours(info.current_hours)} h` : "—"}</Text>
+            <Text fontSize="2xl" fontWeight="bold">{info.current_hours !== null ? hoursText(t, info.current_hours) : "—"}</Text>
           </Box>
           <Box>
             <Text fontSize="xs" color="gray.500">{t("industrial.counter.last_read")}</Text>
@@ -94,7 +96,7 @@ export default function MachineCounterCard({ assetId, isIndustrial }: { assetId:
           </Box>
           <Box>
             <Text fontSize="xs" color="gray.500">{t("industrial.counter.per_day")}</Text>
-            <Text fontWeight="medium">{info.hours_per_day !== null ? `${formatHours(info.hours_per_day)} h` : "—"}</Text>
+            <Text fontWeight="medium">{info.hours_per_day !== null ? hoursText(t, info.hours_per_day) : "—"}</Text>
           </Box>
         </HStack>
 
@@ -150,13 +152,13 @@ export default function MachineCounterCard({ assetId, isIndustrial }: { assetId:
                       <Table.Cell fontSize="sm" whiteSpace="normal">{intervalText(t, p)}</Table.Cell>
                       <Table.Cell fontSize="sm">
                         {formatDate(p.last_done_at)}
-                        {p.last_done_hours !== null && <Text fontSize="xs" color="gray.500">{formatHours(p.last_done_hours)} h</Text>}
+                        {p.last_done_hours !== null && <Text fontSize="xs" color="gray.500">{hoursText(t, p.last_done_hours)}</Text>}
                       </Table.Cell>
                       <Table.Cell whiteSpace="normal">
                         <VStack alignItems="stretch" gap={1}>
                           <HStack justify="space-between" gap={2}>
                             <Text fontSize="sm">
-                              {[p.due_hours !== null ? `${formatHours(p.due_hours)} h` : null, p.due_date ? formatDate(p.due_date) : null]
+                              {[p.due_hours !== null ? hoursText(t, p.due_hours) : null, p.due_date ? formatDate(p.due_date) : null]
                                 .filter(Boolean).join(t("industrial.schedule.or"))}
                             </Text>
                             <Badge size="sm" colorPalette={STATE_COLOR[p.state as PpmState]}>{t(`industrial.counter.states.${p.state}`)}</Badge>
@@ -187,8 +189,8 @@ export default function MachineCounterCard({ assetId, isIndustrial }: { assetId:
               <Table.Body>
                 {readings.map((r) => (
                   <Table.Row key={r.id}>
-                    <Table.Cell fontWeight="medium" whiteSpace="nowrap">{formatHours(r.reading)} h</Table.Cell>
-                    <Table.Cell fontSize="sm" whiteSpace="nowrap">{new Date(r.read_at).toLocaleString()}</Table.Cell>
+                    <Table.Cell fontWeight="medium" whiteSpace="nowrap">{hoursText(t, r.reading)}</Table.Cell>
+                    <Table.Cell fontSize="sm" whiteSpace="nowrap"><bdi dir="ltr">{formatDateTime(r.read_at)}</bdi></Table.Cell>
                     <Table.Cell fontSize="sm">
                       <Badge size="sm" colorPalette={r.source === 4 ? "orange" : "gray"}>{t(`industrial.counter.sources.${r.source}`)}</Badge>
                       {r.work_order ? ` ${r.work_order.wo_number}` : ""}
