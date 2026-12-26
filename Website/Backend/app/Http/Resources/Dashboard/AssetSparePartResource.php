@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Dashboard;
 
+use App\Services\Industrial\StockService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -17,7 +18,6 @@ class AssetSparePartResource extends JsonResource
     public function toArray(Request $request): array
     {
         $part = $this->sparePart;
-        $stock = $part?->relationLoaded('stocks') ? $part->stocks->first() : null;
 
         return [
             'id' => $this->id,
@@ -48,12 +48,7 @@ class AssetSparePartResource extends JsonResource
             'source_document' => $this->source_document,
             'source_page' => $this->source_page,
             'note' => $this->note,
-            'stock' => [
-                'quantity_on_hand' => $stock?->quantity_on_hand !== null ? (float) $stock->quantity_on_hand : null,
-                'min_stock' => $stock?->min_stock !== null ? (float) $stock->min_stock : null,
-                'below_min' => $stock?->isBelowMinimum() ?? false,
-                'is_test_data' => (bool) ($stock?->is_test_data ?? false),
-            ],
+            'stock' => StockService::present($part),
             'suppliers' => $part?->relationLoaded('supplierLinks')
                 ? $part->supplierLinks->map(fn ($link) => [
                     'id' => $link->supplier_id,

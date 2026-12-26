@@ -1,6 +1,6 @@
 # Warehouse (step 5.1): design for review
 
-Status: **approved by Moez, 2026-12-25, with the recommendation on each of Q1 to Q6. Nothing is built yet.** Building starts after Laravel 12 (step 4.5), as `docs/STEPS.md` says.
+Status: **approved by Moez, 2026-12-25, with the recommendation on each of Q1 to Q6.** Parts 1 and 2 of the work below are built (2026-12-26); parts 3 to 5 are not.
 
 ## Goal and how we check it
 
@@ -59,6 +59,33 @@ A part whose stock is **unknown** can be issued without touching a number, as to
 
 **Screens (web):** a "Warehouse" page per site with the stock list, *Receive*, *Count*, *To issue* (approved parts waiting), *Reorder* (available at or under the minimum, with the supplier and lead time, and an export), and each part's history. **App:** the technician sees "available / not available" next to the part. The keeper works on the web.
 
+## As built: what differs from the design above (part 1, 2026-12-26)
+
+| Point | The design | Built, and why |
+|---|---|---|
+| Reserved | A column on `spare_part_stocks` | Read from the approved parts of open work orders each time. Closing or deleting a work order then frees its parts by itself, and the number can't drift |
+| Who comes first | Not said | Parts are kept in the order they were approved. A request bigger than what is there doesn't hold up a smaller one |
+| Reject after approval | Not said | Allowed for a catalog part until it is issued; it frees what was kept. A Facility part is still rejected only before approval |
+| Part fitted without a request | Not said | Takes from the stock too, and is refused when what is there is kept for others |
+| Return | The rest of a used part | Also a part that was issued and not used at all. Confirmed once; allowed after the work order is closed |
+| Receive on unknown stock | Not said | Refused: count first, or the sum would start from a guess |
+| The parts file, uploaded again | A count | Changes the stock on hand only until the part has its first receive, issue or return at that site. After that an old file can't put issued parts back; the row says so |
+
+## As built: part 2, the Store Keeper and the Warehouse page (2026-12-26)
+
+The page came forward from part 3: without it the keeper has nowhere to issue from, and the approver would already have lost that step.
+
+| Point | The design | Built, and why |
+|---|---|---|
+| The permissions | See stock, receive and issue, count | `warehouse.view`, `warehouse.move` (receive, issue, take back), `warehouse.count` (count, minimum, shelf). The site manager gets `warehouse.view` (Q5). A role that managed the parts catalog keeps all three |
+| "A site with a keeper" (Q2) | Not said how it is known | The site has an **active** user with the role Store Keeper who may still move stock. Then only the keeper, or the super admin, issues and takes back. A keeper switched off gives the step back to the approver, so no work order waits for someone who left |
+| A site with no keeper | The approver issues | The approver, or anyone given `warehouse.move` |
+| The keeper's sign-in | On the web | Web only, no mobile app. They see the Warehouse page and their own settings, nothing else |
+| Where the stock is changed | Not said | On the Warehouse page. The parts catalog shows it and no longer changes it. The machine's form sets the number only for who may count; the parts file still sets a first stock |
+| The order of *To issue* | Not said | First approved, first in the list, as the parts are kept |
+
+**Left until the app's next build (part 4):** the machine form of the installed app always sends the stock it was opened with. Saved after someone issued a part, it writes the old number back, as a count in the person's name. The web sends the number only when it was changed.
+
 ## Not in this step
 
 Purchase orders with their own approval, prices and stock value, barcode labels, stock for Facility.
@@ -80,8 +107,8 @@ The stock on hand and the minimum of each part, and the suppliers with their lea
 
 ## Work, in order
 
-1. Movements, reservation and the service, with the current screens going through it.
-2. The Store Keeper role and permissions; `V7-TEMP(store-keeper)` is removed.
-3. The Warehouse page, the reorder list and its notification.
+1. Movements, reservation and the service, with the current screens going through it. **Built 2026-12-26.**
+2. The Store Keeper role and permissions, and the Warehouse page: stock, to issue, returns. `V7-TEMP(store-keeper)` is removed. **Built 2026-12-26.**
+3. The reorder list on that page, and its notification.
 4. The app's "available" mark.
 5. Transfer between sites, when there is a second site with stock.

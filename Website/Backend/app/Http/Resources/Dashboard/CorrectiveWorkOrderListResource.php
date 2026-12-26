@@ -5,6 +5,7 @@ namespace App\Http\Resources\Dashboard;
 use App\Enums\ServiceTypeEnum;
 use App\Enums\WorkOrderPriorityEnum;
 use App\Enums\WorkOrderStatusEnum;
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -59,8 +60,8 @@ class CorrectiveWorkOrderListResource extends JsonResource
                 'id' => $this->assignedTo->id,
                 'full_name' => $this->assignedTo->full_name,
             ] : null),
-            'time' => $this->created_at?->toDateTimeString(),
-            'created_at' => $this->created_at?->toDateTimeString(),
+            'time' => ApiTime::of($this->created_at),
+            'created_at' => ApiTime::of($this->created_at),
             'system_logs' => SystemLogResource::collection($this->logsForApiResponse()),
         ];
     }

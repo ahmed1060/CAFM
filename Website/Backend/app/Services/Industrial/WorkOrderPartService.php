@@ -3,6 +3,7 @@
 namespace App\Services\Industrial;
 
 use App\Enums\AssetDomainEnum;
+use App\Enums\PermissionEnum;
 use App\Enums\SystemLogAction;
 use App\Enums\UserRoleEnum;
 use App\Enums\WorkOrderPartStatusEnum as S;
@@ -21,17 +22,19 @@ use Illuminate\Validation\ValidationException;
  * every rule of a spare part on a work order lives here.
  *
  *   request  -> requested      the assigned technician or staff
- *   approve  -> approved       work_order_parts.approve (checked by the route)
- *   reject   -> rejected       work_order_parts.approve, with a note
- *   issue    -> issued         work_order_parts.approve
- *                              V7-TEMP(store-keeper): the store keeper issues once the warehouse module exists
+ *   approve  -> approved       work_order_parts.approve (checked by the route); keeps the quantity in the stock
+ *   reject   -> rejected       work_order_parts.approve, with a note. A catalog part can also be rejected
+ *                              after it was approved, which frees what was kept for it
+ *   issue    -> issued         the site's store keeper, or the approver where there is none (StoreKeepers);
+ *                              takes the quantity out of the site's stock
  *   use      -> used           the assigned technician or staff
  *   cancel   -> cancelled      the requester, before approval
+ *   return                     work_order_parts.approve: what was issued and not used is back on the shelf
  *   direct use (Q4)            a part fitted without a request is recorded straight as used
  *
  * Industrial work orders (owner, Dec 23): the part is picked from the machine's parts list
  * (asset_spare_part_id); its number and description come from the catalog. Facility work orders
- * keep free text, unchanged.
+ * keep free text, unchanged, and have no stock. The stock itself is StockService's.
  *
  * The moves are checked here, permanently: Phase 1's state machine (WorkOrderTransitions) is for
  * work orders, not their parts (cleanup of Dec 23).
@@ -41,6 +44,8 @@ class WorkOrderPartService
     public function __construct(
         private SystemLogService $systemLog,
         private SparePartCatalogService $catalog,
+        private StockService $stock,
+        private StoreKeepers $keepers,
     ) {
     }
 
@@ -113,7 +118,14 @@ class WorkOrderPartService
             $row += ['status' => S::REQUESTED, 'requested_by' => $user->id, 'requested_at' => $now];
         }
 
-        $part = WorkOrderPart::create($row);
+        $part = DB::transaction(function () use ($row, $workOrder, $user, $alreadyUsed) {
+            $part = WorkOrderPart::create($row);
+            if ($alreadyUsed) {
+                $this->stock->takeWithoutRequest($part, $workOrder, $user->id);
+            }
+
+            return $part;
+        });
         $this->log($workOrder, $part, null, 'added');
 
         return $part;
@@ -130,7 +142,9 @@ class WorkOrderPartService
 
     public function reject(WorkOrderPart $part, User $user, string $note): WorkOrderPart
     {
-        return $this->move($part, [S::REQUESTED], S::REJECTED, [
+        $from = $part->spare_part_id === null ? [S::REQUESTED] : [S::REQUESTED, S::APPROVED];
+
+        return $this->move($part, $from, S::REJECTED, [
             'approved_by' => $user->id,
             'approved_at' => now(),
             'decision_note' => $this->clean($note),
@@ -142,6 +156,7 @@ class WorkOrderPartService
      */
     public function issue(WorkOrderPart $part, User $user, array $data = []): WorkOrderPart
     {
+        $this->assertHandsOut($part, $user);
         $fields = ['issued_by' => $user->id, 'issued_at' => now()];
         foreach (['po_number', 'estimated_delivery'] as $key) {
             if (array_key_exists($key, $data) && $data[$key] !== null && $data[$key] !== '') {
@@ -149,7 +164,13 @@ class WorkOrderPartService
             }
         }
 
-        return $this->move($part, [S::APPROVED], S::ISSUED, $fields);
+        return $this->move(
+            $part,
+            [S::APPROVED],
+            S::ISSUED,
+            $fields,
+            fn (WorkOrderPart $locked) => $this->stock->issue($locked, $part->workOrder, $user->id),
+        );
     }
 
     public function use(WorkOrderPart $part, User $user, ?float $quantityUsed = null): WorkOrderPart
@@ -176,6 +197,56 @@ class WorkOrderPartService
         }
 
         return $this->move($part, [S::REQUESTED], S::CANCELLED, []);
+    }
+
+    /**
+     * What came back to the shelf of a part issued from the stock: the rest of a used part, or an
+     * issued part nobody used, which is then cancelled. Confirmed once; 0 = nothing came back. The
+     * part often comes back after the work order is closed, so a closed one is not refused.
+     */
+    public function giveBack(WorkOrderPart $part, User $user, ?float $quantity = null): WorkOrderPart
+    {
+        $this->assertHandsOut($part, $user);
+        $workOrder = $part->workOrder;
+        $before = null;
+        $part = DB::transaction(function () use ($part, $workOrder, $user, $quantity, &$before) {
+            /** @var WorkOrderPart $locked */
+            $locked = WorkOrderPart::query()->withStockUse()->lockForUpdate()->findOrFail($part->id);
+            $before = (int) $locked->status;
+            $most = $locked->returnable();
+            if ($most <= 0) {
+                abort(422, 'Nothing of this part is waiting to come back to the stock.');
+            }
+            $quantity = round($quantity ?? $most, 2);
+            if ($quantity < 0 || $quantity > $most) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'The quantity that came back must be between 0 and '.$most.'.',
+                ]);
+            }
+            $this->stock->giveBack($locked, $workOrder, $quantity, $user->id);
+            $locked->update([
+                'quantity_returned' => $quantity,
+                'returned_by' => $user->id,
+                'returned_at' => now(),
+                'status' => $before === S::ISSUED ? S::CANCELLED : $before,
+            ]);
+
+            return $locked;
+        });
+        $this->log($workOrder, $part, $before, 'status_changed');
+
+        return $part;
+    }
+
+    /**
+     * The older screens change or delete a used part directly. One that was taken out of the stock
+     * can't go that way: the stock would keep the old number.
+     */
+    public function assertNotFromStock(WorkOrderPart $part): void
+    {
+        if ($part->spare_part_id !== null && $this->stock->tookFromStock($part)) {
+            abort(422, 'This part was taken out of the stock, so its record stays. The stock is corrected with a count.');
+        }
     }
 
     /** Staff, or the technician the work order is assigned to. */
@@ -265,6 +336,16 @@ class WorkOrderPartService
         ];
     }
 
+    private function assertHandsOut(WorkOrderPart $part, User $user): void
+    {
+        $this->keepers->mark([$part], $user);
+        if (! $part->mayHandOut) {
+            abort(403, $part->spare_part_id !== null && $user->can(PermissionEnum::WORK_ORDER_PARTS_APPROVE)
+                ? 'This site has a store keeper: they hand out its parts and take them back.'
+                : 'You do not have permission to hand out this part.');
+        }
+    }
+
     private function assertWorksOn(WorkOrder $workOrder, User $user): void
     {
         if (! $this->worksOn($workOrder, $user)) {
@@ -275,14 +356,15 @@ class WorkOrderPartService
     /**
      * @param  list<int>  $from
      * @param  array<string, mixed>  $fields
+     * @param  (\Closure(WorkOrderPart): void)|null  $first  runs in the same transaction, before the status changes
      */
-    private function move(WorkOrderPart $part, array $from, int $to, array $fields): WorkOrderPart
+    private function move(WorkOrderPart $part, array $from, int $to, array $fields, ?\Closure $first = null): WorkOrderPart
     {
         $workOrder = $part->workOrder;
         $this->assertOpen($workOrder);
 
         $before = null;
-        $part = DB::transaction(function () use ($part, $from, $to, $fields, &$before) {
+        $part = DB::transaction(function () use ($part, $from, $to, $fields, $first, &$before) {
             /** @var WorkOrderPart $locked */
             $locked = WorkOrderPart::query()->lockForUpdate()->findOrFail($part->id);
             $before = (int) $locked->status;
@@ -292,6 +374,9 @@ class WorkOrderPartService
                     strtolower(S::label($before)),
                     strtolower(S::label($to))
                 ));
+            }
+            if ($first) {
+                $first($locked);
             }
             $locked->update($fields + ['status' => $to]);
 
@@ -317,6 +402,7 @@ class WorkOrderPartService
                 'quantity' => $part->quantity,
                 'unit' => $part->unit,
                 'quantity_used' => $part->quantity_used,
+                'quantity_returned' => $part->quantity_returned,
                 'decision_note' => $part->decision_note,
             ]
         );

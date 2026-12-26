@@ -289,12 +289,14 @@
         "reject": "Reject",
         "issue": "Issue",
         "use": "Mark used",
-        "cancel": "Cancel request"
+        "cancel": "Cancel request",
+        "return": "Return to stock"
       },
       "ask": {
         "reject": "Reason for rejecting",
         "issue": "PO number (optional)",
-        "use": "Quantity used"
+        "use": "Quantity used",
+        "return": "Quantity that came back"
       },
       "po_short": "PO"
     },
@@ -413,6 +415,50 @@
       "position": "Position must be a whole number from 1"
     }
   },
+  "warehouse": {
+    "title": "Warehouse",
+    "description": "The spare parts stock of a site: hand parts out, count, receive and take back.",
+    "tabs": {
+      "to_issue": "To issue",
+      "stock": "Stock",
+      "to_return": "Returns"
+    },
+    "no_sites": "You have no site that keeps a spare parts stock.",
+    "nothing_to_issue": "No approved part is waiting.",
+    "nothing_to_return": "No part is waiting to come back.",
+    "for_work_order": "Work order",
+    "approved": "Approved",
+    "issued": "Issued",
+    "nobody_assigned": "Nobody assigned",
+    "not_used_yet": "Not used yet",
+    "may_return": "May come back: {{value}}",
+    "count": "Count",
+    "location": "Shelf",
+    "why_changed": "Why did the number change?",
+    "receive_history": "Receive / history",
+    "receive_title": "New parts came in",
+    "receive": "Receive",
+    "reference": "Purchase order or delivery note",
+    "count_first": "This part was never counted at this site. Type what is on the shelf first, then receive.",
+    "history": "Stock history",
+    "history_empty": "No changes yet.",
+    "when": "When",
+    "change": "Change",
+    "balance": "Stock after",
+    "details": "Details",
+    "available_of": "{{available}} available, {{reserved}} kept for approved requests",
+    "on_shelf": "Shelf {{location}}",
+    "not_counted": "Stock not counted",
+    "enough": "In stock",
+    "not_enough": "Not enough in stock ({{count}} on hand)",
+    "returned_qty": "Returned: {{value}}",
+    "reasons": {
+      "opening_balance": "Opening balance",
+      "parts_file": "From the parts file",
+      "parts_form": "From the machine's parts list",
+      "test_data": "Test data"
+    }
+  },
   "spare_parts": {
     "machine_title": "Spare parts ({{count}})",
     "search": "Search",
@@ -452,7 +498,7 @@
     "site": "Site",
     "pick_site": "Pick a site",
     "only_below_min": "Only below min stock",
-    "stock_needs_site": "Pick a site to see and change its stock.",
+    "stock_needs_site": "Pick a site to see its stock.",
     "catalog_empty": "No parts found.",
     "machines": "Machines",
     "supplier_name": "Supplier",

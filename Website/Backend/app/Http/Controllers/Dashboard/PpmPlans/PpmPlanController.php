@@ -532,7 +532,7 @@ class PpmPlanController extends Controller
         $siteScope = $this->getSiteScopeCallback();
 
         // P1-32 (D4): the same department scope as the list.
-        return $this->responseData($this->ppmPlanService->stats(function ($query) use ($siteScope, $user) {
+        return $this->responseWithData($this->ppmPlanService->stats(function ($query) use ($siteScope, $user) {
             $siteScope($query);
             WorkOrderVisibility::scopeDepartment($query, $user);
         }));

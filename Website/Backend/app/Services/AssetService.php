@@ -13,11 +13,13 @@ use App\Models\WorkOrder;
 use App\Repositories\AssetRepository;
 use App\Support\NumberSequence;
 use App\Support\SiteAssetCategories;
+use BaconQrCode\Common\ErrorCorrectionLevel;
+use BaconQrCode\Renderer\GDLibRenderer;
+use BaconQrCode\Writer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class AssetService extends BaseService
 {
@@ -200,10 +202,7 @@ class AssetService extends BaseService
         $fileName = $asset->id . '_' . now()->format('YmdHis') . random_int(100, 999);
         $path = 'assets/qr/' . $fileName . '.png';
 
-        $image = QrCode::format('png')
-            ->size(256)
-            ->errorCorrection('M')
-            ->generate($content);
+        $image = (new Writer(new GDLibRenderer(256, 0)))->writeString($content, 'UTF-8', ErrorCorrectionLevel::M());
 
         if (empty($image)) {
             throw new \RuntimeException("QR code generation produced an empty image for asset {$asset->id}.");

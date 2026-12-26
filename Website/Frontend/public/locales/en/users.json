@@ -88,6 +88,8 @@
       "site_manager_desc": "Oversee site operations and teams",
       "supervisor": "Supervisor",
       "supervisor_desc": "Manage technicians and work orders",
+      "store_keeper": "Store Keeper",
+      "store_keeper_desc": "Keep the spare parts of a site: count, receive and issue",
       "technician": "Technician",
       "technician_desc": "Execute maintenance tasks",
       "client_user": "Client",

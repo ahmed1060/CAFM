@@ -490,6 +490,7 @@
     "admin": "Admin Panel",
     "site_manager": "Site Manager Panel",
     "supervisor": "Supervisor Panel",
+    "store_keeper": "Store Keeper Panel",
     "technician": "Technician Panel",
     "client_user": "Client Panel"
   },

@@ -5,6 +5,7 @@ export const usersRolesOptions: BaseSelectOptionsType[] = [
   { label: "Admin", value: "admin" },
   { label: "Site Manager", value: "site_manager" },
   { label: "Supervisor", value: "supervisor" },
+  { label: "Store Keeper", value: "store_keeper" },
   { label: "Technician", value: "technician" },
   { label: "Client", value: "client_user" },
 ];
@@ -20,6 +21,7 @@ export enum UserRole {
   super_admin = "orange",
   admin = "purple",
   supervisor = "cyan",
+  store_keeper = "yellow",
   technician = "green",
   client_user = "gray",
 }
@@ -45,6 +47,11 @@ export const UserRoles = [
     value: "supervisor",
     label: "Supervisor",
     description: "Manage technicians and work orders",
+  },
+  {
+    value: "store_keeper",
+    label: "Store Keeper",
+    description: "Keep the spare parts of a site: count, receive and issue",
   },
   {
     value: "technician",

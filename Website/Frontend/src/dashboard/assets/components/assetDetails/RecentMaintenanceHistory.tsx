@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { VirtualizedList } from "@/core/utils/VirtualizedList";
 import { keyboardClick } from "@/core/utils/a11y";
+import { formatDateTime } from "@/core/utils/dateTime";
 
 export default function RecentMaintenanceHistory({
   history,
@@ -78,7 +79,7 @@ export default function RecentMaintenanceHistory({
                     <LuCalendar />
                   </Icon>
                   <Text fontSize="sm" fontWeight="medium">
-                    {h.created_at}
+                    {formatDateTime(h.created_at)}
                   </Text>
                   <Badge colorPalette="green">{h.status_label}</Badge>
                   <Badge colorPalette="blue">{h.work_order_type_label}</Badge>
@@ -169,7 +170,7 @@ export default function RecentMaintenanceHistory({
                                   <LuClock />
                                 </Icon>
                                 <Text fontSize="xs" color="gray.500">
-                                  {spare.date_added}
+                                  {formatDateTime(spare.date_added)}
                                 </Text>
                               </HStack>
                             </VStack>
