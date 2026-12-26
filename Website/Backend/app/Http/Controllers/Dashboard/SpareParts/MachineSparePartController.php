@@ -11,6 +11,7 @@ use App\Http\Resources\Dashboard\AssetSparePartResource;
 use App\Models\Asset;
 use App\Models\AssetSparePart;
 use App\Services\Industrial\SparePartCatalogService;
+use App\Support\PageMeta;
 use App\Traits\AuthorizesSiteAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -44,11 +45,14 @@ class MachineSparePartController extends Controller
         ]);
         $page = $industrial ? $this->catalog->pageFor($asset, $filters['search'] ?? null, (int) ($filters['per_page'] ?? 25)) : null;
 
+        $pages = $page ? PageMeta::of($page) : PageMeta::empty();
+
         return response()->json([
             'message' => 'Spare parts list retrieved successfully',
             'data' => $page ? AssetSparePartResource::collection($page->getCollection()) : [],
-            'pagination' => $page ? SparePartCatalogService::pagination($page) : ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 0],
+            'pagination' => $pages,
             'meta' => [
+                ...$pages,
                 'industrial' => $industrial,
                 'can_manage' => $industrial && $request->user()->can(PermissionEnum::SPARE_PARTS_MANAGE),
             ],

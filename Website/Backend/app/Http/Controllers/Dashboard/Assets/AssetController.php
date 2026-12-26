@@ -289,7 +289,7 @@ class AssetController extends Controller implements WritesListExport
             'media.uploader',
             'ppmPlans',
             'ppmPlans.checklists',
-            'ppmPlans.checklists.category',
+            'ppmPlans.checklists.category.parent.parent',
             'ppmPlans.checklists.maintenanceTasks',
             'workPermits',
             'workPermits.tasks',
@@ -321,7 +321,7 @@ class AssetController extends Controller implements WritesListExport
 
         $lastIssueAt = (clone $workOrdersBase)->max('created_at');
         $daysSinceLastIssue = $lastIssueAt
-            ? now()->diffInDays(\Carbon\Carbon::parse($lastIssueAt))
+            ? (int) now()->diffInDays(\Carbon\Carbon::parse($lastIssueAt), true)
             : null;
 
         $asset->setAttribute('total_maintenance_events', (int) $totalMaintenanceEvents);
@@ -564,7 +564,7 @@ class AssetController extends Controller implements WritesListExport
         $critical = (clone $baseQuery)->where('status', AssetStatusEnum::CRITICAL)->count();
         $offline = (clone $baseQuery)->where('status', AssetStatusEnum::OFFLINE)->count();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total' => $total,
             'operational' => $operational,
             'under_maintenance' => $underMaintenance,

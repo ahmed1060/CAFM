@@ -50,7 +50,7 @@ export default function PartsCatalogPage() {
 
   const { data, isLoading } = useGetPartsCatalog({ site_id: siteId, search, below_min: !!siteId && belowMin, page, per_page: PER_PAGE });
   const parts = data?.data?.data ?? [];
-  const total = data?.data?.pagination?.total ?? 0;
+  const total = data?.data?.meta?.total ?? 0;
 
   const saveStock = useSaveStock();
   const saveSupplier = useSaveSupplier();

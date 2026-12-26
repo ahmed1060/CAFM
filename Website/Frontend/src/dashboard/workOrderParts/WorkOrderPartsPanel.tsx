@@ -74,7 +74,7 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
   const industrial = !!optionsData?.data?.meta?.industrial;
   const hasMachine = !!optionsData?.data?.meta?.has_machine;
   const matches = optionsData?.data?.data ?? [];
-  const moreMatches = Math.max(0, (optionsData?.data?.pagination?.total ?? matches.length) - matches.length);
+  const moreMatches = Math.max(0, (optionsData?.data?.meta?.total ?? matches.length) - matches.length);
 
   const [mode, setMode] = useState<Mode>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);

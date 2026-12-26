@@ -84,13 +84,13 @@ final class AssignableTechnicianList
 
         self::attachStats($paginator->getCollection(), $siteIds);
 
+        $technicians = UserResource::collection($paginator->getCollection())->resolve();
+
+        // D22: data and a full meta; "technicians" stays while an app build that reads it is in use.
         return [
-            'technicians' => UserResource::collection($paginator->getCollection())->resolve(),
-            'meta' => [
-                'total' => $paginator->total(),
-                'current_page' => $paginator->currentPage(),
-                'per_page' => $paginator->perPage(),
-            ],
+            'technicians' => $technicians,
+            'data' => $technicians,
+            'meta' => PageMeta::of($paginator),
         ];
     }
 

@@ -6,7 +6,7 @@ import { useGetChecklistStats } from "../hooks/ppmsQueries";
 export default function ChecklistOverview() {
   const { t } = useTranslation("ppms");
   const { data, isFetching } = useGetChecklistStats({});
-  const stats = data?.data;
+  const stats = data?.data?.data;
 
   return (
     <SimpleGrid

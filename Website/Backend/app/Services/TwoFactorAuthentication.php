@@ -78,7 +78,7 @@ class TwoFactorAuthentication
             $locked = $this->lockPendingUser($user);
             $nextSend = $locked->two_factor_otp_expires_at?->copy()->subMinutes(self::CODE_LIFETIME_MINUTES - 1);
             if ($nextSend?->isFuture()) {
-                throw new ThrottleRequestsException('Wait before requesting another code.', null, ['Retry-After' => (string) ceil(now()->diffInRealSeconds($nextSend))]);
+                throw new ThrottleRequestsException('Wait before requesting another code.', null, ['Retry-After' => (string) ceil(now()->diffInSeconds($nextSend, true))]);
             }
 
             $this->issueCode($locked);

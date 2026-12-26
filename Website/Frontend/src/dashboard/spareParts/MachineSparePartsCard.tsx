@@ -107,7 +107,7 @@ export default function MachineSparePartsCard({ assetId, isIndustrial }: { asset
 
   const { data, isLoading } = useGetMachineParts(assetId, { search, page, per_page: PER_PAGE }, isIndustrial);
   const parts = useMemo(() => data?.data?.data ?? [], [data]);
-  const total = data?.data?.pagination?.total ?? parts.length;
+  const total = data?.data?.meta?.total ?? parts.length;
   const canManage = !!data?.data?.meta?.can_manage;
 
   const addPart = useAddMachinePart(assetId);

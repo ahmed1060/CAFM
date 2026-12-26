@@ -98,7 +98,7 @@ export interface PartListParams {
   per_page?: number;
 }
 
-type MachineList = { data: MachinePart[]; pagination?: Pagination; meta: { industrial: boolean; can_manage: boolean } };
+type MachineList = { data: MachinePart[]; meta: Pagination & { industrial: boolean; can_manage: boolean } };
 
 const cleanParams = (params: PartListParams) =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== ""));
@@ -156,7 +156,7 @@ export interface CatalogParams {
 
 type CatalogPage = {
   data: CatalogPart[];
-  pagination: Pagination;
+  meta: Pagination;
 };
 
 export function useGetPartsCatalog(params: CatalogParams, enabled = true) {
@@ -221,7 +221,7 @@ export function useImportParts() {
   });
 }
 
-type Options = { data: MachinePart[]; pagination?: Pagination; meta: { industrial: boolean; has_machine: boolean } };
+type Options = { data: MachinePart[]; meta: Pagination & { industrial: boolean; has_machine: boolean } };
 
 /**
  * The parts an Industrial work order may take: only its machine's list, searched on the server

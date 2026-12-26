@@ -135,6 +135,7 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | Invented figures, users and switches on the mobile pages | Real data only, and tabs by what the user may do (CC-29) | 24 Dec | PR 102, 104 | Dev |
 | Mobile: a wrong field signed the user out, and deleting the account failed | Both work | 15 Dec | PR 35 | Dev |
 | Notifications went to people who could not open the record; no SLA breach alerts | They go to those who can act, in Arabic and English, with breach alerts (CC-20) | 17–24 Dec | PR 56, 101 | Dev |
+| The server answered in several shapes, and wrote most times with no time zone | One shape for every read, and times with their zone for the web (D22). The app's old fields stay until its next build | 26 Dec | PR 136 | Open |
 
 ### How the system is built, tested and run
 
@@ -152,7 +153,7 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | Fixes from the web checks of `v2` | Approved by Moez, to be merged on 27 Dec | PR 121 |
 | Preparing for the live data | Approved by Moez, to be merged after PR 121 | PR 117 |
 | Laravel 13 (by way of 12) | Tested on a laptop; merged after Phase 1 is in `main` | PR 134 |
-| One shape for the server's replies | Approved by Moez, 26 Dec; not built | `docs/v2/API-STANDARDS.md` |
+| One shape for the server's replies: the mobile app's part | After the phone tests; the server and the web are built (Open) | `docs/v2/API-STANDARDS.md` |
 | Warehouse | Design approved by Moez, 25 Dec; not built | `docs/v7/WAREHOUSE-DESIGN.md` |
 
 ## Keeping this file up to date
