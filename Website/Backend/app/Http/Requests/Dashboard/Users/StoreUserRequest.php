@@ -89,7 +89,7 @@ class StoreUserRequest extends FormRequest
 
             // Owner decision (17 Dec): a technician or a client user may have more than one site,
             // like a supervisor or a site manager.
-            $siteRoles = [UserRoleEnum::SUPERVISOR, UserRoleEnum::SITE_MANAGER, UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER];
+            $siteRoles = [UserRoleEnum::SUPERVISOR, UserRoleEnum::SITE_MANAGER, UserRoleEnum::STORE_KEEPER, UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER];
             if (in_array($role, $siteRoles, true) && (empty($siteIds) || ! is_array($siteIds))) {
                 $validator->errors()->add('site_ids', 'At least one site must be assigned for this role.');
             }

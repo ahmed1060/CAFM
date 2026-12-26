@@ -1,3 +1,4 @@
+import { useRoleLabel } from "@/core/hooks/useRoleLabel";
 import {
   Badge,
   Blockquote,
@@ -9,7 +10,7 @@ import {
 import type { CorrectiveRequestType } from "../../types/requests.types";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import { FaCircle } from "react-icons/fa";
-import moment from "moment";
+import { formatDateTime } from "@/core/utils/dateTime";
 import { useTranslation } from "react-i18next";
 import { VirtualizedList } from "@/core/utils/VirtualizedList";
 
@@ -19,6 +20,7 @@ export default function AuditTrail({
   request: CorrectiveRequestType;
 }) {
   const { t } = useTranslation("requests");
+  const roleLabel = useRoleLabel();
   const mockAuditTrail = request?.system_logs;
 
   return (
@@ -60,9 +62,7 @@ export default function AuditTrail({
                   </Text>
 
                   <Text color="gray.500" fontSize="xs">
-                    {moment(item.created_at || "").format(
-                      "YYYY-MM-DD HH:mm:ss",
-                    )}
+                    <bdi dir="ltr">{formatDateTime(item.created_at, "YYYY-MM-DD HH:mm:ss")}</bdi>
                   </Text>
 
                   <Text fontSize="sm" fontWeight="semibold">
@@ -79,7 +79,7 @@ export default function AuditTrail({
               colorPalette={
                 item.performed_by.role !== "super_admin" ? "blue" : "green"
               }>
-              {item.performed_by.role || "N/A"}
+              {roleLabel(item.performed_by.role)}
             </Badge>
           </HStack>
         )}

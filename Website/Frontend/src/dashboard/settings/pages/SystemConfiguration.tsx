@@ -26,7 +26,7 @@ function SystemConfiguration() {
       </Heading>
       <SystemOverview />
       {/* categorys => types => subcategorys ACTIONS (departments have their own tab) */}
-      <HStack as="section" mt={4}>
+      <HStack as="section" mt={4} flexWrap="wrap">
         <AddCategory />
         <AddSubcategory />
         <AddCategoryType />

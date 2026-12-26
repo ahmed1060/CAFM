@@ -88,7 +88,7 @@ export default function Sites() {
       name: t("table.location"),
       render: (item) => (
         <Text fontSize="sm" display="flex" alignItems="center" gap={2}>
-          <LuMapPin /> {item.city}, {item.country}
+          <LuMapPin /> {[item.city, item.country].filter(Boolean).join(", ") || "- - -"}
         </Text>
       ),
     },

@@ -4,17 +4,25 @@
 //   POST   /api/v1/assets/{id}/spare-parts           add a part under the machine (spare_parts.manage)
 //   PATCH  /api/v1/asset-spare-parts/{id}            change a row (spare_parts.manage)
 //   DELETE /api/v1/asset-spare-parts/{id}            take a row off the list (spare_parts.manage)
-//   GET    /api/v1/parts-catalog                     the catalog (spare_parts.manage)
-//   PUT    /api/v1/parts-catalog/{id}/stock          stock and min stock at a site
+//   GET    /api/v1/parts-catalog                     the catalog (spare_parts.manage or warehouse.view)
+//   PUT    /api/v1/parts-catalog/{id}/stock          a count of the shelf, min stock and location at a site (warehouse.count)
+//   POST   /api/v1/parts-catalog/{id}/receive        new parts came in at a site (warehouse.move)
+//   GET    /api/v1/parts-catalog/{id}/movements      every change of the stock at a site (warehouse.view)
 //   POST   /api/v1/parts-catalog/{id}/suppliers      add or change a supplier of the part
 //   DELETE /api/v1/parts-catalog/{id}/suppliers/{s}  take a supplier off the part
 //   GET    /api/v1/parts-catalog/template, POST /api/v1/parts-catalog/import
 //   GET    /api/v1/work-orders/{id}/part-options     an Industrial work order's machine's parts
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Axios from "@/core/api/API";
+import type { StockPayload } from "./stockChange";
 
 export interface PartStock {
   quantity_on_hand: number | null;
+  /** Approved for open work orders and not issued yet. */
+  reserved: number | null;
+  /** On hand less reserved; below zero = approved more than there is. */
+  available: number | null;
+  location: string | null;
   min_stock: number | null;
   below_min: boolean;
   is_test_data: boolean;
@@ -87,6 +95,23 @@ export interface MachinePartPayload {
   note?: string | null;
   quantity_on_hand?: number | null;
   min_stock?: number | null;
+  /** Why the number on hand changed; kept in the part's history. */
+  stock_reason?: string | null;
+}
+
+/** One line of a part's stock history. */
+export interface StockMovement {
+  id: number;
+  type: number;
+  type_label: string;
+  quantity: number;
+  balance_after: number | null;
+  reference: string | null;
+  /** A person's words, or one of the system's own (warehouse.reasons). */
+  reason: string | null;
+  work_order: { id: number; wo_number: string; work_order_type: number } | null;
+  created_by: { id: number; name: string } | null;
+  created_at: string;
 }
 
 export type Pagination = { current_page: number; last_page: number; per_page: number; total: number };
@@ -98,7 +123,7 @@ export interface PartListParams {
   per_page?: number;
 }
 
-type MachineList = { data: MachinePart[]; pagination?: Pagination; meta: { industrial: boolean; can_manage: boolean } };
+type MachineList = { data: MachinePart[]; meta: Pagination & { industrial: boolean; can_manage: boolean; can_count: boolean } };
 
 const cleanParams = (params: PartListParams) =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== ""));
@@ -113,12 +138,15 @@ export function useGetMachineParts(assetId: string | number, params: PartListPar
   });
 }
 
-function useInvalidateParts() {
+export function useInvalidateParts() {
   const queryClient = useQueryClient();
   return () => {
     queryClient.invalidateQueries({ queryKey: ["machine-spare-parts"] });
     queryClient.invalidateQueries({ queryKey: ["parts-catalog"] });
     queryClient.invalidateQueries({ queryKey: ["work-order-part-options"] });
+    queryClient.invalidateQueries({ queryKey: ["part-movements"] });
+    queryClient.invalidateQueries({ queryKey: ["warehouse-requests"] });
+    queryClient.invalidateQueries({ queryKey: ["work-order-parts"] });
   };
 }
 
@@ -150,18 +178,20 @@ export interface CatalogParams {
   site_id?: string | number | null;
   search?: string;
   below_min?: boolean;
+  /** Only what the site must order again (needs site_id), the emptiest first. */
+  reorder?: boolean;
   page?: number;
   per_page?: number;
 }
 
 type CatalogPage = {
   data: CatalogPart[];
-  pagination: Pagination;
+  meta: Pagination;
 };
 
 export function useGetPartsCatalog(params: CatalogParams, enabled = true) {
   const clean = Object.fromEntries(
-    Object.entries({ ...params, below_min: params.below_min ? 1 : undefined }).filter(([, v]) => v !== undefined && v !== null && v !== ""),
+    Object.entries({ ...params, below_min: params.below_min ? 1 : undefined, reorder: params.reorder ? 1 : undefined }).filter(([, v]) => v !== undefined && v !== null && v !== ""),
   );
   return useQuery<{ data: CatalogPage }>({
     enabled,
@@ -174,9 +204,26 @@ export function useGetPartsCatalog(params: CatalogParams, enabled = true) {
 export function useSaveStock() {
   const invalidate = useInvalidateParts();
   return useMutation({
-    mutationFn: ({ id, ...data }: { id: number; site_id: number | string; quantity_on_hand: number | null; min_stock: number | null }) =>
+    mutationFn: ({ id, ...data }: { id: number; site_id: number | string } & StockPayload) =>
       Axios.put(`/v1/parts-catalog/${id}/stock`, data),
     onSuccess: invalidate,
+  });
+}
+
+export function useReceiveParts() {
+  const invalidate = useInvalidateParts();
+  return useMutation({
+    mutationFn: ({ id, ...data }: { id: number; site_id: number | string; quantity: number; reference: string | null; reason: string | null }) =>
+      Axios.post(`/v1/parts-catalog/${id}/receive`, data),
+    onSuccess: invalidate,
+  });
+}
+
+export function useGetPartMovements(id: number, params: { site_id: number | string; page: number; per_page: number }) {
+  return useQuery<{ data: { data: StockMovement[]; meta: Pagination } }>({
+    queryKey: ["part-movements", id, params],
+    queryFn: () => Axios.get(`/v1/parts-catalog/${id}/movements`, { params }),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -221,7 +268,7 @@ export function useImportParts() {
   });
 }
 
-type Options = { data: MachinePart[]; pagination?: Pagination; meta: { industrial: boolean; has_machine: boolean } };
+type Options = { data: MachinePart[]; meta: Pagination & { industrial: boolean; has_machine: boolean } };
 
 /**
  * The parts an Industrial work order may take: only its machine's list, searched on the server

@@ -464,7 +464,7 @@ export default function PPMPlanForm({
             <SimpleGrid
               columns={{ base: 1, md: 2 }}
               gap={4}
-              gridColumn="span 2">
+              gridColumn={{ base: "auto", md: "span 2" }}>
               {/* select description en */}
               <BaseField
                 label={t("form.description_en")}

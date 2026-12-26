@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseField from "@/core/components/ui/form/BaseField";
-import { Button, HStack, VStack } from "@chakra-ui/react";
+import { Button, HStack, Stack, VStack } from "@chakra-ui/react";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import { LuKey } from "react-icons/lu";
 import { useChangePasswordMutation } from "@/dashboard/auth/hooks/auth.hooks";
@@ -45,7 +45,7 @@ export default function ChangePassword() {
     >
       <form onSubmit={handleSubmit(onSubmit)}>
         <VStack pt="4">
-          <HStack w="100%" gap="5">
+          <Stack direction={{ base: "column", md: "row" }} w="100%" gap="5">
             <BaseField
               label={t("password.current")}
               invalid={!!errors.currentPassword?.message}
@@ -86,9 +86,9 @@ export default function ChangePassword() {
                 })}
               />
             </BaseField>
-          </HStack>
+          </Stack>
 
-          <HStack w="100%" gap="5" alignItems="start">
+          <Stack direction={{ base: "column", md: "row" }} w="100%" gap="5" alignItems="start">
             <BaseField
               invalid={!!errors.confirmedPassword?.message}
               error={errors.confirmedPassword?.message}
@@ -106,12 +106,12 @@ export default function ChangePassword() {
                 })}
               />
             </BaseField>
-            <BaseField transform="translateY(20px)">
+            <BaseField transform={{ md: "translateY(20px)" }}>
               <Button type="submit" loading={isUpdating} w="100%">
                 {t("password.title")}
               </Button>
             </BaseField>
-          </HStack>
+          </Stack>
         </VStack>
       </form>
     </BaseCard>

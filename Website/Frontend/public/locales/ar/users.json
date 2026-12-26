@@ -88,6 +88,8 @@
       "site_manager_desc": "الإشراف على عمليات الموقع والفرق",
       "supervisor": "مشرف",
       "supervisor_desc": "إدارة الفنيين وأوامر العمل",
+      "store_keeper": "أمين مخزن",
+      "store_keeper_desc": "مسؤول عن قطع غيار الموقع: الجرد والاستلام والصرف",
       "technician": "فني",
       "technician_desc": "تنفيذ مهام الصيانة",
       "client_user": "عميل",

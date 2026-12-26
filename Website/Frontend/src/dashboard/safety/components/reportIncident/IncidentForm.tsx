@@ -37,6 +37,7 @@ import IncidentClassificationField from "./IncidentClassificationField";
 import IncidentLinkFields from "./IncidentLinkFields";
 import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { serverClock } from "@/core/utils/dateTime";
 
 interface IncidentFormProps {
   onSuccess?: () => void;
@@ -192,7 +193,7 @@ export default function IncidentForm({
 
     if (incidentData?.data?.data) {
       const incident = incidentData.data.data;
-      const [date, time] = incident.occurred_at?.split(" ") || ["", ""];
+      const { date, time } = serverClock(incident.occurred_at);
 
       reset({
         title: incident.title,

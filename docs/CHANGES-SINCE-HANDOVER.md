@@ -111,6 +111,9 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | A client's list of machines was empty | The machine is picked or scanned; a site can require the scan (IC-6, IC-11) | 13–24 Dec | S2, PR 105, 112 | V7 |
 | Parts asked for and parts used were two lists that never met | One list: requested, approved, issued, used (IC-7) | 13–22 Dec | S3 | V7 |
 | No list of a machine's parts | A parts catalog for each machine, with stock and suppliers, filled from a file, on the web and the app (IC-8) | 23 Dec | Rows of 23 Dec in `WORKLOG.md` | V7 |
+| No stock of spare parts | Each part's stock at each site, with a history of every change: counted, received, issued to a work order, returned. The last piece can't be promised or issued twice (IC-17) | 26 Dec | PR 137 | Open |
+| Six roles; whoever approved a part also handed it out | A seventh role, Store Keeper, tied to its site, with its own Warehouse page. Where there is one, the approver no longer issues (IC-18) | 26 Dec | PR 138 | Open |
+| Nobody was told that a spare part ran low | A reorder list for each site, with suppliers and an Excel file; the store keeper and the site manager are told once (IC-19) | 26 Dec | PR 139 | Open |
 | Our number for a machine was written in the serial number | An Asset ID of its own, unique in its site (IC-9) | 23 Dec | Rows of 23 Dec in `WORKLOG.md` | V7 |
 
 ### Sites, data and imports
@@ -130,11 +133,14 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 |---|---|---|---|---|
 | Much of the web was in English for an Arabic user | Every screen in Arabic, in the right direction; codes accept Arabic digits | 25 Dec | PR 122, 123, 128, 132 | V7 |
 | Buttons and menus that the keyboard or a screen reader could not use; pale text | Usable by keyboard, named, and dark enough to read | 16–25 Dec | PR 44, 123 | Dev, the rest V7 |
+| Dates written in three ways, and several pages wider than a phone's screen | One way for every date and time; the pages fit a phone, in Arabic and English | 26 Dec | PR 140 | Open |
+| Some buttons shown to roles that may not use them (a client saw "Complete" on a request), and a permission error on opening it | Each role sees only what it may do | 26 Dec | PR 140 | Open |
 | 1,690 KB of code loaded before the first web page | 1,281 KB, measured 16 Dec | 16 Dec | PR 43 | Dev |
 | Many lists loaded every row | 100 rows a page at most; large exports run in the background | 17–18 Dec | PR 60, 79, 80 | Dev |
 | Invented figures, users and switches on the mobile pages | Real data only, and tabs by what the user may do (CC-29) | 24 Dec | PR 102, 104 | Dev |
 | Mobile: a wrong field signed the user out, and deleting the account failed | Both work | 15 Dec | PR 35 | Dev |
 | Notifications went to people who could not open the record; no SLA breach alerts | They go to those who can act, in Arabic and English, with breach alerts (CC-20) | 17–24 Dec | PR 56, 101 | Dev |
+| The server answered in several shapes, and wrote most times with no time zone | One shape for every read, and times with their zone for the web (D22). The app's old fields stay until its next build | 26 Dec | PR 136 | Open |
 
 ### How the system is built, tested and run
 
@@ -152,8 +158,8 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | Fixes from the web checks of `v2` | Approved by Moez, to be merged on 27 Dec | PR 121 |
 | Preparing for the live data | Approved by Moez, to be merged after PR 121 | PR 117 |
 | Laravel 13 (by way of 12) | Tested on a laptop; merged after Phase 1 is in `main` | PR 134 |
-| One shape for the server's replies | Approved by Moez, 26 Dec; not built | `docs/v2/API-STANDARDS.md` |
-| Warehouse | Design approved by Moez, 25 Dec; not built | `docs/v7/WAREHOUSE-DESIGN.md` |
+| One shape for the server's replies: the mobile app's part | After the phone tests; the server and the web are built (Open) | `docs/v2/API-STANDARDS.md` |
+| Warehouse: the keeper's role, its own page, reorder, transfer between sites | Design approved by Moez, 25 Dec; part 1 of 5 is built (Open) | `docs/v7/WAREHOUSE-DESIGN.md` |
 
 ## Keeping this file up to date
 

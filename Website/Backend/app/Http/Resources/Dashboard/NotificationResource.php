@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Dashboard;
 
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -45,9 +46,9 @@ class NotificationResource extends JsonResource
             'reference_kind' => $this->reference_kind,
             'status' => $this->status,
             'is_global' => $this->is_global,
-            'read_at' => $this->read_at?->toDateTimeString(),
-            'created_at' => $this->created_at?->toDateTimeString(),
-            'updated_at' => $this->updated_at?->toDateTimeString(),
+            'read_at' => ApiTime::of($this->read_at),
+            'created_at' => ApiTime::of($this->created_at),
+            'updated_at' => ApiTime::of($this->updated_at),
             'delivery_statuses' => $this->delivery_statuses,
         ];
     }

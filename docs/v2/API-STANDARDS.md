@@ -1,6 +1,8 @@
 # API standards: what we have, and the proposal (step 4.3)
 
-**Status: approved by Moez, 26 Dec 2026, as recommended below (decision D22).** Nothing is built yet. It is built after Phase 1 is in `main` (`BRANCHING.md`).
+**Status: approved by Moez, 26 Dec 2026, as recommended below (decision D22).** Steps A, B and D are built
+(26 Dec 2026, `claude/v7-api-replies`, on top of Laravel 13); C, E and F wait for a new app build, after the phone tests.
+Not merged before Phase 1 is in `main` (`BRANCHING.md`).
 Closes API-09, API-10, API-16 and API-17 of `docs/review/06-api-contract.md`.
 
 ## How it was measured
@@ -8,7 +10,7 @@ Closes API-09, API-10, API-16 and API-17 of `docs/review/06-api-contract.md`.
 26 Dec 2026, on `v7-industrial`, on a laptop: every read address of `/api/v1` except downloads (116 addresses) was
 called as each role, 2,212 calls. Replies that write data were counted in the code, not called.
 
-## What the replies look like today
+## What the replies looked like before the change
 
 ### Success
 
@@ -86,6 +88,35 @@ The web is released together with the server, so its addresses can change in one
 | D | The addresses the app reads: new fields beside the old | No (old and new builds both work) |
 | E | The app reads the new fields; `scan-qr` gets a real status | Yes |
 | F | Raise the lowest version, then remove the old fields | No |
+
+## As built (26 Dec 2026): A, B and D
+
+For whoever writes the next address:
+
+| To send | Use |
+|---|---|
+| A record or a list | A resource, as before: it makes `data` and `meta` |
+| Values that stood alone (a `stats`, a home screen) | `$this->responseWithData([...])`: `data`, and the old fields beside it until step F |
+| The page of a list that no resource makes | `PageMeta::of($paginator)` in `meta` |
+| A moment in time | `ApiTime::of($date)`, never `toDateTimeString()` or `diffForHumans()` |
+| A day | `toDateString()` |
+
+**Who gets the new times.** The web says who it is (`X-Client: web`, `core/api/API.ts`) and gets every time as ISO 8601
+with its offset. Every other client keeps the old texts, because some screens of the app show them as they arrive.
+At step F the header check in `App\Support\ApiTime` goes, with its old forms.
+
+**On the web,** `core/utils/dateTime.ts` writes a time for people: `formatDateTime`, `timeAgo` ("2 days ago", now in Arabic
+too) and `serverClock`, for a time that people type and the form sends back (an incident).
+
+**The guard.** `tests/Feature/Api/ReplyShapeTest.php` calls every read address of `/api/v1`, new ones included, and fails on a
+reply without `data`, a page without the four `meta` fields, an old time, or a 500.
+
+**How it was checked.** The 2,212 calls again, before and after, on a copy of the local plant data. Without the web's
+header, every old field has its old value and the new fields stand beside them. With it, about 13,800 times changed
+form, none changed its hour, and no other value changed; no time in the old form is left.
+
+**Not changed, for steps E and F:** `assets/scan-qr` still answers 200 when the scan failed, and still sends its two dates as
+words beside `date_raw`. Notifications sent live carry the old time form (no request, so no header); the web reads both.
 
 ## Decided (Moez, 26 Dec 2026: as recommended)
 

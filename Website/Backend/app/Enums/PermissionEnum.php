@@ -116,8 +116,17 @@ class PermissionEnum
     /** V7 S3: approve, reject and issue spare parts on a work order (migration 2026_12_13_110200). */
     public const WORK_ORDER_PARTS_APPROVE = 'work_order_parts.approve';
 
-    /** V7 parts catalog (owner, Dec 23): a machine's parts list, the catalog, its import, stock and suppliers. */
+    /** V7 parts catalog (owner, Dec 23): a machine's parts list, the catalog, its import and suppliers. */
     public const SPARE_PARTS_MANAGE = 'spare_parts.manage';
+
+    /** Warehouse (step 5.1, Q1; migration 2026_12_26_110000): the stock of a site, its history and what waits at the counter. */
+    public const WAREHOUSE_VIEW = 'warehouse.view';
+
+    /** Receive new parts, issue to a work order and take back. Who may do the last two also depends on the site: StoreKeepers. */
+    public const WAREHOUSE_MOVE = 'warehouse.move';
+
+    /** Count the shelf, and set a part's minimum and shelf. */
+    public const WAREHOUSE_COUNT = 'warehouse.count';
 
     public const WORK_ORDERS_DELETE = 'work_orders.delete';
 
@@ -307,6 +316,9 @@ class PermissionEnum
             self::ASSET_METERS_RECORD,
             self::WORK_ORDER_PARTS_APPROVE,
             self::SPARE_PARTS_MANAGE,
+            self::WAREHOUSE_VIEW,
+            self::WAREHOUSE_MOVE,
+            self::WAREHOUSE_COUNT,
             self::WORK_ORDERS_DELETE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
@@ -473,6 +485,8 @@ class PermissionEnum
             self::WORK_ORDERS_EDIT,
             self::ASSET_METERS_RECORD,
             self::WORK_ORDER_PARTS_APPROVE,
+            // Warehouse Q5: they are told when a part must be reordered.
+            self::WAREHOUSE_VIEW,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
             self::WORK_ORDERS_EXECUTE,
@@ -541,6 +555,25 @@ class PermissionEnum
             self::SETTINGS_VIEW,
             self::SETTINGS_GENERAL,
             self::SETTINGS_CLIENT_INFO,
+            self::SETTINGS_NOTIFICATION,
+            self::SETTINGS_SECURITY,
+        ];
+    }
+
+    /**
+     * Store Keeper role (warehouse, step 5.1, Q1 of Dec 25): the stock of their site(s) and their own
+     * settings, nothing else. They work on the web, so no mobile.access.
+     *
+     * @return list<string>
+     */
+    public static function forStoreKeeperRole(): array
+    {
+        return [
+            self::WAREHOUSE_VIEW,
+            self::WAREHOUSE_MOVE,
+            self::WAREHOUSE_COUNT,
+            self::SETTINGS_VIEW,
+            self::SETTINGS_GENERAL,
             self::SETTINGS_NOTIFICATION,
             self::SETTINGS_SECURITY,
         ];

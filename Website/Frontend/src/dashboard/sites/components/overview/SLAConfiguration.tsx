@@ -210,8 +210,8 @@ export default function SLAConfiguration({ site }: { site?: SiteType }) {
     <>
       <BaseCard
         title={
-          <HStack justifyContent="space-between" w="full">
-            <HStack gap="4">
+          <HStack justifyContent="space-between" w="full" flexWrap="wrap">
+            <HStack gap="4" flexWrap="wrap">
               <Text>{t("overview.sla_configuration")}</Text>
               <HStack fontSize="sm" fontWeight="lighter" color="gray.500">
                 <Icon as={LuClock} />

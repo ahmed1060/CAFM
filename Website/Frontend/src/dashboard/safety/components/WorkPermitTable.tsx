@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/core/utils/dateTime";
 import BaseTable, {
   type ColumnProps,
 } from "@/core/components/ui/tables/BaseTable";
@@ -146,7 +147,7 @@ export default function WorkPermitTable({
       id: "last_update",
       name: t("work_permit.table.last_update"),
       render: (item) => (
-        <Text>{new Date(item.updated_at).toLocaleDateString()}</Text>
+        <Text>{formatDateTime(item.updated_at, "YYYY-MM-DD")}</Text>
       ),
     },
     {
