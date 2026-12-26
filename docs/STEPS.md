@@ -31,7 +31,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | **4** | **The rest of Phase 2** | One pull request each | Each one tried on the development server | To do |
 | 4.1 | Shared tables, as decided in 1.5 | | INT-20 ticked | Nothing left to build, INT-20 ticked 25 Dec 2026; to be tried on the development server |
 | 4.2 | Imports: read the file once, safe to repeat, text cells | | Importing the same file twice adds nothing | Built 25 Dec 2026; to be tried on the development server |
-| 4.3 | API standards: one reply shape, times with a time zone, versions | | Old app builds still work | Proposal written 26 Dec 2026 (`docs/v2/API-STANDARDS.md`): waits for Moez; built after Laravel 12 |
+| 4.3 | API standards: one reply shape, times with a time zone, versions | | Old app builds still work | Approved by Moez, 26 Dec 2026 (`docs/v2/API-STANDARDS.md`, D22); not built yet. Merged after 4.5 |
 | 4.4 | Mobile foundations, translation, accessibility | Laptop, GitHub | As in the plan | Web done 25 Dec 2026: translation (PR 122) and accessibility (`claude/v7-web-accessibility`). Mobile left, after the phone tests of 2.1: it changes the sign-in code those tests cover |
 | 4.5 | Laravel 12 and dependency clean-up | | CI green, no open High advisory | To do |
 | **5** | **The rest of Phase 3** | One pull request each | | To do |
@@ -60,7 +60,7 @@ Laravel 12 comes before the warehouse because it touches the whole backend: the 
 | `main` | The base of the release | `v2`: Moez reviews. `v7-industrial`: Arafa reviews |
 
 7. **Check it on the development server** when it reaches it, and write the result in the log.
-8. **Update the log** and the table above, in the same pull request.
+8. **Update the log** and the table above, in the same pull request. If a user, an admin or the company would notice the change, add its row to `docs/CHANGES-SINCE-HANDOVER.md` too.
 
 ## Rules that keep us on the way
 
