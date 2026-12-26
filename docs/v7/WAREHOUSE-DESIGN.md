@@ -1,6 +1,6 @@
 # Warehouse (step 5.1): design for review
 
-Status: **approved by Moez, 2026-12-25, with the recommendation on each of Q1 to Q6.** Parts 1 and 2 of the work below are built (2026-12-26); parts 3 to 5 are not.
+Status: **approved by Moez, 2026-12-25, with the recommendation on each of Q1 to Q6.** Parts 1 to 3 of the work below are built (2026-12-26); parts 4 and 5 are not.
 
 ## Goal and how we check it
 
@@ -84,6 +84,17 @@ The page came forward from part 3: without it the keeper has nowhere to issue fr
 | Where the stock is changed | Not said | On the Warehouse page. The parts catalog shows it and no longer changes it. The machine's form sets the number only for who may count; the parts file still sets a first stock |
 | The order of *To issue* | Not said | First approved, first in the list, as the parts are kept |
 
+## As built: part 3, the reorder list (2026-12-26)
+
+| Point | The design | Built, and why |
+|---|---|---|
+| What is on it | Available at or under the minimum | The same, and any part approved for more than there is, with or without a minimum. A minimum of 0 asks for nothing. A part never counted is not on it: its number is not known |
+| The file | An export | Excel: the numbers, the missing quantity, the preferred supplier with their part number and lead time, and the other suppliers |
+| "Once" (Q5) | When the part falls to its minimum | Looked at every hour: one notice per site with all its new parts, so a parts file or a busy day is one notice, not hundreds. A part is news again only after it was above its minimum at one of those looks |
+| Who is told | The keeper and the site manager | The active users of the site who can see the warehouse (`warehouse.view`), without the super admins. A site with nobody to tell keeps its news until someone is there |
+
+Parts that were already ordered stay on the list until they are received: the system has no purchase orders (see "Not in this step").
+
 **Left until the app's next build (part 4):** the machine form of the installed app always sends the stock it was opened with. Saved after someone issued a part, it writes the old number back, as a count in the person's name. The web sends the number only when it was changed.
 
 ## Not in this step
@@ -109,6 +120,6 @@ The stock on hand and the minimum of each part, and the suppliers with their lea
 
 1. Movements, reservation and the service, with the current screens going through it. **Built 2026-12-26.**
 2. The Store Keeper role and permissions, and the Warehouse page: stock, to issue, returns. `V7-TEMP(store-keeper)` is removed. **Built 2026-12-26.**
-3. The reorder list on that page, and its notification.
+3. The reorder list on that page, its file and its notification. **Built 2026-12-26.**
 4. The app's "available" mark.
 5. Transfer between sites, when there is a second site with stock.

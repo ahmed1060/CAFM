@@ -178,6 +178,8 @@ export interface CatalogParams {
   site_id?: string | number | null;
   search?: string;
   below_min?: boolean;
+  /** Only what the site must order again (needs site_id), the emptiest first. */
+  reorder?: boolean;
   page?: number;
   per_page?: number;
 }
@@ -189,7 +191,7 @@ type CatalogPage = {
 
 export function useGetPartsCatalog(params: CatalogParams, enabled = true) {
   const clean = Object.fromEntries(
-    Object.entries({ ...params, below_min: params.below_min ? 1 : undefined }).filter(([, v]) => v !== undefined && v !== null && v !== ""),
+    Object.entries({ ...params, below_min: params.below_min ? 1 : undefined, reorder: params.reorder ? 1 : undefined }).filter(([, v]) => v !== undefined && v !== null && v !== ""),
   );
   return useQuery<{ data: CatalogPage }>({
     enabled,

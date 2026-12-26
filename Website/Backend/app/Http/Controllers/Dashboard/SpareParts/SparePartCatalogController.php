@@ -16,6 +16,7 @@ use App\Models\SparePart;
 use App\Models\SparePartMovement;
 use App\Models\SparePartStock;
 use App\Models\SparePartSupplier;
+use App\Services\Industrial\ReorderList;
 use App\Services\Industrial\SparePartCatalogService;
 use App\Services\Industrial\StockService;
 use App\Services\QueuedImportService;
@@ -31,7 +32,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  * V7 parts catalog (owner, Dec 23). The catalog, its import and suppliers need spare_parts.manage; a
  * site's stock needs the warehouse permissions (step 5.1, part 2):
  *
- *   GET    /parts-catalog                       the company's catalog, with stock at a site (?site_id, ?search, ?below_min);
+ *   GET    /parts-catalog                       the company's catalog, with stock at a site (?site_id, ?search, ?below_min, ?reorder);
  *                                               also for warehouse.view
  *   PUT    /parts-catalog/{id}/stock            a count of the shelf at a site, min stock and location; empty means
  *                                               unknown (warehouse.count)
@@ -60,6 +61,7 @@ class SparePartCatalogController extends Controller
     public function __construct(
         private SparePartCatalogService $catalog,
         private StockService $stock,
+        private ReorderList $reorder,
         private QueuedImportService $queuedImportService,
     ) {
         $this->middleware('permission:'.PermissionEnum::SPARE_PARTS_MANAGE)->except(['index', 'stock', 'receive', 'movements']);
@@ -75,6 +77,7 @@ class SparePartCatalogController extends Controller
             'site_id' => ['nullable', 'integer'],
             'search' => ['nullable', 'string', 'max:100'],
             'below_min' => ['sometimes', 'boolean'],
+            'reorder' => ['sometimes', 'boolean'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
         $siteId = isset($data['site_id']) ? (int) $data['site_id'] : null;
@@ -94,6 +97,7 @@ class SparePartCatalogController extends Controller
             ->when($siteId !== null && ($data['below_min'] ?? false), fn (Builder $q) => $q->whereHas('stocks', fn (Builder $s) => $s
                 ->where('site_id', $siteId)->whereNotNull('quantity_on_hand')->whereNotNull('min_stock')
                 ->whereColumn('quantity_on_hand', '<', 'min_stock')))
+            ->when($siteId !== null && ($data['reorder'] ?? false), fn (Builder $q) => $this->reorder->only($q, $siteId))
             ->with([
                 'stocks' => fn ($q) => $siteId !== null ? $q->where('site_id', $siteId) : $q->whereRaw('1 = 0'),
                 'supplierLinks.supplier:id,name',

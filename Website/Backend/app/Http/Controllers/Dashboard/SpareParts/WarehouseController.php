@@ -6,16 +6,20 @@ use App\Enums\PermissionEnum;
 use App\Enums\SiteDomainEnum;
 use App\Enums\WorkOrderPartStatusEnum as S;
 use App\Enums\WorkOrderStatusEnum;
+use App\Exports\ReorderListExport;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Dashboard\WorkOrderPartResource;
 use App\Models\Site;
+use App\Models\SparePart;
 use App\Models\WorkOrderPart;
+use App\Services\Industrial\ReorderList;
 use App\Services\Industrial\StockService;
 use App\Services\Industrial\StoreKeepers;
 use App\Support\PageMeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Warehouse, part 2 (step 5.1, docs/v7/WAREHOUSE-DESIGN.md): what the warehouse page needs beside
@@ -25,6 +29,7 @@ use Illuminate\Support\Facades\Gate;
  *   GET /warehouse/requests  the site's work order parts waiting at the counter:
  *                            state=to_issue   approved and not handed out, first approved first
  *                            state=to_return  handed out and not used, or used in part
+ *   GET /warehouse/reorder/export  the site's reorder list as an Excel file (the list itself: /parts-catalog?reorder=1)
  *
  * Handing out and taking back are the work order part's own steps: POST /work-order-parts/{id}/issue|return.
  */
@@ -87,6 +92,22 @@ class WarehouseController extends Controller
             'data' => $parts->map(fn (WorkOrderPart $part) => $this->row($part, $request))->values(),
             'meta' => PageMeta::of($page),
         ]);
+    }
+
+    public function exportReorder(Request $request, ReorderList $list, ReorderListExport $export): BinaryFileResponse
+    {
+        $siteId = (int) $request->validate(['site_id' => ['required', 'integer']])['site_id'];
+        Gate::authorize('access-site', $siteId);
+
+        $parts = $list->only(SparePart::query(), $siteId)
+            ->with(['stocks' => fn ($q) => $q->where('site_id', $siteId), 'supplierLinks.supplier:id,name'])
+            ->orderBy('part_number')
+            ->get();
+        $this->stock->loadReserved($parts, $siteId);
+
+        return response()->download($export->build($parts), 'reorder_list_' . date('Y-m-d') . '.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
     }
 
     /**

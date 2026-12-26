@@ -27,6 +27,12 @@ describe("notificationPath", () => {
     ).toBe("/open-ppms?site_id=9&status=1");
   });
 
+  it("opens the site's reorder list for the reorder notice", () => {
+    expect(
+      notificationPath({ reference_kind: "site", reference_id: 9, title: { en: "Spare parts to reorder", ar: "" } }),
+    ).toBe("/warehouse?site_id=9&tab=reorder");
+  });
+
   it("opens the site page for any other notice about a site", () => {
     expect(notificationPath({ reference_kind: "site", reference_id: 9 })).toBe("/sites/9");
     expect(

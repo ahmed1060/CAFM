@@ -25,6 +25,7 @@ class SparePartStock extends Model
         'is_test_data' => 'boolean',
         'quantity_on_hand' => 'float',
         'min_stock' => 'float',
+        'reorder_notified_at' => 'datetime',
     ];
 
     public function sparePart(): BelongsTo

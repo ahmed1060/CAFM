@@ -2,7 +2,7 @@
 // (warehouse.move) and read the history. An empty number means never counted, not 0.
 import BasePagination from "@/core/components/ui/tables/BasePagination";
 import { usePermissions } from "@/core/hooks/usePermissions";
-import { Button, Checkbox, HStack, Input, Table, Text, VStack } from "@chakra-ui/react";
+import { Button, HStack, Input, Table, Text, VStack } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuX } from "react-icons/lu";
@@ -20,7 +20,6 @@ export default function WarehouseStock({ siteId }: { siteId: string }) {
   const canMove = !!checkPermission("warehouse.move");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [belowMin, setBelowMin] = useState(false);
   const [page, setPage] = useState(1);
   // The part is kept as it was when the form opened: only what differs from it is sent.
   const [draft, setDraft] = useState<(StockDraft & { part: CatalogPart }) | null>(null);
@@ -30,7 +29,7 @@ export default function WarehouseStock({ siteId }: { siteId: string }) {
     return () => clearTimeout(id);
   }, [searchInput]);
 
-  const { data, isLoading } = useGetPartsCatalog({ site_id: siteId, search, below_min: belowMin, page, per_page: PER_PAGE });
+  const { data, isLoading } = useGetPartsCatalog({ site_id: siteId, search, page, per_page: PER_PAGE });
   const parts = data?.data?.data ?? [];
   const total = data?.data?.meta?.total ?? 0;
   const historyPart = parts.find((p) => p.id === historyOf) ?? null;
@@ -49,15 +48,8 @@ export default function WarehouseStock({ siteId }: { siteId: string }) {
 
   return (
     <VStack alignItems="stretch" gap="4">
-      <HStack gap="3" flexWrap="wrap">
-        <Input size="sm" flex="1" minW="220px" aria-label={t("spare_parts.search")} value={searchInput}
-          placeholder={t("spare_parts.search_hint")} onChange={(e) => setSearchInput(e.target.value)} />
-        <Checkbox.Root size="sm" checked={belowMin} onCheckedChange={(e) => { setBelowMin(!!e.checked); setPage(1); }}>
-          <Checkbox.HiddenInput />
-          <Checkbox.Control />
-          <Checkbox.Label>{t("spare_parts.only_below_min")}</Checkbox.Label>
-        </Checkbox.Root>
-      </HStack>
+      <Input size="sm" aria-label={t("spare_parts.search")} value={searchInput}
+        placeholder={t("spare_parts.search_hint")} onChange={(e) => setSearchInput(e.target.value)} />
 
       {isLoading ? null : parts.length === 0 ? (
         <Text color="gray.500" textAlign="center" py="6">{t("spare_parts.catalog_empty")}</Text>

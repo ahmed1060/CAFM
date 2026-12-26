@@ -1,6 +1,7 @@
 // V7 warehouse, part 2 (step 5.1): the warehouse page of a site. The stock itself is in spareParts.hooks.
 //   GET  /api/v1/warehouse/sites                        the user's sites that can hold a stock
 //   GET  /api/v1/warehouse/requests?site_id&state       parts waiting to be issued, or that may come back
+//   GET  /api/v1/warehouse/reorder/export?site_id       the reorder list as an Excel file (the list: parts-catalog?reorder=1)
 //   POST /api/v1/work-order-parts/{id}/issue | return   the work order part's own steps
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import Axios from "@/core/api/API";
@@ -32,6 +33,13 @@ export function useGetWarehouseRequests(params: { site_id: string; state: Counte
     queryKey: ["warehouse-requests", params],
     queryFn: () => Axios.get("/v1/warehouse/requests", { params }),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useReorderFile() {
+  return useMutation({
+    mutationFn: (siteId: string) =>
+      Axios.get("/v1/warehouse/reorder/export", { params: { site_id: siteId }, responseType: "blob" }),
   });
 }
 

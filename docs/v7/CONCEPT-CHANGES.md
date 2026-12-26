@@ -45,6 +45,7 @@ A work order In progress or On hold ─> the machine shows Under maintenance ─
 | [IC-16](#ic-16) | Importing a file twice | 25 Dec 2026 | 🟢 |
 | [IC-17](#ic-17) | The stock of a spare part | 26 Dec 2026 | 🟡 |
 | [IC-18](#ic-18) | Who hands out a spare part | 26 Dec 2026 | 🟢 |
+| [IC-19](#ic-19) | When a spare part must be ordered again | 26 Dec 2026 | 🟢 |
 
 ---
 
@@ -378,3 +379,22 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 **Going back.** Switch the keeper's account off, or give them another role: the approver issues again at once. No code change.
 
 **Where.** `StoreKeepers`, `WarehouseController`, `WorkOrderPartService::assertHandsOut()`. Web: `spareParts/WarehousePage.tsx`.
+
+<a id="ic-19"></a>
+## IC-19 · When a spare part must be ordered again
+
+**Before.** A part showed "Below min" when what was on the shelf was under its minimum. Someone had to look.
+
+**Now.** The Warehouse page has a **Reorder** list, and the store keeper and the site manager are told.
+
+- On the list: what is **available** (on hand less kept for approved requests) is at or under the minimum, or more was approved than there is.
+- **One notice per site**, looked for every hour, and once per part: again only after it was filled up.
+- The list downloads as an Excel file with the supplier and the lead time.
+
+**Why.** A part that is on the shelf but promised to a work order is already gone (Q5 in `WAREHOUSE-DESIGN.md`).
+
+**Data.** One column (migration 29).
+
+**Going back.** Take `warehouse:alert-reorder` out of `Console/Kernel.php`: no more notices; the list stays.
+
+**Where.** `ReorderList`, `AlertReorder`, `ReorderListExport`. Web: `spareParts/WarehouseReorder.tsx`.

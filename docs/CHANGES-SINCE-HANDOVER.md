@@ -113,6 +113,7 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | No list of a machine's parts | A parts catalog for each machine, with stock and suppliers, filled from a file, on the web and the app (IC-8) | 23 Dec | Rows of 23 Dec in `WORKLOG.md` | V7 |
 | No stock of spare parts | Each part's stock at each site, with a history of every change: counted, received, issued to a work order, returned. The last piece can't be promised or issued twice (IC-17) | 26 Dec | PR 137 | Open |
 | Six roles; whoever approved a part also handed it out | A seventh role, Store Keeper, tied to its site, with its own Warehouse page. Where there is one, the approver no longer issues (IC-18) | 26 Dec | PR 138 | Open |
+| Nobody was told that a spare part ran low | A reorder list for each site, with suppliers and an Excel file; the store keeper and the site manager are told once (IC-19) | 26 Dec | PR 139 | Open |
 | Our number for a machine was written in the serial number | An Asset ID of its own, unique in its site (IC-9) | 23 Dec | Rows of 23 Dec in `WORKLOG.md` | V7 |
 
 ### Sites, data and imports
