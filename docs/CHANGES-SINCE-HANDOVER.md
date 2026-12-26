@@ -135,6 +135,7 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | Buttons and menus that the keyboard or a screen reader could not use; pale text | Usable by keyboard, named, and dark enough to read | 16–25 Dec | PR 44, 123 | Dev, the rest V7 |
 | Dates written in three ways, and several pages wider than a phone's screen | One way for every date and time; the pages fit a phone, in Arabic and English | 26 Dec | PR 140 | Open |
 | Some buttons shown to roles that may not use them (a client saw "Complete" on a request), and a permission error on opening it | Each role sees only what it may do | 26 Dec | PR 140 | Open |
+| Permissions with short names and no explanation, some of them misleading | A "?" beside each says what it opens, in Arabic and English, and the names say what they do | 26 Dec | (this PR) | Open |
 | 1,690 KB of code loaded before the first web page | 1,281 KB, measured 16 Dec | 16 Dec | PR 43 | Dev |
 | Many lists loaded every row | 100 rows a page at most; large exports run in the background | 17–18 Dec | PR 60, 79, 80 | Dev |
 | Invented figures, users and switches on the mobile pages | Real data only, and tabs by what the user may do (CC-29) | 24 Dec | PR 102, 104 | Dev |

@@ -38,6 +38,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 5.1 | Warehouse: stock, issue and receive, reorder, the keeper's role | | Design approved, then built | Design approved by Moez, 25 Dec 2026 (`docs/v7/WAREHOUSE-DESIGN.md`). Parts 1 to 3 of 5 built and tested on the laptop 26 Dec 2026 (`claude/v7-warehouse-stock`, `claude/v7-warehouse-keeper`, `claude/v7-warehouse-reorder`, on top of 4.3); merged after 4.5 and 4.3 |
 | 5.2 | Pilot machine set up | | The pilot decisions in `DECISIONS.md` ("Deferred") are taken | Machine chosen by Moez, 25 Dec 2026, and rehearsed on the laptop (`docs/v7/PILOT.md`); needs the plant's answers and step 3 |
 | 5.3 | Audit log (P8) | | Scope written, then built | Scope written 26 Dec 2026 (`docs/v7/AUDIT-LOG-SCOPE.md`); its six decisions taken by Moez the same day; ready to build in its turn |
+| 5.4 | Extra permissions for one user, on top of the role | | The extras work on web and app, and the audit log records them | Decided by Moez, 26 Dec 2026: only adds, never takes away; it holds on every site the user has; the super admin alone gives it, with a reason; it goes when the role changes. Before it: the places that ask for a role's name instead of a permission |
 | **6** | **The full test** | Development server, phones | Every role, web and mobile, and the upgrade on a fresh copy of the live data; signed by name and date | To do |
 | **7** | **Production** | Owner | `RELEASE-MANUAL.md`, step by step | To do |
 
