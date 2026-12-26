@@ -249,6 +249,12 @@ class PermissionEnum
     /** Frontend page: Settings → System Configuration tab. */
     public const SETTINGS_CONFIGURATION = 'settings.configuration';
 
+    /** The asset categories, sub-categories and types. One tree for every client and site. */
+    public const SETTINGS_MANAGE_CATEGORIES = 'settings.manage_categories';
+
+    /** The groups that checklist tasks are put in. One list for every client and site. */
+    public const SETTINGS_MANAGE_TASK_GROUPS = 'settings.manage_task_groups';
+
     public const SETTINGS_CLIENT_INFO = 'settings.client_info';
 
     public const SETTINGS_NOTIFICATION = 'settings.notification';
@@ -274,6 +280,28 @@ class PermissionEnum
 
     /** Site manager home and its analytics screen on the mobile app. */
     public const MOBILE_SITE_MANAGER_HOME = 'mobile.site_manager_home';
+
+    /**
+     * Names that nothing asks for: the Roles screen does not offer them, because ticking one changes
+     * nothing. The roles keep them. A name leaves this list when the code starts to ask for it.
+     *
+     * @return list<string>
+     */
+    public static function withoutEffect(): array
+    {
+        return [
+            self::DASHBOARD_HOME_FILTER_COMPANY,
+            self::DASHBOARD_HOME_FILTER_SITE,
+            self::ANALYTICS_FILTER_COMPANY,
+            self::ANALYTICS_FILTER_SITE,
+            self::ASSETS_GENERATE_QR,
+            self::CORRECTIVE_SET_ON_PROGRESS,
+            self::CORRECTIVE_COMMENT,
+            self::CORRECTIVE_UPLOAD_ATTACHMENT,
+            self::WORK_ORDERS_CREATE,
+            self::WORK_ORDERS_CLOSE_INCIDENT,
+        ];
+    }
 
     /**
      * @return list<string>
@@ -397,6 +425,8 @@ class PermissionEnum
             self::SETTINGS_VIEW,
             self::SETTINGS_GENERAL,
             self::SETTINGS_CONFIGURATION,
+            self::SETTINGS_MANAGE_CATEGORIES,
+            self::SETTINGS_MANAGE_TASK_GROUPS,
             self::SETTINGS_CLIENT_INFO,
             self::SETTINGS_NOTIFICATION,
             self::SETTINGS_SECURITY,
@@ -631,13 +661,11 @@ class PermissionEnum
             self::MOBILE_ACCESS,
             self::ANALYTICS_VIEW,
             self::COMPANIES_VIEW_LIST,
-            self::COMPANIES_EXPORT,
             self::COMPANIES_VIEW_DETAILS,
             self::ASSETS_VIEW_LIST,
             self::ASSETS_VIEW_DETAILS,
             self::ASSETS_SCAN_QR,
             self::PPM_VIEW_LIST,
-            self::PPM_EXPORT,
             self::PPM_VIEW_DETAILS,
             self::CORRECTIVE_VIEW_LIST,
             self::CORRECTIVE_VIEW_DETAILS,
@@ -651,7 +679,6 @@ class PermissionEnum
             self::ASSET_METERS_RECORD,
             self::WORK_ORDERS_EXECUTE,
             self::WORK_PERMITS_VIEW_LIST,
-            self::WORK_PERMITS_EXPORT,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMIT_TASKS_VIEW_LIST,
             self::WORK_PERMIT_TASKS_VIEW_DETAILS,

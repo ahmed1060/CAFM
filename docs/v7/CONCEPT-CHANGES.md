@@ -414,14 +414,17 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 | Production lines | Edit an asset | No |
 | Remove a part from a machine, or a supplier from a part | Manage the parts catalog | Yes |
 
-- **No role lost or gained a right.** Every role that had the old one was given the new one. Taking it away is a choice on the Roles screen.
+- **No role lost or gained a right by the split.** Every role that had the old one was given the new one. Taking it away is a choice on the Roles screen.
+- **The technician has no exports** (Moez): the app has none, and one of them was the list of clients. The client keeps theirs.
+- **Asset categories and task groups** were the super admin's by role. They are now two permissions, which only the super admin has until someone gives them. Both are one list for every client and site, and their "?" says so.
+- **Ten permissions that change nothing** are no longer on the Roles screen. The roles keep them. The list is `PermissionEnum::withoutEffect()`: a name leaves it when the code starts to ask for it.
 - **The export buttons** now follow the export permission. Before, some of them followed "import", so a role that could export did not always see the button. It does now.
 - `ppm.create_plan` was left as it is.
 
 **Why.** Moez asked for permissions with more detail, 26 Dec 2026.
 
-**Data.** Eight permissions (migration 30).
+**Data.** Eight permissions (migration 30), two more and the technician's exports (migration 31).
 
-**Going back.** Roll back migration 30 with the code: the wide permissions open everything again.
+**Going back.** Roll back migrations 31 and 30 with the code: the wide permissions open everything again.
 
-**Where.** `PermissionEnum`, the `__construct` of each controller. Test: `SplitPermissionsTest`.
+**Where.** `PermissionEnum`, the `__construct` of each controller. `RolePermissionController`. Tests: `SplitPermissionsTest`, `RolesScreenTest`.

@@ -1,3 +1,4 @@
+import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 import { Box, Heading, HStack, Icon, Text } from "@chakra-ui/react";
 import { GoGear } from "react-icons/go";
 import SystemOverview from "../components/SystemOverview";
@@ -27,10 +28,14 @@ function SystemConfiguration() {
       <SystemOverview />
       {/* categorys => types => subcategorys ACTIONS (departments have their own tab) */}
       <HStack as="section" mt={4} flexWrap="wrap">
-        <AddCategory />
-        <AddSubcategory />
-        <AddCategoryType />
-        <AddTaskGroup />
+        <PermissionGuard permission="settings.manage_categories">
+          <AddCategory />
+          <AddSubcategory />
+          <AddCategoryType />
+        </PermissionGuard>
+        <PermissionGuard permission="settings.manage_task_groups">
+          <AddTaskGroup />
+        </PermissionGuard>
       </HStack>
       {/* categorys => types => subcategorys Section */}
       <AssetHierarchy />

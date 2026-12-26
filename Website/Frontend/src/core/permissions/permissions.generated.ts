@@ -115,6 +115,8 @@ export const PERMISSIONS = [
   "settings.view",
   "settings.general",
   "settings.configuration",
+  "settings.manage_categories",
+  "settings.manage_task_groups",
   "settings.client_info",
   "settings.notification",
   "settings.security",

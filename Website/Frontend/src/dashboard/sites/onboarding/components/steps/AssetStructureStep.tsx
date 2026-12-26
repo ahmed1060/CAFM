@@ -1,3 +1,4 @@
+import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 import { Box, HStack, Text, VStack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import AssetHierarchy from "@/dashboard/settings/components/AssetCategoriesHierarchy/AssetHierarchy";
@@ -32,9 +33,11 @@ export default function AssetStructureStep({ onUpdate }: AssetStructureStepProps
       <Text fontWeight="semibold">{t("hierarchy.title", "Asset Hierarchy")}</Text>
       
       <HStack>
-        <AddCategory />
-        <AddSubcategory />
-        <AddCategoryType />
+        <PermissionGuard permission="settings.manage_categories">
+          <AddCategory />
+          <AddSubcategory />
+          <AddCategoryType />
+        </PermissionGuard>
       </HStack>
 
       <Box border="1px solid" borderColor="border" borderRadius="md" p={2} maxH="400px" overflowY="auto">

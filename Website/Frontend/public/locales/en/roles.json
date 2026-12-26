@@ -169,6 +169,8 @@
       "client_info": "Own profile",
       "configuration": "Configuration tab",
       "general": "General tab",
+      "manage_categories": "Manage asset categories",
+      "manage_task_groups": "Manage task groups",
       "notification": "Notification",
       "security": "Change own password",
       "view": "Open Settings"
@@ -339,8 +341,10 @@
     },
     "settings": {
       "client_info": "Lets users change their own profile on the Settings page.",
-      "configuration": "Shows the Configuration tab, with the asset categories. Only the super admin changes the categories.",
+      "configuration": "Shows the Configuration tab, with the asset categories and the task groups. Changing them takes two separate permissions.",
       "general": "Shows the General tab. Each part of it has its own permission.",
+      "manage_categories": "Adds, changes and deletes asset categories, sub-categories and types. There is one tree for every client and site, so a change shows for all of them. Needs \"Configuration tab\" too.",
+      "manage_task_groups": "Adds, changes and deletes the groups of maintenance tasks, and lets an import create them. There is one list for every client and site. Needs \"Configuration tab\" too.",
       "notification": "Shows the notification settings on the Settings page.",
       "security": "Lets users change their own password on the Settings page.",
       "view": "Shows Settings in the side menu."

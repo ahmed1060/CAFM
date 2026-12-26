@@ -1,3 +1,4 @@
+import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import i18n from "@/core/lib/i18n";
@@ -5,6 +6,7 @@ import { VirtualizedList } from "@/core/utils/VirtualizedList";
 import { Badge, Box, Button, Flex, HStack, Icon, Text, VStack } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { usePermissions } from "@/core/hooks/usePermissions";
 import { FaPlus } from "react-icons/fa6";
 import { LuLayers } from "react-icons/lu";
 import ActionButtons from "../AssetCategoriesHierarchy/ActionButtons";
@@ -19,6 +21,7 @@ export default function TaskGroups() {
   const { t } = useTranslation(["settings"]);
   const currentLanguage = (i18n.language as "en" | "ar") || "en";
 
+  const canManage = usePermissions().checkPermission("settings.manage_task_groups");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [selectedForView, setSelectedForView] = useState<ChecklistTaskGroup | null>(null);
   const [selectedForEdit, setSelectedForEdit] = useState<ChecklistTaskGroup | null>(null);
@@ -55,16 +58,18 @@ export default function TaskGroups() {
             </VStack>
           </HStack>
 
-          <Button
-            size="xs"
-            variant="outline"
-            onClick={() => setIsAddOpen(true)}
-          >
-            <FaPlus />
-            {t("settings:task_groups.create_button", {
-              defaultValue: "Add Task Group",
-            })}
-          </Button>
+          <PermissionGuard permission="settings.manage_task_groups">
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => setIsAddOpen(true)}
+            >
+              <FaPlus />
+              {t("settings:task_groups.create_button", {
+                defaultValue: "Add Task Group",
+              })}
+            </Button>
+          </PermissionGuard>
         </HStack>
       }
     >
@@ -165,12 +170,8 @@ export default function TaskGroups() {
                   onView={{
                     onClick: () => setSelectedForView(group),
                   }}
-                  onEdit={{
-                    onClick: () => setSelectedForEdit(group),
-                  }}
-                  onDelete={{
-                    onClick: () => setSelectedForDelete(group),
-                  }}
+                  onEdit={canManage ? { onClick: () => setSelectedForEdit(group) } : undefined}
+                  onDelete={canManage ? { onClick: () => setSelectedForDelete(group) } : undefined}
                 />
               </HStack>
             );

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Dashboard\Assets;
 
 use App\Enums\AssetCategoryLevelEnum;
 use App\Enums\PermissionEnum;
-use App\Enums\UserRoleEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\AssetCategories\StoreAssetCategoryRequest;
 use App\Http\Requests\Dashboard\AssetCategories\UpdateAssetCategoryRequest;
@@ -26,7 +25,7 @@ class AssetCategoryController extends Controller
     ) {
         $this->middleware('permission:'.PermissionEnum::ASSETS_VIEW_LIST)->only('index');
         $this->middleware('permission:'.PermissionEnum::ASSETS_VIEW_DETAILS)->only('show');
-        $this->middleware('role:'.UserRoleEnum::SUPER_ADMIN)->except(['index', 'show']);
+        $this->middleware('permission:'.PermissionEnum::SETTINGS_MANAGE_CATEGORIES)->except(['index', 'show']);
     }
 
     /**
