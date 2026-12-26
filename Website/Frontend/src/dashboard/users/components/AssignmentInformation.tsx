@@ -65,7 +65,7 @@ export default function AssignmentInformation() {
                   {t("view_user.assignment.assigned_since")}
                 </HStack>
                 <Text fontSize="sm" fontWeight="medium" color="gray.800">
-                  {formatDateTime(user?.created_at)}
+                  <bdi dir="ltr">{formatDateTime(user?.created_at)}</bdi>
                 </Text>
               </VStack>
             </Box>

@@ -81,7 +81,7 @@ export default function PartStockDialog({ part, siteId, canReceive, onClose }: P
               <Table.Body>
                 {rows.map((row) => (
                   <Table.Row key={row.id}>
-                    <Table.Cell whiteSpace="nowrap">{formatDateTime(row.created_at)}</Table.Cell>
+                    <Table.Cell whiteSpace="nowrap"><bdi dir="ltr">{formatDateTime(row.created_at)}</bdi></Table.Cell>
                     <Table.Cell>{enumLabel("stock_movement_type", row.type, row.type_label)}</Table.Cell>
                     <Table.Cell>
                       <Text as="span" dir="ltr" color={row.quantity < 0 ? "red.600" : "green.700"}>

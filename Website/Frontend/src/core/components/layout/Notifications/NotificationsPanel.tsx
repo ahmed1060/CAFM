@@ -234,7 +234,7 @@ export const NotificationsPanel = () => {
                             fontSize="10px"
                             color="gray.500"
                             mt={1}>
-                            {formatDateTime(notification.created_at)}
+                            <bdi dir="ltr">{formatDateTime(notification.created_at)}</bdi>
                           </Text>
                         </VStack>
                         {notification.read_at === null && (

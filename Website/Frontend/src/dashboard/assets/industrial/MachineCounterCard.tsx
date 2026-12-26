@@ -190,7 +190,7 @@ export default function MachineCounterCard({ assetId, isIndustrial }: { assetId:
                 {readings.map((r) => (
                   <Table.Row key={r.id}>
                     <Table.Cell fontWeight="medium" whiteSpace="nowrap">{hoursText(t, r.reading)}</Table.Cell>
-                    <Table.Cell fontSize="sm" whiteSpace="nowrap">{formatDateTime(r.read_at)}</Table.Cell>
+                    <Table.Cell fontSize="sm" whiteSpace="nowrap"><bdi dir="ltr">{formatDateTime(r.read_at)}</bdi></Table.Cell>
                     <Table.Cell fontSize="sm">
                       <Badge size="sm" colorPalette={r.source === 4 ? "orange" : "gray"}>{t(`industrial.counter.sources.${r.source}`)}</Badge>
                       {r.work_order ? ` ${r.work_order.wo_number}` : ""}

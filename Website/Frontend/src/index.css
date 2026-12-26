@@ -2,6 +2,14 @@
 [dir="rtl"] .rtl-flip {
   transform: scaleX(-1);
 }
+
+/* A table text keeps its own direction in Arabic: an English name is cut at its end, not at
+   its start, and a date and time keep their order. The alignment stays the cell's. */
+[dir="rtl"] td p {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
 svg:focus:not(:focus-visible),
 g:focus:not(:focus-visible),
 path:focus:not(:focus-visible) {

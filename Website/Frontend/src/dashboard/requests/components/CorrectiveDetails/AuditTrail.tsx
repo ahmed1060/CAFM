@@ -10,7 +10,7 @@ import {
 import type { CorrectiveRequestType } from "../../types/requests.types";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import { FaCircle } from "react-icons/fa";
-import moment from "moment";
+import { formatDateTime } from "@/core/utils/dateTime";
 import { useTranslation } from "react-i18next";
 import { VirtualizedList } from "@/core/utils/VirtualizedList";
 
@@ -62,9 +62,7 @@ export default function AuditTrail({
                   </Text>
 
                   <Text color="gray.500" fontSize="xs">
-                    {moment(item.created_at || "").format(
-                      "YYYY-MM-DD HH:mm:ss",
-                    )}
+                    <bdi dir="ltr">{formatDateTime(item.created_at, "YYYY-MM-DD HH:mm:ss")}</bdi>
                   </Text>
 
                   <Text fontSize="sm" fontWeight="semibold">

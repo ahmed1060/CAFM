@@ -63,7 +63,7 @@ export default function OpenPPMView() {
 
   return (
     <Container fluid pb={10} py={4} userSelect={"none"}>
-      <HStack justify="space-between" w="full">
+      <HStack justify="space-between" w="full" flexWrap="wrap">
         <Button
           size={"sm"}
           variant={"outline"}

@@ -41,7 +41,7 @@ export default function ScheduleInformation() {
               </Text>
               <HStack fontSize={"sm"} gap={1}>
                 <Icon as={LuCalendar} color={"gray.500"} />{" "}
-                {formatDateTime(schedule?.opened_date)}
+                <bdi dir="ltr">{formatDateTime(schedule?.opened_date)}</bdi>
               </HStack>{" "}
             </VStack>
             <VStack

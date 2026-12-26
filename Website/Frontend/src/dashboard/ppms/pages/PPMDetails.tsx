@@ -25,6 +25,7 @@ import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import { keyboardClick } from "@/core/utils/a11y";
 import { useEnumLabel } from "@/core/hooks/useEnumLabels";
 import { formatDateTime } from "@/core/utils/dateTime";
+import { usePermissions } from "@/core/hooks/usePermissions";
 
 const DetailItem = ({
   label,
@@ -57,6 +58,8 @@ export default function PPMDetails() {
   const { t, i18n } = useTranslation("ppms");
   const enumLabel = useEnumLabel();
   const { t: tCore } = useTranslation();
+  const { checkPermission } = usePermissions();
+  const canEdit = checkPermission("ppm.create_plan");
   const currentLang = i18n.language as "en" | "ar";
 
   const { data: ppmData, isLoading, error } = useGetPpmPlan(id!);
@@ -96,9 +99,11 @@ export default function PPMDetails() {
               {t("actions.back_to_plans")}
             </Button>
 
-            <Button onClick={() => navigate(`/ppms/edit/${ppm?.id}`)}>
-              {t("actions.edit_plan")}
-            </Button>
+            {canEdit && (
+              <Button onClick={() => navigate(`/ppms/edit/${ppm?.id}`)}>
+                {t("actions.edit_plan")}
+              </Button>
+            )}
           </HStack>
         </TopBar>
 

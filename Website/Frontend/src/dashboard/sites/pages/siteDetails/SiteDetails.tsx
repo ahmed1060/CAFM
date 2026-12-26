@@ -108,7 +108,7 @@ export default function SiteDetails() {
                   </Text>
                   <HStack pt="2">
                     {site && <SiteStatus status={site.status} />}
-                    <Badge>{enumLabel("site_type", site?.site_type)}</Badge>
+                    {site?.site_type && <Badge>{enumLabel("site_type", site.site_type)}</Badge>}
                   </HStack>
                 </VStack>
               </HStack>

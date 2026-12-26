@@ -74,7 +74,7 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
     const id = setTimeout(() => setPartSearch(partSearchInput.trim()), 350);
     return () => clearTimeout(id);
   }, [partSearchInput]);
-  const { data: optionsData } = useGetWorkOrderPartOptions(workOrderId, { search: partSearch });
+  const { data: optionsData } = useGetWorkOrderPartOptions(workOrderId, { search: partSearch }, !!canAdd);
   const industrial = !!optionsData?.data?.meta?.industrial;
   const hasMachine = !!optionsData?.data?.meta?.has_machine;
   const matches = optionsData?.data?.data ?? [];
@@ -155,7 +155,7 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
         <HStack justify="space-between" flexWrap="wrap" gap={2}>
           <Heading size="md">{t("industrial.parts.title", { count: parts.length })}</Heading>
           {canAdd && !mode && (!industrial || machineParts.length > 0) && (
-            <HStack gap={2}>
+            <HStack gap={2} flexWrap="wrap">
               <Button size="sm" colorPalette="brand" onClick={() => setMode("request")}>
                 <LuPackage /> {t("industrial.parts.request")}
               </Button>

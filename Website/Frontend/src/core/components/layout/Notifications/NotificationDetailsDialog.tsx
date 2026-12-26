@@ -149,7 +149,7 @@ export const NotificationDetailsDialog = ({
                   </Text>
                 </HStack>
                 <Text fontSize="xs" color="gray.600">
-                  {formatDateTime(notification.read_at)}
+                  <bdi dir="ltr">{formatDateTime(notification.read_at)}</bdi>
                 </Text>
               </HStack>
             )}

@@ -25,7 +25,7 @@ export default function LoginInformation({
           <BaseLoader />
         ) : (
           <Text fontWeight="medium" fontSize="xs">
-            {formatDateTime(userData?.updated_at)}
+            <bdi dir="ltr">{formatDateTime(userData?.updated_at)}</bdi>
           </Text>
         )}
       </VStack>

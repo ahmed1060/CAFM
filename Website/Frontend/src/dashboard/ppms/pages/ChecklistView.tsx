@@ -25,6 +25,7 @@ import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import { checklistSiteNames } from "../utils/checklistSites";
 import ChecklistFrequencies from "../components/ChecklistFrequencies";
 import { formatDateTime } from "@/core/utils/dateTime";
+import { usePermissions } from "@/core/hooks/usePermissions";
 
 const DetailItem = ({
   label,
@@ -51,6 +52,7 @@ export default function ChecklistView() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation("ppms");
+  const { checkPermission } = usePermissions();
   const currentLang = i18n.language as "en" | "ar";
 
   const { data: checklistData, isLoading, error } = useGetChecklist(id!);
@@ -142,10 +144,12 @@ export default function ChecklistView() {
               <Icon as={LuArrowLeft} className="rtl-flip" />
               {t("actions.back_to_checklists")}
             </Button>
-            <Button
-              onClick={() => navigate(`/ppms/checklist/edit/${checklist?.id}`)}>
-              {t("actions.edit_checklist")}
-            </Button>
+            {checkPermission("ppm.create_plan") && (
+              <Button
+                onClick={() => navigate(`/ppms/checklist/edit/${checklist?.id}`)}>
+                {t("actions.edit_checklist")}
+              </Button>
+            )}
           </HStack>
         </TopBar>
         {/* Import & export csv Files */}
@@ -506,10 +510,10 @@ export default function ChecklistView() {
           {/* Metadata Section */}
           <SimpleGrid columns={{ base: 1, md: 2 }} gap={4} py={2} px={1}>
             <Text fontSize="xs" color="fg.muted">
-              {t("created_at")}: {formatDateTime(checklist.created_at)}
+              {t("created_at")}: <bdi dir="ltr">{formatDateTime(checklist.created_at)}</bdi>
             </Text>
             <Text fontSize="xs" color="fg.muted" textAlign={{ md: "end" }}>
-              {t("last_updated")}: {formatDateTime(checklist.updated_at)}
+              {t("last_updated")}: <bdi dir="ltr">{formatDateTime(checklist.updated_at)}</bdi>
             </Text>
           </SimpleGrid>
         </VStack>

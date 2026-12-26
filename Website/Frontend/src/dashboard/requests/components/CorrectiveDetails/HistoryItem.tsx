@@ -62,7 +62,7 @@ export const HistoryItem = ({ history, isLast }: HistoryItemProps) => {
           <Badge size="sm" colorPalette={getStatusColor(history.status)}>
             {t(`corrective.statuses.${history.status}`, { defaultValue: enumLabel("work_order_status", history.status) })}
           </Badge>
-          <Text fontSize="xs" color="gray.500">
+          <Text fontSize="xs" color="gray.500" dir="ltr">
             {formatDateTime(history.created_at)}
           </Text>
         </HStack>

@@ -300,7 +300,7 @@ export default function WorkPermitDetails() {
                   </Text>
                   <HStack>
                     <LuCalendar />
-                    <Text fontWeight="medium">
+                    <Text fontWeight="medium" dir="ltr">
                       {workPermit?.updated_at
                         ? formatDateTime(workPermit.updated_at)
                         : "-"}

@@ -73,7 +73,7 @@ export default function PPMTaskItem({ task, lang, order }: Props) {
                   {task.completed_at && (
                     <HStack gap={1}>
                       <Icon as={FiClock} />
-                      <Text>{formatDateTime(task.completed_at)}</Text>
+                      <Text><bdi dir="ltr">{formatDateTime(task.completed_at)}</bdi></Text>
                     </HStack>
                   )}
                 </HStack>

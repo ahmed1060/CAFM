@@ -81,7 +81,7 @@ export default function RecentMaintenanceHistory({
                     <LuCalendar />
                   </Icon>
                   <Text fontSize="sm" fontWeight="medium">
-                    {formatDateTime(h.created_at)}
+                    <bdi dir="ltr">{formatDateTime(h.created_at)}</bdi>
                   </Text>
                   <Badge colorPalette="green">{enumLabel("work_order_status", h.status, h.status_label)}</Badge>
                   <Badge colorPalette="blue">{h.work_order_type === 1 ? "PPM" : t("details.history_corrective")}</Badge>
@@ -172,7 +172,7 @@ export default function RecentMaintenanceHistory({
                                   <LuClock />
                                 </Icon>
                                 <Text fontSize="xs" color="gray.500">
-                                  {formatDateTime(spare.date_added)}
+                                  <bdi dir="ltr">{formatDateTime(spare.date_added)}</bdi>
                                 </Text>
                               </HStack>
                             </VStack>
