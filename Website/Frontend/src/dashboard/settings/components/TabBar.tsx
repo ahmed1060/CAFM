@@ -13,6 +13,8 @@ export const TabBar = () => {
       borderBottom="1px solid"
       borderColor="gray.200"
       fontSize="sm"
+      overflowX="auto"
+      whiteSpace="nowrap"
       mb={4}>
       <PermissionGuard permission="settings.general">
         <NavLink
