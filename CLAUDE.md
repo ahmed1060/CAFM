@@ -13,6 +13,7 @@ Instructions for Claude Code sessions in this repository. The full agent rules a
 ## Always
 
 - **Where we are and what comes next:** `docs/STEPS.md`. Read it first; work on nothing that has no step there.
+- **What changed since the delivered code:** `docs/CHANGES-SINCE-HANDOVER.md`. A change people would notice gets its row in the same pull request; the file says how.
 - **Decisions:** `docs/v2/DECISIONS.md` is settled. Don't re-decide anything in it; ask the owner instead.
 - **Branches and merge order:** `docs/v2/BRANCHING.md`.
   - Phase 1 merges into `main` first; the Phase 2 branch merges after, once it has brought in `main` with Phase 1.

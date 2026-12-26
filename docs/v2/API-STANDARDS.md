@@ -1,6 +1,6 @@
 # API standards: what we have, and the proposal (step 4.3)
 
-**Status: proposal, for review.** Nothing is built. It is built after Phase 1 is in `main` (`BRANCHING.md`).
+**Status: approved by Moez, 26 Dec 2026, as recommended below (decision D22).** Nothing is built yet. It is built after Phase 1 is in `main` (`BRANCHING.md`).
 Closes API-09, API-10, API-16 and API-17 of `docs/review/06-api-contract.md`.
 
 ## How it was measured
@@ -87,7 +87,7 @@ The web is released together with the server, so its addresses can change in one
 | E | The app reads the new fields; `scan-qr` gets a real status | Yes |
 | F | Raise the lowest version, then remove the old fields | No |
 
-## To decide
+## Decided (Moez, 26 Dec 2026: as recommended)
 
 | # | Question | Recommended |
 |---|---|---|
