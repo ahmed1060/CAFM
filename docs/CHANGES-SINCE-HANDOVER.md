@@ -44,7 +44,7 @@ Measured from Git on 26 Dec 2026 at `9464409` with `python scripts/changes-since
 
 | Packages | Received | Now | With Laravel 13 (PR 134, open) |
 |---|---:|---:|---:|
-| Server (Composer) | 171, of them 3 critical and 45 high | 49: 10 medium or low, and 39 listed as exceptions because only the Laravel upgrade closes them | 0 |
+| Server (Composer) | 171, of them 3 critical and 45 high | 49, none critical: 10 medium or low, and 39 (5 of them high) listed as exceptions, because only the Laravel upgrade closes them | 0 |
 | Web (npm) | 35, of them 4 critical and 19 high | 12, none critical; the 2 high are in test tools that users never receive | the same |
 
 ## How it was when we received it
