@@ -13,9 +13,10 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { useGetUser } from "../hooks/usersQueries";
 import { VirtualizedList } from "@/core/utils/VirtualizedList";
+import { timeAgo } from "@/core/utils/dateTime";
 
 export default function RecentActivity() {
-  const { t } = useTranslation("users");
+  const { t, i18n } = useTranslation("users");
   const { id } = useParams<{ id: string }>();
   const { data: userData } = useGetUser(Number(id));
   const recentActivity = userData?.data?.recent_activity;
@@ -65,7 +66,7 @@ export default function RecentActivity() {
                   </Box>
                 </HStack>
                 <Text fontSize="xs" color="fg.muted" textAlign="end">
-                  {item.created_at || "- - -"}
+                  {timeAgo(item.created_at, i18n.language)}
                 </Text>
               </Flex>
             );

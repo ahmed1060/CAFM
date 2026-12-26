@@ -13,6 +13,7 @@ import {
   LuBuilding2,
   LuKeyRound,
   LuPackage,
+  LuWarehouse,
 } from "react-icons/lu";
 import type { NavItem } from "../components/layout/Sidebar/Sidebar";
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
@@ -67,6 +68,13 @@ export default function useSidebarItems() {
         label: t("parts_catalog"),
         icon: <LuPackage />,
         permission: "spare_parts.manage",
+      },
+      {
+        id: "warehouse",
+        path: "warehouse",
+        label: t("warehouse"),
+        icon: <LuWarehouse />,
+        permission: "warehouse.view",
       },
       {
         id: "open-ppms",

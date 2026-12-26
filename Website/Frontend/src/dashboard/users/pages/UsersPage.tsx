@@ -96,17 +96,17 @@ export default function UsersPage() {
           description={t("header.description")}
           props={{ flexDirection: { base: "column", md: "row" } }}
         />
-        <UsersOverview stats={usersStats?.data} isLoading={usersStatsLoading} />
+        <UsersOverview stats={usersStats?.data?.data} isLoading={usersStatsLoading} />
         <UsersFilters
           count={users.length}
-          total={usersStats?.data?.total_users ?? null}
+          total={usersStats?.data?.data?.total_users ?? null}
           onFiltersChange={handleFiltersChange}
           filters={stateFilters}
         />
         <Box w="full">
           <UsersProfileTable
             users={users}
-            length={usersStats?.data?.total_users || 20}
+            length={usersStats?.data?.data?.total_users || 20}
             isLoading={isFetching}
             tableHeadingSlot={
               <HStack flexWrap="wrap" w="full" justifyContent="flex-end">

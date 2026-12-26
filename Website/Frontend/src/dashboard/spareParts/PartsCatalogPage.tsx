@@ -1,6 +1,7 @@
 // V7 parts catalog (owner, Dec 23): the company's spare parts, with stock and min stock at one site
 // and the part's suppliers. Behind spare_parts.manage, like the server. Stock needs a site; an empty
-// value means unknown, never 0. Parts are added under a machine or by the parts file, not here.
+// value means unknown, never 0. Parts are added under a machine or by the parts file, not here, and
+// the stock is counted and received on the Warehouse page.
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import BasePagination from "@/core/components/ui/tables/BasePagination";
@@ -13,17 +14,13 @@ import { LuPlus, LuX } from "react-icons/lu";
 import { StockText } from "./MachineSparePartsCard";
 import ImportPartsModal from "./ImportPartsModal";
 import {
-  type CatalogPart,
-  numberOrNull,
   useGetPartsCatalog,
   useRemoveSupplier,
-  useSaveStock,
   useSaveSupplier,
 } from "./spareParts.hooks";
 
 const PER_PAGE = 25;
 
-type StockDraft = { id: number; on_hand: string; min: string } | null;
 type SupplierDraft = { id: number; name: string; supplier_part_number: string; lead_time: string } | null;
 
 export default function PartsCatalogPage() {
@@ -40,7 +37,6 @@ export default function PartsCatalogPage() {
   const [search, setSearch] = useState("");
   const [belowMin, setBelowMin] = useState(false);
   const [page, setPage] = useState(1);
-  const [stockDraft, setStockDraft] = useState<StockDraft>(null);
   const [supplierDraft, setSupplierDraft] = useState<SupplierDraft>(null);
 
   useEffect(() => {
@@ -50,25 +46,11 @@ export default function PartsCatalogPage() {
 
   const { data, isLoading } = useGetPartsCatalog({ site_id: siteId, search, below_min: !!siteId && belowMin, page, per_page: PER_PAGE });
   const parts = data?.data?.data ?? [];
-  const total = data?.data?.pagination?.total ?? 0;
+  const total = data?.data?.meta?.total ?? 0;
 
-  const saveStock = useSaveStock();
   const saveSupplier = useSaveSupplier();
   const removeSupplier = useRemoveSupplier();
 
-  const startStock = (part: CatalogPart) =>
-    setStockDraft({
-      id: part.id,
-      on_hand: part.stock.quantity_on_hand === null ? "" : String(part.stock.quantity_on_hand),
-      min: part.stock.min_stock === null ? "" : String(part.stock.min_stock),
-    });
-  const submitStock = () => {
-    if (!stockDraft || !siteId) return;
-    saveStock.mutate(
-      { id: stockDraft.id, site_id: siteId, quantity_on_hand: numberOrNull(stockDraft.on_hand), min_stock: numberOrNull(stockDraft.min) },
-      { onSuccess: () => setStockDraft(null) },
-    );
-  };
   const submitSupplier = () => {
     if (!supplierDraft || supplierDraft.name.trim() === "") return;
     saveSupplier.mutate(
@@ -98,7 +80,7 @@ export default function PartsCatalogPage() {
             <HStack gap="3" flexWrap="wrap" alignItems="end">
               <BaseSelect w="260px" options={siteOptions} label={t("spare_parts.site")} placeholder={t("spare_parts.pick_site")}
                 loading={loadingSites} value={siteId ? [siteId] : []}
-                onValueChange={(e) => { setSiteId(e.value[0] ? String(e.value[0]) : null); setPage(1); setStockDraft(null); }} />
+                onValueChange={(e) => { setSiteId(e.value[0] ? String(e.value[0]) : null); setPage(1); }} />
               <VStack alignItems="stretch" gap="1" flex="1" minW="220px">
                 <Text fontSize="sm">{t("spare_parts.search")}</Text>
                 <Input size="sm" value={searchInput} placeholder={t("spare_parts.search_hint")} onChange={(e) => setSearchInput(e.target.value)} />
@@ -138,20 +120,8 @@ export default function PartsCatalogPage() {
                         <Table.Cell minW="200px">
                           {!siteId ? (
                             <Text fontSize="xs" color="gray.500">—</Text>
-                          ) : stockDraft?.id === part.id ? (
-                            <HStack gap="1">
-                              <Input size="xs" w="80px" type="number" min={0} step="any" placeholder={t("spare_parts.on_hand")}
-                                value={stockDraft.on_hand} onChange={(e) => setStockDraft({ ...stockDraft, on_hand: e.target.value })} />
-                              <Input size="xs" w="80px" type="number" min={0} step="any" placeholder={t("spare_parts.min_stock")}
-                                value={stockDraft.min} onChange={(e) => setStockDraft({ ...stockDraft, min: e.target.value })} />
-                              <Button size="xs" colorPalette="brand" loading={saveStock.isPending} onClick={submitStock}>{t("spare_parts.save")}</Button>
-                              <Button size="xs" variant="ghost" onClick={() => setStockDraft(null)}><LuX /></Button>
-                            </HStack>
                           ) : (
-                            <HStack gap="2">
-                              <StockText stock={part.stock} />
-                              <Button size="xs" variant="ghost" onClick={() => startStock(part)}>{t("spare_parts.edit")}</Button>
-                            </HStack>
+                            <StockText stock={part.stock} />
                           )}
                         </Table.Cell>
                         <Table.Cell whiteSpace="normal" minW="260px">

@@ -65,6 +65,7 @@
     "spare_parts": "قطع الغيار",
     "users": "المستخدمون",
     "view system logs": "سجل النظام",
+    "warehouse": "المخزن",
     "work_order_parts": "قطع غيار أوامر العمل",
     "work_orders": "أوامر العمل",
     "work_permit_tasks": "مهام تصاريح العمل",
@@ -194,6 +195,11 @@
       "view_list": "عرض القائمة"
     },
     "view system logs": "سجل النظام",
+    "warehouse": {
+      "view": "عرض المخزون",
+      "move": "الاستلام والصرف",
+      "count": "الجرد"
+    },
     "work_order_parts": {
       "approve": "اعتماد قطع الغيار"
     },

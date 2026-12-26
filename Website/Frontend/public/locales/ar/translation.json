@@ -500,6 +500,7 @@
     "admin": "لوحة المدير",
     "site_manager": "لوحة مدير الموقع",
     "supervisor": "لوحة المشرف",
+    "store_keeper": "لوحة أمين المخزن",
     "technician": "لوحة الفني",
     "client_user": "لوحة العميل"
   },

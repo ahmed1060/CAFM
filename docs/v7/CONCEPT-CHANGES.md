@@ -43,6 +43,9 @@ A work order In progress or On hold ─> the machine shows Under maintenance ─
 | [IC-14](#ic-14) | The type of a work permit (whole system, Facility too) | 25 Dec 2026 | 🟢 |
 | [IC-15](#ic-15) | Where the names of statuses and types come from | 25 Dec 2026 | 🟢 |
 | [IC-16](#ic-16) | Importing a file twice | 25 Dec 2026 | 🟢 |
+| [IC-17](#ic-17) | The stock of a spare part | 26 Dec 2026 | 🟡 |
+| [IC-18](#ic-18) | Who hands out a spare part | 26 Dec 2026 | 🟢 |
+| [IC-19](#ic-19) | When a spare part must be ordered again | 26 Dec 2026 | 🟢 |
 
 ---
 
@@ -165,7 +168,7 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 
 **Going back.** The old rows are in the old tables. Parts added since are only in the new one, and would have to be copied back.
 
-**Still open.** The approver issues the part too, until there is a store keeper.
+**Who issues** changed on 26 Dec: IC-18.
 
 <a id="ic-8"></a>
 ## IC-8 · Where a part's name comes from
@@ -334,3 +337,64 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 **Going back.** Revert the code and roll the migration back.
 
 **Where.** `app/Imports/Support/SheetRows.php`, `app/Services/ImportRowLedger.php`, `ReadsImportSpreadsheet`, `ImportBatchCompletionService`. Web: `core/hooks/useImportStatus.tsx`.
+
+<a id="ic-17"></a>
+## IC-17 · The stock of a spare part
+
+**Changed** 26 Dec 2026 (step 5.1, part 1). 🟡 Industrial only. Facility parts keep free text and have no stock.
+
+**Before.** The stock on hand was a number typed over the old one. Nobody could see who changed it or why, and issuing a part to a work order didn't touch it.
+
+**Now.** Every change is a line in the part's history: counted, received, issued or returned, with who, when, how many, and the work order or the purchase order. The number is the sum of those lines.
+
+- **Approve** keeps the quantity for that work order. **Available** is what is on hand less what is kept.
+- **Issue** takes it out, and is refused when there isn't enough, or when what is there is kept for a work order approved earlier.
+- **Return** puts back what wasn't used, once, even after the work order is closed.
+- **Count** needs a reason when it changes a known number. **Receive** needs a first count.
+- An approved part can still be rejected until it is issued.
+- A part never counted at a site is issued as before, and no number changes.
+
+**Data.** New table `spare_part_movements`, with an opening line for each known stock, and four columns (migrations 26 and 27).
+
+**Going back.** Revert the code and roll the two migrations back: the stock numbers stay, the history is lost.
+
+**Where.** `StockService`, `WorkOrderPartService`, `SparePartMovement`; design in `WAREHOUSE-DESIGN.md`. Web: `spareParts/PartStockDialog.tsx`, `workOrderParts/WorkOrderPartsPanel.tsx`.
+
+<a id="ic-18"></a>
+## IC-18 · Who hands out a spare part
+
+**Before.** Whoever approved a part also issued it. Whoever managed the parts catalog changed the stock.
+
+**Now.** A new role, **Store Keeper**, tied to its site, on the web only. It has one page, **Warehouse**: what is waiting to be issued, the stock, and what may come back.
+
+- **A site with a keeper:** the approver approves, the keeper issues and takes back. Two people, two signatures.
+- **A site with no keeper:** the approver issues, as before. The same when the keeper's account is switched off.
+- **The super admin** may always do both.
+- **Counting** and **receiving** have their own permissions on the Roles screen, apart from managing the parts catalog.
+
+**Why.** The person who allows a part to leave the store shouldn't be the one who takes it off the shelf (Q1 and Q2 in `WAREHOUSE-DESIGN.md`).
+
+**Data.** One role and three permissions (migration 28). No table.
+
+**Going back.** Switch the keeper's account off, or give them another role: the approver issues again at once. No code change.
+
+**Where.** `StoreKeepers`, `WarehouseController`, `WorkOrderPartService::assertHandsOut()`. Web: `spareParts/WarehousePage.tsx`.
+
+<a id="ic-19"></a>
+## IC-19 · When a spare part must be ordered again
+
+**Before.** A part showed "Below min" when what was on the shelf was under its minimum. Someone had to look.
+
+**Now.** The Warehouse page has a **Reorder** list, and the store keeper and the site manager are told.
+
+- On the list: what is **available** (on hand less kept for approved requests) is at or under the minimum, or more was approved than there is.
+- **One notice per site**, looked for every hour, and once per part: again only after it was filled up.
+- The list downloads as an Excel file with the supplier and the lead time.
+
+**Why.** A part that is on the shelf but promised to a work order is already gone (Q5 in `WAREHOUSE-DESIGN.md`).
+
+**Data.** One column (migration 29).
+
+**Going back.** Take `warehouse:alert-reorder` out of `Console/Kernel.php`: no more notices; the list stays.
+
+**Where.** `ReorderList`, `AlertReorder`, `ReorderListExport`. Web: `spareParts/WarehouseReorder.tsx`.

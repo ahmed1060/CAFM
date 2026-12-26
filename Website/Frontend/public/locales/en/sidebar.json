@@ -13,5 +13,6 @@
   "settings": "Settings",
   "onboarding": "Onboarding",
   "logout": "Logout",
-  "parts_catalog": "Spare parts"
+  "parts_catalog": "Spare parts",
+  "warehouse": "Warehouse"
 }

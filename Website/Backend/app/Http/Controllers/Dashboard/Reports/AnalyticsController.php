@@ -43,7 +43,7 @@ class AnalyticsController extends Controller
         // the stored answer instead of a fresh run of every chart query.
         $cacheKey = 'analytics:v1:'.$user->id.':'.sha1((string) json_encode(self::sortedQuery($request->query())));
 
-        return $this->responseData(
+        return $this->responseWithData(
             Cache::remember($cacheKey, self::CACHE_SECONDS, fn () => $this->payload($request, $user))
         );
     }

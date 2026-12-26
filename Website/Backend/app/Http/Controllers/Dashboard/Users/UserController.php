@@ -344,13 +344,13 @@ class UserController extends Controller
         $roleName = $this->normalizeRoleFilterInput($request);
 
         if ($roleName === UserRoleEnum::SUPER_ADMIN) {
-            return $this->responseData($this->emptyUserStatsPayload());
+            return $this->responseWithData($this->emptyUserStatsPayload());
         }
 
         $requestedSiteId = $siteId !== null && $siteId !== '' ? (int) $siteId : null;
         $allowedSiteIds = $authUser->isSuperAdmin() ? null : ($authUser->getAllowedSiteIds() ?? []);
         if (! $authUser->isSuperAdmin() && $allowedSiteIds === []) {
-            return $this->responseData($this->emptyUserStatsPayload());
+            return $this->responseWithData($this->emptyUserStatsPayload());
         }
         if ($requestedSiteId && ! $authUser->isSuperAdmin()) {
             if (! in_array($requestedSiteId, $allowedSiteIds, true)) {
@@ -400,7 +400,7 @@ class UserController extends Controller
             $q->where('name', UserRoleEnum::CLIENT_USER);
         })->count();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total_users' => $totalUsers,
             'active' => $active,
             'site_managers' => $siteManagers,

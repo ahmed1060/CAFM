@@ -138,12 +138,8 @@ class SiteScopingTest extends TestCase
         $this->createPlan($other, 'TEST-PLAN-3');
 
         Sanctum::actingAs($admin);
-        $this->getJson('/api/v1/ppm-plans/stats')->assertOk()->assertExactJson([
-            'total' => 0,
-            'active' => 0,
-            'overdue' => 0,
-            'due_this_week' => 0,
-        ]);
+        $none = ['total' => 0, 'active' => 0, 'overdue' => 0, 'due_this_week' => 0];
+        $this->getJson('/api/v1/ppm-plans/stats')->assertOk()->assertExactJson([...$none, 'data' => $none]);
 
         $admin->assignedSites()->attach([$first->id, $second->id]);
         $this->getJson('/api/v1/ppm-plans')->assertOk()->assertJsonCount(2, 'data');

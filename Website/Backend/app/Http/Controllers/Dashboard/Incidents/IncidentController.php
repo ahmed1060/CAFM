@@ -265,9 +265,10 @@ class IncidentController extends Controller implements WritesListExport
      */
     public function contributingFactors()
     {
-        return $this->responseData([
-            'contributing_factors' => ContributingFactorEnum::all(),
-        ]);
+        return $this->responseWithData(
+            ['contributing_factors' => ContributingFactorEnum::all()],
+            ContributingFactorEnum::all()
+        );
     }
 
     /**
@@ -347,7 +348,7 @@ class IncidentController extends Controller implements WritesListExport
             ->whereBetween('created_at', [$monthStart, $monthEnd])
             ->count();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total' => $total,
             'critical' => $critical,
             'investigating' => $investigating,

@@ -24,6 +24,7 @@ import { LuArrowLeft } from "react-icons/lu";
 import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import { keyboardClick } from "@/core/utils/a11y";
 import { useEnumLabel } from "@/core/hooks/useEnumLabels";
+import { formatDateTime } from "@/core/utils/dateTime";
 
 const DetailItem = ({
   label,
@@ -222,7 +223,7 @@ export default function PPMDetails() {
                   <SimpleGrid columns={{ base: 1, md: 3 }} gap={6}>
                     <DetailItem
                       label={t("form.start_date")}
-                      value={ppm.start_date || ppm.created_at.split(" ")[0]}
+                      value={ppm.start_date || formatDateTime(ppm.created_at, "YYYY-MM-DD")}
                     />
                     <DetailItem
                       label={t("details.created_by")}

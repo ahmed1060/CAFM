@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Website;
 
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -33,8 +34,8 @@ class AssetResource extends JsonResource
             'site' => \App\Http\Resources\Dashboard\SiteResource::make($this->whenLoaded('site')),
             'category' => \App\Http\Resources\Dashboard\AssetCategoryResource::make($this->whenLoaded('category')),
             'media' => \App\Http\Resources\Dashboard\AssetMediaResource::collection($this->whenLoaded('media')),
-            'created_at' => $this->created_at?->toDateTimeString(),
-            'updated_at' => $this->updated_at?->toDateTimeString(),
+            'created_at' => ApiTime::of($this->created_at),
+            'updated_at' => ApiTime::of($this->updated_at),
         ];
     }
 }
