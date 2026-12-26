@@ -1,10 +1,10 @@
+import { formatDateTime } from "@/core/utils/dateTime";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import { useTranslation } from "react-i18next";
 import { HStack, Icon, Text, VStack } from "@chakra-ui/react";
 import { LuClock } from "react-icons/lu";
 import type { UsersType } from "../types/users.types";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
-import moment from "moment";
 
 export default function LoginInformation({
   userData,
@@ -25,8 +25,7 @@ export default function LoginInformation({
           <BaseLoader />
         ) : (
           <Text fontWeight="medium" fontSize="xs">
-            {moment(userData?.updated_at).format("DD/MM/YYYY  , h:mm A") ||
-              "---"}
+            {formatDateTime(userData?.updated_at)}
           </Text>
         )}
       </VStack>

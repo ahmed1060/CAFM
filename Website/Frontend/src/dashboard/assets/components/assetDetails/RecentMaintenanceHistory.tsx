@@ -1,3 +1,4 @@
+import { useEnumLabel } from "@/core/hooks/useEnumLabels";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import {
   Badge,
@@ -29,6 +30,7 @@ export default function RecentMaintenanceHistory({
   history: RecentMaintenanceHistoryType[];
 }) {
   const { t } = useTranslation("assets");
+  const enumLabel = useEnumLabel();
   const navigate = useNavigate();
 
   const handleCardClick = (item: RecentMaintenanceHistoryType) => {
@@ -81,8 +83,8 @@ export default function RecentMaintenanceHistory({
                   <Text fontSize="sm" fontWeight="medium">
                     {formatDateTime(h.created_at)}
                   </Text>
-                  <Badge colorPalette="green">{h.status_label}</Badge>
-                  <Badge colorPalette="blue">{h.work_order_type_label}</Badge>
+                  <Badge colorPalette="green">{enumLabel("work_order_status", h.status, h.status_label)}</Badge>
+                  <Badge colorPalette="blue">{h.work_order_type === 1 ? "PPM" : t("details.history_corrective")}</Badge>
                 </HStack>
                 <HStack>
                   <Icon color="gray.500">

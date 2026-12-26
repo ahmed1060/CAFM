@@ -360,7 +360,7 @@ export default function WorkPermitForm({
             </Box>
 
             {/* description */}
-            <Box gridColumn="span 2">
+            <Box gridColumn={{ base: "auto", md: "span 2" }}>
               <BaseField
                 label={t("create_work_permit.description_en")}
                 error={errors.description?.message}>
@@ -383,7 +383,7 @@ export default function WorkPermitForm({
               </BaseField>
             </Box>
             {/* mandatory checklist */}
-            <Box gridColumn="span 2">
+            <Box gridColumn={{ base: "auto", md: "span 2" }}>
               <Controller
                 control={control}
                 name="mandatory"
@@ -536,7 +536,7 @@ export default function WorkPermitForm({
                     </BaseField>
                   </Box>
 
-                  <Box gridColumn="span 2">
+                  <Box gridColumn={{ base: "auto", md: "span 2" }}>
                     <BaseField
                       label={t("create_work_permit.description_en")}
                       error={errors.tasks?.[index]?.description?.message}>
@@ -547,7 +547,7 @@ export default function WorkPermitForm({
                     </BaseField>
                   </Box>
 
-                  <Box gridColumn="span 2">
+                  <Box gridColumn={{ base: "auto", md: "span 2" }}>
                     <Controller
                       control={control}
                       name={`tasks.${index}.required` as const}

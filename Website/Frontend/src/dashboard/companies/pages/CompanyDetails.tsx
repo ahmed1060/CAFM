@@ -18,7 +18,7 @@ import { Link, useParams } from "react-router";
 import { useGetCompanyById } from "../hooks/companiesQueries";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BasicCard from "@/core/components/ui/cards/BasicCard";
-import moment from "moment";
+import { formatDateTime, timeAgo } from "@/core/utils/dateTime";
 import {
   siteStatusOptions,
   siteTypeOptions,
@@ -70,10 +70,10 @@ function DetailRow({
       py={2}
       borderBottomWidth="1px"
       borderColor="gray.100">
-      <Text fontSize="sm" color="gray.500" minW="40">
+      <Text fontSize="sm" color="gray.500" minW={{ base: "24", md: "40" }}>
         {label}
       </Text>
-      <Box textAlign="end">{children}</Box>
+      <Box textAlign="end" minW={0} wordBreak="break-word">{children}</Box>
     </HStack>
   );
 }
@@ -146,7 +146,7 @@ export default function CompanyDetails() {
 
         {/* ── main grid ── */}
         <Grid
-          templateColumns={{ base: "1fr", lg: "3fr 2fr" }}
+          templateColumns={{ base: "minmax(0, 1fr)", lg: "3fr 2fr" }}
           gap={5}
           alignItems="start">
           {/* LEFT column */}
@@ -215,7 +215,7 @@ export default function CompanyDetails() {
                       <Icon as={LuCalendar} color="gray.500" size="sm" />
                       <Text>
                         {company?.created_at
-                          ? moment(company.created_at).format("DD MMM YYYY")
+                          ? formatDateTime(company.created_at, "YYYY-MM-DD")
                           : "—"}
                       </Text>
                     </HStack>
@@ -225,7 +225,7 @@ export default function CompanyDetails() {
                       <Icon as={LuClock} color="gray.500" size="sm" />
                       <Text>
                         {company?.updated_at
-                          ? moment(company.updated_at).fromNow()
+                          ? timeAgo(company.updated_at, i18n.language)
                           : "—"}
                       </Text>
                     </HStack>

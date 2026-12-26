@@ -233,5 +233,15 @@
       "view_details": "View Details",
       "view_list": "View List"
     }
+  },
+  "names": {
+    "super_admin": "Super Admin",
+    "admin": "Admin",
+    "site_manager": "Site Manager",
+    "supervisor": "Supervisor",
+    "store_keeper": "Store Keeper",
+    "technician": "Technician",
+    "client_user": "Client",
+    "system": "System"
   }
 }

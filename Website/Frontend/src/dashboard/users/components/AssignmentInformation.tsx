@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/core/utils/dateTime";
 import { useGetUser } from "../hooks/usersQueries";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
@@ -12,7 +13,6 @@ import {
 } from "@chakra-ui/react";
 import { LuBuilding2, LuCalendar, LuMapPin } from "react-icons/lu";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
-import moment from "moment";
 
 export default function AssignmentInformation() {
   const { t } = useTranslation("users");
@@ -65,8 +65,7 @@ export default function AssignmentInformation() {
                   {t("view_user.assignment.assigned_since")}
                 </HStack>
                 <Text fontSize="sm" fontWeight="medium" color="gray.800">
-                  {moment(user?.created_at).format("YYYY-MM-DD , h:mm A") ||
-                    "- - -"}
+                  {formatDateTime(user?.created_at)}
                 </Text>
               </VStack>
             </Box>

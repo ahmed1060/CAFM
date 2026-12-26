@@ -172,7 +172,8 @@
     },
     "back_to_asset": "العودة إلى الأصل",
     "click_to_preview": "اضغط للعرض",
-    "related_images": "الصور المرتبطة"
+    "related_images": "الصور المرتبطة",
+    "history_corrective": "تصحيحي"
   },
   "edit_asset": "تعديل الأصل",
   "save_changes": "حفظ التغييرات",
@@ -215,7 +216,7 @@
     "criticality_b": "B (متوسطة)",
     "criticality_c": "C (منخفضة)",
     "choose_site_first": "اختر الموقع أولاً",
-    "all_domains": "كل الأنواع",
+    "all_domains": "كل الأنشطة",
     "all_lines": "كل الخطوط",
     "machine": "الماكينة",
     "parent": "تابع لـ",
@@ -421,7 +422,7 @@
       "saved": "اتحفظت",
       "due_on": "مستحق {{date}}",
       "no_plan": "مفيش خطة بساعات التشغيل",
-      "open_counts": "{{ppm}} PPM · {{corrective}} طلب"
+      "open_counts": "PPM: {{ppm}} · طلبات: {{corrective}}"
     },
     "open_work_warning": "على هذه الماكينة أمر العمل {{number}} وهو {{status}}. يمكنك إرسال هذا الطلب، أو اختيار ماكينة أخرى.",
     "open_work_status": {

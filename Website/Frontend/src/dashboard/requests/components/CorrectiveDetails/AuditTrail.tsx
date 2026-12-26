@@ -1,3 +1,4 @@
+import { useRoleLabel } from "@/core/hooks/useRoleLabel";
 import {
   Badge,
   Blockquote,
@@ -19,6 +20,7 @@ export default function AuditTrail({
   request: CorrectiveRequestType;
 }) {
   const { t } = useTranslation("requests");
+  const roleLabel = useRoleLabel();
   const mockAuditTrail = request?.system_logs;
 
   return (
@@ -79,7 +81,7 @@ export default function AuditTrail({
               colorPalette={
                 item.performed_by.role !== "super_admin" ? "blue" : "green"
               }>
-              {item.performed_by.role || "N/A"}
+              {roleLabel(item.performed_by.role)}
             </Badge>
           </HStack>
         )}

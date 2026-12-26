@@ -81,7 +81,9 @@ export function StockText({ stock }: { stock: MachinePart["stock"] }) {
   return (
     <HStack gap={1} flexWrap="wrap">
       <Text fontSize="sm" whiteSpace="nowrap">
-        {known(stock.quantity_on_hand)} / {known(stock.min_stock)}
+        {stock.quantity_on_hand === null && stock.min_stock === null
+          ? t("spare_parts.unknown")
+          : <>{known(stock.quantity_on_hand)} / {known(stock.min_stock)}</>}
       </Text>
       {!!stock.reserved && stock.available !== null && (
         <Text fontSize="xs" color={stock.available < 0 ? "red.600" : "gray.600"} whiteSpace="nowrap">
@@ -199,7 +201,7 @@ export default function MachineSparePartsCard({ assetId, isIndustrial }: { asset
           <Heading size="md">
             <HStack gap={2}><LuWrench /> {t("spare_parts.machine_title", { count: total })}</HStack>
           </Heading>
-          <HStack gap={2}>
+          <HStack gap={2} flexWrap="wrap">
             {(total > 0 || search !== "") && (
               <Input size="sm" w="220px" placeholder={t("spare_parts.search_machine_hint")} value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)} />

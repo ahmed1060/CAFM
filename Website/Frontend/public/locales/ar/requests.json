@@ -233,7 +233,8 @@
       },
       "click_to_preview": "اضغط للعرض",
       "by": "بواسطة:",
-      "reason_label": "السبب:"
+      "reason_label": "السبب:",
+      "created_note": "تم إنشاء أمر العمل"
     },
     "complete": {
       "photo_required": "أضف صورة واحدة على الأقل",

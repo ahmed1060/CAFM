@@ -68,7 +68,7 @@ export default function OpenPPMView() {
           size={"sm"}
           variant={"outline"}
           onClick={() => navigate("/open-ppms")}>
-          <IoArrowBack />
+          <IoArrowBack className="rtl-flip" />
           {t("view.back_to_open_ppms")}
         </Button>
         {!isLoadingPPM && (

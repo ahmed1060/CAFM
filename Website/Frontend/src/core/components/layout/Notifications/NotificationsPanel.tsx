@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/core/utils/dateTime";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMarkAllAsRead, useMarkAsRead } from "./hooks/notificationMutation";
@@ -20,7 +21,6 @@ import {
 } from "@chakra-ui/react";
 import { LuBell, LuInfo, LuCircleCheck, LuTriangleAlert } from "react-icons/lu";
 import BaseLoader from "../../ui/loaders/BaseLoader";
-import moment from "moment";
 import { keyboardClick } from "@/core/utils/a11y";
 
 export const NotificationsPanel = () => {
@@ -234,9 +234,7 @@ export const NotificationsPanel = () => {
                             fontSize="10px"
                             color="gray.500"
                             mt={1}>
-                            {moment(notification.created_at).format(
-                              "YYYY-MM-DD h:mm:ss a",
-                            ) || "- - -"}
+                            {formatDateTime(notification.created_at)}
                           </Text>
                         </VStack>
                         {notification.read_at === null && (

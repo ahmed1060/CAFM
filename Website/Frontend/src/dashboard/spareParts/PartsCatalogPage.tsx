@@ -127,12 +127,14 @@ export default function PartsCatalogPage() {
                         <Table.Cell whiteSpace="normal" minW="260px">
                           <VStack alignItems="stretch" gap="1">
                             {part.suppliers.map((s) => (
-                              <HStack key={s.id} gap="1" flexWrap="wrap">
-                                <Text fontSize="sm">{s.name}</Text>
-                                {s.supplier_part_number && <Text fontSize="xs" color="gray.500">{s.supplier_part_number}</Text>}
-                                {s.lead_time && <Text fontSize="xs" color="gray.500">· {s.lead_time}</Text>}
-                                {s.is_test_data && <Badge colorPalette="gray">{t("spare_parts.test_data")}</Badge>}
-                                <Button size="2xs" variant="ghost" colorPalette="red" aria-label={t("spare_parts.remove")}
+                              <HStack key={s.id} gap="1" alignItems="start" justify="space-between">
+                                <HStack gap="1" flexWrap="wrap">
+                                  <Text fontSize="sm"><bdi>{s.name}</bdi></Text>
+                                  {s.supplier_part_number && <Text fontSize="xs" color="gray.500"><bdi>{s.supplier_part_number}</bdi></Text>}
+                                  {s.lead_time && <Text fontSize="xs" color="gray.500">· <bdi>{s.lead_time}</bdi></Text>}
+                                  {s.is_test_data && <Badge colorPalette="gray">{t("spare_parts.test_data")}</Badge>}
+                                </HStack>
+                                <Button size="2xs" flexShrink={0} variant="ghost" colorPalette="red" aria-label={t("spare_parts.remove")}
                                   loading={removeSupplier.isPending && removeSupplier.variables?.supplierId === s.id && removeSupplier.variables?.id === part.id}
                                   onClick={() => removeSupplier.mutate({ id: part.id, supplierId: s.id })}>
                                   <LuX />

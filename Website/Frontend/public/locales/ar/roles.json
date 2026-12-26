@@ -233,5 +233,15 @@
       "view_details": "عرض التفاصيل",
       "view_list": "عرض القائمة"
     }
+  },
+  "names": {
+    "super_admin": "مدير النظام",
+    "admin": "مدير",
+    "site_manager": "مدير موقع",
+    "supervisor": "مشرف",
+    "store_keeper": "أمين مخزن",
+    "technician": "فني",
+    "client_user": "عميل",
+    "system": "النظام"
   }
 }

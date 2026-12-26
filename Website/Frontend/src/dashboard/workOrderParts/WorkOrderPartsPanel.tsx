@@ -6,6 +6,7 @@
 // parts list only (part-options, searched on the server); a Facility work order keeps the
 // free-text form. A picked part brings its own unit, even one that isn't in the list; only a part
 // with no unit lets the user choose one.
+import { formatDateTime } from "@/core/utils/dateTime";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { usePermissions } from "@/core/hooks/usePermissions";
@@ -143,7 +144,7 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
       : part.status === PART_STATUS.APPROVED || part.status === PART_STATUS.REJECTED ? [part.approved_by, part.approved_at]
       : [part.requested_by, part.requested_at ?? part.created_at];
     const [person, at] = step as [WorkOrderPart["used_by"], string | null];
-    return [person?.name, at ? new Date(at).toLocaleDateString() : null].filter(Boolean).join(" · ");
+    return [person?.name, at ? formatDateTime(at, "YYYY-MM-DD") : null].filter(Boolean).join(" · ");
   };
 
   const actions: PartAction[] = ["approve", "reject", "issue", "use", "cancel", "return"];

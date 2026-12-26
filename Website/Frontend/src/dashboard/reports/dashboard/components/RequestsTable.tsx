@@ -33,9 +33,6 @@ export default function RequestsTable({
                 {t("reports_dashboard.recent_activity.columns.id")}
               </Table.ColumnHeader>
               <Table.ColumnHeader>
-                {t("reports_dashboard.recent_activity.columns.action")}
-              </Table.ColumnHeader>
-              <Table.ColumnHeader>
                 {t("reports_dashboard.recent_activity.columns.title")}
               </Table.ColumnHeader>
               <Table.ColumnHeader>
@@ -50,7 +47,6 @@ export default function RequestsTable({
             {recentActivity.map((item) => (
               <Table.Row key={item.id}>
                 <Table.Cell>{item.id}</Table.Cell>
-                <Table.Cell>{item.action}</Table.Cell>
                 <Table.Cell>{item.title}</Table.Cell>
                 <Table.Cell>
                   {item.detail ?? t("reports_dashboard.common.empty_value")}

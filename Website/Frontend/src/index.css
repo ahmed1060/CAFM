@@ -44,3 +44,9 @@ path:focus:not(:focus-visible) {
     animation: none;
   }
 }
+
+/* A chart places its texts by "start" and "end" as in English; on the Arabic screens they would
+   land on the bars. The chart is already mirrored where it needs to be. */
+.recharts-surface {
+  direction: ltr;
+}

@@ -172,7 +172,8 @@
     },
     "back_to_asset": "Back to asset",
     "click_to_preview": "Click to preview",
-    "related_images": "Related Images"
+    "related_images": "Related Images",
+    "history_corrective": "Corrective"
   },
   "edit_asset": "Edit Asset",
   "save_changes": "Save Changes",

@@ -135,7 +135,7 @@ export default function ChecklistView() {
         <TopBar
           title={checklist.name[currentLang] || checklist.name.en}
           description={t("checklist_view_header.description")}>
-          <HStack gap={4}>
+          <HStack gap={{ base: 2, md: 4 }} flexWrap="wrap">
             <Button
               variant="outline"
               onClick={() => navigate("/ppms/checklist")}>

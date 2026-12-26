@@ -52,7 +52,8 @@ export default function WarehousePage() {
             // A new site starts every tab again: its search, page and open form belong to the old one.
             <Tabs.Root key={siteId} value={tab} lazyMount unmountOnExit
               onValueChange={(e) => setParams({ site_id: siteId, tab: e.value }, { replace: true })}>
-              <Tabs.List>
+              {/* On a phone the tabs scroll sideways: four of them do not fit. */}
+              <Tabs.List overflowX="auto" overflowY="hidden" css={{ "& > button": { flexShrink: 0, whiteSpace: "nowrap" } }}>
                 <Tabs.Trigger value="to_issue"><LuPackageOpen /> {t("warehouse.tabs.to_issue")}</Tabs.Trigger>
                 <Tabs.Trigger value="stock"><LuWarehouse /> {t("warehouse.tabs.stock")}</Tabs.Trigger>
                 <Tabs.Trigger value="reorder"><LuShoppingCart /> {t("warehouse.tabs.reorder")}</Tabs.Trigger>
