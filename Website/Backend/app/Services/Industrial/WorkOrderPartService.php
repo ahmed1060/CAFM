@@ -3,6 +3,7 @@
 namespace App\Services\Industrial;
 
 use App\Enums\AssetDomainEnum;
+use App\Enums\PermissionEnum;
 use App\Enums\SystemLogAction;
 use App\Enums\UserRoleEnum;
 use App\Enums\WorkOrderPartStatusEnum as S;
@@ -24,8 +25,8 @@ use Illuminate\Validation\ValidationException;
  *   approve  -> approved       work_order_parts.approve (checked by the route); keeps the quantity in the stock
  *   reject   -> rejected       work_order_parts.approve, with a note. A catalog part can also be rejected
  *                              after it was approved, which frees what was kept for it
- *   issue    -> issued         work_order_parts.approve; takes the quantity out of the site's stock
- *                              V7-TEMP(store-keeper): the store keeper issues once the warehouse module exists
+ *   issue    -> issued         the site's store keeper, or the approver where there is none (StoreKeepers);
+ *                              takes the quantity out of the site's stock
  *   use      -> used           the assigned technician or staff
  *   cancel   -> cancelled      the requester, before approval
  *   return                     work_order_parts.approve: what was issued and not used is back on the shelf
@@ -44,6 +45,7 @@ class WorkOrderPartService
         private SystemLogService $systemLog,
         private SparePartCatalogService $catalog,
         private StockService $stock,
+        private StoreKeepers $keepers,
     ) {
     }
 
@@ -154,6 +156,7 @@ class WorkOrderPartService
      */
     public function issue(WorkOrderPart $part, User $user, array $data = []): WorkOrderPart
     {
+        $this->assertHandsOut($part, $user);
         $fields = ['issued_by' => $user->id, 'issued_at' => now()];
         foreach (['po_number', 'estimated_delivery'] as $key) {
             if (array_key_exists($key, $data) && $data[$key] !== null && $data[$key] !== '') {
@@ -203,6 +206,7 @@ class WorkOrderPartService
      */
     public function giveBack(WorkOrderPart $part, User $user, ?float $quantity = null): WorkOrderPart
     {
+        $this->assertHandsOut($part, $user);
         $workOrder = $part->workOrder;
         $before = null;
         $part = DB::transaction(function () use ($part, $workOrder, $user, $quantity, &$before) {
@@ -330,6 +334,16 @@ class WorkOrderPartService
             // The part's own unit; only a part with none takes the unit the user chose.
             'unit' => $place->unit ?: ($place->sparePart->unit ?: (($data['unit'] ?? null) ?: 'pcs')),
         ];
+    }
+
+    private function assertHandsOut(WorkOrderPart $part, User $user): void
+    {
+        $this->keepers->mark([$part], $user);
+        if (! $part->mayHandOut) {
+            abort(403, $part->spare_part_id !== null && $user->can(PermissionEnum::WORK_ORDER_PARTS_APPROVE)
+                ? 'This site has a store keeper: they hand out its parts and take them back.'
+                : 'You do not have permission to hand out this part.');
+        }
     }
 
     private function assertWorksOn(WorkOrder $workOrder, User $user): void

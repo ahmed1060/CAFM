@@ -3,6 +3,7 @@
 namespace App\Services\Industrial;
 
 use App\Enums\AssetDomainEnum;
+use App\Enums\PermissionEnum;
 use App\Models\Asset;
 use App\Models\AssetSparePart;
 use App\Models\Site;
@@ -179,6 +180,7 @@ class SparePartCatalogService
         return DB::transaction(function () use ($asset, $data, $user) {
             [$part] = $this->savePart($this->companyIdOf($asset), $data, $user->id);
             [$place] = $this->savePlace($asset, $part, $data, $user->id);
+            $data = $this->withoutCount($data, $part, (int) $asset->site_id, $user);
             if (array_key_exists('quantity_on_hand', $data) || array_key_exists('min_stock', $data)) {
                 $this->saveStock($part, (int) $asset->site_id, $data, $user->id, reason: $this->formReason($data));
             }
@@ -213,6 +215,7 @@ class SparePartCatalogService
                 }
             }
             $place->fill($fields)->save();
+            $data = $this->withoutCount($data, $part, (int) $place->asset->site_id, $user);
             if (array_key_exists('quantity_on_hand', $data) || array_key_exists('min_stock', $data)) {
                 $this->saveStock($part, (int) $place->asset->site_id, $data, $user->id, true, reason: $this->formReason($data));
             }
@@ -273,6 +276,28 @@ class SparePartCatalogService
     private function formReason(array $data): string
     {
         return self::squash($data['stock_reason'] ?? null) ?: StockService::REASON_PARTS_FORM;
+    }
+
+    /**
+     * The number on the shelf is changed by who counts (warehouse.count). For anyone else the machine's
+     * form may only send back the number it shows, as the installed app does with every save.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function withoutCount(array $data, SparePart $part, int $siteId, User $user): array
+    {
+        if (! array_key_exists('quantity_on_hand', $data) || $user->can(PermissionEnum::WAREHOUSE_COUNT)) {
+            return $data;
+        }
+        $now = SparePartStock::query()->where(['spare_part_id' => $part->id, 'site_id' => $siteId])->first()?->quantity_on_hand;
+        $sent = $data['quantity_on_hand'] === null || $data['quantity_on_hand'] === '' ? null : round((float) $data['quantity_on_hand'], 2);
+        if ($sent !== null && $sent !== $now) {
+            throw ValidationException::withMessages(['quantity_on_hand' => 'The stock on hand is counted in the warehouse. Leave it as it is, or open the form again if it moved since.']);
+        }
+        unset($data['quantity_on_hand']);
+
+        return $data;
     }
 
     /**

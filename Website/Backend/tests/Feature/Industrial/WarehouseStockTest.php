@@ -199,7 +199,7 @@ class WarehouseStockTest extends TestCase
         }
     }
 
-    public function test_only_who_manages_parts_sees_or_changes_the_stock_and_only_at_their_site(): void
+    public function test_only_who_holds_the_warehouse_permissions_sees_or_changes_the_stock_and_only_at_their_site(): void
     {
         $other = $this->makeSite('Plant B');
         $urls = fn (Site $site) => [
@@ -214,7 +214,7 @@ class WarehouseStockTest extends TestCase
             $call()->assertForbidden();
         }
         $keeper = $this->makeUser(UserRoleEnum::SUPERVISOR, $other);
-        $keeper->givePermissionTo('spare_parts.manage');
+        $keeper->givePermissionTo(['warehouse.view', 'warehouse.move']);
         Sanctum::actingAs($keeper);
         foreach ($urls($this->site) as $call) {
             $call()->assertForbidden();

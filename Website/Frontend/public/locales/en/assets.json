@@ -416,6 +416,23 @@
     }
   },
   "warehouse": {
+    "title": "Warehouse",
+    "description": "The spare parts stock of a site: hand parts out, count, receive and take back.",
+    "tabs": {
+      "to_issue": "To issue",
+      "stock": "Stock",
+      "to_return": "Returns"
+    },
+    "no_sites": "You have no site that keeps a spare parts stock.",
+    "nothing_to_issue": "No approved part is waiting.",
+    "nothing_to_return": "No part is waiting to come back.",
+    "for_work_order": "Work order",
+    "approved": "Approved",
+    "issued": "Issued",
+    "nobody_assigned": "Nobody assigned",
+    "not_used_yet": "Not used yet",
+    "may_return": "May come back: {{value}}",
+    "count": "Count",
     "location": "Shelf",
     "why_changed": "Why did the number change?",
     "receive_history": "Receive / history",
@@ -481,7 +498,7 @@
     "site": "Site",
     "pick_site": "Pick a site",
     "only_below_min": "Only below min stock",
-    "stock_needs_site": "Pick a site to see and change its stock.",
+    "stock_needs_site": "Pick a site to see its stock.",
     "catalog_empty": "No parts found.",
     "machines": "Machines",
     "supplier_name": "Supplier",

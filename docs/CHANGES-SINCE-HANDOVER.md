@@ -112,6 +112,7 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | Parts asked for and parts used were two lists that never met | One list: requested, approved, issued, used (IC-7) | 13–22 Dec | S3 | V7 |
 | No list of a machine's parts | A parts catalog for each machine, with stock and suppliers, filled from a file, on the web and the app (IC-8) | 23 Dec | Rows of 23 Dec in `WORKLOG.md` | V7 |
 | No stock of spare parts | Each part's stock at each site, with a history of every change: counted, received, issued to a work order, returned. The last piece can't be promised or issued twice (IC-17) | 26 Dec | PR 137 | Open |
+| Six roles; whoever approved a part also handed it out | A seventh role, Store Keeper, tied to its site, with its own Warehouse page. Where there is one, the approver no longer issues (IC-18) | 26 Dec | PR 138 | Open |
 | Our number for a machine was written in the serial number | An Asset ID of its own, unique in its site (IC-9) | 23 Dec | Rows of 23 Dec in `WORKLOG.md` | V7 |
 
 ### Sites, data and imports

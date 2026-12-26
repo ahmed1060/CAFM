@@ -60,11 +60,14 @@ class WorkOrderPart extends Model
     ];
 
     /**
-     * The stock next to a part still waiting (StockService::loadForWorkOrder); null = nothing to show.
+     * The stock next to a part still waiting (StockService::loadForSite); null = nothing to show.
      *
      * @var array<string, mixed>|null
      */
     public ?array $stockInfo = null;
+
+    /** May the signed-in user issue this part and take it back? Set by StoreKeepers::mark, for the buttons. */
+    public bool $mayHandOut = false;
 
     public function getPartNameAttribute(): ?string
     {
@@ -146,6 +149,16 @@ class WorkOrderPart extends Model
             WorkOrderPartStatusEnum::USED => round((float) $this->quantity - (float) $this->quantity_used, 2),
             default => 0.0,
         };
+    }
+
+    /** The same as returnable() > 0, in the database. */
+    public function scopeWaitingToReturn(Builder $query): Builder
+    {
+        return $query->whereNull('quantity_returned')
+            ->where(fn (Builder $q) => $q
+                ->where('status', WorkOrderPartStatusEnum::ISSUED)
+                ->orWhere(fn (Builder $used) => $used->where('status', WorkOrderPartStatusEnum::USED)->whereColumn('quantity_used', '<', 'quantity')))
+            ->whereHas('stockMovements', fn ($q) => $q->where('type', StockMovementTypeEnum::ISSUE));
     }
 
     /** Loads `took_from_stock` with the parts, one query for all of them. */

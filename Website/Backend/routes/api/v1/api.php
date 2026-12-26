@@ -360,6 +360,9 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'mobile.access', '
     Route::put('parts-catalog/{id}/stock', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'stock']);
     Route::post('parts-catalog/{id}/receive', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'receive']);
     Route::get('parts-catalog/{id}/movements', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'movements']);
+    // Warehouse, part 2 (step 5.1): the page's sites, and what waits to be issued or returned
+    Route::get('warehouse/sites', [\App\Http\Controllers\Dashboard\SpareParts\WarehouseController::class, 'sites']);
+    Route::get('warehouse/requests', [\App\Http\Controllers\Dashboard\SpareParts\WarehouseController::class, 'requests']);
     Route::post('parts-catalog/{id}/suppliers', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'saveSupplier']);
     Route::delete('parts-catalog/{id}/suppliers/{supplierId}', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'removeSupplier']);
 

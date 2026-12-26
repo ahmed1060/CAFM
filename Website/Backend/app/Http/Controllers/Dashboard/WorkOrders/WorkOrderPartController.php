@@ -11,6 +11,7 @@ use App\Http\Resources\Dashboard\WorkOrderPartResource;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderPart;
 use App\Services\Industrial\StockService;
+use App\Services\Industrial\StoreKeepers;
 use App\Services\Industrial\WorkOrderPartService;
 use App\Support\CorrectiveWorkOrderDepartmentScope;
 use App\Support\PageMeta;
@@ -34,12 +35,14 @@ class WorkOrderPartController extends Controller
 
     private const WITH = ['asset', 'workOrder.assignment', 'requestedByUser', 'approvedByUser', 'issuedByUser', 'usedByUser', 'returnedByUser'];
 
-    public function __construct(private WorkOrderPartService $service, private StockService $stock)
+    public function __construct(private WorkOrderPartService $service, private StockService $stock, private StoreKeepers $keepers)
     {
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_VIEW.'|'.PermissionEnum::CORRECTIVE_VIEW_DETAILS)->only('index');
         // Merge #16 (owner, Dec 22): P1-18 is in, so adding, using and cancelling parts needs execute.
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['store', 'options', 'use', 'cancel']);
-        $this->middleware('permission:'.PermissionEnum::WORK_ORDER_PARTS_APPROVE)->only(['approve', 'reject', 'issue', 'giveBack']);
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDER_PARTS_APPROVE)->only(['approve', 'reject']);
+        // Which of the two it is depends on the site: StoreKeepers, asked by the service.
+        $this->middleware('permission:'.PermissionEnum::WAREHOUSE_MOVE.'|'.PermissionEnum::WORK_ORDER_PARTS_APPROVE)->only(['issue', 'giveBack']);
     }
 
     public function index(Request $request, string $workOrderId): JsonResponse
@@ -58,7 +61,8 @@ class WorkOrderPartController extends Controller
             ->withStockUse()
             ->orderByDesc('id')
             ->get();
-        $this->stock->loadForWorkOrder($parts->toBase(), $workOrder);
+        $this->stock->loadForSite($parts->toBase(), (int) $workOrder->site_id);
+        $this->keepers->mark($parts, $request->user());
 
         return response()->json([
             'message' => 'Spare parts retrieved successfully',
@@ -176,7 +180,8 @@ class WorkOrderPartController extends Controller
     private function answer(WorkOrderPart $part, string $message, int $status = 200): JsonResponse
     {
         $part = WorkOrderPart::query()->with(self::WITH)->withStockUse()->findOrFail($part->id);
-        $this->stock->loadForWorkOrder(collect([$part]), $part->workOrder);
+        $this->stock->loadForSite(collect([$part]), (int) $part->workOrder->site_id);
+        $this->keepers->mark([$part], request()->user());
 
         return response()->json(['message' => $message, 'data' => WorkOrderPartResource::make($part)], $status);
     }

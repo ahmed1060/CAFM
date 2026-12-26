@@ -56,6 +56,7 @@ class MachineSparePartController extends Controller
                 ...$pages,
                 'industrial' => $industrial,
                 'can_manage' => $industrial && $request->user()->can(PermissionEnum::SPARE_PARTS_MANAGE),
+                'can_count' => $industrial && $request->user()->can(PermissionEnum::WAREHOUSE_COUNT),
             ],
         ]);
     }

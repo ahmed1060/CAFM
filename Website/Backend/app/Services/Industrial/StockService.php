@@ -213,19 +213,18 @@ class StockService
     }
 
     /**
-     * The stock next to each part of one work order: is there enough for it? Only for parts still
+     * The stock next to each work order part of a site: is there enough for it? Only for parts still
      * waiting (requested or approved) and whose stock is known.
      *
      * @param  Collection<int, WorkOrderPart>  $parts
      */
-    public function loadForWorkOrder(Collection $parts, WorkOrder $workOrder): void
+    public function loadForSite(Collection $parts, int $siteId): void
     {
         $waiting = $parts->filter(fn (WorkOrderPart $p) => $p->spare_part_id !== null
             && in_array((int) $p->status, [WorkOrderPartStatusEnum::REQUESTED, WorkOrderPartStatusEnum::APPROVED], true));
         if ($waiting->isEmpty()) {
             return;
         }
-        $siteId = (int) $workOrder->site_id;
         $ids = $waiting->pluck('spare_part_id')->unique()->values()->all();
         $stocks = SparePartStock::query()->where('site_id', $siteId)->whereIn('spare_part_id', $ids)->get()->keyBy('spare_part_id');
         $approved = $this->approvedParts($ids, $siteId)->groupBy('spare_part_id');

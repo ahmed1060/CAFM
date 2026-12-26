@@ -73,7 +73,7 @@ class WorkOrderPartResource extends JsonResource
         $workOrder = $this->relationLoaded('workOrder') ? $this->workOrder : null;
         $approver = (bool) $user?->can(PermissionEnum::WORK_ORDER_PARTS_APPROVE);
         // A part may come back after its work order is closed.
-        $return = $workOrder !== null && $approver && $this->returnable() > 0;
+        $return = $workOrder !== null && $this->mayHandOut && $this->returnable() > 0;
         if (! $user || ! $workOrder || (int) $workOrder->status === \App\Enums\WorkOrderStatusEnum::CLOSED) {
             return ['approve' => false, 'reject' => false, 'issue' => false, 'use' => false, 'cancel' => false, 'return' => $return];
         }
@@ -85,7 +85,7 @@ class WorkOrderPartResource extends JsonResource
         return [
             'approve' => $approver && $status === S::REQUESTED,
             'reject' => $approver && ($status === S::REQUESTED || ($status === S::APPROVED && $this->spare_part_id !== null)),
-            'issue' => $approver && $status === S::APPROVED,
+            'issue' => $this->mayHandOut && $status === S::APPROVED,
             'use' => $worker && $status === S::ISSUED,
             'cancel' => $status === S::REQUESTED && (int) $this->requested_by === (int) $user->id
                 && $user->can(PermissionEnum::WORK_ORDERS_EDIT),

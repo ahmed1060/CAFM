@@ -4,10 +4,10 @@
 //   POST   /api/v1/assets/{id}/spare-parts           add a part under the machine (spare_parts.manage)
 //   PATCH  /api/v1/asset-spare-parts/{id}            change a row (spare_parts.manage)
 //   DELETE /api/v1/asset-spare-parts/{id}            take a row off the list (spare_parts.manage)
-//   GET    /api/v1/parts-catalog                     the catalog (spare_parts.manage)
-//   PUT    /api/v1/parts-catalog/{id}/stock          a count of the shelf, min stock and location at a site
-//   POST   /api/v1/parts-catalog/{id}/receive        new parts came in at a site
-//   GET    /api/v1/parts-catalog/{id}/movements      every change of the stock at a site
+//   GET    /api/v1/parts-catalog                     the catalog (spare_parts.manage or warehouse.view)
+//   PUT    /api/v1/parts-catalog/{id}/stock          a count of the shelf, min stock and location at a site (warehouse.count)
+//   POST   /api/v1/parts-catalog/{id}/receive        new parts came in at a site (warehouse.move)
+//   GET    /api/v1/parts-catalog/{id}/movements      every change of the stock at a site (warehouse.view)
 //   POST   /api/v1/parts-catalog/{id}/suppliers      add or change a supplier of the part
 //   DELETE /api/v1/parts-catalog/{id}/suppliers/{s}  take a supplier off the part
 //   GET    /api/v1/parts-catalog/template, POST /api/v1/parts-catalog/import
@@ -123,7 +123,7 @@ export interface PartListParams {
   per_page?: number;
 }
 
-type MachineList = { data: MachinePart[]; meta: Pagination & { industrial: boolean; can_manage: boolean } };
+type MachineList = { data: MachinePart[]; meta: Pagination & { industrial: boolean; can_manage: boolean; can_count: boolean } };
 
 const cleanParams = (params: PartListParams) =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== ""));
@@ -138,13 +138,15 @@ export function useGetMachineParts(assetId: string | number, params: PartListPar
   });
 }
 
-function useInvalidateParts() {
+export function useInvalidateParts() {
   const queryClient = useQueryClient();
   return () => {
     queryClient.invalidateQueries({ queryKey: ["machine-spare-parts"] });
     queryClient.invalidateQueries({ queryKey: ["parts-catalog"] });
     queryClient.invalidateQueries({ queryKey: ["work-order-part-options"] });
     queryClient.invalidateQueries({ queryKey: ["part-movements"] });
+    queryClient.invalidateQueries({ queryKey: ["warehouse-requests"] });
+    queryClient.invalidateQueries({ queryKey: ["work-order-parts"] });
   };
 }
 

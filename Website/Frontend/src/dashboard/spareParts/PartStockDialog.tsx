@@ -16,10 +16,11 @@ const emptyReceive = { quantity: "", reference: "", reason: "" };
 interface Props {
   part: CatalogPart;
   siteId: string;
+  canReceive: boolean;
   onClose: () => void;
 }
 
-export default function PartStockDialog({ part, siteId, onClose }: Props) {
+export default function PartStockDialog({ part, siteId, canReceive, onClose }: Props) {
   const { t } = useTranslation("assets");
   const enumLabel = useEnumLabel();
   const [page, setPage] = useState(1);
@@ -43,7 +44,7 @@ export default function PartStockDialog({ part, siteId, onClose }: Props) {
     <BaseDialog title={part.part_number} description={part.description ?? ""} open size="xl"
       onOpenChange={(details) => { if (!details.open) onClose(); }}>
       <VStack alignItems="stretch" gap="4">
-        <VStack alignItems="stretch" gap="2" p="3" borderWidth="1px" rounded="md">
+        {canReceive && <VStack alignItems="stretch" gap="2" p="3" borderWidth="1px" rounded="md">
           <Text fontWeight="semibold" fontSize="sm">{t("warehouse.receive_title")}</Text>
           {counted ? (
             <HStack gap="2" flexWrap="wrap">
@@ -60,7 +61,7 @@ export default function PartStockDialog({ part, siteId, onClose }: Props) {
           ) : (
             <Text fontSize="sm" color="gray.600">{t("warehouse.count_first")}</Text>
           )}
-        </VStack>
+        </VStack>}
 
         <Text fontWeight="semibold" fontSize="sm">{t("warehouse.history")}</Text>
         {isLoading ? null : rows.length === 0 ? (

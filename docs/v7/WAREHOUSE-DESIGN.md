@@ -1,6 +1,6 @@
 # Warehouse (step 5.1): design for review
 
-Status: **approved by Moez, 2026-12-25, with the recommendation on each of Q1 to Q6.** Part 1 of the work below is built (2026-12-26); parts 2 to 5 are not.
+Status: **approved by Moez, 2026-12-25, with the recommendation on each of Q1 to Q6.** Parts 1 and 2 of the work below are built (2026-12-26); parts 3 to 5 are not.
 
 ## Goal and how we check it
 
@@ -71,6 +71,19 @@ A part whose stock is **unknown** can be issued without touching a number, as to
 | Receive on unknown stock | Not said | Refused: count first, or the sum would start from a guess |
 | The parts file, uploaded again | A count | Changes the stock on hand only until the part has its first receive, issue or return at that site. After that an old file can't put issued parts back; the row says so |
 
+## As built: part 2, the Store Keeper and the Warehouse page (2026-12-26)
+
+The page came forward from part 3: without it the keeper has nowhere to issue from, and the approver would already have lost that step.
+
+| Point | The design | Built, and why |
+|---|---|---|
+| The permissions | See stock, receive and issue, count | `warehouse.view`, `warehouse.move` (receive, issue, take back), `warehouse.count` (count, minimum, shelf). The site manager gets `warehouse.view` (Q5). A role that managed the parts catalog keeps all three |
+| "A site with a keeper" (Q2) | Not said how it is known | The site has an **active** user with the role Store Keeper who may still move stock. Then only the keeper, or the super admin, issues and takes back. A keeper switched off gives the step back to the approver, so no work order waits for someone who left |
+| A site with no keeper | The approver issues | The approver, or anyone given `warehouse.move` |
+| The keeper's sign-in | On the web | Web only, no mobile app. They see the Warehouse page and their own settings, nothing else |
+| Where the stock is changed | Not said | On the Warehouse page. The parts catalog shows it and no longer changes it. The machine's form sets the number only for who may count; the parts file still sets a first stock |
+| The order of *To issue* | Not said | First approved, first in the list, as the parts are kept |
+
 **Left until the app's next build (part 4):** the machine form of the installed app always sends the stock it was opened with. Saved after someone issued a part, it writes the old number back, as a count in the person's name. The web sends the number only when it was changed.
 
 ## Not in this step
@@ -94,8 +107,8 @@ The stock on hand and the minimum of each part, and the suppliers with their lea
 
 ## Work, in order
 
-1. Movements, reservation and the service, with the current screens going through it. **Built 2026-12-26.** Until part 2, *receive*, *count* and the history need `spare_parts.manage`, and *issue* and *return* need `work_order_parts.approve`.
-2. The Store Keeper role and permissions; `V7-TEMP(store-keeper)` is removed.
-3. The Warehouse page, the reorder list and its notification.
+1. Movements, reservation and the service, with the current screens going through it. **Built 2026-12-26.**
+2. The Store Keeper role and permissions, and the Warehouse page: stock, to issue, returns. `V7-TEMP(store-keeper)` is removed. **Built 2026-12-26.**
+3. The reorder list on that page, and its notification.
 4. The app's "available" mark.
 5. Transfer between sites, when there is a second site with stock.

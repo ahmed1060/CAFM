@@ -436,6 +436,23 @@
     }
   },
   "warehouse": {
+    "title": "المخزن",
+    "description": "مخزون قطع الغيار في الموقع: صرف القطع، والجرد، والاستلام، والمرتجع.",
+    "tabs": {
+      "to_issue": "المطلوب صرفه",
+      "stock": "المخزون",
+      "to_return": "المرتجع"
+    },
+    "no_sites": "مفيش موقع عندك فيه مخزون قطع غيار.",
+    "nothing_to_issue": "مفيش قطع متوافق عليها مستنية الصرف.",
+    "nothing_to_return": "مفيش قطع مستنية ترجع.",
+    "for_work_order": "أمر العمل",
+    "approved": "الموافقة",
+    "issued": "الصرف",
+    "nobody_assigned": "لسه ما اتعيّنش حد",
+    "not_used_yet": "لسه ما اتركّبتش",
+    "may_return": "ممكن يرجع: {{value}}",
+    "count": "جرد",
     "location": "الرف",
     "why_changed": "الرقم اتغيّر ليه؟",
     "receive_history": "استلام / السجل",
@@ -501,7 +518,7 @@
     "site": "الموقع",
     "pick_site": "اختار موقع",
     "only_below_min": "اللي تحت الحد الأدنى بس",
-    "stock_needs_site": "اختار موقع عشان تشوف مخزونه وتعدّله.",
+    "stock_needs_site": "اختار موقع عشان تشوف مخزونه.",
     "catalog_empty": "مفيش قطع.",
     "machines": "الماكينات",
     "supplier_name": "المورد",

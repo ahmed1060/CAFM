@@ -22,6 +22,7 @@ import {
   useMoveWorkOrderPart,
 } from "./workOrderParts.hooks";
 import { pickerNotice, unitForPickedPart } from "./partsPicker";
+import StockBadge from "@/dashboard/spareParts/StockBadge";
 import { type MachinePart, UNITS, partLabel, useGetWorkOrderPartOptions } from "@/dashboard/spareParts/spareParts.hooks";
 
 const CLOSED = 8; // WorkOrderStatusEnum::CLOSED
@@ -264,18 +265,7 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
                       {part.quantity_returned !== null && (
                         <Text fontSize="xs" color="gray.500">{t("warehouse.returned_qty", { value: part.quantity_returned })}</Text>
                       )}
-                      {part.stock && (
-                        <HStack gap={1} mt={1}>
-                          {part.stock.enough === null ? (
-                            <Badge colorPalette="gray">{t("warehouse.not_counted")}</Badge>
-                          ) : (
-                            <Badge colorPalette={part.stock.enough ? "green" : "red"}>
-                              {part.stock.enough ? t("warehouse.enough") : t("warehouse.not_enough", { count: part.stock.quantity_on_hand ?? 0 })}
-                            </Badge>
-                          )}
-                          {part.stock.location && <Text fontSize="xs" color="gray.500">{t("warehouse.on_shelf", { location: part.stock.location })}</Text>}
-                        </HStack>
-                      )}
+                      <StockBadge stock={part.stock} />
                     </Table.Cell>
                     <Table.Cell>
                       <Badge colorPalette={STATUS_COLOR[part.status] ?? "gray"}>

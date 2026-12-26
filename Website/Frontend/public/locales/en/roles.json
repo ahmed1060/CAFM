@@ -65,6 +65,7 @@
     "spare_parts": "Spare Parts",
     "users": "Users",
     "view system logs": "View System Logs",
+    "warehouse": "Warehouse",
     "work_order_parts": "Work Order Parts",
     "work_orders": "Work Orders",
     "work_permit_tasks": "Work Permit Tasks",
@@ -194,6 +195,11 @@
       "view_list": "View List"
     },
     "view system logs": "View System Logs",
+    "warehouse": {
+      "view": "See the stock",
+      "move": "Receive and issue",
+      "count": "Count"
+    },
     "work_order_parts": {
       "approve": "Approve"
     },

@@ -107,7 +107,7 @@ class UpdateUserRequest extends FormRequest
 
             // Owner decision (17 Dec): a technician or a client user may have more than one site,
             // but sending an empty list can't leave them with none.
-            if (in_array($role, [UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER], true)
+            if (in_array($role, [UserRoleEnum::STORE_KEEPER, UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER], true)
                 && is_array($siteIds) && count($siteIds) === 0) {
                 $validator->errors()->add('site_ids', 'At least one site must be assigned for this role.');
             }

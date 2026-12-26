@@ -80,7 +80,7 @@ function useInvalidate(workOrderId: string | number) {
     // The old readers (PPM list filter, corrective details, asset log) show parts too.
     queryClient.invalidateQueries({ queryKey: ["work-order-spare-parts"] });
     // Approving, issuing and returning change the stock.
-    for (const stock of ["parts-catalog", "machine-spare-parts", "work-order-part-options", "part-movements"]) {
+    for (const stock of ["parts-catalog", "machine-spare-parts", "work-order-part-options", "part-movements", "warehouse-requests"]) {
       queryClient.invalidateQueries({ queryKey: [stock] });
     }
   };

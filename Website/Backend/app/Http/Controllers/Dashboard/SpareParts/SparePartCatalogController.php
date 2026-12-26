@@ -28,12 +28,15 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * V7 parts catalog (owner, Dec 23), all behind spare_parts.manage:
+ * V7 parts catalog (owner, Dec 23). The catalog, its import and suppliers need spare_parts.manage; a
+ * site's stock needs the warehouse permissions (step 5.1, part 2):
  *
- *   GET    /parts-catalog                       the company's catalog, with stock at a site (?site_id, ?search, ?below_min)
- *   PUT    /parts-catalog/{id}/stock            a count of the shelf at a site, min stock and location; empty means unknown
- *   POST   /parts-catalog/{id}/receive          new parts came in at a site
- *   GET    /parts-catalog/{id}/movements        every change of the stock at a site, newest first
+ *   GET    /parts-catalog                       the company's catalog, with stock at a site (?site_id, ?search, ?below_min);
+ *                                               also for warehouse.view
+ *   PUT    /parts-catalog/{id}/stock            a count of the shelf at a site, min stock and location; empty means
+ *                                               unknown (warehouse.count)
+ *   POST   /parts-catalog/{id}/receive          new parts came in at a site (warehouse.move)
+ *   GET    /parts-catalog/{id}/movements        every change of the stock at a site, newest first (warehouse.view)
  *   POST   /parts-catalog/{id}/suppliers        add or change a supplier of the part
  *   DELETE /parts-catalog/{id}/suppliers/{sid}  take a supplier off the part
  *   GET    /parts-catalog/template              the import template
@@ -59,7 +62,11 @@ class SparePartCatalogController extends Controller
         private StockService $stock,
         private QueuedImportService $queuedImportService,
     ) {
-        $this->middleware('permission:'.PermissionEnum::SPARE_PARTS_MANAGE);
+        $this->middleware('permission:'.PermissionEnum::SPARE_PARTS_MANAGE)->except(['index', 'stock', 'receive', 'movements']);
+        $this->middleware('permission:'.PermissionEnum::SPARE_PARTS_MANAGE.'|'.PermissionEnum::WAREHOUSE_VIEW)->only('index');
+        $this->middleware('permission:'.PermissionEnum::WAREHOUSE_COUNT)->only('stock');
+        $this->middleware('permission:'.PermissionEnum::WAREHOUSE_MOVE)->only('receive');
+        $this->middleware('permission:'.PermissionEnum::WAREHOUSE_VIEW)->only('movements');
     }
 
     public function index(Request $request): JsonResponse

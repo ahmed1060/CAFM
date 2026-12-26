@@ -119,6 +119,8 @@ export default function MachineSparePartsCard({ assetId, isIndustrial }: { asset
   const parts = useMemo(() => data?.data?.data ?? [], [data]);
   const total = data?.data?.meta?.total ?? parts.length;
   const canManage = !!data?.data?.meta?.can_manage;
+  // The number on the shelf is changed only by who counts it (warehouse.count).
+  const canCount = !!data?.data?.meta?.can_count;
 
   const addPart = useAddMachinePart(assetId);
   const updatePart = useUpdateMachinePart();
@@ -228,7 +230,7 @@ export default function MachineSparePartsCard({ assetId, isIndustrial }: { asset
               {field("unit", t("spare_parts.unit"))}
             </HStack>
             <HStack gap={2} flexWrap="wrap" alignItems="end">
-              {field("quantity_on_hand", t("spare_parts.on_hand"), { type: "number" })}
+              {field("quantity_on_hand", t("spare_parts.on_hand"), { type: "number", disabled: !canCount })}
               {field("min_stock", t("spare_parts.min_stock"), { type: "number" })}
               {reasonNeeded && field("stock_reason", `${t("warehouse.why_changed")} *`, { box: { minW: "200px" } })}
               {field("note", t("spare_parts.note"), { box: { minW: "240px", flex: "2" } })}
