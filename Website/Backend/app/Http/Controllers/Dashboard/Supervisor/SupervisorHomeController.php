@@ -406,7 +406,7 @@ class SupervisorHomeController extends Controller
         $averageCompletionHours = null;
         if ($completedForAvg->isNotEmpty()) {
             $avgMinutes = $completedForAvg->avg(
-                fn (WorkOrder $w) => $w->created_at->diffInMinutes($w->completed_at)
+                fn (WorkOrder $w) => (int) $w->created_at->diffInMinutes($w->completed_at, true)
             );
             $averageCompletionHours = round((float) $avgMinutes / 60, 1);
         }
