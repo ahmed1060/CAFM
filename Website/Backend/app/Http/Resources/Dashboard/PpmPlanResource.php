@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Dashboard;
 
 use App\Enums\ServiceClassEnum;
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -96,8 +97,8 @@ class PpmPlanResource extends JsonResource
             // P1-26: who created the plan and who last edited it (null for older plans).
             'created_by' => $this->personSummary('creator', $this->created_by),
             'updated_by' => $this->personSummary('editor', $this->updated_by),
-            'created_at' => $this->created_at?->toDateTimeString(),
-            'updated_at' => $this->updated_at?->toDateTimeString(),
+            'created_at' => ApiTime::of($this->created_at),
+            'updated_at' => ApiTime::of($this->updated_at),
         ];
     }
 

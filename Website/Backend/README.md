@@ -76,10 +76,9 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
 
 
-## qr code generation is immagic for laravel
+## Asset QR codes
 
-should install this on any server 
-sudo apt install php8.2-imagick
+Drawn with `bacon/bacon-qr-code` and PHP's `gd` extension.
 
 ## Corrective Work Orders - SLA calculation (API fields)
 

@@ -17,6 +17,9 @@ class PermissionEnum
 
     public const COMPANIES_VIEW_LIST = 'companies.view_list';
 
+    /** Also needs companies.view_list. */
+    public const COMPANIES_EXPORT = 'companies.export';
+
     public const COMPANIES_VIEW_DETAILS = 'companies.view_details';
 
     public const COMPANIES_CREATE = 'companies.create';
@@ -36,6 +39,12 @@ class PermissionEnum
     public const SITES_CREATE = 'sites.create';
 
     public const SITES_EDIT = 'sites.edit';
+
+    /** The site's own SLA times. On its own: sites.edit no longer opens it. */
+    public const SITES_EDIT_SLA = 'sites.edit_sla';
+
+    /** Deletes buildings, floors, units and zones. Also needs sites.edit. */
+    public const SITES_DELETE_LOCATIONS = 'sites.delete_locations';
 
     public const SITES_DELETE = 'sites.delete';
 
@@ -57,6 +66,9 @@ class PermissionEnum
 
     public const ASSETS_EDIT = 'assets.edit';
 
+    /** Production lines. On its own: assets.edit no longer opens it. */
+    public const ASSETS_MANAGE_LINES = 'assets.manage_lines';
+
     public const ASSETS_DELETE = 'assets.delete';
 
     public const ASSETS_IMPORT_BULK = 'assets.import_bulk';
@@ -73,6 +85,9 @@ class PermissionEnum
     public const ASSET_METERS_RECORD = 'asset_meters.record';
 
     public const PPM_VIEW_LIST = 'ppm.view_list';
+
+    /** Plans and open PPMs, with ppm.view_list; checklists, with ppm.create_plan. */
+    public const PPM_EXPORT = 'ppm.export';
 
     public const PPM_VIEW_DETAILS = 'ppm.view_details';
 
@@ -116,8 +131,20 @@ class PermissionEnum
     /** V7 S3: approve, reject and issue spare parts on a work order (migration 2026_12_13_110200). */
     public const WORK_ORDER_PARTS_APPROVE = 'work_order_parts.approve';
 
-    /** V7 parts catalog (owner, Dec 23): a machine's parts list, the catalog, its import, stock and suppliers. */
+    /** V7 parts catalog (owner, Dec 23): a machine's parts list, the catalog, its import and suppliers. */
     public const SPARE_PARTS_MANAGE = 'spare_parts.manage';
+
+    /** Takes a part off a machine's list or a supplier off a part. Also needs spare_parts.manage. */
+    public const SPARE_PARTS_DELETE = 'spare_parts.delete';
+
+    /** Warehouse (step 5.1, Q1; migration 2026_12_26_110000): the stock of a site, its history and what waits at the counter. */
+    public const WAREHOUSE_VIEW = 'warehouse.view';
+
+    /** Receive new parts, issue to a work order and take back. Who may do the last two also depends on the site: StoreKeepers. */
+    public const WAREHOUSE_MOVE = 'warehouse.move';
+
+    /** Count the shelf, and set a part's minimum and shelf. */
+    public const WAREHOUSE_COUNT = 'warehouse.count';
 
     public const WORK_ORDERS_DELETE = 'work_orders.delete';
 
@@ -136,6 +163,9 @@ class PermissionEnum
 
     public const INCIDENTS_VIEW_LIST = 'incidents.view_list';
 
+    /** Also needs incidents.view_list. */
+    public const INCIDENTS_EXPORT = 'incidents.export';
+
     public const INCIDENTS_VIEW_DETAILS = 'incidents.view_details';
 
     public const INCIDENTS_CREATE = 'incidents.create';
@@ -147,6 +177,9 @@ class PermissionEnum
     public const INCIDENTS_IMPORT_BULK = 'incidents.import_bulk';
 
     public const WORK_PERMITS_VIEW_LIST = 'work_permits.view_list';
+
+    /** Also needs work_permits.view_list. */
+    public const WORK_PERMITS_EXPORT = 'work_permits.export';
 
     public const WORK_PERMITS_VIEW_DETAILS = 'work_permits.view_details';
 
@@ -216,6 +249,12 @@ class PermissionEnum
     /** Frontend page: Settings → System Configuration tab. */
     public const SETTINGS_CONFIGURATION = 'settings.configuration';
 
+    /** The asset categories, sub-categories and types. One tree for every client and site. */
+    public const SETTINGS_MANAGE_CATEGORIES = 'settings.manage_categories';
+
+    /** The groups that checklist tasks are put in. One list for every client and site. */
+    public const SETTINGS_MANAGE_TASK_GROUPS = 'settings.manage_task_groups';
+
     public const SETTINGS_CLIENT_INFO = 'settings.client_info';
 
     public const SETTINGS_NOTIFICATION = 'settings.notification';
@@ -243,6 +282,28 @@ class PermissionEnum
     public const MOBILE_SITE_MANAGER_HOME = 'mobile.site_manager_home';
 
     /**
+     * Names that nothing asks for: the Roles screen does not offer them, because ticking one changes
+     * nothing. The roles keep them. A name leaves this list when the code starts to ask for it.
+     *
+     * @return list<string>
+     */
+    public static function withoutEffect(): array
+    {
+        return [
+            self::DASHBOARD_HOME_FILTER_COMPANY,
+            self::DASHBOARD_HOME_FILTER_SITE,
+            self::ANALYTICS_FILTER_COMPANY,
+            self::ANALYTICS_FILTER_SITE,
+            self::ASSETS_GENERATE_QR,
+            self::CORRECTIVE_SET_ON_PROGRESS,
+            self::CORRECTIVE_COMMENT,
+            self::CORRECTIVE_UPLOAD_ATTACHMENT,
+            self::WORK_ORDERS_CREATE,
+            self::WORK_ORDERS_CLOSE_INCIDENT,
+        ];
+    }
+
+    /**
      * @return list<string>
      */
     public static function all(): array
@@ -258,6 +319,7 @@ class PermissionEnum
             self::ANALYTICS_FILTER_COMPANY,
             self::ANALYTICS_FILTER_SITE,
             self::COMPANIES_VIEW_LIST,
+            self::COMPANIES_EXPORT,
             self::COMPANIES_VIEW_DETAILS,
             self::COMPANIES_CREATE,
             self::COMPANIES_EDIT,
@@ -268,6 +330,8 @@ class PermissionEnum
             self::SITES_VIEW_DETAILS,
             self::SITES_CREATE,
             self::SITES_EDIT,
+            self::SITES_EDIT_SLA,
+            self::SITES_DELETE_LOCATIONS,
             self::SITES_DELETE,
             self::SITES_EXPORT,
             self::SITES_IMPORT_BULK,
@@ -278,6 +342,7 @@ class PermissionEnum
             self::ASSETS_VIEW_DETAILS,
             self::ASSETS_REGISTER,
             self::ASSETS_EDIT,
+            self::ASSETS_MANAGE_LINES,
             self::ASSETS_DELETE,
             self::ASSETS_IMPORT_BULK,
             self::ASSETS_EXPORT,
@@ -285,6 +350,7 @@ class PermissionEnum
             self::ASSETS_UPDATE_SERIAL,
             self::ASSETS_SCAN_QR,
             self::PPM_VIEW_LIST,
+            self::PPM_EXPORT,
             self::PPM_VIEW_DETAILS,
             self::PPM_CREATE_PLAN,
             self::PPM_HOLDS_DECIDE,
@@ -307,6 +373,10 @@ class PermissionEnum
             self::ASSET_METERS_RECORD,
             self::WORK_ORDER_PARTS_APPROVE,
             self::SPARE_PARTS_MANAGE,
+            self::SPARE_PARTS_DELETE,
+            self::WAREHOUSE_VIEW,
+            self::WAREHOUSE_MOVE,
+            self::WAREHOUSE_COUNT,
             self::WORK_ORDERS_DELETE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
@@ -314,12 +384,14 @@ class PermissionEnum
             self::WORK_ORDERS_RESUME,
             self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
+            self::INCIDENTS_EXPORT,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
             self::INCIDENTS_EDIT,
             self::INCIDENTS_DELETE,
             self::INCIDENTS_IMPORT_BULK,
             self::WORK_PERMITS_VIEW_LIST,
+            self::WORK_PERMITS_EXPORT,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMITS_CREATE,
             self::WORK_PERMITS_EDIT,
@@ -353,6 +425,8 @@ class PermissionEnum
             self::SETTINGS_VIEW,
             self::SETTINGS_GENERAL,
             self::SETTINGS_CONFIGURATION,
+            self::SETTINGS_MANAGE_CATEGORIES,
+            self::SETTINGS_MANAGE_TASK_GROUPS,
             self::SETTINGS_CLIENT_INFO,
             self::SETTINGS_NOTIFICATION,
             self::SETTINGS_SECURITY,
@@ -379,6 +453,7 @@ class PermissionEnum
             self::ASSETS_VIEW_DETAILS,
             self::ASSETS_EXPORT,
             self::PPM_VIEW_LIST,
+            self::PPM_EXPORT,
             self::PPM_VIEW_DETAILS,
             self::CORRECTIVE_VIEW_LIST,
             self::CORRECTIVE_VIEW_DETAILS,
@@ -402,11 +477,13 @@ class PermissionEnum
             self::WORK_ORDERS_EXECUTE,
             self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
+            self::INCIDENTS_EXPORT,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
             self::INCIDENTS_EDIT,
             self::INCIDENTS_IMPORT_BULK,
             self::WORK_PERMITS_VIEW_LIST,
+            self::WORK_PERMITS_EXPORT,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMITS_CREATE,
             self::WORK_PERMITS_EDIT,
@@ -451,10 +528,12 @@ class PermissionEnum
             self::ASSETS_VIEW_LIST,
             self::ASSETS_VIEW_DETAILS,
             self::ASSETS_EDIT,
+            self::ASSETS_MANAGE_LINES,
             self::ASSETS_EXPORT,
             self::ASSETS_GENERATE_QR,
             self::ASSETS_SCAN_QR,
             self::PPM_VIEW_LIST,
+            self::PPM_EXPORT,
             self::PPM_VIEW_DETAILS,
             self::CORRECTIVE_VIEW_LIST,
             self::CORRECTIVE_VIEW_DETAILS,
@@ -473,16 +552,20 @@ class PermissionEnum
             self::WORK_ORDERS_EDIT,
             self::ASSET_METERS_RECORD,
             self::WORK_ORDER_PARTS_APPROVE,
+            // Warehouse Q5: they are told when a part must be reordered.
+            self::WAREHOUSE_VIEW,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
             self::WORK_ORDERS_EXECUTE,
             self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
+            self::INCIDENTS_EXPORT,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
             self::INCIDENTS_EDIT,
             self::INCIDENTS_IMPORT_BULK,
             self::WORK_PERMITS_VIEW_LIST,
+            self::WORK_PERMITS_EXPORT,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMITS_CREATE,
             self::WORK_PERMITS_EDIT,
@@ -529,10 +612,12 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
             self::INCIDENTS_VIEW_LIST,
+            self::INCIDENTS_EXPORT,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
             self::INCIDENTS_EDIT,
             self::WORK_PERMITS_VIEW_LIST,
+            self::WORK_PERMITS_EXPORT,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMIT_TASKS_VIEW_LIST,
             self::WORK_PERMIT_TASKS_VIEW_DETAILS,
@@ -541,6 +626,25 @@ class PermissionEnum
             self::SETTINGS_VIEW,
             self::SETTINGS_GENERAL,
             self::SETTINGS_CLIENT_INFO,
+            self::SETTINGS_NOTIFICATION,
+            self::SETTINGS_SECURITY,
+        ];
+    }
+
+    /**
+     * Store Keeper role (warehouse, step 5.1, Q1 of Dec 25): the stock of their site(s) and their own
+     * settings, nothing else. They work on the web, so no mobile.access.
+     *
+     * @return list<string>
+     */
+    public static function forStoreKeeperRole(): array
+    {
+        return [
+            self::WAREHOUSE_VIEW,
+            self::WAREHOUSE_MOVE,
+            self::WAREHOUSE_COUNT,
+            self::SETTINGS_VIEW,
+            self::SETTINGS_GENERAL,
             self::SETTINGS_NOTIFICATION,
             self::SETTINGS_SECURITY,
         ];
@@ -605,10 +709,12 @@ class PermissionEnum
             self::ASSETS_VIEW_DETAILS,
             self::ASSETS_REGISTER,
             self::ASSETS_EDIT,
+            self::ASSETS_MANAGE_LINES,
             self::ASSETS_EXPORT,
             self::ASSETS_GENERATE_QR,
             self::ASSETS_SCAN_QR,
             self::PPM_VIEW_LIST,
+            self::PPM_EXPORT,
             self::PPM_VIEW_DETAILS,
             self::PPM_CREATE_PLAN,
             self::PPM_HOLDS_DECIDE,
@@ -635,10 +741,12 @@ class PermissionEnum
             self::WORK_ORDERS_RESUME,
             self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
+            self::INCIDENTS_EXPORT,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
             self::INCIDENTS_EDIT,
             self::WORK_PERMITS_VIEW_LIST,
+            self::WORK_PERMITS_EXPORT,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMITS_CREATE,
             self::WORK_PERMITS_EDIT,

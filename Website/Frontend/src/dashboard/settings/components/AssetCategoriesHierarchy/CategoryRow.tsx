@@ -1,3 +1,4 @@
+import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 import { Badge, Box, HStack, Text, VStack } from "@chakra-ui/react";
 import { FiChevronDown, FiChevronRight } from "react-icons/fi";
 import ActionButtons from "./ActionButtons";
@@ -43,14 +44,16 @@ export default function CategoryRow({ category }: { category: Category }) {
             {category.sub_categories_count || 0} {t("hierarchy.subcategories")}
           </Badge>
         </HStack>
-        <ActionButtons
-          onEdit={{
-            onClick: () => setIsEditOpen(true),
-          }}
-          onDelete={{
-            onClick: () => setIsDeleteOpen(true),
-          }}
-        />
+        <PermissionGuard permission="settings.manage_categories">
+          <ActionButtons
+            onEdit={{
+              onClick: () => setIsEditOpen(true),
+            }}
+            onDelete={{
+              onClick: () => setIsDeleteOpen(true),
+            }}
+          />
+        </PermissionGuard>
       </HStack>
 
       <DeleteCategoryDialog

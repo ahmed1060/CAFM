@@ -128,7 +128,7 @@ export default function PPMChecklist() {
                     params={{ ...params, ...filters }}
                   />
                 )}
-                {checkPermission("ppm.create_plan") && (
+                {checkPermission("ppm.create_plan") && checkPermission("ppm.export") && (
                   <ExportButton
                     loading={isExporting}
                     label={t("ppm_checklists.actions.export")}

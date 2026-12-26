@@ -1,5 +1,5 @@
 // V7 / CAFM Industrial (S1): the production lines of a site, on the site's Overview tab.
-// Everyone with assets.view_list sees them; assets.edit adds, edits and deletes.
+// Everyone with assets.view_list sees them; assets.manage_lines adds, edits and deletes.
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { Button, HStack, IconButton, Input, Table, Text, VStack } from "@chakra-ui/react";
@@ -23,7 +23,7 @@ export default function ProductionLinesCard({ siteId }: { siteId: string | numbe
   const lang = (i18n.language || "en") as "en" | "ar";
   const { checkPermission } = usePermissions();
   const canView = checkPermission("assets.view_list");
-  const canEdit = checkPermission("assets.edit");
+  const canEdit = checkPermission("assets.manage_lines");
 
   const { data, isFetching } = useGetProductionLines(siteId, canView);
   const lines = data?.data?.data ?? [];

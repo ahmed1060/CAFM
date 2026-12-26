@@ -49,6 +49,7 @@ class OpenPpmController extends Controller
         private OpenPpmDataExport $openPpmDataExport,
     ) {
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_LIST)->only(['index', 'stats', 'export']);
+        $this->middleware('permission:'.PermissionEnum::PPM_EXPORT)->only('export');
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_DETAILS)->only(['show']);
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['complete', 'setOnHold', 'extendHold']);
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_RESUME)->only(['setOnProgress']);
@@ -250,7 +251,7 @@ class OpenPpmController extends Controller
             ->count();
         $total = (clone $base)->count();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total' => $total,
             'pending' => $pending,
             'assigned' => $assigned,

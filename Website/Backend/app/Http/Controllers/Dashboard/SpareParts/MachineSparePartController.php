@@ -11,6 +11,8 @@ use App\Http\Resources\Dashboard\AssetSparePartResource;
 use App\Models\Asset;
 use App\Models\AssetSparePart;
 use App\Services\Industrial\SparePartCatalogService;
+use App\Services\Industrial\StockService;
+use App\Support\PageMeta;
 use App\Traits\AuthorizesSiteAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,16 +24,17 @@ use Illuminate\Validation\ValidationException;
  *   GET    /assets/{id}/spare-parts           the machine's list, with its units and components (assets.view_details)
  *   POST   /assets/{id}/spare-parts           the form under the machine (spare_parts.manage)
  *   PATCH  /asset-spare-parts/{id}            change a row (spare_parts.manage)
- *   DELETE /asset-spare-parts/{id}            take a row off the list (spare_parts.manage)
+ *   DELETE /asset-spare-parts/{id}            take a row off the list (spare_parts.manage and spare_parts.delete)
  */
 class MachineSparePartController extends Controller
 {
     use AuthorizesSiteAccess;
 
-    public function __construct(private SparePartCatalogService $catalog)
+    public function __construct(private SparePartCatalogService $catalog, private StockService $stock)
     {
         $this->middleware('permission:'.PermissionEnum::ASSETS_VIEW_DETAILS)->only('index');
         $this->middleware('permission:'.PermissionEnum::SPARE_PARTS_MANAGE)->only(['store', 'update', 'destroy']);
+        $this->middleware('permission:'.PermissionEnum::SPARE_PARTS_DELETE)->only('destroy');
     }
 
     public function index(Request $request, string $assetId): JsonResponse
@@ -44,13 +47,20 @@ class MachineSparePartController extends Controller
         ]);
         $page = $industrial ? $this->catalog->pageFor($asset, $filters['search'] ?? null, (int) ($filters['per_page'] ?? 25)) : null;
 
+        $pages = $page ? PageMeta::of($page) : PageMeta::empty();
+
         return response()->json([
             'message' => 'Spare parts list retrieved successfully',
             'data' => $page ? AssetSparePartResource::collection($page->getCollection()) : [],
-            'pagination' => $page ? SparePartCatalogService::pagination($page) : ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 0],
+            'pagination' => $pages,
             'meta' => [
+                ...$pages,
                 'industrial' => $industrial,
                 'can_manage' => $industrial && $request->user()->can(PermissionEnum::SPARE_PARTS_MANAGE),
+                'can_delete' => $industrial
+                    && $request->user()->can(PermissionEnum::SPARE_PARTS_MANAGE)
+                    && $request->user()->can(PermissionEnum::SPARE_PARTS_DELETE),
+                'can_count' => $industrial && $request->user()->can(PermissionEnum::WAREHOUSE_COUNT),
             ],
         ]);
     }
@@ -112,6 +122,8 @@ class MachineSparePartController extends Controller
             'sparePart.stocks' => fn ($q) => $q->where('site_id', $machine->site_id),
             'sparePart.supplierLinks.supplier:id,name',
         ]);
+
+        $this->stock->loadReserved([$place->sparePart], (int) $machine->site_id);
 
         return response()->json(['message' => $message, 'data' => AssetSparePartResource::make($place)], $status);
     }

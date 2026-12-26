@@ -20,6 +20,7 @@ class ZoneController extends Controller
     ) {
         $this->middleware('permission:'.PermissionEnum::SITES_VIEW_LIST)->only(['index', 'show']);
         $this->middleware('permission:'.PermissionEnum::SITES_EDIT)->except(['index', 'show']);
+        $this->middleware('permission:'.PermissionEnum::SITES_DELETE_LOCATIONS)->only('destroy');
         $this->middleware('current.site')->only(['index', 'store']);
     }
 

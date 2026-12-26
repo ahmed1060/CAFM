@@ -44,7 +44,7 @@ class HomeDashboardController extends Controller
         if ($siteIds === []) {
             $cards = $this->cardsPayload($this->dashboardCardService->summary([], $dateRange));
 
-            return $this->responseData([
+            return $this->responseWithData([
                 'cards' => $cards,
                 'kpis' => $this->emptyKpis(),
                 'charts' => $this->emptyCharts(),
@@ -139,7 +139,7 @@ class HomeDashboardController extends Controller
             ->values()
             ->all();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'permissions' => [
                 'can_view' => $user->can(\App\Enums\PermissionEnum::DASHBOARD_HOME_VIEW),
                 'can_filter_company' => $user->can(\App\Enums\PermissionEnum::DASHBOARD_HOME_FILTER_COMPANY),

@@ -50,6 +50,7 @@ class IncidentController extends Controller implements WritesListExport
         private IncidentMediaService $incidentMediaService
     ) {
         $this->middleware('permission:'.PermissionEnum::INCIDENTS_VIEW_LIST)->only(['index', 'contributingFactors', 'stats', 'export']);
+        $this->middleware('permission:'.PermissionEnum::INCIDENTS_EXPORT)->only('export');
         $this->middleware('permission:'.PermissionEnum::INCIDENTS_VIEW_DETAILS)->only(['show']);
         $this->middleware('permission:'.PermissionEnum::INCIDENTS_CREATE)->only(['store', 'storeMobile']);
         $this->middleware('permission:'.PermissionEnum::INCIDENTS_EDIT)->only(['update']);
@@ -265,9 +266,10 @@ class IncidentController extends Controller implements WritesListExport
      */
     public function contributingFactors()
     {
-        return $this->responseData([
-            'contributing_factors' => ContributingFactorEnum::all(),
-        ]);
+        return $this->responseWithData(
+            ['contributing_factors' => ContributingFactorEnum::all()],
+            ContributingFactorEnum::all()
+        );
     }
 
     /**
@@ -347,7 +349,7 @@ class IncidentController extends Controller implements WritesListExport
             ->whereBetween('created_at', [$monthStart, $monthEnd])
             ->count();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total' => $total,
             'critical' => $critical,
             'investigating' => $investigating,

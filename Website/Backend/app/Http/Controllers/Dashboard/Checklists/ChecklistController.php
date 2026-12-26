@@ -44,6 +44,7 @@ class ChecklistController extends Controller
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_LIST.'|'.PermissionEnum::PPM_CREATE_PLAN)->only(['index', 'stats']);
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_DETAILS.'|'.PermissionEnum::PPM_CREATE_PLAN)->only('show');
         $this->middleware('permission:'.PermissionEnum::PPM_CREATE_PLAN)->except(['index', 'stats', 'show']);
+        $this->middleware('permission:'.PermissionEnum::PPM_EXPORT)->only('export');
     }
 
     /**
@@ -171,7 +172,7 @@ class ChecklistController extends Controller
                 ->pluck('asset_id');
 
             if ($linkedAssetIds->isEmpty()) {
-                return $this->responseData([]);
+                return $this->responseData(['data' => []]);
             }
 
             $query->whereIn('id', $linkedAssetIds);
@@ -202,9 +203,10 @@ class ChecklistController extends Controller
 
         $assets = $query->limit($limit)->get();
 
-        return $this->responseData($assets->map(function (Asset $asset) {
+        // It sent a Collection where an array was expected, so every answer was a 500.
+        return $this->responseData(['data' => $assets->map(function (Asset $asset) {
             return $this->formatAssetDropdownOption($asset);
-        })->values());
+        })->values()]);
     }
 
     /**
@@ -468,7 +470,7 @@ class ChecklistController extends Controller
         $weeklyMonthly = $countRunBy([FrequencyEnum::WEEKLY, FrequencyEnum::MONTHLY]);
         $quarterlyPlus = $countRunBy([FrequencyEnum::QUARTERLY, FrequencyEnum::YEARLY]);
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total_templates' => $totalTemplates,
             'daily_checks' => $dailyChecks,
             'weekly_monthly' => $weeklyMonthly,

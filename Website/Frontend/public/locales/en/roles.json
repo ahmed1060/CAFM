@@ -43,83 +43,87 @@
     "no_results": "No permissions match your search.",
     "no_permissions": "No permissions are available.",
     "not_found_title": "Role not found",
-    "not_found_description": "The role id in the URL does not exist or you cannot access it."
+    "not_found_description": "The role id in the URL does not exist or you cannot access it.",
+    "help_label": "About the permission: {{name}}"
   },
   "permission_groups": {
     "analytics": "Analytics",
-    "asset_meters": "Asset Meters",
+    "asset_meters": "Asset meters",
     "assets": "Assets",
-    "companies": "Companies",
-    "corrective_requests": "Corrective Requests",
+    "companies": "Clients",
+    "corrective_requests": "Corrective requests",
     "dashboard": "Dashboard",
-    "default_sla": "Default Sla",
+    "default_sla": "Default SLA",
     "departments": "Departments",
     "incidents": "Incidents",
-    "mobile": "Mobile",
-    "onboarding": "Onboarding",
-    "ppm_holds": "Ppm Holds",
-    "ppm": "Ppm",
+    "mobile": "Mobile app",
+    "onboarding": "New site setup",
+    "ppm_holds": "PPM holds",
+    "ppm": "PPM",
     "roles": "Roles",
     "settings": "Settings",
     "sites": "Sites",
-    "spare_parts": "Spare Parts",
+    "spare_parts": "Spare parts",
     "users": "Users",
-    "view system logs": "View System Logs",
-    "work_order_parts": "Work Order Parts",
-    "work_orders": "Work Orders",
-    "work_permit_tasks": "Work Permit Tasks",
-    "work_permits": "Work Permits"
+    "view system logs": "System log",
+    "warehouse": "Warehouse",
+    "work_order_parts": "Work order parts",
+    "work_orders": "Work orders",
+    "work_permit_tasks": "Work permit tasks",
+    "work_permits": "Work permits"
   },
   "permission_names": {
     "analytics": {
-      "filter_company": "Filter Company",
-      "filter_site": "Filter Site",
+      "filter_company": "Filter by client",
+      "filter_site": "Filter by site",
       "view": "View"
     },
     "asset_meters": {
-      "record": "Record"
+      "record": "Record readings"
     },
     "assets": {
       "delete": "Delete",
       "edit": "Edit",
       "export": "Export",
-      "generate_qr": "Generate Qr",
-      "import_bulk": "Import Bulk",
-      "register": "Register",
-      "scan_qr": "Scan Qr",
-      "update_serial": "Update Serial",
-      "view_details": "View Details",
-      "view_list": "View List"
+      "generate_qr": "Generate QR",
+      "import_bulk": "Import from a file",
+      "manage_lines": "Manage production lines",
+      "register": "Register an asset",
+      "scan_qr": "Scan QR",
+      "update_serial": "Reserve serial numbers",
+      "view_details": "View details",
+      "view_list": "View list"
     },
     "companies": {
-      "configure_settings": "Configure Settings",
+      "configure_settings": "Client settings",
       "create": "Create",
       "delete": "Delete",
       "edit": "Edit",
-      "toggle_2fa": "Toggle 2fa",
-      "view_details": "View Details",
-      "view_list": "View List"
+      "export": "Export",
+      "toggle_2fa": "Turn two-step sign-in on or off",
+      "view_details": "View details",
+      "view_list": "View list"
     },
     "corrective_requests": {
-      "assign": "Assign",
-      "change_priority": "Change Priority",
-      "change_status": "Change Status",
-      "close": "Close",
+      "assign": "Assign buttons",
+      "change_priority": "Change priority",
+      "change_status": "Send back to the same technician",
+      "close": "Approve and close",
       "comment": "Comment",
       "create": "Create",
       "delete": "Delete",
       "edit": "Edit",
-      "reopen": "Reopen",
-      "set_on_progress": "Set On Progress",
-      "upload_attachment": "Upload Attachment",
-      "view_details": "View Details",
-      "view_list": "View List"
+      "reopen": "On hold button in the list",
+      "set_on_progress": "Set in progress",
+      "upload_attachment": "Upload an attachment",
+      "view_details": "View details",
+      "view_list": "View list"
     },
     "dashboard": {
       "home": {
-        "filter_company": "Home · Filter Company",
-        "filter_site": "Home · Filter Site",
-        "view": "Home · View"
+        "filter_company": "Home: filter by client",
+        "filter_site": "Home: filter by site",
+        "view": "Home: view"
       }
     },
     "default_sla": {
@@ -130,102 +134,300 @@
       "create": "Create",
       "delete": "Delete",
       "edit": "Edit",
-      "view_details": "View Details",
-      "view_list": "View List"
+      "view_details": "View details",
+      "view_list": "View list"
     },
     "incidents": {
       "create": "Create",
       "delete": "Delete",
       "edit": "Edit",
-      "import_bulk": "Import Bulk",
-      "view_details": "View Details",
-      "view_list": "View List"
+      "export": "Export",
+      "import_bulk": "Import from a file",
+      "view_details": "View details",
+      "view_list": "View list"
     },
     "mobile": {
-      "access": "Access",
-      "site_manager_home": "Site Manager Home",
-      "supervisor_home": "Supervisor Home"
+      "access": "Sign in to the app",
+      "site_manager_home": "Site manager's home page",
+      "supervisor_home": "Supervisor's home page"
     },
-    "onboarding": "Onboarding",
+    "onboarding": "Set up a new site",
+    "ppm": {
+      "create_plan": "Manage plans and checklists (add, edit, delete)",
+      "export": "Export",
+      "view_details": "View details",
+      "view_list": "View list"
+    },
     "ppm_holds": {
       "decide": "Approve or reject PPM holds and more hold time"
     },
-    "ppm": {
-      "create_plan": "Create Plan",
-      "view_details": "View Details",
-      "view_list": "View List"
-    },
     "roles": {
-      "assign_permissions": "Assign Permissions",
-      "view_permissions": "View Permissions"
+      "assign_permissions": "Assign permissions",
+      "view_permissions": "View permissions"
     },
     "settings": {
-      "client_info": "Client Info",
-      "configuration": "Configuration",
-      "general": "General",
+      "client_info": "Own profile",
+      "configuration": "Configuration tab",
+      "general": "General tab",
+      "manage_categories": "Manage asset categories",
+      "manage_task_groups": "Manage task groups",
       "notification": "Notification",
-      "security": "Security",
-      "view": "View"
+      "security": "Change own password",
+      "view": "Open Settings"
     },
     "sites": {
-      "assign_manager": "Assign Manager",
+      "assign_manager": "Assign the site's manager",
+      "configure_settings": "Site settings",
       "create": "Create",
       "deactivate": "Deactivate",
       "delete": "Delete",
-      "download_template": "Download Template",
-      "edit": "Edit",
+      "delete_locations": "Delete buildings, floors and units",
+      "download_template": "Download the template",
+      "edit": "Edit the site and what is in it",
+      "edit_sla": "Edit the site's SLA",
       "export": "Export",
-      "import_bulk": "Import Bulk",
-      "view_details": "View Details",
-      "view_list": "View List"
+      "import_bulk": "Import from a file",
+      "view_details": "View details",
+      "view_list": "View list"
     },
     "spare_parts": {
-      "manage": "Manage"
+      "delete": "Remove parts and suppliers",
+      "manage": "Manage the parts catalog"
     },
     "users": {
       "activate": "Activate",
-      "assign_to_site": "Assign To Site",
-      "change_role": "Change Role",
+      "assign_to_site": "Assign to sites",
+      "change_role": "Change role",
       "create": "Create",
       "delete": "Delete",
       "edit": "Edit",
       "suspend": "Suspend",
-      "view_details": "View Details",
-      "view_list": "View List"
+      "view_details": "View details",
+      "view_list": "View list"
     },
-    "view system logs": "View System Logs",
+    "view system logs": "System log",
+    "warehouse": {
+      "count": "Count",
+      "move": "Receive and issue",
+      "view": "See the stock"
+    },
     "work_order_parts": {
-      "approve": "Approve"
+      "approve": "Approve parts"
     },
     "work_orders": {
       "act_on_behalf": "Act on behalf of the assignee",
-      "assign": "Assign",
-      "close_incident": "Close Incident",
+      "assign": "Assign a technician",
+      "close_incident": "Close an incident",
       "create": "Create",
-      "delete": "Delete",
-      "edit": "Edit",
+      "delete": "Delete PPM work orders",
+      "edit": "Parts buttons on a work order",
       "execute": "Execute (start, hold, complete) own work orders",
       "resume": "Resume work on hold (PPM and corrective)",
-      "view": "View"
+      "view": "See own assigned work"
     },
     "work_permit_tasks": {
       "create": "Create",
       "delete": "Delete",
       "edit": "Edit",
-      "import_bulk": "Import Bulk",
-      "view_details": "View Details",
-      "view_list": "View List"
+      "import_bulk": "Import from a file",
+      "view_details": "View details",
+      "view_list": "View list"
     },
     "work_permits": {
-      "attach_assets": "Attach Assets",
+      "attach_assets": "Link assets",
       "create": "Create",
       "delete": "Delete",
-      "detach_assets": "Detach Assets",
+      "detach_assets": "Unlink assets",
       "edit": "Edit",
-      "import_bulk": "Import Bulk",
-      "sync_assets": "Sync Assets",
-      "view_details": "View Details",
-      "view_list": "View List"
+      "export": "Export",
+      "import_bulk": "Import from a file",
+      "sync_assets": "Replace linked assets",
+      "view_details": "View details",
+      "view_list": "View list"
     }
+  },
+  "permission_help": {
+    "analytics": {
+      "filter_company": "Not used at the moment: turning it on or off changes nothing.",
+      "filter_site": "Not used at the moment: turning it on or off changes nothing.",
+      "view": "Opens the Analytics page. Also needed for the performance figures in the mobile app."
+    },
+    "asset_meters": {
+      "record": "Records a machine's running hours, on its page or in the line's readings round. Readings decide when maintenance is due."
+    },
+    "assets": {
+      "delete": "Deletes an asset.",
+      "edit": "Changes an asset's data, photos and files.",
+      "export": "Exports the list of assets.",
+      "generate_qr": "Not used at the moment. Downloading a QR code follows \"View details\".",
+      "import_bulk": "Downloads the Excel template and adds many assets from it.",
+      "manage_lines": "Adds, changes and deletes production lines. A line with machines on it cannot be deleted.",
+      "register": "Adds a new asset.",
+      "scan_qr": "Scans an asset's QR code in the mobile app to open it.",
+      "update_serial": "Shows the button that reserves serial numbers and downloads an asset template with them. Needs \"Import from a file\" too.",
+      "view_details": "Opens an asset's page: its data, PPM plans, spare parts and meter readings, and downloads its QR code.",
+      "view_list": "Shows the list of assets, their totals and categories, and the production lines."
+    },
+    "companies": {
+      "configure_settings": "Reads and changes the client's full record: name, contacts, notifications and PPM rules. Also opens the page that edits a site.",
+      "create": "Adds a new client.",
+      "delete": "Deletes a client.",
+      "edit": "Shows the edit button and opens its page. Saving needs \"Client settings\" too.",
+      "export": "Exports the list of clients to Excel. Needs \"View list\" too.",
+      "toggle_2fa": "Turns two-step sign-in on or off for all of the client's users. Needs \"Client settings\" too.",
+      "view_details": "Shows the view button and opens the client's page. Needs \"Client settings\" too: the page's data does not load without it.",
+      "view_list": "Shows the list of clients and their totals, and the sites' SLA."
+    },
+    "corrective_requests": {
+      "assign": "Shows the buttons that assign or change the technician on a request. Saving needs \"Work orders: Assign a technician\" too.",
+      "change_priority": "Changes the priority of an existing request. Needs \"Edit\" too.",
+      "change_status": "Sends a request waiting for review back to the same technician, with a note.",
+      "close": "Accepts the work after review and closes the request. A client closes only the requests they raised.",
+      "comment": "Not used at the moment: turning it on or off changes nothing.",
+      "create": "Raises a new corrective request.",
+      "delete": "Deletes a request. No screen has a button for it yet.",
+      "edit": "Changes a request's data and its machine. Changing the priority is a permission of its own.",
+      "reopen": "Shows the \"On hold\" button in the list of requests. Saving needs \"Work orders: Execute\" too.",
+      "set_on_progress": "Not used at the moment. Starting follows \"Work orders: Execute\", and resuming is a permission of its own.",
+      "upload_attachment": "Not used at the moment. Photos are added with the request or while doing the work.",
+      "view_details": "Opens a request and the parts asked for it.",
+      "view_list": "Shows the list of corrective requests and their totals."
+    },
+    "dashboard": {
+      "home": {
+        "filter_company": "Not used at the moment: turning it on or off changes nothing.",
+        "filter_site": "Not used at the moment: turning it on or off changes nothing.",
+        "view": "Opens the home page, its figures and the details behind each card."
+      }
+    },
+    "default_sla": {
+      "edit": "Changes the default SLA times. They apply to every site with no SLA of its own.",
+      "view": "Shows the client's default SLA times."
+    },
+    "departments": {
+      "create": "Adds a new department.",
+      "delete": "Deletes a department.",
+      "edit": "Changes a department, and adds, changes and deletes its categories.",
+      "view_details": "Reads a department and its categories.",
+      "view_list": "Shows the list of departments, and the Departments tab in Settings."
+    },
+    "incidents": {
+      "create": "Reports a new incident, on the web or in the mobile app.",
+      "delete": "Deletes an incident.",
+      "edit": "Changes an incident and adds photos and files to it.",
+      "export": "Exports the list of incidents to Excel. Needs \"View list\" too.",
+      "import_bulk": "Downloads the Excel template and adds many incidents from it.",
+      "view_details": "Opens an incident.",
+      "view_list": "Shows the list of incidents and their totals."
+    },
+    "mobile": {
+      "access": "Signs in to the mobile app. Without it the user works on the web only.",
+      "site_manager_home": "Opens the site manager's home page in the mobile app. Needs the dashboard, the assets list and the PPM list too.",
+      "supervisor_home": "Opens the supervisor's home page in the mobile app. Needs \"Work orders: Assign a technician\" too."
+    },
+    "onboarding": "Opens the steps that set up a new site: users, assets and PPM plans.",
+    "ppm": {
+      "create_plan": "Adds, changes, deletes and imports PPM plans, checklists and their tasks. Adding cannot be given without deleting.",
+      "export": "Exports PPM plans and open PPM work to Excel. Needs \"View list\" too. Exporting checklists needs \"Manage plans and checklists\".",
+      "view_details": "Opens a plan, a PPM work order or a checklist.",
+      "view_list": "Shows PPM plans, open PPM work and checklists."
+    },
+    "ppm_holds": {
+      "decide": "Accepts or refuses a technician's request to put PPM work on hold, or to extend the hold."
+    },
+    "roles": {
+      "assign_permissions": "Changes the permissions of any role but the super admin. Whoever holds it can give their own role any other permission.",
+      "view_permissions": "Shows the roles and what each may do, without changing them."
+    },
+    "settings": {
+      "client_info": "Lets users change their own profile on the Settings page.",
+      "configuration": "Shows the Configuration tab, with the asset categories and the task groups. Changing them takes two separate permissions.",
+      "general": "Shows the General tab. Each part of it has its own permission.",
+      "manage_categories": "Adds, changes and deletes asset categories, sub-categories and types. There is one tree for every client and site, so a change shows for all of them. Needs \"Configuration tab\" too.",
+      "manage_task_groups": "Adds, changes and deletes the groups of maintenance tasks, and lets an import create them. There is one list for every client and site. Needs \"Configuration tab\" too.",
+      "notification": "Shows the notification settings on the Settings page.",
+      "security": "Lets users change their own password on the Settings page.",
+      "view": "Shows Settings in the side menu."
+    },
+    "sites": {
+      "assign_manager": "Sets a site's manager. No screen has a button for it yet.",
+      "configure_settings": "Not used at the moment: turning it on or off changes nothing.",
+      "create": "Adds a new site.",
+      "deactivate": "Turns a site off without deleting it. Its button is in the site's settings, a page that needs \"Client settings\".",
+      "delete": "Deletes a site.",
+      "delete_locations": "Deletes buildings, floors, units and zones inside a site. Needs \"Edit the site and what is in it\" too.",
+      "download_template": "Downloads the empty Excel file used to import sites.",
+      "edit": "Changes a site and what is in it: adds, changes and imports buildings, floors, units and zones, and picks its departments and asset categories. Deleting them and the SLA are separate permissions.",
+      "edit_sla": "Adds, changes and deletes the site's own SLA times, which decide when a request is late.",
+      "export": "Exports the list of sites, or everything about one site in a file.",
+      "import_bulk": "Adds many sites from an Excel file.",
+      "view_details": "Opens a site's page, its departments and its asset categories.",
+      "view_list": "Shows the sites the user may see, with their buildings, floors, units and SLA."
+    },
+    "spare_parts": {
+      "delete": "Takes a part off a machine's list, or a supplier off a part. Needs \"Manage the parts catalog\" too.",
+      "manage": "Adds, changes and imports spare parts and suppliers, and sets each machine's parts. Does not delete, and does not change the quantity in stock."
+    },
+    "users": {
+      "activate": "Turns a suspended account on again. Only the super admin activates many at once.",
+      "assign_to_site": "Puts a user on sites or takes them off, within the sites the user may see.",
+      "change_role": "Sets a user's role. Cannot give a role equal to or above their own, nor the Admin role.",
+      "create": "Adds a user with a lower role than their own, on their own sites only. Needs \"Change role\" too.",
+      "delete": "Deletes a user with a lower role.",
+      "edit": "Changes the data and departments of a user with a lower role. Only the super admin changes the email and password.",
+      "suspend": "Suspends a user's account. A technician's open work is flagged for someone else to take.",
+      "view_details": "Opens a user's page.",
+      "view_list": "Shows the list of users and technicians and their totals, within the sites the user may see."
+    },
+    "view system logs": "Reads the record of everything done in the system, for every client and site. Give it only to those who may see everyone's data.",
+    "warehouse": {
+      "count": "Changes the quantity on the shelf after a count.",
+      "move": "Receives new parts, issues them to work orders and takes them back. If the site has a store keeper, only they issue.",
+      "view": "Shows the stock, its movements and the reorder list, and receives the low stock notice."
+    },
+    "work_order_parts": {
+      "approve": "Accepts or refuses the parts asked for on work orders. On a site with no store keeper it also covers issuing and taking back parts."
+    },
+    "work_orders": {
+      "act_on_behalf": "Starts or completes another technician's work for them, in the sites and departments the user can see. Needs \"Execute\" too.",
+      "assign": "Assigns or changes the technician of a corrective request or PPM work. Also needed for the supervisor's home page in the mobile app.",
+      "close_incident": "Not used at the moment: turning it on or off changes nothing.",
+      "create": "Not used at the moment: turning it on or off changes nothing.",
+      "delete": "Deletes open PPM work orders, one or many at a time.",
+      "edit": "Shows the Use and Cancel buttons for parts on a work order. Doing it needs \"Execute\" too.",
+      "execute": "Starts, holds and completes the user's own assigned work, ticks its tasks, asks for parts and records their use.",
+      "resume": "Takes work out of hold. A technician cannot go on with work on hold until then.",
+      "view": "Shows the user's own assigned work in the mobile app, with its parts. On the web it shows the view button of open PPM work."
+    },
+    "work_permit_tasks": {
+      "create": "Adds a work permit task. It has no screen of its own yet.",
+      "delete": "Deletes a work permit task. It has no screen of its own yet.",
+      "edit": "Changes a work permit task. It has no screen of its own yet.",
+      "import_bulk": "Imports work permit tasks from an Excel file. It has no screen of its own yet.",
+      "view_details": "Opens a work permit task. It has no screen of its own yet.",
+      "view_list": "Shows the list of work permit tasks. It has no screen of its own yet."
+    },
+    "work_permits": {
+      "attach_assets": "Links assets to a permit. No screen has its own button for it yet.",
+      "create": "Adds a new work permit.",
+      "delete": "Deletes a work permit.",
+      "detach_assets": "Takes assets off a permit. No screen has its own button for it yet.",
+      "edit": "Changes a work permit.",
+      "export": "Exports the list of work permits to Excel. Needs \"View list\" too.",
+      "import_bulk": "Downloads the Excel template and adds many permits from it.",
+      "sync_assets": "Replaces all of a permit's assets at once. No screen has its own button for it yet.",
+      "view_details": "Opens a permit and its items.",
+      "view_list": "Shows the list of work permits and their totals."
+    }
+  },
+  "names": {
+    "super_admin": "Super Admin",
+    "admin": "Admin",
+    "site_manager": "Site Manager",
+    "supervisor": "Supervisor",
+    "store_keeper": "Store Keeper",
+    "technician": "Technician",
+    "client_user": "Client",
+    "system": "System"
   }
 }

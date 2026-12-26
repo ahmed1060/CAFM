@@ -1,3 +1,4 @@
+import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 import { HStack, Text } from "@chakra-ui/react";
 import ActionButtons from "./ActionButtons";
 import type { TypeItem } from "../../types/settings.types";
@@ -23,14 +24,16 @@ export default function TypeRow({ type }: { type: TypeItem }) {
       <Text fontSize="sm" color="gray.700">
         {type.name[lang]}
       </Text>
-      <ActionButtons
-        onEdit={{
-          onClick: () => setIsEditOpen(true),
-        }}
-        onDelete={{
-          onClick: () => setIsDeleteOpen(true),
-        }}
-      />
+      <PermissionGuard permission="settings.manage_categories">
+        <ActionButtons
+          onEdit={{
+            onClick: () => setIsEditOpen(true),
+          }}
+          onDelete={{
+            onClick: () => setIsDeleteOpen(true),
+          }}
+        />
+      </PermissionGuard>
       <DeleteCategoryDialog
         isOpen={isDeleteOpen}
         setIsOpen={setIsDeleteOpen}

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\PersonalAccessToken;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -90,9 +91,7 @@ class ApiTokenLifetimeTest extends TestCase
         $this->requestWithToken('GET', '/api/v1/auth/profile', $adminToken)->assertOk();
     }
 
-    /**
-     * @dataProvider inactiveStatuses
-     */
+    #[DataProvider('inactiveStatuses')]
     public function test_suspending_or_deactivating_a_user_revokes_every_token(int $status): void
     {
         $user = $this->makeTechnician();

@@ -23,7 +23,7 @@ class ProductionLineController extends Controller
     {
         $this->middleware('current.site')->only(['index', 'store']);
         $this->middleware('permission:'.PermissionEnum::ASSETS_VIEW_LIST)->only(['index', 'show']);
-        $this->middleware('permission:'.PermissionEnum::ASSETS_EDIT)->only(['store', 'update', 'destroy']);
+        $this->middleware('permission:'.PermissionEnum::ASSETS_MANAGE_LINES)->only(['store', 'update', 'destroy']);
     }
 
     /**

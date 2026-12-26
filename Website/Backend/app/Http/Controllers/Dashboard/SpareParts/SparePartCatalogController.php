@@ -9,23 +9,35 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\SpareParts\ImportSparePartsRequest;
 use App\Http\Requests\Dashboard\SpareParts\PartsFileSheetsRequest;
 use App\Http\Requests\Dashboard\SpareParts\SaveSparePartSupplierRequest;
+use App\Http\Resources\Dashboard\SparePartMovementResource;
 use App\Imports\SparePartTemplateImport;
 use App\Models\Site;
 use App\Models\SparePart;
+use App\Models\SparePartMovement;
+use App\Models\SparePartStock;
 use App\Models\SparePartSupplier;
+use App\Services\Industrial\ReorderList;
 use App\Services\Industrial\SparePartCatalogService;
+use App\Services\Industrial\StockService;
 use App\Services\QueuedImportService;
+use App\Support\PageMeta;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * V7 parts catalog (owner, Dec 23), all behind spare_parts.manage:
+ * V7 parts catalog (owner, Dec 23). The catalog, its import and suppliers need spare_parts.manage; a
+ * site's stock needs the warehouse permissions (step 5.1, part 2):
  *
- *   GET    /parts-catalog                       the company's catalog, with stock at a site (?site_id, ?search, ?below_min)
- *   PUT    /parts-catalog/{id}/stock            on hand and min stock at a site; empty means unknown
+ *   GET    /parts-catalog                       the company's catalog, with stock at a site (?site_id, ?search, ?below_min, ?reorder);
+ *                                               also for warehouse.view
+ *   PUT    /parts-catalog/{id}/stock            a count of the shelf at a site, min stock and location; empty means
+ *                                               unknown (warehouse.count)
+ *   POST   /parts-catalog/{id}/receive          new parts came in at a site (warehouse.move)
+ *   GET    /parts-catalog/{id}/movements        every change of the stock at a site, newest first (warehouse.view)
  *   POST   /parts-catalog/{id}/suppliers        add or change a supplier of the part
  *   DELETE /parts-catalog/{id}/suppliers/{sid}  take a supplier off the part
  *   GET    /parts-catalog/template              the import template
@@ -48,9 +60,16 @@ class SparePartCatalogController extends Controller
 
     public function __construct(
         private SparePartCatalogService $catalog,
+        private StockService $stock,
+        private ReorderList $reorder,
         private QueuedImportService $queuedImportService,
     ) {
-        $this->middleware('permission:'.PermissionEnum::SPARE_PARTS_MANAGE);
+        $this->middleware('permission:'.PermissionEnum::SPARE_PARTS_MANAGE)->except(['index', 'stock', 'receive', 'movements']);
+        $this->middleware('permission:'.PermissionEnum::SPARE_PARTS_DELETE)->only('removeSupplier');
+        $this->middleware('permission:'.PermissionEnum::SPARE_PARTS_MANAGE.'|'.PermissionEnum::WAREHOUSE_VIEW)->only('index');
+        $this->middleware('permission:'.PermissionEnum::WAREHOUSE_COUNT)->only('stock');
+        $this->middleware('permission:'.PermissionEnum::WAREHOUSE_MOVE)->only('receive');
+        $this->middleware('permission:'.PermissionEnum::WAREHOUSE_VIEW)->only('movements');
     }
 
     public function index(Request $request): JsonResponse
@@ -59,6 +78,7 @@ class SparePartCatalogController extends Controller
             'site_id' => ['nullable', 'integer'],
             'search' => ['nullable', 'string', 'max:100'],
             'below_min' => ['sometimes', 'boolean'],
+            'reorder' => ['sometimes', 'boolean'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
         $siteId = isset($data['site_id']) ? (int) $data['site_id'] : null;
@@ -78,6 +98,7 @@ class SparePartCatalogController extends Controller
             ->when($siteId !== null && ($data['below_min'] ?? false), fn (Builder $q) => $q->whereHas('stocks', fn (Builder $s) => $s
                 ->where('site_id', $siteId)->whereNotNull('quantity_on_hand')->whereNotNull('min_stock')
                 ->whereColumn('quantity_on_hand', '<', 'min_stock')))
+            ->when($siteId !== null && ($data['reorder'] ?? false), fn (Builder $q) => $this->reorder->only($q, $siteId))
             ->with([
                 'stocks' => fn ($q) => $siteId !== null ? $q->where('site_id', $siteId) : $q->whereRaw('1 = 0'),
                 'supplierLinks.supplier:id,name',
@@ -85,16 +106,15 @@ class SparePartCatalogController extends Controller
             ->withCount(self::machineCount())
             ->orderBy('part_number')
             ->paginate($data['per_page'] ?? 25);
+        if ($siteId !== null) {
+            $this->stock->loadReserved($parts->getCollection(), $siteId);
+        }
 
         return response()->json([
             'message' => 'Spare parts retrieved successfully',
             'data' => $parts->getCollection()->map(fn (SparePart $part) => $this->row($part))->values(),
-            'pagination' => [
-                'current_page' => $parts->currentPage(),
-                'last_page' => $parts->lastPage(),
-                'per_page' => $parts->perPage(),
-                'total' => $parts->total(),
-            ],
+            'pagination' => PageMeta::of($parts),
+            'meta' => PageMeta::of($parts),
         ]);
     }
 
@@ -102,20 +122,62 @@ class SparePartCatalogController extends Controller
     {
         $data = $request->validate([
             'site_id' => ['required', 'integer'],
-            'quantity_on_hand' => ['present', 'nullable', 'numeric', 'min:0', 'max:9999999999'],
-            'min_stock' => ['present', 'nullable', 'numeric', 'min:0', 'max:9999999999'],
+            // Only what is sent is changed, so a new minimum never touches the number on hand.
+            'quantity_on_hand' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999999999'],
+            'min_stock' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999999999'],
+            'location' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'reason' => ['nullable', 'string', 'max:255'],
         ]);
         $part = $this->part($request, $id);
-        $siteId = (int) $data['site_id'];
-        Gate::authorize('access-site', $siteId);
-        abort_if((int) Site::query()->whereKey($siteId)->value('company_id') !== (int) $part->company_id, 422, 'The site is not in the part\'s company.');
+        $siteId = $this->siteOf($part, $data['site_id']);
+        $reason = trim((string) ($data['reason'] ?? ''));
+        if ($reason === '' && array_key_exists('quantity_on_hand', $data)) {
+            $now = SparePartStock::query()->where(['spare_part_id' => $part->id, 'site_id' => $siteId])->value('quantity_on_hand');
+            $counted = $data['quantity_on_hand'] === null ? null : round((float) $data['quantity_on_hand'], 2);
+            if ($now !== null && $now !== $counted) {
+                throw ValidationException::withMessages(['reason' => 'Say why the number changed. It is kept in the part\'s history.']);
+            }
+        }
 
-        $this->catalog->saveStock($part, $siteId, $data, $request->user()->id, true);
+        $this->catalog->saveStock($part, $siteId, $data, $request->user()->id, true, reason: $reason ?: null);
 
-        return response()->json(['message' => 'Stock saved', 'data' => $this->row($part->load([
-            'stocks' => fn ($q) => $q->where('site_id', $siteId),
-            'supplierLinks.supplier:id,name',
-        ])->loadCount(self::machineCount()))]);
+        return $this->stockAnswer($part, $siteId, 'Stock saved');
+    }
+
+    public function receive(Request $request, string $id): JsonResponse
+    {
+        $data = $request->validate([
+            'site_id' => ['required', 'integer'],
+            'quantity' => ['required', 'numeric', 'min:0.01', 'max:9999999999'],
+            'reference' => ['nullable', 'string', 'max:100'],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+        $part = $this->part($request, $id);
+        $siteId = $this->siteOf($part, $data['site_id']);
+        $this->stock->receive($part, $siteId, (float) $data['quantity'], $data['reference'] ?? null, $data['reason'] ?? null, $request->user()->id);
+
+        return $this->stockAnswer($part, $siteId, 'Parts received');
+    }
+
+    public function movements(Request $request, string $id): JsonResponse
+    {
+        $data = $request->validate([
+            'site_id' => ['required', 'integer'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+        $part = $this->part($request, $id);
+        $siteId = $this->siteOf($part, $data['site_id']);
+        $page = SparePartMovement::query()
+            ->where(['spare_part_id' => $part->id, 'site_id' => $siteId])
+            ->with(['createdByUser', 'workOrderPart.workOrder:id,wo_number,work_order_type'])
+            ->orderByDesc('id')
+            ->paginate($data['per_page'] ?? 25);
+
+        return response()->json([
+            'message' => 'Stock history retrieved successfully',
+            'data' => SparePartMovementResource::collection($page->getCollection()),
+            'meta' => PageMeta::of($page),
+        ]);
     }
 
     public function saveSupplier(SaveSparePartSupplierRequest $request, string $id): JsonResponse
@@ -185,6 +247,27 @@ class SparePartCatalogController extends Controller
         ]]);
     }
 
+    /** The site, when the user may use it and it is in the part's company. */
+    private function siteOf(SparePart $part, mixed $id): int
+    {
+        $siteId = (int) $id;
+        Gate::authorize('access-site', $siteId);
+        abort_if((int) Site::query()->whereKey($siteId)->value('company_id') !== (int) $part->company_id, 422, 'The site is not in the part\'s company.');
+
+        return $siteId;
+    }
+
+    private function stockAnswer(SparePart $part, int $siteId, string $message): JsonResponse
+    {
+        $part->load([
+            'stocks' => fn ($q) => $q->where('site_id', $siteId),
+            'supplierLinks.supplier:id,name',
+        ])->loadCount(self::machineCount());
+        $this->stock->loadReserved([$part], $siteId);
+
+        return response()->json(['message' => $message, 'data' => $this->row($part)]);
+    }
+
     private function part(Request $request, string $id): SparePart
     {
         $part = SparePart::query()->find($id);
@@ -206,8 +289,6 @@ class SparePartCatalogController extends Controller
      */
     private function row(SparePart $part): array
     {
-        $stock = $part->relationLoaded('stocks') ? $part->stocks->first() : null;
-
         return [
             'id' => $part->id,
             'maker' => $part->maker,
@@ -218,12 +299,7 @@ class SparePartCatalogController extends Controller
             'spare_class' => $part->spare_class,
             'unit' => $part->unit,
             'machines_count' => (int) ($part->machines_count ?? 0),
-            'stock' => [
-                'quantity_on_hand' => $stock?->quantity_on_hand !== null ? (float) $stock->quantity_on_hand : null,
-                'min_stock' => $stock?->min_stock !== null ? (float) $stock->min_stock : null,
-                'below_min' => $stock?->isBelowMinimum() ?? false,
-                'is_test_data' => (bool) ($stock?->is_test_data ?? false),
-            ],
+            'stock' => StockService::present($part),
             'suppliers' => $part->relationLoaded('supplierLinks') ? $part->supplierLinks->map(fn ($link) => [
                 'id' => $link->supplier_id,
                 'name' => $link->supplier?->name,

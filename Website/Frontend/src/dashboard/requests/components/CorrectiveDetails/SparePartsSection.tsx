@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/core/utils/dateTime";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import { Heading, Table, Text, VStack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
@@ -40,7 +41,7 @@ export const SparePartsSection = ({ request }: SparePartsSectionProps) => {
                   <Table.Cell>{part.quantity}</Table.Cell>
                   <Table.Cell>{part.requestedByUser?.full_name}</Table.Cell>
                   <Table.Cell>
-                    {new Date(part.created_at).toLocaleDateString()}
+                    {formatDateTime(part.created_at, "YYYY-MM-DD")}
                   </Table.Cell>
                 </Table.Row>
               ))}

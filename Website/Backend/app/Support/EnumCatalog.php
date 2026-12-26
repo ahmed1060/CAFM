@@ -25,6 +25,7 @@ use App\Enums\SiteDomainEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\SiteTypeEnum;
 use App\Enums\SparePartClassEnum;
+use App\Enums\StockMovementTypeEnum;
 use App\Enums\UnitStatusEnum;
 use App\Enums\UserStatusEnum;
 use App\Enums\WorkingHoursTypeEnum;
@@ -63,6 +64,7 @@ class EnumCatalog
         'ppm_plan_status' => PpmPlanStatusEnum::class,
         'safety_category' => SafetyCategoryEnum::class,
         'service_class' => ServiceClassEnum::class,
+        'stock_movement_type' => StockMovementTypeEnum::class,
         'service_type' => ServiceTypeEnum::class,
         'site_domain' => SiteDomainEnum::class,
         'site_status' => SiteStatusEnum::class,

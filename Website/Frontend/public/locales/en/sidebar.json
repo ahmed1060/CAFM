@@ -4,7 +4,7 @@
   "clients": "Clients",
   "sites": "Sites",
   "assets": "Assets",
-  "open_ppms": "Open PPMS",
+  "open_ppms": "Open PPMs",
   "ppm": "PPM",
   "safety": "Safety",
   "corrective_requests": "Corrective Requests",
@@ -13,5 +13,6 @@
   "settings": "Settings",
   "onboarding": "Onboarding",
   "logout": "Logout",
-  "parts_catalog": "Spare parts"
+  "parts_catalog": "Spare parts",
+  "warehouse": "Warehouse"
 }

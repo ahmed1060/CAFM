@@ -14,7 +14,7 @@ import { LuClipboardList } from "react-icons/lu";
 import { Link, useParams } from "react-router";
 import AssetsStatus from "../components/AssetsStatus";
 import { ProgressBar } from "./MachineCounterCard";
-import { STATE_COLOR, type PpmState, formatDate, formatHours, intervalText, nameOf } from "./industrialFormat";
+import { STATE_COLOR, type PpmState, formatDate, formatHours, hoursText, intervalText, nameOf } from "./industrialFormat";
 import { useGetLineStatus, useRecordRound } from "./meterReadings.hooks";
 
 type RowResult = { ok: boolean; error?: string };
@@ -137,7 +137,7 @@ export default function LineDashboard() {
                       </Table.Cell>
                       <Table.Cell>{m.status ? <AssetsStatus status={m.status} /> : "—"}</Table.Cell>
                       <Table.Cell whiteSpace="nowrap">
-                        <Text fontWeight="medium">{m.current_hours !== null ? `${formatHours(m.current_hours)} h` : "—"}</Text>
+                        <Text fontWeight="medium">{m.current_hours !== null ? hoursText(t, m.current_hours) : "—"}</Text>
                         <Text fontSize="xs" color="gray.500">{formatDate(m.last_read_at)}</Text>
                       </Table.Cell>
                       {roundMode && (
@@ -159,7 +159,7 @@ export default function LineDashboard() {
                         {p ? (
                           <VStack alignItems="stretch" gap={1}>
                             <HStack justify="space-between" gap={2}>
-                              <Text fontSize="sm">{p.plan.plan_number} · {intervalText(t, p)}</Text>
+                              <Text fontSize="sm"><bdi>{p.plan.plan_number}</bdi> · <bdi>{intervalText(t, p)}</bdi></Text>
                               <Badge size="sm" colorPalette={STATE_COLOR[p.state as PpmState]}>{t(`industrial.counter.states.${p.state}`)}</Badge>
                             </HStack>
                             <ProgressBar progress={p.progress} state={p.state as PpmState} />

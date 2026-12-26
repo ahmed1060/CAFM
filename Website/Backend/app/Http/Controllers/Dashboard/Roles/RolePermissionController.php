@@ -39,7 +39,9 @@ class RolePermissionController extends Controller
      */
     public function index()
     {
-        $permissions = Permission::query()->where('guard_name', 'web')->orderBy('name')->get();
+        $permissions = Permission::query()->where('guard_name', 'web')
+            ->whereNotIn('name', PermissionEnum::withoutEffect())
+            ->orderBy('name')->get();
 
         return PermissionDefinitionResource::collection($permissions);
     }
@@ -57,6 +59,7 @@ class RolePermissionController extends Controller
 
         $permissions = $roleModel->permissions
             ->where('guard_name', 'web')
+            ->whereNotIn('name', PermissionEnum::withoutEffect())
             ->sortBy('name')
             ->values();
 
@@ -91,7 +94,11 @@ class RolePermissionController extends Controller
             return $this->showMessage('Invalid role.', 422);
         }
 
-        $names = array_values(array_unique($request->validated('permission_names')));
+        // The screen does not show the names without effect, so saving it must not take them away.
+        $names = array_values(array_unique([
+            ...$request->validated('permission_names'),
+            ...$roleModel->permissions->pluck('name')->intersect(PermissionEnum::withoutEffect())->all(),
+        ]));
 
         $permissionModels = Permission::query()
             ->where('guard_name', 'web')
