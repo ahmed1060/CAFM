@@ -80,7 +80,7 @@ Phase 1 is developed and tested in Codex cloud (decision P7), and Codex runs the
 1. Codex finishes the stage, completes that stage's section of `docs/v2/DEV-SERVER-TEST.md` (deploy notes and checks), writes "Stage N ready for the dev-server test" in `PHASE-1-LOG.md`, and stops.
 2. You run "Every deploy" (backup first, deploy `v2`, migrations, cache and worker restarts, web build, rollback plan), then the stage's deploy notes, its checks and the smoke test per role.
 3. You record problems under "Dev-server test results" in the log, and Codex fixes them as `Stage N fix: ...`, each with a test.
-4. When everything passes, you write "Stage N passed" under "Stage sign-off", and Codex moves on to the next stage.
+4. When everything passes, Arafa or Moez signs the stage as "passed" under "Stage sign-off" (decision P10), and Codex moves on to the next stage.
 
 Stage 4 (departments) changes existing data, so its backup matters most. At the end, P1-43 runs a full regression and rehearses the whole upgrade from your first backup. The mobile app's internal build (debug, or `--dart-define=TAMEER_INTERNAL_ANDROID=true`) already points to the development server.
 
