@@ -136,9 +136,18 @@ class CorrectiveDepartmentIntegrityTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors('department_id');
 
+        // On hold with nobody on it (CC-28): not even to another of the supervisor's own departments.
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPERVISOR, [$this->maintenance->id, $this->cleaning->id]));
+        $this->putJson("/api/v1/corrective-work-orders/{$held->id}", ['department_id' => $this->cleaning->id])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('department_id');
+
         $technician = $this->makeUser(UserRoleEnum::TECHNICIAN, [$this->maintenance->id]);
         $assigned = $this->makeOrder(['status' => WorkOrderStatusEnum::ASSIGNED, 'assigned_to' => $technician->id]);
         Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPER_ADMIN));
+        $this->putJson("/api/v1/corrective-work-orders/{$held->id}", ['department_id' => $this->cleaning->id])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('department_id');
         $this->putJson("/api/v1/corrective-work-orders/{$assigned->id}", ['department_id' => $this->cleaning->id])
             ->assertForbidden();
 

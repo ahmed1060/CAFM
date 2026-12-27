@@ -124,11 +124,11 @@ class UpdateCorrectiveWorkOrderRequest extends FormRequest
     }
 
     /**
-     * P1-29 (WO-04b, FRM-26): a department-scoped user (company admin, supervisor) may only move
-     * a request into one of their own departments, and only users who hold
-     * corrective_requests.change_priority may change the priority.
-     * CC-25: while the request is still waiting for a technician it may go to any department
-     * the site offers, so a request raised to the wrong department reaches the right one.
+     * P1-29 (WO-04b, FRM-26): only users who hold corrective_requests.change_priority may
+     * change the priority.
+     * CC-25: while the request is still waiting for assignment it may go to any department the
+     * site offers, so a request raised to the wrong department reaches the right one. After that
+     * nobody changes it, also when its technician was taken off while it was on hold (CC-28).
      */
     private function validateDepartmentAndPriority(Validator $validator): void
     {
@@ -140,9 +140,8 @@ class UpdateCorrectiveWorkOrderRequest extends FormRequest
 
         if ($this->filled('department_id') && (int) $this->input('department_id') !== (int) $order->department_id
             && (int) $order->status !== WorkOrderStatusEnum::SUBMITTED
-            && CorrectiveWorkOrderDepartmentScope::mustScopeByDepartment($user)
-            && ! in_array((int) $this->input('department_id'), $user->getAssignedDepartmentIds(), true)) {
-            $validator->errors()->add('department_id', 'You can only move a request to one of your own departments.');
+            && $order->assigned_to === null) { // With a technician, the controller refuses any edit.
+            $validator->errors()->add('department_id', 'The department can only be changed while the request waits for assignment.');
         }
 
         // P1-30 (D2): moving a request to another company's site needs a department of that company.
