@@ -18,11 +18,14 @@ class PpmPlanTemplateExport
 
     private const CHECKLISTS_VALIDATION_MAX_ROWS = 5000;
 
-    public function build(): string
+    /**
+     * @param  list<int>|null  $allowedSiteIds  The sites whose checklists are listed; null for all of them.
+     */
+    public function build(?array $allowedSiteIds = null): string
     {
         $spreadsheet = new Spreadsheet();
         $this->buildPpmPlansSheet($spreadsheet->getActiveSheet());
-        $this->buildChecklistsSheet($spreadsheet);
+        $this->buildChecklistsSheet($spreadsheet, $allowedSiteIds);
         $this->buildOptionsSheet($spreadsheet);
 
         $tempPath = storage_path('app/temp/ppm_plans_template_' . uniqid() . '.xlsx');
@@ -67,7 +70,7 @@ class PpmPlanTemplateExport
         $this->addServiceClassValidation($sheet);
     }
 
-    private function buildChecklistsSheet(Spreadsheet $spreadsheet): void
+    private function buildChecklistsSheet(Spreadsheet $spreadsheet, ?array $allowedSiteIds): void
     {
         $sheet = $spreadsheet->addSheet(new \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet($spreadsheet, 'Checklists'));
 
@@ -77,7 +80,10 @@ class PpmPlanTemplateExport
         $sheet->setCellValue('D1', 'Display (ID - EN | AR)');
         $sheet->getStyle('A1:D1')->getFont()->setBold(true);
 
-        $checklists = Checklist::query()->orderBy('id')->get();
+        $checklists = Checklist::query()
+            ->when($allowedSiteIds !== null, fn ($query) => $query->whereHas('sites', fn ($sites) => $sites->whereIn('sites.id', $allowedSiteIds)))
+            ->orderBy('id')
+            ->get();
         $row = 2;
         foreach ($checklists as $checklist) {
             $translations = $checklist->getTranslations('name');
