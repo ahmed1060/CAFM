@@ -69,6 +69,7 @@
     "contact_support": "Contact Support"
   },
   "actions": {
+    "show_password": "Show or hide the password",
     "prev": "Previous",
     "next": "Next",
     "submit": "Submit",

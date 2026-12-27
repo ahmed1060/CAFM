@@ -69,6 +69,7 @@
     "contact_support": "اتصل بالدعم"
   },
   "actions": {
+    "show_password": "إظهار كلمة المرور أو إخفاؤها",
     "prev": "السابق",
     "next": "التالي",
     "submit": "إرسال",

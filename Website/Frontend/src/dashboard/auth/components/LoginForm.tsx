@@ -96,7 +96,7 @@ const LoginForm = () => {
             {t("login.submit")}
           </Button>
           <ChakraLink asChild alignSelf="center" fontSize="sm" color="brand.700">
-            <Link to="/forgot-password">Forgot your password?</Link>
+            <Link to="/forgot-password">{t("forgot.title")}</Link>
           </ChakraLink>
         </Stack>
       </form>
