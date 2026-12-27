@@ -4,6 +4,8 @@ import type {
   LoginVariables,
   UpdateProfileVariables,
   ChangePasswordVariables,
+  ForgotPasswordVariables,
+  ResetPasswordVariables,
   UserResponse,
   User,
 } from "../types/auth.types";
@@ -36,6 +38,21 @@ class AuthApi extends HttpClient {
       "/change-password",
       variables,
     );
+  }
+
+  // The two password pages say the result themselves, in the reader's language: no toasts.
+  async forgotPassword(variables: ForgotPasswordVariables) {
+    return this.post<ForgotPasswordVariables, unknown>("/forgot-password", variables, {
+      quiet: true,
+      quietErrors: true,
+    });
+  }
+
+  async resetPassword(variables: ResetPasswordVariables) {
+    return this.post<ResetPasswordVariables, unknown>("/reset-password", variables, {
+      quiet: true,
+      quietErrors: true,
+    });
   }
 }
 

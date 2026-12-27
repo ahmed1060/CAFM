@@ -137,7 +137,39 @@ class AppNotifications {
   /// A tapped notification opens the notifications list, when someone is signed in
   /// (P1-21, MOB-09). The backend's push carries only a title and a body, no record to
   /// open; P1-35 adds per-kind screens.
+  ///
+  /// A tap that starts the app arrives while the splash is up, and leaving the splash replaces
+  /// every page: the list opened then was lost. It waits for [splashLeft].
   static void openFromNotification() {
+    if (!_splashLeft) {
+      _openAfterSplash = true;
+      return;
+    }
+    openList();
+  }
+
+  static bool _splashLeft = false;
+  static bool _openAfterSplash = false;
+
+  /// The splash has put its next page in place; opens the list if a tap was waiting.
+  static void splashLeft() {
+    _splashLeft = true;
+    if (!_openAfterSplash) return;
+    _openAfterSplash = false;
+    openList();
+  }
+
+  @visibleForTesting
+  static void Function() openList = _openNotificationsList;
+
+  @visibleForTesting
+  static void resetForTesting() {
+    _splashLeft = false;
+    _openAfterSplash = false;
+    openList = _openNotificationsList;
+  }
+
+  static void _openNotificationsList() {
     try {
       if (getIt<LocalGateway>().getToken().isEmpty) return;
       getIt<AppRouter>().push(const NotificationsRoute());

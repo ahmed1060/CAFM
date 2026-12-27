@@ -61,6 +61,7 @@ export default function QrCodeModal({
       <Button
         variant={children ? "plain" : "outline"}
         size={children ? "md" : "sm"}
+        aria-label={children ? t("details.qr_code.view_qr") : undefined}
         onClick={() => setOpen(true)}
       >
         {children ? (

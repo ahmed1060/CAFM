@@ -1,26 +1,16 @@
 {
-  "header": {
-    "title": "System Settings",
-    "description": "Configure categories and asset classification hierarchy"
-  },
-  "overview": {
-    "total_categories": "Total Categories",
-    "total_subcategories": "Total Subcategories",
-    "total_types": "Total Types",
-    "total_departments": "Total Departments"
-  },
   "actions": {
     "add_category": "Add Category",
     "add_subcategory": "Add Subcategory",
     "add_type": "Add Type",
     "add_department": "Add Department",
-    "add_task_group": "Add Task Group",
     "export_bulk_data": "Export Bulk Data",
     "preparing_export": "Preparing your export...",
     "processing_export": "Processing export...",
     "export_completed": "Export downloaded successfully.",
     "export_failed": "Export failed. Please try again.",
-    "export_timeout": "Export timed out. Please try again."
+    "export_timeout": "Export timed out. Please try again.",
+    "add_task_group": "Add Task Group"
   },
   "export": {
     "estimated_time": "Est. time: ~{{time}}",
@@ -29,14 +19,14 @@
     "cancel": "Cancel export"
   },
   "hierarchy": {
-    "title": "Asset Hierarchy",
-    "description": "Manage your asset categories, subcategories and types",
+    "description": "How assets are classified: category, sub category, type. One list for the whole system; each site ticks what it uses in its settings.",
     "subcategories": "subcategories",
-    "types": "types"
+    "types": "types",
+    "search": "Search categories, sub categories and types",
+    "empty": "No categories yet. Add the first one.",
+    "goes_under": "Goes under: {{path}}"
   },
   "departments": {
-    "title": "User Departments",
-    "user": "User",
     "users": "Users",
     "name_en": "Department Name English",
     "name_ar": "Department Name Arabic",
@@ -48,33 +38,43 @@
       "class_hard": "Hard (works on assets)",
       "class_soft": "Soft (services)",
       "active": "Active",
-      "categories": "Categories",
-      "add_category": "Add category",
-      "remove_category": "Remove category",
+      "categories": "Request categories",
+      "add_category": "Add request category",
+      "remove_category": "Remove request category",
       "class_none": "Not set",
       "code_hint": "Optional, up to 20 characters, unique in the company.",
       "company": "Company",
       "company_required": "Pick the company this department belongs to",
       "company_placeholder": "Select a company...",
-      "categories_hint": "A request picks one of the active categories after its department.",
-      "category_en": "Category in English",
-      "category_ar": "Category in Arabic",
-      "category_both_names": "Enter the category in both English and Arabic"
+      "categories_hint": "What a person picks after this department when they send a request, like \"Plumbing\" or \"Air conditioning\". Only the active ones are offered.",
+      "category_en": "Request category in English",
+      "category_ar": "Request category in Arabic",
+      "category_both_names": "Enter the request category in both English and Arabic"
     },
     "page_title": "Departments",
-    "page_description": "The departments of your company, with their codes and categories.",
+    "page_description": "Who does the work. Each department belongs to a company, has its own request categories, and is offered at the sites that ticked it in their settings.",
     "add_description": "Add a department to a company. Every site of that company offers it at first; you can untick it in a site's settings.",
     "edit_title": "Edit department",
-    "edit_description": "Change the department's name, code, class and categories.",
+    "edit_description": "Change the department's name, code, class and request categories.",
     "save": "Save department",
     "inactive": "Inactive",
-    "delete_title": "Delete Department"
+    "delete_title": "Delete department",
+    "search": "Search by name or code",
+    "all_companies": "All companies",
+    "empty": "No departments yet.",
+    "columns": {
+      "name": "Department",
+      "sites": "Offered at (sites)"
+    },
+    "no_site": "No site",
+    "class_short": {
+      "soft": "Soft",
+      "hard": "Hard"
+    }
   },
   "task_groups": {
-    "title": "Checklist Task Groups",
     "description": "Organize checklist tasks into structured groups and define their sequence order.",
     "group": "Group",
-    "groups": "Groups",
     "tasks": "tasks",
     "name_en": "Group Name (English)",
     "name_ar": "Group Name (Arabic)",
@@ -82,14 +82,15 @@
     "placeholder_en": "e.g. Safety Checks",
     "placeholder_ar": "مثال: فحوصات السلامة",
     "placeholder_order": "e.g. 1",
-    "empty_title": "No task groups found",
     "empty_desc": "Create your first task group to organize tasks in checklists.",
     "create_button": "Add Task Group",
     "details_title": "Task Group Details",
     "edit_title": "Edit Task Group",
     "delete_title": "Delete Task Group",
     "delete_confirmation": "Are you sure you want to delete \"{{name}}\"? Tasks in this group will not be deleted, but will have their group unassigned.",
-    "tasks_count": "Assigned Tasks"
+    "tasks_count": "Assigned Tasks",
+    "search": "Search task groups",
+    "tasks_column": "Tasks"
   },
   "forms": {
     "category": {
@@ -109,7 +110,6 @@
       "name_ar": "Subcategory Name Arabic",
       "placeholder_en": "Enter Subcategory Name in English",
       "placeholder_ar": "Enter Subcategory Name in Arabic",
-      "select_category": "Select Category",
       "edit_title": "Edit Subcategory",
       "edit_description": "Update subcategory classification details."
     },
@@ -120,8 +120,6 @@
       "name_ar": "Type Name Arabic",
       "placeholder_en": "Enter Type Name in English",
       "placeholder_ar": "Enter Type Name in Arabic",
-      "select_category": "Select Category",
-      "select_subcategory": "Select Subcategory",
       "edit_title": "Edit Type",
       "edit_description": "Update type classification details."
     },
@@ -163,7 +161,8 @@
   },
   "tabs": {
     "general": "General Settings",
-    "configuration": "System Configuration",
+    "asset_categories": "Asset Categories",
+    "task_groups": "Checklist Task Groups",
     "departments": "Departments"
   },
   "password": {
@@ -216,5 +215,8 @@
   "page": {
     "description": "Configure global system settings and preferences",
     "title": "Settings"
+  },
+  "list": {
+    "no_match": "Nothing matches \"{{search}}\"."
   }
 }

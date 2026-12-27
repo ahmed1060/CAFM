@@ -87,6 +87,10 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-27](#cc-27) | Each site has its own list of asset categories | 24 Dec 2026 | 🟢 |
 | [CC-28](#cc-28) | Work whose technician is no longer available | 24 Dec 2026 | 🟢 |
 | [CC-29](#cc-29) | What the mobile app shows an admin and a client | 24 Dec 2026 | 🟢 |
+| [CC-30](#cc-30) | A department or checklist in use can't be deleted | 25 Dec 2026 | 🟢 |
+| [CC-31](#cc-31) | What "Completed Corrective" counts | 25 Dec 2026 | 🟢 |
+| [CC-32](#cc-32) | A user's departments follow their sites; a supervisor's team follows their departments | 27 Dec 2026 | 🟢 |
+| [CC-33](#cc-33) | One settings tab for each subject; a department's categories are "request categories" | 27 Dec 2026 | 🟢 |
 
 ---
 
@@ -415,7 +419,7 @@ Technician: hold ─> On hold ─> the department's supervisors are notified
 
 - While a request waits for assignment, it can go to **any** department its site offers, not only the user's own. Whoever moves it out of their departments stops seeing it (CC-10).
 - The new department's supervisors and company admins get a notice. The SLA is worked out again from when the request was raised (CC-11).
-- Once a technician is assigned, the department doesn't change.
+- Once a technician is assigned, the department doesn't change. That holds too when the technician was taken off while the request was on hold (CC-28): give it a new technician instead (25 Dec 2026; before, the server still let it move between the user's own departments).
 - Finished work given to a different technician counts as open again: its completion time is cleared, as with the same technician. The technician taken off is told.
 - The technician page lists the technicians of the request's own department. The current one is marked and can't be chosen.
 
@@ -430,7 +434,7 @@ Pending review ─ same technician, with a reason ─> Reassigned
 
 **Where.** `UpdateCorrectiveWorkOrderRequest`, `CorrectiveWorkOrderService` (`update`, `applyAssign`), `WorkOrderNotifier::movedToDepartment()`. Web: `ChangeDepartmentDialog.tsx`, `CorrectiveDetails.tsx`, `CorrectiveAssign.tsx`. Tests: `CorrectiveDepartmentIntegrityTest`, `WorkOrderTransitionsTest`.
 
-**Going back.** Remove the status check in `UpdateCorrectiveWorkOrderRequest::validateDepartmentAndPriority()`, and supervisors and admins are limited to their own departments again.
+**Going back.** In `UpdateCorrectiveWorkOrderRequest::validateDepartmentAndPriority()`, replace the status check with one that limits supervisors and admins to their own departments.
 
 <a id="cc-26"></a>
 ## CC-26 · A required drop-down with one choice fills itself
@@ -523,7 +527,7 @@ Only the super admin sees the archive, restores, or deletes for good. A company 
 
 **Before.** One tree of Category → Sub Category → Type for the whole system. Every site saw all of it, in every form and Excel template.
 
-**Now.** The tree is still one, kept by the super admin in System Configuration. Each site **ticks the part it uses**, in **Site Settings → "Asset categories used"**, the same idea as the departments a site offers.
+**Now.** The tree is still one, kept by the super admin in Settings → Asset Categories (System Configuration before CC-33). Each site **ticks the part it uses**, in **Site Settings → "Asset categories used"**, the same idea as the departments a site offers.
 
 - **Every site starts with the whole tree.** Nothing changes for a site until someone edits its list. A new site also starts with all of it.
 - Ticking a row ticks what is under it and what is above it. Unticking takes off what is under it.
@@ -678,3 +682,91 @@ Branch ─> pull request into v2 ─> checks (CI) ─> review and merge ─> dep
 **Where.** `Mobile App/lib/features/main/main_page.dart` (the tabs per role), the pages named in the PR 102 row of `PHASE-1-LOG.md`. The old admin pages stay in the code, unreachable, until they are built with real data. Commit d78539e. Test: `dev_server_fixes_test.dart`.
 
 **Going back.** Put the routes back in `main_page.dart` and build the app again. Not advised while the pages hold made-up data.
+
+---
+
+<a id="cc-30"></a>
+## CC-30 · A department or checklist in use can't be deleted
+
+**Changed** 25 Dec 2026, found by the web checks on the laptop (step 1.4). 🟢 Server only.
+
+**Before.** Delete removed a department even with open work orders and running PPM plans, and a checklist that PPM plans still used. The department's people lost sight of that work, and the plan went on making work orders without the checklist's tasks.
+
+**Now.** The delete is refused, and the message says what still uses it:
+
+| Delete | Refused while there are | Not counted |
+|---|---|---|
+| A department | Work orders that aren't closed, or PPM plans that aren't completed | Closed work orders, completed or deleted plans |
+| A checklist | PPM plans that aren't completed | Completed or deleted plans |
+
+A company admin still deletes the departments they don't need (decision D2): close or move the work first.
+
+**Why.** Asset categories already work this way (INT-03); these two were missed.
+
+**Where.** `DepartmentService::delete`, `ChecklistService::delete`. Tests: `DepartmentCompanyTest`, `ChecklistSitesTest`.
+
+**Going back.** Remove the two `delete` methods. Nothing in the database changes.
+
+---
+
+<a id="cc-31"></a>
+## CC-31 · What "Completed Corrective" counts
+
+**Changed** 25 Dec 2026, by Moez's decision. 🟢 Server only; the web and the mobile app show the server's number.
+
+**Before.** The dashboard card counted every corrective request whose work was finished, also the ones still waiting for review. Those were counted in "Open Corrective" at the same time.
+
+**Now.** Only **Closed** requests, by the date the work was finished, as the card's own text says ("This is closed Corrective"). Its list holds the same rows. A request in Pending review is open until someone closes it.
+
+**Where.** `DashboardCardService` (`summary`, `completedDetailsQuery`). Test: `DashboardCardsTest`.
+
+**Going back.** Remove the two status conditions. Nothing in the database changes.
+
+---
+
+<a id="cc-32"></a>
+## CC-32 · A user's departments follow their sites; a supervisor's team follows their departments
+
+**Changed** 27 Dec 2026, by Arafa's decision. 🟢 No rows change.
+
+**Before.** The user form listed every department, whatever site was chosen, and saved one department for a technician or a supervisor: saving someone who had two took one away. The server only checked that the department belonged to the right company, and only when the departments were sent. A supervisor's team was every technician of the site, in any department.
+
+**Now.**
+
+| Who | Departments they can have |
+|---|---|
+| Company admin | The active departments of their company |
+| Everyone else | The active departments offered at one or more of their sites. Several are allowed |
+
+- Changing the sites takes off, in the form, a department the new sites don't offer. The server refuses one that is sent, and refuses a move that would leave one behind.
+- A department the user already has never blocks an edit that leaves the sites as they are, also when the site stopped offering it later.
+- A supervisor's team is the technicians of the site who share one of the supervisor's departments, and only the work of those departments is counted. A supervisor with no department has no team.
+
+**Why.** Requests and plans already follow the departments a site offers (D1a) and the departments a person works in (D2). The user form and the team did not, so people were given departments their site doesn't have and saw other departments' technicians.
+
+**Where.** `StaffDepartments::siteProblem` and `siteProblemFor`, `SupervisorHomeController::teamQuery`; on the web `departmentsForUser.ts`. Tests: `DepartmentCompanyTest`, `TechnicianDepartmentsTest`, `departmentsForUser.test.ts`.
+
+**Going back.** Remove the `siteProblem` calls from the three user requests, and use `techniciansOnSiteQuery` again in the controller. Nothing in the database changes.
+
+## CC-33 · One settings tab for each subject; a department's categories are "request categories"
+
+**Changed** 27 Dec 2026, by Arafa's and Moez's decision. 🟢 No rows and no permissions change.
+
+**Before.** "System Configuration" held asset categories, checklist task groups and four number cards on one page, with small scrolling lists and the same add button twice. "Departments" listed all the companies' departments together. "Category" meant two things: what an asset is, and what a request is about.
+
+**Now.**
+
+| Tab | What it holds | Permission |
+|---|---|---|
+| Asset Categories | One tree (category, sub category, type) with a search in both languages. A new row is added from the row it goes under | `settings.configuration` |
+| Checklist Task Groups | The groups by their order, with a search | `settings.configuration` |
+| Departments | A table under each company: code, class, request categories, users, and how many sites offer it | `departments.view_list` |
+
+- A department's categories are called **request categories** in settings, in the corrective request and in the PPM plan form. Asset categories keep their name.
+- The old address `/settings/configuration` opens Asset Categories.
+
+**Why.** People got lost between the two tabs, and mixed up the two kinds of category.
+
+**Where.** `dashboard/settings/pages`, `components/AssetCategories`, `components/DepartmentsList`, `components/TaskGroups`. `GET /departments` rows now carry `categories`. Tests: `categoryNodes.test.ts`, `departmentGroups.test.ts`, `DepartmentCompanyTest`.
+
+**Going back.** Revert the pull request. Nothing in the database changes.

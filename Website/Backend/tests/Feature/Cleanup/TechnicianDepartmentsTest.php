@@ -144,6 +144,47 @@ class TechnicianDepartmentsTest extends TestCase
         $this->assertSame($this->expectedDepartments(), $row['departments']);
     }
 
+    public function test_the_team_is_the_supervisors_own_departments_with_their_work_only(): void
+    {
+        // The set-up technician works in Maintenance and Cleaning; this one only in Maintenance.
+        $mechanic = $this->makeUser(UserRoleEnum::TECHNICIAN, [$this->maintenance->id]);
+        $closed = ['status' => WorkOrderStatusEnum::CLOSED, 'completed_at' => now(), 'target_resolution_at' => now()->addHour()];
+        $this->makeOrder(['assigned_to' => $mechanic->id] + $closed);
+        $this->makeOrder(['assigned_to' => $this->technician->id] + $closed);
+        $this->makeOrder(['assigned_to' => $this->technician->id]);
+        $this->makeOrder(['assigned_to' => $this->technician->id, 'department_id' => $this->cleaning->id] + $closed);
+
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPERVISOR, [$this->cleaning->id]));
+
+        $analytics = $this->getJson('/api/v1/supervisor/analytics')->assertOk();
+        $this->assertSame([$this->technician->id], collect($analytics->json('team'))->pluck('user_id')->all());
+        $this->assertSame(1, $analytics->json('team.0.total_tasks'));
+        $this->assertSame(1, $analytics->json('summary.completed_tasks'));
+
+        $members = $this->getJson('/api/v1/supervisor/members')->assertOk();
+        $this->assertSame([$this->technician->id], collect($members->json('data'))->pluck('id')->all());
+        $this->assertSame(0, $members->json('data.0.active_tasks_count'));
+
+        $dashboard = $this->getJson('/api/v1/supervisor/dashboard')->assertOk();
+        $this->assertSame(1, $dashboard->json('team_overview.total_team'));
+        $this->assertSame([$this->technician->id], collect($dashboard->json('top_performers'))->pluck('user_id')->all());
+        $this->getJson('/api/v1/supervisor/home')->assertOk()->assertJsonPath('team_members_count', 1);
+        $this->getJson('/api/v1/supervisor/profile')->assertOk()->assertJsonPath('performance_stats.team_members_count', 1);
+
+        // The Maintenance supervisor has both, with Maintenance's work only.
+        Sanctum::actingAs($this->supervisor);
+        $team = collect($this->getJson('/api/v1/supervisor/analytics')->assertOk()->json('team'))->pluck('total_tasks', 'user_id');
+        $this->assertEquals([$mechanic->id => 1, $this->technician->id => 1], $team->all());
+    }
+
+    public function test_a_supervisor_with_no_department_has_no_team(): void
+    {
+        Sanctum::actingAs($this->makeUser(UserRoleEnum::SUPERVISOR));
+
+        $this->getJson('/api/v1/supervisor/members')->assertOk()->assertJsonPath('pagination.total', 0);
+        $this->getJson('/api/v1/supervisor/analytics')->assertOk()->assertJsonPath('team', []);
+    }
+
     public function test_the_old_department_is_not_listed_twice(): void
     {
         DB::table('users')->where('id', $this->technician->id)->update(['department_id' => $this->cleaning->id]);

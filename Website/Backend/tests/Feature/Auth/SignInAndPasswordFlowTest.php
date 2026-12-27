@@ -36,6 +36,14 @@ class SignInAndPasswordFlowTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
     }
 
+    /** The emailed link opens a page of the web app; without one it is a "page not found". */
+    public function test_the_emailed_link_opens_a_page_the_web_app_has(): void
+    {
+        $routes = file_get_contents(base_path('../Frontend/src/core/routes/index.tsx'));
+
+        $this->assertStringContainsString('path: "'.config('app.frontend_reset_password_path').'"', $routes);
+    }
+
     public function test_a_technician_signs_in_reads_their_profile_and_signs_out(): void
     {
         $user = $this->technician();

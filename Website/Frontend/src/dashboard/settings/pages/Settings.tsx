@@ -1,6 +1,6 @@
-import { useTranslation } from "react-i18next";
 import TopBar from "@/core/components/layout/pages/Topbar";
 import { Container } from "@chakra-ui/react";
+import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
 import { TabBar } from "../components/TabBar";
 import ExportXLSX from "../components/ExportXLSX";

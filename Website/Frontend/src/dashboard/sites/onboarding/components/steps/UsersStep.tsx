@@ -63,6 +63,7 @@ export default function UsersStep({ onUpdate }: UsersStepProps) {
   const {
     register,
     control,
+    setValue,
     handleSubmit,
     reset,
     formState: { errors },
@@ -85,6 +86,10 @@ export default function UsersStep({ onUpdate }: UsersStepProps) {
         role: user.role,
         active: !!user.status,
         user_id: Number(user.id),
+        company_id: user.company_id,
+        current_site_id: user.current_site_id,
+        site_ids: user.sites?.map((s) => s.id) || [],
+        department_ids: user.department_ids || [],
       });
     }
   }, [userData, reset]);
@@ -229,6 +234,7 @@ export default function UsersStep({ onUpdate }: UsersStepProps) {
             <RoleSelection control={control as any} />
             <CompanyAndSiteAssignment
               control={control as any}
+              setValue={setValue as any}
               errors={errors as any}
             />
             <AccountSettings

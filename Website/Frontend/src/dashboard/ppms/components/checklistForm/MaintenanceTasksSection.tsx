@@ -8,7 +8,7 @@ import type {
 } from "@/dashboard/ppms/types/ppms.types";
 import { useGetTaskGroups } from "@/dashboard/settings/hooks/taskGroupsQueries";
 import type { ChecklistTaskGroup } from "@/dashboard/settings/types/taskGroups.types";
-import AddTaskGroup from "@/dashboard/settings/components/AdditionButtonsBar/AddTaskGroup";
+import AddTaskGroup from "@/dashboard/settings/components/TaskGroups/AddTaskGroup";
 import {
   Badge,
   Box,

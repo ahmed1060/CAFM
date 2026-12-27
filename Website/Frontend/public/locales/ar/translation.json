@@ -354,7 +354,9 @@
     "notifications": "الإشعارات",
     "settings": "الإعدادات",
     "main_menu": "القائمة الرئيسية",
-    "skip_to_content": "الانتقال إلى المحتوى"
+    "skip_to_content": "الانتقال إلى المحتوى",
+    "expand": "فتح",
+    "collapse": "إغلاق"
   },
   "enums": {
     "site_domain": {
@@ -513,7 +515,6 @@
     "ppms": "خطط الصيانة الدورية",
     "ppms_checklist": "قوائم فحص الصيانة الدورية",
     "general_settings": "الإعدادات العامة",
-    "configuration": "إعدادات النظام",
     "departments": "الأقسام",
     "roles": "الأدوار",
     "safety": "السلامة",
@@ -526,6 +527,8 @@
     "reassigned": "أعيد تعيينه",
     "on_hold": "معلّق",
     "closed": "مغلق",
-    "corrective_requests": "الطلبات التصحيحية"
+    "corrective_requests": "الطلبات التصحيحية",
+    "asset_categories": "فئات الأصول",
+    "task_groups": "مجموعات مهام قوائم الفحص"
   }
 }

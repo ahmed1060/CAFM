@@ -17,6 +17,7 @@ use App\Events\NotificationEvent;
 use App\Imports\PpmPlanTemplateImport;
 use App\Listeners\SendCorrectiveWorkOrderCreatedNotifications;
 use App\Models\Asset;
+use App\Models\Checklist;
 use App\Models\Company;
 use App\Models\Department;
 use App\Models\DepartmentCategory;
@@ -158,6 +159,43 @@ class PpmDepartmentTest extends TestCase
         $this->assertStringContainsString('column K', $result['errors'][0]['message']);
         $this->assertSame($this->cleaning->id, (int) PpmPlan::query()->where('plan_number', 'PPM-IMP-1')->value('department_id'));
         $this->assertSame($this->maintenance->id, (int) PpmPlan::query()->where('plan_number', 'PPM-IMP-2')->value('department_id'));
+    }
+
+    public function test_the_import_reports_a_checklist_or_asset_the_site_does_not_have(): void
+    {
+        $actor = $this->makeUser(UserRoleEnum::SUPER_ADMIN, []);
+        $otherSite = Site::query()->create([
+            'company_id' => Company::query()->create(['name' => 'Other', 'type' => CompanyTypeEnum::CORPORATION])->id,
+            'name' => ['en' => 'Other site', 'ar' => 'موقع آخر'],
+            'status' => SiteStatusEnum::ACTIVE,
+        ]);
+        $asset = $this->makeAsset('SN-HERE');
+        $foreignAsset = $this->makeAsset('SN-THERE');
+        // Straight in the table: the app itself never moves an asset to another site.
+        DB::table('assets')->where('id', $foreignAsset->id)->update(['site_id' => $otherSite->id]);
+        $here = $this->makeChecklistAt($asset, $this->site);
+        $there = $this->makeChecklistAt($foreignAsset, $otherSite);
+
+        $row = fn (string $number, string $serial, string $checklists) => [$number, 'Plan', 'خطة', 'Monthly', 'Active', '2026-12-20', $serial, $checklists, '', '', 'cleaning'];
+        $path = $this->importFile([
+            $row('PPM-L-1', 'SN-HERE', (string) $here->id),
+            $row('PPM-L-2', '', "{$here->id},{$there->id}"),
+            $row('PPM-L-3', 'SN-THERE', (string) $here->id),
+            $row('PPM-L-4', 'SN-NOWHERE', '999999'),
+        ]);
+
+        try {
+            $result = app(PpmPlanTemplateImport::class)->import($path, ['site_id' => $this->site->id, 'actor_id' => $actor->id]);
+        } finally {
+            @unlink($path);
+        }
+
+        $this->assertSame([3, 4, 5], array_column($result['errors'], 'row'));
+        $this->assertStringContainsString("Checklist {$there->id} (column H)", $result['errors'][0]['message']);
+        $this->assertStringContainsString('"SN-THERE" (column G)', $result['errors'][1]['message']);
+        $this->assertStringContainsString('column G', $result['errors'][2]['message']);
+        $this->assertStringContainsString('Checklist 999999', $result['errors'][2]['message']);
+        $this->assertSame(['PPM-L-1'], PpmPlan::query()->pluck('plan_number')->all());
     }
 
     public function test_company_admins_and_supervisors_see_only_their_departments_ppm_work(): void
@@ -362,6 +400,14 @@ class PpmDepartmentTest extends TestCase
             'created_by' => User::factory()->create()->id,
             'wo_number' => 'WO-'.Str::upper(Str::random(8)),
         ], $overrides));
+    }
+
+    private function makeChecklistAt(Asset $asset, Site $site): Checklist
+    {
+        $checklist = Checklist::query()->create(['name' => ['en' => 'Checklist', 'ar' => 'قائمة'], 'asset_id' => $asset->id, 'site_id' => $site->id, 'frequency' => FrequencyEnum::MONTHLY]);
+        $checklist->sites()->syncWithoutDetaching([$site->id]);
+
+        return $checklist;
     }
 
     private function makeAsset(string $serial): Asset

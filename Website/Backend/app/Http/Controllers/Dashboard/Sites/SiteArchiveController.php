@@ -32,7 +32,7 @@ class SiteArchiveController extends Controller
         $perPage = min(max((int) $request->query('per_page', 15), 1), 100);
 
         $sites = SiteArchiveService::archivedQuery()
-            ->with('company')
+            ->with(['company', 'archivedBy'])
             ->orderByDesc('archived_at')
             ->paginate($perPage);
 

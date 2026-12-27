@@ -109,6 +109,12 @@ class Site extends Model
         return $this->belongsTo(Company::class);
     }
 
+    /** Who archived the site; a deleted account keeps its name here. */
+    public function archivedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'archived_by')->withTrashed();
+    }
+
     /**
      * Get the users for the site (via current_site_id).
      */

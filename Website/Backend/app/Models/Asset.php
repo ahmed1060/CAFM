@@ -80,11 +80,13 @@ class Asset extends Model
     /**
      * Filterable attributes for BaseQueryBuilder filtering.
      *
+     * `category_id` is not here: it is an exact match, and AssetController filters by the category
+     * with everything under it. Both together left nothing but assets saved on that same level.
+     *
      * @var array
      */
     public $filterable = [
         'site_id',
-        'category_id',
         'last_maintenance_date',
         'asset_domain',
         'industrial_level',

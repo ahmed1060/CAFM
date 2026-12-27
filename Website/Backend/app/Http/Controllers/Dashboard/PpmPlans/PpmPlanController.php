@@ -439,7 +439,7 @@ class PpmPlanController extends Controller
      */
     public function downloadTemplate(): BinaryFileResponse
     {
-        $path = $this->ppmPlanTemplateExport->build();
+        $path = $this->ppmPlanTemplateExport->build(request()->user()->getAllowedSiteIds());
         $filename = 'ppm_plans_template_' . date('Y-m-d') . '.xlsx';
 
         return response()->download($path, $filename, [

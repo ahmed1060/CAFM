@@ -3,7 +3,9 @@
 namespace Tests\Feature\Departments;
 
 use App\Enums\CompanyTypeEnum;
+use App\Enums\FrequencyEnum;
 use App\Enums\MaintenanceCategoryEnum;
+use App\Enums\PpmPlanStatusEnum;
 use App\Enums\ServiceTypeEnum;
 use App\Enums\SiteStatusEnum;
 use App\Enums\UserRoleEnum;
@@ -13,6 +15,7 @@ use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
 use App\Models\Company;
 use App\Models\Department;
+use App\Models\PpmPlan;
 use App\Models\Site;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -156,6 +159,75 @@ class DepartmentCompanyTest extends TestCase
         $this->assertSame([$this->plumbingA->id], $technician->fresh()->getAssignedDepartmentIds());
     }
 
+    public function test_a_users_departments_must_be_offered_at_their_sites(): void
+    {
+        $siteA2 = $this->site($this->companyA);
+        $cleaning = $this->department($this->companyA, 'Cleaning');
+        $this->plumbingA->sites()->sync([$this->siteA->id]);
+        $cleaning->sites()->sync([$this->siteA->id, $siteA2->id]);
+        Sanctum::actingAs($this->member(UserRoleEnum::SUPER_ADMIN, $this->siteA));
+
+        $payload = fn (string $email) => [
+            'first_name' => 'New', 'last_name' => 'Tech', 'email' => $email,
+            'password' => 'test-password', 'role' => UserRoleEnum::TECHNICIAN, 'company_id' => $this->companyA->id,
+        ];
+        $this->postJson('/api/v1/users', $payload('one@example.test') + ['site_ids' => [$siteA2->id], 'department_ids' => [$this->plumbingA->id]])
+            ->assertStatus(422)->assertJsonValidationErrors('department_ids');
+        $id = $this->postJson('/api/v1/users', $payload('two@example.test') + ['site_ids' => [$siteA2->id], 'department_ids' => [$cleaning->id]])
+            ->assertSuccessful()->json('data.id');
+
+        // The edit and the "assign departments" call follow the same rule.
+        $this->putJson("/api/v1/users/{$id}", ['department_ids' => [$cleaning->id, $this->plumbingA->id]])
+            ->assertStatus(422)->assertJsonValidationErrors('department_ids');
+        $this->postJson("/api/v1/users/{$id}/assign-departments", ['department_ids' => [$this->plumbingA->id]])
+            ->assertStatus(422)->assertJsonValidationErrors('department_ids');
+        $this->assertSame([$cleaning->id], User::query()->findOrFail($id)->getAssignedDepartmentIds());
+    }
+
+    public function test_moving_a_user_to_other_sites_checks_the_departments_they_keep(): void
+    {
+        $siteA2 = $this->site($this->companyA);
+        $cleaning = $this->department($this->companyA, 'Cleaning');
+        $this->plumbingA->sites()->sync([$this->siteA->id]);
+        $cleaning->sites()->sync([$this->siteA->id, $siteA2->id]);
+        $technician = $this->member(UserRoleEnum::TECHNICIAN, $this->siteA, [$this->plumbingA->id, $cleaning->id]);
+        Sanctum::actingAs($this->member(UserRoleEnum::SUPER_ADMIN, $this->siteA));
+        $url = "/api/v1/users/{$technician->id}";
+
+        $this->putJson($url, ['site_ids' => [$siteA2->id]])->assertStatus(422)->assertJsonValidationErrors('department_ids');
+        // Another company's site can't be reached with the old company's department.
+        $this->putJson($url, ['company_id' => $this->companyB->id, 'site_ids' => [$this->siteB->id]])
+            ->assertStatus(422)->assertJsonValidationErrors('department_ids');
+        $this->putJson($url, ['site_ids' => [$siteA2->id], 'department_ids' => [$cleaning->id]])->assertOk();
+        $this->assertSame([$cleaning->id], $technician->fresh()->getAssignedDepartmentIds());
+    }
+
+    public function test_a_department_the_site_stopped_offering_does_not_block_other_edits(): void
+    {
+        $technician = $this->member(UserRoleEnum::TECHNICIAN, $this->siteA, [$this->plumbingA->id]);
+        $this->plumbingA->sites()->sync([]);
+        Sanctum::actingAs($this->member(UserRoleEnum::SUPER_ADMIN, $this->siteA));
+
+        $this->putJson("/api/v1/users/{$technician->id}", [
+            'last_name' => 'Renamed', 'site_ids' => [$this->siteA->id], 'department_ids' => [$this->plumbingA->id],
+        ])->assertOk();
+        $this->assertSame('Renamed', $technician->fresh()->last_name);
+        $this->assertSame([$this->plumbingA->id], $technician->fresh()->getAssignedDepartmentIds());
+    }
+
+    public function test_the_list_carries_each_departments_sites_and_request_categories(): void
+    {
+        $siteA2 = $this->site($this->companyA);
+        $this->plumbingA->sites()->sync([$siteA2->id]);
+        $this->plumbingA->categories()->create(['name' => ['en' => 'Leaks', 'ar' => 'تسريبات']]);
+        Sanctum::actingAs($this->member(UserRoleEnum::SUPER_ADMIN, $this->siteA));
+
+        $rows = collect($this->getJson('/api/v1/departments?per_page=100')->assertOk()->json('data'))->keyBy('id');
+        $this->assertSame([$siteA2->id], $rows[$this->plumbingA->id]['site_ids']);
+        $this->assertContains('Leaks', array_column(array_column($rows[$this->plumbingA->id]['categories'], 'name'), 'en'));
+        $this->assertSame([$this->siteB->id], $rows[$this->plumbingB->id]['site_ids']);
+    }
+
     public function test_reports_cannot_filter_by_another_companys_department(): void
     {
         Sanctum::actingAs($this->member(UserRoleEnum::ADMIN, $this->siteA));
@@ -229,6 +301,49 @@ class DepartmentCompanyTest extends TestCase
         foreach (['departments.view_details', 'departments.create', 'departments.edit', 'departments.delete'] as $permission) {
             $this->assertTrue($admin->hasPermissionTo($permission), $permission);
         }
+    }
+
+    public function test_the_list_counts_everyone_in_a_department_and_leaves_out_deleted_companies(): void
+    {
+        $this->member(UserRoleEnum::TECHNICIAN, $this->siteA, [$this->plumbingA->id]);
+        $both = $this->member(UserRoleEnum::TECHNICIAN, $this->siteA, [$this->plumbingA->id]);
+        $both->forceFill(['department_id' => $this->plumbingA->id])->save();
+        $legacyOnly = $this->member(UserRoleEnum::TECHNICIAN, $this->siteA);
+        $legacyOnly->forceFill(['department_id' => $this->plumbingA->id])->save();
+        $this->companyB->delete();
+
+        Sanctum::actingAs($this->member(UserRoleEnum::SUPER_ADMIN, $this->siteA));
+        $rows = collect($this->getJson('/api/v1/departments?per_page=100')->assertOk()->json('data'))->keyBy('id');
+
+        $this->assertSame(3, $rows[$this->plumbingA->id]['users_count']);
+        $this->assertFalse($rows->has($this->plumbingB->id));
+    }
+
+    public function test_a_department_with_open_work_or_plans_cannot_be_deleted(): void
+    {
+        Sanctum::actingAs($this->member(UserRoleEnum::ADMIN, $this->siteA));
+        $url = "/api/v1/departments/{$this->plumbingA->id}";
+        $orderId = $this->makeOrder($this->siteA, $this->plumbingA);
+
+        $this->deleteJson($url)->assertStatus(422)->assertJsonValidationErrors('department');
+        $this->assertNotSoftDeleted('departments', ['id' => $this->plumbingA->id]);
+
+        // Closed work is history and doesn't hold it; a plan that still runs does.
+        DB::table('work_orders')->where('id', $orderId)->update(['status' => WorkOrderStatusEnum::CLOSED]);
+        $plan = PpmPlan::query()->create([
+            'plan_number' => 'PPM-9001',
+            'site_id' => $this->siteA->id,
+            'department_id' => $this->plumbingA->id,
+            'name' => ['en' => 'Monthly', 'ar' => 'شهري'],
+            'frequency' => FrequencyEnum::MONTHLY,
+            'status' => PpmPlanStatusEnum::ACTIVE,
+            'start_date' => '2026-12-17',
+        ]);
+        $this->deleteJson($url)->assertStatus(422)->assertJsonValidationErrors('department');
+
+        $plan->update(['status' => PpmPlanStatusEnum::COMPLETED]);
+        $this->deleteJson($url)->assertOk();
+        $this->assertSoftDeleted('departments', ['id' => $this->plumbingA->id]);
     }
 
     private function site(Company $company): Site
