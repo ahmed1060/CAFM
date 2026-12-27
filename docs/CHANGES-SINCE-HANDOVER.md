@@ -132,6 +132,7 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | Was | Now | Date | Change | Where |
 |---|---|---|---|---|
 | Much of the web was in English for an Arabic user | Every screen in Arabic, in the right direction; codes accept Arabic digits | 25 Dec | PR 122, 123, 128, 132 | V7 |
+| The server gave the reason for a refusal in English only, in the app and on the web | In the user's language, Arabic or English | 27 Dec | PR 166 | Open |
 | Buttons and menus that the keyboard or a screen reader could not use; pale text | Usable by keyboard, named, and dark enough to read | 16–25 Dec | PR 44, 123 | Dev, the rest V7 |
 | Dates written in three ways, and several pages wider than a phone's screen | One way for every date and time; the pages fit a phone, in Arabic and English | 26 Dec | PR 140 | Open |
 | Some buttons shown to roles that may not use them (a client saw "Complete" on a request), and a permission error on opening it | Each role sees only what it may do | 26 Dec | PR 140 | Open |
