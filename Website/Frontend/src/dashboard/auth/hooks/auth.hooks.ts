@@ -4,7 +4,9 @@ import { clearPendingToken, setPendingToken } from "../pendingToken";
 import { disconnectEcho } from "@/core/websocket/echoClient";
 import type {
   ChangePasswordVariables,
+  ForgotPasswordVariables,
   LoginVariables,
+  ResetPasswordVariables,
   UpdateProfileVariables,
 } from "../types/auth.types";
 
@@ -78,3 +80,15 @@ export const useChangePasswordMutation = () => {
     },
   });
 };
+
+export const useForgotPasswordMutation = () =>
+  useMutation({
+    mutationFn: (variables: ForgotPasswordVariables) =>
+      authApi.forgotPassword(variables),
+  });
+
+export const useResetPasswordMutation = () =>
+  useMutation({
+    mutationFn: (variables: ResetPasswordVariables) =>
+      authApi.resetPassword(variables),
+  });
