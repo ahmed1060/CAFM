@@ -26,19 +26,19 @@
 
 ## In numbers
 
-Measured from Git on 26 Dec 2026 at `9464409` with `python scripts/changes-since-handover.py`. Run it again to update the table.
+Measured from Git on 27 Dec 2026 at `85c5d72` with `python scripts/changes-since-handover.py`. Run it again to update the table.
 
 | What | Received | Now |
 |---|---:|---:|
-| Backend tests | 117 | 723 |
-| Web tests | 0 | 161 |
-| Mobile tests | 1 | 163 |
+| Backend tests | 117 | 744 |
+| Web tests | 0 | 192 |
+| Mobile tests | 1 | 166 |
 | Database migrations | 111 | 170 |
 | Tables the migrations create | 44 | 62 |
 | Permissions | 97 | 109 |
-| Workflows on GitHub (checks, deploy) | 0 | 2 |
+| Workflows on GitHub (checks, deploy, app builds) | 0 | 4 |
 
-248 commits (merges not counted) on 19 different days, 23 Nov to 26 Dec 2026. Files changed: server 693, web 437, mobile 204.
+276 commits (merges not counted) on 20 different days, 23 Nov to 27 Dec 2026. Files changed: server 700, web 472, mobile 210.
 
 **Known security advisories in the packages we use**, both columns checked on 26 Dec 2026:
 
