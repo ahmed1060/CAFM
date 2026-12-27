@@ -400,7 +400,9 @@ class _StatusBadge extends StatelessWidget {
         ),
       ),
       child: Text(
-        status,
+        _isActive
+            ? AppLocalizations.of(context)!.technicianAvailable
+            : AppLocalizations.of(context)!.technicianOffDuty,
         style: TextStyle(
           fontSize: 11.sp,
           fontWeight: FontWeight.w500,

@@ -387,7 +387,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
             }
 
             return AlertDialog(
-              title: Text("Enter Details"),
+              title: Text(l10n.enter_details),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

@@ -19,6 +19,8 @@ class HeaderWidget extends StatelessWidget {
     final topPad = MediaQuery.paddingOf(context).top + 16;
     return Container(
       height: height,
+      // A header with a fixed height has cards over its lower half: its content stays at the top.
+      alignment: height == null ? null : AlignmentDirectional.topStart,
       padding: EdgeInsets.fromLTRB(
         AppSpacing.pageHorizontal(context),
         topPad,

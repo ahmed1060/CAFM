@@ -174,7 +174,7 @@ class _ThisMonthCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'This Month',
+            AppLocalizations.of(context)!.this_month,
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
@@ -213,7 +213,7 @@ class _ThisMonthCard extends StatelessWidget {
               Expanded(
                 child: _StatItem(
                   label: AppLocalizations.of(context)!.avg_time,
-                  value: '${summary.averageCompletionHours}h',
+                  value: AppLocalizations.of(context)!.hoursShort('${summary.averageCompletionHours ?? 0}'),
                   valueColor: AppColors.textPrimary,
                 ),
               ),

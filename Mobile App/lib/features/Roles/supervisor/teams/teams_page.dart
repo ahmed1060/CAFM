@@ -8,6 +8,7 @@ import 'package:tameer_client/l10n/app_localizations.dart';
 
 import '../../../../core/di/injection_container.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
+import 'package:tameer_client/core/utils/enums.dart';
 import '../../../general_components/alert_messages.dart';
 import '../../../general_components/overlay_loading.dart';
 import '../tasks/bloc/tasks_bloc.dart';
@@ -43,7 +44,7 @@ class _TeamsPageState extends State<TeamsPage> {
           elevation: 0,
           leading: const BackButton(color: AppColors.textPrimary),
           title: Text(
-            'Team Members',
+            AppLocalizations.of(context)!.team_members,
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.w600,
@@ -231,7 +232,9 @@ class _StatusBadge extends StatelessWidget {
         ),
       ),
       child: Text(
-        teamMember.statusLabel ?? '',
+        UserStatusEnum.fromIdOrNull(teamMember.status)?.getName(context) ??
+            teamMember.statusLabel ??
+            '',
         style: TextStyle(
           fontSize: 11.sp,
           fontWeight: FontWeight.w500,

@@ -330,7 +330,7 @@ class MonthlyStatsCard extends StatelessWidget {
                 Expanded(
                   child: StatBox(
                     title: AppLocalizations.of(context)!.avg_time,
-                    value: '${technicianDashboard.thisMonth?.avgTimeHours}h',
+                    value: AppLocalizations.of(context)!.hoursShort('${technicianDashboard.thisMonth?.avgTimeHours ?? 0}'),
                   ),
                 ),
               ],

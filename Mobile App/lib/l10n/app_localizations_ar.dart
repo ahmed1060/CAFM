@@ -184,7 +184,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nav_stats => 'الاحصائيات';
 
   @override
-  String get nav_teams => 'لفريق';
+  String get nav_teams => 'الفريق';
 
   @override
   String get nav_tasks => 'المهام';
@@ -1661,4 +1661,85 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get selectIncidentClassification => 'يرجى اختيار التصنيف';
+
+  @override
+  String get reportPriorityDistribution => 'توزيع الأولويات';
+
+  @override
+  String get reportResolutionTime => 'وقت إنهاء الطلبات';
+
+  @override
+  String get reportDepartmentPerformance => 'أداء الأقسام';
+
+  @override
+  String get reportTopTechnicians => 'أفضل الفنيين';
+
+  @override
+  String get reportTotalRequests => 'إجمالي الطلبات';
+
+  @override
+  String get reportAllDepartments => 'كل الأقسام';
+
+  @override
+  String get reportOfAllRequests => 'من كل الطلبات';
+
+  @override
+  String get reportSlaCompliance => 'الالتزام بالـ SLA';
+
+  @override
+  String get reportMaintenanceOnly => 'الصيانة فقط';
+
+  @override
+  String reportDoneWithNoSla(String count) {
+    return '$count اكتملت بدون SLA';
+  }
+
+  @override
+  String reportMinutes(String count) {
+    return '$count دقيقة';
+  }
+
+  @override
+  String reportAverageMinutes(String count) {
+    return 'المتوسط $count دقيقة';
+  }
+
+  @override
+  String get reportNoResolutionTime => 'لا توجد بيانات عن وقت الإنهاء';
+
+  @override
+  String reportDoneCount(String count) {
+    return '$count مكتملة';
+  }
+
+  @override
+  String get reportRequestsShort => 'الطلبات';
+
+  @override
+  String get reportDoneShort => 'المكتمل';
+
+  @override
+  String get reportPlanned => 'دورية';
+
+  @override
+  String get reportCorrective => 'إصلاحية';
+
+  @override
+  String hoursShort(String hours) {
+    return '$hours س';
+  }
+
+  @override
+  String daysShort(String days) {
+    return '$days ي';
+  }
+
+  @override
+  String get technicianAvailable => 'متاح';
+
+  @override
+  String get technicianOffDuty => 'خارج الدوام';
+
+  @override
+  String get noAssetsInCategory => 'لا توجد أصول في هذه الفئة';
 }

@@ -636,19 +636,12 @@ class _UnassignedTaskCard extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    task.status ?? '',
+                    AppLocalizations.of(context)!.unassigned,
                     style: TextStyle(
                       fontSize: 11.sp,
                       fontWeight: FontWeight.w500,
                       color: AppColors.priorityHighText,
                     ),
-                  ),
-                ),
-                Text(
-                  AppLocalizations.of(context)!.unassigned,
-                  style: TextStyle(
-                    fontSize: 11.sp,
-                    color: AppColors.textSecondary,
                   ),
                 ),
               ],
