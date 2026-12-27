@@ -47,6 +47,7 @@ A work order In progress or On hold ─> the machine shows Under maintenance ─
 | [IC-18](#ic-18) | Who hands out a spare part | 26 Dec 2026 | 🟢 |
 | [IC-19](#ic-19) | When a spare part must be ordered again | 26 Dec 2026 | 🟢 |
 | [IC-20](#ic-20) | Permissions that opened more than their name says | 26 Dec 2026 | 🟢 |
+| [IC-21](#ic-21) | Who can report an incident | 27 Dec 2026 | 🟢 |
 
 ---
 
@@ -428,3 +429,22 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 **Going back.** Roll back migrations 31 and 30 with the code: the wide permissions open everything again.
 
 **Where.** `PermissionEnum`, the `__construct` of each controller. `RolePermissionController`. Tests: `SplitPermissionsTest`, `RolesScreenTest`.
+
+## IC-21 · Who can report an incident
+
+**Before.** A technician could not report an incident, and neither could the store keeper. In the app the form was on the technician's page only, so a client, a supervisor, a site manager and an admin had no way to open it.
+
+**Now.** Every role can report an incident.
+
+- **In the app:** an "Incident report" card on the home page of the technician, the client, the supervisor and the site manager, and above the requests list for the admin.
+- **On the web:** as before, from the incident list. The store keeper sees that list now, because the form is opened from it.
+- It is still a permission (`incidents.create`): taking it from a role on the Roles screen hides the card.
+
+**Why.** Whoever sees an incident must be able to report it. Moez, 27 Dec 2026. This replaces the earlier choice (R1-R7) that technicians don't report incidents.
+
+**Data.** Permissions only (migration 32).
+
+**Going back.** Take `incidents.create` from the role on the Roles screen.
+
+**Where.** `PermissionEnum`, `ReportIncidentSection` in the app.
+

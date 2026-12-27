@@ -643,6 +643,10 @@ class PermissionEnum
             self::WAREHOUSE_VIEW,
             self::WAREHOUSE_MOVE,
             self::WAREHOUSE_COUNT,
+            // IC-21: every role can report an incident; the web's form is on the incident list.
+            self::INCIDENTS_VIEW_LIST,
+            self::INCIDENTS_VIEW_DETAILS,
+            self::INCIDENTS_CREATE,
             self::SETTINGS_VIEW,
             self::SETTINGS_GENERAL,
             self::SETTINGS_NOTIFICATION,
@@ -678,6 +682,8 @@ class PermissionEnum
             self::WORK_ORDERS_EDIT,
             self::ASSET_METERS_RECORD,
             self::WORK_ORDERS_EXECUTE,
+            // IC-21: every role can report an incident.
+            self::INCIDENTS_CREATE,
             self::WORK_PERMITS_VIEW_LIST,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMIT_TASKS_VIEW_LIST,

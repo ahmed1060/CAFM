@@ -16,6 +16,7 @@ import '../../../general_components/alert_messages.dart';
 import '../../../general_components/header_widget.dart';
 import '../../../general_components/overlay_loading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:tameer_client/features/general_components/report_incident_card.dart';
 
 @RoutePage()
 class ManagerHomePage extends StatefulWidget {
@@ -210,6 +211,8 @@ class _ManagerHomePageState extends State<ManagerHomePage> with ReloadOnReturn {
               ),
             ],
           ),
+
+          const ReportIncidentSection(padding: EdgeInsets.only(top: 14)),
 
           const SizedBox(height: 20),
 
