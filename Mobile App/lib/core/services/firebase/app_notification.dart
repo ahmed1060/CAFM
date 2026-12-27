@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -128,10 +129,16 @@ class AppNotifications {
   /// At sign-out: stop the "general" topic and remove the notifications already shown
   /// (P1-21, MOB-07).
   Future<void> signOut() async {
-    if (Firebase.apps.isNotEmpty) {
-      await FirebaseMessaging.instance.unsubscribeFromTopic(_GENERAL);
-    }
     await flutterLocalNotificationsPlugin.cancelAll();
+    if (Firebase.apps.isNotEmpty) {
+      // Not waited for: with no network Firebase answers only when it is back, and sign-out
+      // stayed on its loading ring until the app was reopened.
+      unawaited(
+        FirebaseMessaging.instance
+            .unsubscribeFromTopic(_GENERAL)
+            .catchError((Object _) {}),
+      );
+    }
   }
 
   /// A tapped notification opens the notifications list, when someone is signed in

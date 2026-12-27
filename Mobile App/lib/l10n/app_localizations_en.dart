@@ -108,7 +108,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get not_found_exception => 'Not Found Exception exception';
 
   @override
-  String get cant_reach_exception => 'Can not reach exception';
+  String get cant_reach_exception =>
+      'No internet connection. Check it and try again.';
 
   @override
   String get conflict_exception => 'Conflict exception';

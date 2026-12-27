@@ -32,7 +32,7 @@
   "limit_exception": "لقد استنفذت عدد المحاولات!",
   "record_exception": "بيانات منتهية الصلاحية",
   "not_found_exception": "غير موجود!",
-  "cant_reach_exception": "الاتصال بالإنترنت",
+  "cant_reach_exception": "لا يوجد اتصال بالإنترنت. تأكد من الاتصال وحاول مرة أخرى.",
   "conflict_exception": "حدث خطأ ما",
   "dialog_msg_some_thing_went_wrong": "حدث خطاء ما!",
   "dialog_msg_sorry": "نأسف",

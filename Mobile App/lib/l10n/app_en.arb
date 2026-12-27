@@ -32,7 +32,7 @@
   "limit_exception": "Limit exception",
   "record_exception": "Record Expired exception",
   "not_found_exception": "Not Found Exception exception",
-  "cant_reach_exception": "Can not reach exception",
+  "cant_reach_exception": "No internet connection. Check it and try again.",
   "conflict_exception": "Conflict exception",
   "dialog_msg_some_thing_went_wrong": "Something wrong happened!",
   "dialog_msg_sorry": "Sorry",

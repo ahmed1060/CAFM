@@ -296,7 +296,7 @@ abstract class AppLocalizations {
   /// No description provided for @cant_reach_exception.
   ///
   /// In en, this message translates to:
-  /// **'Can not reach exception'**
+  /// **'No internet connection. Check it and try again.'**
   String get cant_reach_exception;
 
   /// No description provided for @conflict_exception.

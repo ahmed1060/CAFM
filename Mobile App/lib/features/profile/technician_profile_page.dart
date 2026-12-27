@@ -59,14 +59,14 @@ class _TechnicianProfilePageState extends State<TechnicianProfilePage> {
                 return Column(
                   children: [
                     ProfileHeader(profileUser: profile?.data),
-                    if (profile != null)
-                      Transform.translate(
-                        offset: const Offset(0, -40),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: _buildPageBody(context, profile),
-                        ),
+                    // With no network there is no profile, but the menu and sign-out stay.
+                    Transform.translate(
+                      offset: Offset(0, profile == null ? 16 : -40),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _buildPageBody(context, profile),
                       ),
+                    ),
                   ],
                 );
               },
@@ -94,14 +94,17 @@ class _TechnicianProfilePageState extends State<TechnicianProfilePage> {
     }
   }
 
-  Widget _buildPageBody(BuildContext context, ProfileResponse profile) {
+  Widget _buildPageBody(BuildContext context, ProfileResponse? profile) {
     return Column(
       children: [
-        if (profile.data != null) ContactInfoCard(user: profile.data!),
-        const SizedBox(height: 16),
-        if (profile.technicianDashboard != null)
-          MonthlyStatsCard(technicianDashboard: profile.technicianDashboard!),
-        const SizedBox(height: 16),
+        if (profile?.data != null) ...[
+          ContactInfoCard(user: profile!.data!),
+          const SizedBox(height: 16),
+        ],
+        if (profile?.technicianDashboard != null) ...[
+          MonthlyStatsCard(technicianDashboard: profile!.technicianDashboard!),
+          const SizedBox(height: 16),
+        ],
         ItemWidget(
           icon: Icons.security_outlined,
           title: AppLocalizations.of(context)!.lbl_auth,

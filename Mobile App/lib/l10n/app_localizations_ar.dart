@@ -108,7 +108,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get not_found_exception => 'غير موجود!';
 
   @override
-  String get cant_reach_exception => 'الاتصال بالإنترنت';
+  String get cant_reach_exception =>
+      'لا يوجد اتصال بالإنترنت. تأكد من الاتصال وحاول مرة أخرى.';
 
   @override
   String get conflict_exception => 'حدث خطأ ما';
