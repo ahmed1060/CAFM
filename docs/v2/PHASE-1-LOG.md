@@ -379,3 +379,24 @@ Filled in by the owner during each stage gate and P1-43. The 24 and 27 Dec rows 
 | 27 Dec 2026 | 5 | Spare parts request | Technician, email | The department's supervisor is told, and the company's procurement address gets one email with the order, part and quantity | — | — |
 | 27 Dec 2026 | 5 | Response time missed | Technician, supervisor, API | One alert only | — | — |
 | 27 Dec 2026 | All | Mobile: update from 18 to 101 to 102 | Technician, app | Installs over the old one and stays signed in | — | — |
+| 27 Dec 2026 | 1 | Bulk activation; changing another user's email | Super admin, company admin, API | Activation works, the user's own password still signs in; an admin changing an email is refused | — | — |
+| 27 Dec 2026 | 1 | 6th wrong password in a row | Signed out, API | "Too many sign-in attempts. Try again later." | — | — |
+| 27 Dec 2026 | 1 | The two work-order rights on the role page | Super admin, web | "Execute own work orders" and "Act on behalf of the assignee" are listed | — | — |
+| 27 Dec 2026 | 1 | Imports: incidents, assets | Super admin, supervisor, API | 3 incidents give one notification; an asset row with no name is refused and the others go in; importing into another company's site is refused | — | — |
+| 27 Dec 2026 | 1 | An asset edited and saved; a required field left empty | Super admin, web | Saved and kept on reopening; the empty field shows its error | — | — |
+| 27 Dec 2026 | 1 | PPM plan saved with no description | Supervisor, web | **Refused**: "description.en field is required". With a description it saves | — | PR 157 |
+| 27 Dec 2026 | 1 | A client closing a request | Client user, API | Refused: the client role on dev has no close right (the check is "if the role has close") | — | — |
+| 27 Dec 2026 | 2 | Holding twice, resuming twice, with an SLA | Technician, supervisor, API | The SLA time moves once only | — | — |
+| 27 Dec 2026 | 2 | Two users one after the other in the same tab | Admin, site manager, web | The second never sees the first one's list; a live notice arrives | — | — |
+| 27 Dec 2026 | 2 | Notifications: one click marks as read | Supervisor, web | The unread number goes down by one at once | — | — |
+| 27 Dec 2026 | 2 | Server unreachable | Super admin, web | "Failed to load data" with Try again, one message | — | — |
+| 27 Dec 2026 | 2 | Import file types; site settings; password of 8 characters | Super admin, technician, web and API | .xlsx and .xls only; Zones and Buildings can't be edited; 8 without a symbol accepted, 7 refused | — | — |
+| 27 Dec 2026 | 2 | A user whose only site was archived | Technician, API | The message is about the site, not a wrong password | — | — |
+| 27 Dec 2026 | 3 | A department's class and categories | Super admin, API | The changes stay; analytics changes with the department | — | — |
+| 27 Dec 2026 | 4 | PPM plan form; open PPMs | Supervisor, web | Department is required; department and category kept on reopening; the column and the department filter work | — | — |
+| 27 Dec 2026 | 5 | Notices only for sites the admin is tied to | Company admin, API | Told about their own site, not the company's other site | — | — |
+| 27 Dec 2026 | 5 | Open order at an inactive site | Technician, API | Still assigned, started, completed with its note, and closed | — | — |
+| 27 Dec 2026 | 5 | Opening an incident, a corrective and an open PPM from the bell | Supervisor, web | Each opens its page | — | — |
+| 27 Dec 2026 | 7 | Site status and SLA dialog in Arabic | Super admin, web | **Wrong**: the status showed `status.نشط`; the SLA dialog was in English | — | PR 157 |
+| 27 Dec 2026 | 7 | Keyboard only: language menu, row actions | Supervisor, super admin, web | The language changes. **Wrong**: the QR button in the assets list had no name and took two Tab stops | — | PR 157 |
+| 27 Dec 2026 | 7 | Buildings page; the bell's next page | Super admin, supervisor, web | No request per building; scrolling to the end asks for one page | — | — |
