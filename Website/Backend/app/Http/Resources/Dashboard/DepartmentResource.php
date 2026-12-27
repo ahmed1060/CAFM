@@ -29,7 +29,9 @@ class DepartmentResource extends JsonResource
                 'active' => $category->active,
                 'sort_order' => $category->sort_order,
             ])->values()),
-            'users_count' => $this->whenLoaded('users', fn () => $this->users->count()),
+            // Everyone who works in it: department_user, plus the legacy users.department_id.
+            'users_count' => $this->whenLoaded('assignedUsers', fn () => $this->assignedUsers->pluck('id')
+                ->merge($this->users->pluck('id'))->unique()->count()),
         ];
     }
 }

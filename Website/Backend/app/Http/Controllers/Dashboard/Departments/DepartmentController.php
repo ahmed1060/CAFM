@@ -42,10 +42,12 @@ class DepartmentController extends Controller
     {
         // P1-30 (D2): only the departments of the user's companies (a super admin sees all).
         $departments = $this->departmentService->list(
-            withRelations: ['users'],
+            withRelations: ['assignedUsers', 'users'],
             orderBy: 'created_at',
             orderType: 'desc',
-            callback: fn ($query) => $this->scopeToCompanies($query, request()->user()),
+            // A deleted company's departments are left out: there is nothing left to use them for.
+            callback: fn ($query) => $this->scopeToCompanies($query, request()->user())
+                ->where(fn ($live) => $live->whereNull('departments.company_id')->orWhereHas('company')),
         );
 
         return DepartmentResource::collection($departments);
