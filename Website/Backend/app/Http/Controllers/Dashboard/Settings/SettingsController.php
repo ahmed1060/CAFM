@@ -12,14 +12,14 @@ class SettingsController extends Controller
 {
     public function __construct(private CompanyService $companyService)
     {
-        $this->middleware('permission:' . PermissionEnum::SETTINGS_CLIENT_INFO)->only('updateClientInfo');
-        $this->middleware('permission:' . PermissionEnum::SETTINGS_NOTIFICATION)->only('updateNotificationSettings');
-        $this->middleware('permission:' . PermissionEnum::SETTINGS_SECURITY)->only('updateSecurity');
+        // The same permissions as the company form.
+        $this->middleware('permission:' . PermissionEnum::COMPANIES_CONFIGURE_SETTINGS);
+        $this->middleware('permission:' . PermissionEnum::COMPANIES_TOGGLE_2FA)->only('updateSecurity');
     }
 
     /**
      * Update the Client Information section (company name, emails, phone).
-     * Accessible only to the admin role via the settings.client_info permission.
+     * Needs companies.configure_settings.
      */
     public function updateClientInfo(Request $request)
     {
@@ -43,7 +43,7 @@ class SettingsController extends Controller
 
     /**
      * Update the Notification Settings section.
-     * Accessible only to the admin role via the settings.notification permission.
+     * Needs companies.configure_settings.
      */
     public function updateNotificationSettings(Request $request)
     {
@@ -68,7 +68,7 @@ class SettingsController extends Controller
 
     /**
      * Update the Security Settings section (two-factor authentication toggle).
-     * Accessible only to the admin role via the settings.security permission.
+     * Needs companies.configure_settings and companies.toggle_2fa.
      */
     public function updateSecurity(Request $request)
     {
