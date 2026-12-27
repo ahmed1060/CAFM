@@ -346,10 +346,10 @@ Filled in by the owner during each stage gate and P1-43. The 24 and 27 Dec rows 
 | 27 Dec 2026 | 1 | Mobile: what the phone's log shows | Technician, app 18 | No password, token or order text | — | — |
 | 27 Dec 2026 | 1 | Mobile: sign out offline with a change waiting, another technician signs in on the same phone | Technicians, app 18 | The change is not sent as the other technician's; it is sent when its owner signs in again. The offline sign-out keeps loading until the app is reopened | — | PR 144 (v7) |
 | 27 Dec 2026 | 1 | An admin with no site | Admin, API | Sees only their own company's sites, assets, plans, requests and PPMs | — | — |
-| 27 Dec 2026 | 2 | Mobile: open a PPM by scanning, required tasks and photo, complete | Technician, app 18 | Refused without the tasks and the photo; completed with them, and the next due date moved a month | — | — |
+| 27 Dec 2026 | 2 | Mobile: open a PPM by scanning, required tasks and photo, complete | Technician, app 18 | Refused without the tasks and the photo; completed with them | — | — |
 | 27 Dec 2026 | 2 | Mobile: work offline (tasks, photo, completion), then reconnect | Technician, app 18 | Everything is sent. A refused change is shown with its reason and can be dismissed, but the notice is late and hard to read | — | PR 144 (v7) |
 | 27 Dec 2026 | 2 | Mobile: hold a PPM, ask for more time, resume, finish | Technician, supervisor, app 18 | Correct. A PPM on hold can only be opened from the notification: from the list the scan is refused | — | PR 144 (v7) |
-| 27 Dec 2026 | 2 | Mobile: notifications | Two technicians, app 18 | Arrives once, for the technician it is meant for only; opens the order | — | — |
+| 27 Dec 2026 | 2 | Mobile: notifications | Two technicians, app 18 | Arrives once, for the technician it is meant for only. From the app's own list it opens the order | — | — |
 | 27 Dec 2026 | 2 | Mobile: a suspended user | Technician, app 18 | Signed out at the next action; a new sign-in is refused with the reason | — | — |
 | 27 Dec 2026 | 2 | Mobile: new request with a photo, required fields, departments of the site | Client, app 18 | Each missing field is refused with a clear message; the request arrives with its department, category and photo | — | — |
 | 27 Dec 2026 | 2 | Mobile: assign a corrective and a PPM | Supervisor, app 18 | Correct. The home pages show old numbers after an action until refreshed | — | PR 144 (v7) |
