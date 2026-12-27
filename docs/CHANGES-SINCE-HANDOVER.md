@@ -123,6 +123,7 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | Deleting a site hid it, and PPMs were still made for it | Archive first, with restore; deleting for good keeps the history (CC-14) | 15 Dec | PR 30 | Dev |
 | Every site saw the whole category tree | Each site ticks the categories it uses (CC-27) | 24 Dec | PR 99 | Dev |
 | One long "System Configuration" page, and "category" meant two things | A tab for each subject, with a search; a department's categories are "request categories" (CC-33) | 27 Dec | PR 162 | Dev |
+| A link to a deleted user, client, site or work permit opened an empty page | The page says the record is gone, or that the user has no access to it, with a way back | 27 Dec | PR 167 | Open |
 | An incident's type and classification were picked separately and could disagree | One list of 16 types that sets the classification, with links to the machine, building and floor (IC-12) | 25 Dec | PR 113 | V7 |
 | A work permit did not say what kind of work it covers | One of eight types on the permit (IC-14) | 25 Dec | PR 114 | V7 |
 | The server, web and app each had their own copy of every list of statuses and types | One list from the server (IC-15) | 24 Dec | PR 115 | V7 |
