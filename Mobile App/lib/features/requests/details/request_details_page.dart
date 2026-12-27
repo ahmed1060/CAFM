@@ -20,6 +20,14 @@ import 'package:tameer_client/core/theme/app_colors.dart';
 import '../../general_components/alert_messages.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+/// Where the work is, from the parts that are filled in; a dash when there are none.
+String locationText({String? subLocation, String? building, String? floor}) {
+  final parts = [subLocation, building, floor]
+      .map((part) => part?.trim() ?? '')
+      .where((part) => part.isNotEmpty);
+  return parts.isEmpty ? '-' : parts.join(', ');
+}
+
 @RoutePage()
 class RequestDetailsPage extends StatefulWidget {
   final int requestId;
@@ -473,21 +481,12 @@ class _RequestDetailsPageState extends State<RequestDetailsPage> {
   }
 
   _buildLocation(BuildContext context, RequestOrder request) {
-    String text = "${request.subLocation}";
-    if (request.building != null) {
-      if (AppLocalizations.of(context)!.localeName == AppConstants.ARABIC) {
-        text = "$text, ${request.building?.name?.ar}";
-      } else {
-        text = "$text, ${request.building?.name?.en}";
-      }
-    }
-    if (request.floor != null) {
-      if (AppLocalizations.of(context)!.localeName == AppConstants.ARABIC) {
-        text = "$text, ${request.floor?.name}";
-      } else {
-        text = "$text, ${request.floor?.name}";
-      }
-    }
+    final isArabic = AppLocalizations.of(context)!.localeName == AppConstants.ARABIC;
+    final text = locationText(
+      subLocation: request.subLocation,
+      building: isArabic ? request.building?.name?.ar : request.building?.name?.en,
+      floor: request.floor?.name,
+    );
     return Expanded(
       child: Text(
         text,

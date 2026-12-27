@@ -78,13 +78,13 @@ class Asset extends Model
     ];
 
     /**
-     * Filterable attributes for BaseQueryBuilder filtering.
+     * Filterable attributes for BaseQueryBuilder filtering. Not category_id: an asset is saved on
+     * its type, so AssetController filters by the category with everything under it.
      *
      * @var array
      */
     public $filterable = [
         'site_id',
-        'category_id',
         'last_maintenance_date',
         'asset_domain',
         'industrial_level',

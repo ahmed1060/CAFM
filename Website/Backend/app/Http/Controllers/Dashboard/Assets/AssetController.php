@@ -164,37 +164,21 @@ class AssetController extends Controller implements WritesListExport
     }
 
     /**
+     * The categories to list: the most precise level chosen (type, then subcategory, then
+     * category), with everything under it.
+     *
      * @return array<int>
      */
     private function resolveCategoryFilterIdsFromRequest(Request $request): array
     {
-        $categoryIds = [];
-
-        $categoryId = $request->input('category_id');
-        if ($categoryId) {
-            $category = AssetCategory::find($categoryId);
-            if ($category) {
-                $categoryIds = array_merge($categoryIds, $this->getCategoryWithDescendants((int) $categoryId));
+        foreach (['type_id', 'sub_category_id', 'category_id'] as $level) {
+            $id = (int) $request->input($level);
+            if ($id > 0 && AssetCategory::query()->whereKey($id)->exists()) {
+                return $this->getCategoryWithDescendants($id);
             }
         }
 
-        $subCategoryId = $request->input('sub_category_id');
-        if ($subCategoryId) {
-            $subCategory = AssetCategory::find($subCategoryId);
-            if ($subCategory) {
-                $categoryIds = array_merge($categoryIds, $this->getCategoryWithDescendants((int) $subCategoryId));
-            }
-        }
-
-        $typeId = $request->input('type_id');
-        if ($typeId) {
-            $type = AssetCategory::find($typeId);
-            if ($type) {
-                $categoryIds[] = (int) $typeId;
-            }
-        }
-
-        return array_values(array_unique($categoryIds));
+        return [];
     }
 
     /**
