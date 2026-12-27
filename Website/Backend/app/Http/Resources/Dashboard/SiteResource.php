@@ -63,7 +63,10 @@ class SiteResource extends JsonResource
 
             // P1-27: set only on archived sites (super admin archive list).
             'archived_at' => $this->archived_at?->toDateTimeString(),
-            'archived_by' => $this->archived_by,
+            'archived_by' => $this->archived_by === null ? null : [
+                'id' => $this->archived_by,
+                'name' => $this->archivedBy?->full_name,
+            ],
             'created_at' => $this->created_at?->toDateTimeString(),
             'updated_at' => $this->updated_at?->toDateTimeString(),
         ];

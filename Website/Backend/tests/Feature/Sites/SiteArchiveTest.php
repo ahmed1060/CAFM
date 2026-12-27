@@ -92,6 +92,21 @@ class SiteArchiveTest extends TestCase
         $this->assertSame(0, WorkOrder::query()->where('ppm_plan_id', $f['plan']->id)->count());
     }
 
+    public function test_the_archive_names_who_archived_the_site(): void
+    {
+        $f = $this->fixture();
+        $admin = $this->superAdmin();
+        Sanctum::actingAs($admin);
+        $this->deleteJson("/api/v1/sites/{$f['site_id']}")->assertOk();
+
+        $expected = ['id' => $admin->id, 'name' => $admin->full_name];
+        $this->getJson('/api/v1/sites/archived')->assertOk()->assertJsonPath('data.0.archived_by', $expected);
+        $this->getJson("/api/v1/sites/archived/{$f['site_id']}")->assertOk()->assertJsonPath('data.archived_by', $expected);
+
+        $this->postJson("/api/v1/sites/archived/{$f['site_id']}/restore")->assertOk();
+        $this->getJson("/api/v1/sites/{$f['site_id']}")->assertOk()->assertJsonPath('data.archived_by', null);
+    }
+
     public function test_only_the_super_admin_sees_the_archive(): void
     {
         $f = $this->fixture();
