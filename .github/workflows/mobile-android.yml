@@ -6,9 +6,9 @@ name: Mobile app - Android
 # Actions → Mobile app - Android → Run workflow. Setup and use:
 # Mobile App/tools/README-internal-android-updates.md, "Build and publish from GitHub".
 #
-# This file has to be on main, because GitHub shows "Run workflow" only for
-# workflows on the default branch. Leave the menu's own branch on main, and type the
-# branch to build in "branch".
+# It builds the branch picked in the menu's "Use workflow from", and that branch needs
+# this file. GitHub shows "Run workflow" only while the file is on main too. Keep the
+# copies on main, v2 and v7-industrial the same: a branch made from any of them has it.
 #
 # Only the branch that the development server runs is published, because every phone
 # has to take the update and the app has to match the server. Any other branch gives
@@ -26,10 +26,6 @@ name: Mobile app - Android
 on:
   workflow_dispatch:
     inputs:
-      branch:
-        description: Branch to build. Empty = the one on the development server
-        type: string
-        default: ''
       publish:
         description: Publish to the development server (the phones ask for the update). Untick for the APK only
         type: boolean
@@ -39,11 +35,10 @@ on:
         type: string
         default: ''
 
-run-name: Android ${{ inputs.branch || '(server branch)' }}
+run-name: Android ${{ github.ref_name }}
 
 permissions:
   contents: read
-  deployments: read
 
 concurrency:
   group: mobile-android
@@ -60,33 +55,13 @@ jobs:
     outputs:
       code: ${{ steps.version.outputs.code }}
       name: ${{ steps.version.outputs.name }}
-      branch: ${{ steps.branch.outputs.name }}
       file: ${{ steps.version.outputs.file }}
     steps:
-      - name: Branch to build
-        id: branch
-        env:
-          CHOSEN: ${{ inputs.branch }}
-          GH_TOKEN: ${{ github.token }}
+      - name: A branch, not a tag
+        if: github.ref_type != 'branch'
         run: |
-          branch="$(printf '%s' "$CHOSEN" | tr -d '[:space:]')"
-          if [ -z "$branch" ]; then
-            # The branch the development server was last deployed from.
-            branch="$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=development&per_page=1" --jq '.[0].ref // ""')"
-          fi
-          # Only a branch of this repository: no tag, no commit, no pull request of a fork.
-          if ! [[ "$branch" =~ ^[A-Za-z0-9_][A-Za-z0-9._/-]*$ ]] ||
-            ! sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha 2> /dev/null)"; then
-            echo "::error::There is no branch with the name typed in \"branch\"."
-            exit 1
-          fi
-          echo "Building $branch at $sha"
-          {
-            echo "name=$branch"
-            echo "sha=$sha"
-            # For file names: v7-industrial, claude-v7-mobile-fixes.
-            echo "slug=$(printf '%s' "$branch" | tr -c 'A-Za-z0-9.\n' '-' | cut -c 1-60)"
-          } >> "$GITHUB_OUTPUT"
+          echo "::error::Pick a branch in \"Use workflow from\", not a tag."
+          exit 1
 
       - name: Signing key
         env:
@@ -114,29 +89,19 @@ jobs:
           fi
           echo "EXPECTED_SIGNER=$expected" >> "$GITHUB_ENV"
 
-      - name: This workflow's own scripts
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          path: workflow
-          sparse-checkout: Mobile App/tools
           persist-credentials: false
 
-      - name: Tests of these scripts
-        run: python3 -m unittest discover -s "workflow/Mobile App/tools"
-
-      - name: The app's code
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ steps.branch.outputs.sha }}
-          path: app
-          persist-credentials: false
+      - name: Tests of the publishing scripts
+        run: python3 -m unittest discover -s "Mobile App/tools"
 
       - name: Version and update address
         id: version
-        working-directory: app/Mobile App
+        working-directory: Mobile App
         env:
           RUN_NUMBER: ${{ github.run_number }}
-          SLUG: ${{ steps.branch.outputs.slug }}
+          BRANCH: ${{ github.ref_name }}
         run: |
           # The app accepts updates from this one host only, so the address comes from its code.
           host="$(sed -n "s/^const _updateHost = '\([0-9A-Za-z.-]*\)';\r\?$/\1/p" lib/core/services/internal_app_updater.dart)"
@@ -145,10 +110,12 @@ jobs:
             exit 1
           fi
           echo "UPDATES_URL=http://$host/mobile-updates" >> "$GITHUB_ENV"
+          # For the file name: v7-industrial, claude-v7-mobile-fixes.
+          slug="$(printf '%s' "$BRANCH" | tr -c 'A-Za-z0-9.' '-' | cut -c 1-60)"
           {
             echo "code=$((VERSION_OFFSET + RUN_NUMBER))"
             echo "name=1.2.$RUN_NUMBER"
-            echo "file=tameer-internal-v$((VERSION_OFFSET + RUN_NUMBER))-$SLUG"
+            echo "file=tameer-internal-v$((VERSION_OFFSET + RUN_NUMBER))-$slug"
           } >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v4
@@ -164,7 +131,7 @@ jobs:
           flutter-version: '3.35.7'
 
       - name: Build
-        working-directory: app/Mobile App
+        working-directory: Mobile App
         env:
           CODE: ${{ steps.version.outputs.code }}
           NAME: ${{ steps.version.outputs.name }}
@@ -183,13 +150,12 @@ jobs:
           CODE: ${{ steps.version.outputs.code }}
           NAME: ${{ steps.version.outputs.name }}
           NOTES: ${{ inputs.notes }}
-          BRANCH: ${{ steps.branch.outputs.name }}
-          COMMIT: ${{ steps.branch.outputs.sha }}
+          BRANCH: ${{ github.ref_name }}
           FILE: ${{ steps.version.outputs.file }}
         run: |
           mkdir -p out/apk out/publish
           apk="out/apk/$FILE.apk"
-          cp "app/Mobile App/build/app/outputs/flutter-apk/app-release.apk" "$apk"
+          cp "Mobile App/build/app/outputs/flutter-apk/app-release.apk" "$apk"
           tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -name '[0-9]*' ! -name '*-*' | sort -V | tail -n 1)"
 
           "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
@@ -206,7 +172,7 @@ jobs:
             exit 1
           fi
 
-          cp "workflow/Mobile App/tools/publish_internal_android.py" "workflow/Mobile App/tools/live_branch.py" out/publish/
+          cp "Mobile App/tools/publish_internal_android.py" "Mobile App/tools/live_branch.py" out/publish/
           SHA256="$(sha256sum "$apk" | cut -d ' ' -f 1)" python3 - <<'PYTHON'
           import json, os
 
@@ -227,7 +193,7 @@ jobs:
           {
             echo "### Tameer Internal $NAME ($CODE)"
             echo
-            echo "Built from \`$BRANCH\`, commit \`${COMMIT::7}\`. The APK is under **Artifacts** below."
+            echo "Built from \`$BRANCH\`, commit \`${GITHUB_SHA::7}\`. The APK is under **Artifacts** below."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
@@ -253,12 +219,15 @@ jobs:
     # The runner on the development server itself, as the deploy user (deploy/README.md on v2,
     # "Automatic deploys"): no SSH, and nothing opened to the internet.
     runs-on: [self-hosted, cafm-dev]
+    permissions:
+      contents: read
+      deployments: read
     timeout-minutes: 15
     env:
       FOLDER: /var/www/tameer/mobile-updates
       CODE: ${{ needs.android.outputs.code }}
       NAME: ${{ needs.android.outputs.name }}
-      BRANCH: ${{ needs.android.outputs.branch }}
+      BRANCH: ${{ github.ref_name }}
       FILE: ${{ needs.android.outputs.file }}
     steps:
       - uses: actions/download-artifact@v4

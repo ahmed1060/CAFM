@@ -6,23 +6,17 @@ name: Mobile app - iOS
 # Actions → Mobile app - iOS → Run workflow. How to install it, and what TestFlight
 # will need: Mobile App/tools/README-internal-ios.md.
 #
-# This file has to be on main, because GitHub shows "Run workflow" only for
-# workflows on the default branch. Leave the menu's own branch on main, and type the
-# branch to build in "branch".
+# It builds the branch picked in the menu's "Use workflow from", and that branch needs
+# this file. GitHub shows "Run workflow" only while the file is on main too. Keep the
+# copies on main, v2 and v7-industrial the same: a branch made from any of them has it.
 
 on:
   workflow_dispatch:
-    inputs:
-      branch:
-        description: Branch to build. Empty = the one on the development server
-        type: string
-        default: ''
 
-run-name: iOS ${{ inputs.branch || '(server branch)' }}
+run-name: iOS ${{ github.ref_name }}
 
 permissions:
   contents: read
-  deployments: read
 
 concurrency:
   group: mobile-ios
@@ -43,35 +37,15 @@ jobs:
       run:
         working-directory: Mobile App
     steps:
-      - name: Branch to build
-        id: branch
+      - name: A branch, not a tag
+        if: github.ref_type != 'branch'
         working-directory: .
-        env:
-          CHOSEN: ${{ inputs.branch }}
-          GH_TOKEN: ${{ github.token }}
         run: |
-          branch="$(printf '%s' "$CHOSEN" | tr -d '[:space:]')"
-          if [ -z "$branch" ]; then
-            # The branch the development server was last deployed from.
-            branch="$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=development&per_page=1" --jq '.[0].ref // ""')"
-          fi
-          # Only a branch of this repository: no tag, no commit, no pull request of a fork.
-          if ! [[ "$branch" =~ ^[A-Za-z0-9_][A-Za-z0-9._/-]*$ ]] ||
-            ! sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha 2> /dev/null)"; then
-            echo "::error::There is no branch with the name typed in \"branch\"."
-            exit 1
-          fi
-          echo "Building $branch at $sha"
-          {
-            echo "name=$branch"
-            echo "sha=$sha"
-            # For file names: v7-industrial, claude-v7-mobile-fixes.
-            echo "slug=$(printf '%s' "$branch" | tr -c 'A-Za-z0-9.\n' '-' | cut -c 1-60)"
-          } >> "$GITHUB_OUTPUT"
+          echo "::error::Pick a branch in \"Use workflow from\", not a tag."
+          exit 1
 
       - uses: actions/checkout@v4
         with:
-          ref: ${{ steps.branch.outputs.sha }}
           persist-credentials: false
 
       # Pinned to a commit (v2.24.0), as in the Android workflow.
@@ -102,8 +76,7 @@ jobs:
 
       - name: Check the server and package the .ipa
         env:
-          BRANCH: ${{ steps.branch.outputs.name }}
-          SLUG: ${{ steps.branch.outputs.slug }}
+          BRANCH: ${{ github.ref_name }}
         run: |
           app=build/ios/iphoneos/Runner.app
           host="$(sed -n "s/^const _updateHost = '\([0-9A-Za-z.-]*\)';.*$/\1/p" lib/core/services/internal_app_updater.dart)"
@@ -116,20 +89,23 @@ jobs:
             echo "::error::This build doesn't point to the development server only."
             exit 1
           fi
+          # For the file name: v7-industrial, claude-v7-mobile-fixes.
+          file="tameer-internal-ios-v$CODE-$(printf '%s' "$BRANCH" | tr -c 'A-Za-z0-9.' '-' | cut -c 1-60)"
+          echo "FILE=$file" >> "$GITHUB_ENV"
           mkdir -p out/Payload
           cp -R "$app" out/Payload/
           cd out
-          zip -qry "tameer-internal-ios-v$CODE-$SLUG-unsigned.ipa" Payload
+          zip -qry "$file-unsigned.ipa" Payload
           rm -rf Payload
           {
             echo "### Tameer Internal for iPhone $NAME ($CODE)"
             echo
-            echo "Built from \`$BRANCH\`, commit \`$(git log -1 --format=%h)\`. The unsigned .ipa is under **Artifacts** below: sign it with a free Apple ID (Mobile App/tools/README-internal-ios.md)."
+            echo "Built from \`$BRANCH\`, commit \`${GITHUB_SHA::7}\`. The unsigned .ipa is under **Artifacts** below: sign it with a free Apple ID (Mobile App/tools/README-internal-ios.md)."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: tameer-internal-ios-v${{ env.CODE }}-${{ steps.branch.outputs.slug }}
+          name: ${{ env.FILE }}
           path: Mobile App/out
           retention-days: 14
           compression-level: 0
