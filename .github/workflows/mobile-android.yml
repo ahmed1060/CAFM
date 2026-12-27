@@ -1,14 +1,18 @@
 name: Mobile app - Android
 
 # Builds the Tameer Internal Android app (the development server's app, never the
-# live one) from v2 and, unless "publish" is unticked, puts it on the development
-# server, where the installed app offers it as an update. Run by hand only:
+# live one) and, unless "publish" is unticked, puts it on the development server,
+# where the installed app offers it as an update. Run by hand only:
 # Actions → Mobile app - Android → Run workflow. Setup and use:
 # Mobile App/tools/README-internal-android-updates.md, "Build and publish from GitHub".
 #
 # This file has to be on main, because GitHub shows "Run workflow" only for
-# workflows on the default branch. It builds the code of APP_BRANCH whichever
-# branch is picked in that menu.
+# workflows on the default branch. Leave the menu's own branch on main, and type the
+# branch to build in "branch".
+#
+# Only the branch that the development server runs is published, because every phone
+# has to take the update and the app has to match the server. Any other branch gives
+# the APK only.
 #
 # Settings → Secrets and variables → Actions:
 #   ANDROID_DEBUG_KEYSTORE (secret)      the debug keystore that signed the installed
@@ -22,6 +26,10 @@ name: Mobile app - Android
 on:
   workflow_dispatch:
     inputs:
+      branch:
+        description: Branch to build. Empty = the one on the development server
+        type: string
+        default: ''
       publish:
         description: Publish to the development server (the phones ask for the update). Untick for the APK only
         type: boolean
@@ -31,16 +39,15 @@ on:
         type: string
         default: ''
 
+run-name: Android ${{ inputs.branch || '(server branch)' }}
+
 permissions:
   contents: read
+  deployments: read
 
 concurrency:
   group: mobile-android
   cancel-in-progress: false
-
-env:
-  # The branch the development server runs. Change it to main when v2 is merged there.
-  APP_BRANCH: v2
 
 jobs:
   android:
@@ -53,7 +60,34 @@ jobs:
     outputs:
       code: ${{ steps.version.outputs.code }}
       name: ${{ steps.version.outputs.name }}
+      branch: ${{ steps.branch.outputs.name }}
+      file: ${{ steps.version.outputs.file }}
     steps:
+      - name: Branch to build
+        id: branch
+        env:
+          CHOSEN: ${{ inputs.branch }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="$(printf '%s' "$CHOSEN" | tr -d '[:space:]')"
+          if [ -z "$branch" ]; then
+            # The branch the development server was last deployed from.
+            branch="$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=development&per_page=1" --jq '.[0].ref // ""')"
+          fi
+          # Only a branch of this repository: no tag, no commit, no pull request of a fork.
+          if ! [[ "$branch" =~ ^[A-Za-z0-9_][A-Za-z0-9._/-]*$ ]] ||
+            ! sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha 2> /dev/null)"; then
+            echo "::error::There is no branch with the name typed in \"branch\"."
+            exit 1
+          fi
+          echo "Building $branch at $sha"
+          {
+            echo "name=$branch"
+            echo "sha=$sha"
+            # For file names: v7-industrial, claude-v7-mobile-fixes.
+            echo "slug=$(printf '%s' "$branch" | tr -c 'A-Za-z0-9.\n' '-' | cut -c 1-60)"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Signing key
         env:
           ANDROID_DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
@@ -87,13 +121,13 @@ jobs:
           sparse-checkout: Mobile App/tools
           persist-credentials: false
 
-      - name: Publisher tests
+      - name: Tests of these scripts
         run: python3 -m unittest discover -s "workflow/Mobile App/tools"
 
       - name: The app's code
         uses: actions/checkout@v4
         with:
-          ref: ${{ env.APP_BRANCH }}
+          ref: ${{ steps.branch.outputs.sha }}
           path: app
           persist-credentials: false
 
@@ -102,6 +136,7 @@ jobs:
         working-directory: app/Mobile App
         env:
           RUN_NUMBER: ${{ github.run_number }}
+          SLUG: ${{ steps.branch.outputs.slug }}
         run: |
           # The app accepts updates from this one host only, so the address comes from its code.
           host="$(sed -n "s/^const _updateHost = '\([0-9A-Za-z.-]*\)';\r\?$/\1/p" lib/core/services/internal_app_updater.dart)"
@@ -110,10 +145,10 @@ jobs:
             exit 1
           fi
           echo "UPDATES_URL=http://$host/mobile-updates" >> "$GITHUB_ENV"
-          echo "APP_COMMIT=$(git log -1 --format=%h)" >> "$GITHUB_ENV"
           {
             echo "code=$((VERSION_OFFSET + RUN_NUMBER))"
             echo "name=1.2.$RUN_NUMBER"
+            echo "file=tameer-internal-v$((VERSION_OFFSET + RUN_NUMBER))-$SLUG"
           } >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v4
@@ -148,9 +183,12 @@ jobs:
           CODE: ${{ steps.version.outputs.code }}
           NAME: ${{ steps.version.outputs.name }}
           NOTES: ${{ inputs.notes }}
+          BRANCH: ${{ steps.branch.outputs.name }}
+          COMMIT: ${{ steps.branch.outputs.sha }}
+          FILE: ${{ steps.version.outputs.file }}
         run: |
           mkdir -p out/apk out/publish
-          apk="out/apk/tameer-internal-v$CODE.apk"
+          apk="out/apk/$FILE.apk"
           cp "app/Mobile App/build/app/outputs/flutter-apk/app-release.apk" "$apk"
           tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -name '[0-9]*' ! -name '*-*' | sort -V | tail -n 1)"
 
@@ -168,7 +206,7 @@ jobs:
             exit 1
           fi
 
-          cp "workflow/Mobile App/tools/publish_internal_android.py" out/publish/
+          cp "workflow/Mobile App/tools/publish_internal_android.py" "workflow/Mobile App/tools/live_branch.py" out/publish/
           SHA256="$(sha256sum "$apk" | cut -d ' ' -f 1)" python3 - <<'PYTHON'
           import json, os
 
@@ -189,12 +227,12 @@ jobs:
           {
             echo "### Tameer Internal $NAME ($CODE)"
             echo
-            echo "Built from \`$APP_BRANCH\`, commit \`$APP_COMMIT\`. The APK is under **Artifacts** below."
+            echo "Built from \`$BRANCH\`, commit \`${COMMIT::7}\`. The APK is under **Artifacts** below."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: tameer-internal-v${{ steps.version.outputs.code }}
+          name: ${{ steps.version.outputs.file }}
           path: out/apk
           retention-days: 14
           compression-level: 0
@@ -220,20 +258,37 @@ jobs:
       FOLDER: /var/www/tameer/mobile-updates
       CODE: ${{ needs.android.outputs.code }}
       NAME: ${{ needs.android.outputs.name }}
+      BRANCH: ${{ needs.android.outputs.branch }}
+      FILE: ${{ needs.android.outputs.file }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: ${{ runner.temp }}/mobile
 
+      - name: Is this the branch the server runs?
+        id: live
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reason="$(python3 "$RUNNER_TEMP/mobile/publish-files/live_branch.py" "$BRANCH")"
+          if [ -n "$reason" ]; then
+            echo "::warning title=Not published::The APK is ready to download, and the phones get no update: $reason."
+            echo "**Not published:** $reason. The phones get no update." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
       - name: Publish
+        if: steps.live.outputs.publish == 'true'
         run: |
           python3 "$RUNNER_TEMP/mobile/publish-files/publish_internal_android.py" "$FOLDER" \
-            "$RUNNER_TEMP/mobile/tameer-internal-v$CODE/tameer-internal-v$CODE.apk" \
+            "$RUNNER_TEMP/mobile/$FILE/$FILE.apk" \
             "$RUNNER_TEMP/mobile/publish-files/latest.json"
 
       - name: Check it as a phone sees it
+        if: steps.live.outputs.publish == 'true'
         run: |
           url="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["apkUrl"])' "$RUNNER_TEMP/mobile/publish-files/latest.json")"
           curl -fsS --noproxy '*' --max-time 20 "${url%/*}/latest.json" | cmp - "$RUNNER_TEMP/mobile/publish-files/latest.json"
-          curl -fsS --noproxy '*' --max-time 60 "$url" | cmp - "$RUNNER_TEMP/mobile/tameer-internal-v$CODE/tameer-internal-v$CODE.apk"
+          curl -fsS --noproxy '*' --max-time 60 "$url" | cmp - "$RUNNER_TEMP/mobile/$FILE/$FILE.apk"
           echo "Published: phones on the company network now get $NAME ($CODE)." >> "$GITHUB_STEP_SUMMARY"
