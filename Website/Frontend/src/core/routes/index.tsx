@@ -14,6 +14,9 @@ import { DynamicRootRedirect } from "./DynamicRootRedirect";
 import MainLayout from "../layouts/MainLayout";
 import LoginPage from "@/dashboard/auth/pages/LoginPage";
 import OTPPage from "@/dashboard/auth/pages/OTPPage";
+import ForgotPasswordPage from "@/dashboard/auth/pages/ForgotPasswordPage";
+import PasswordLayout from "@/dashboard/auth/pages/PasswordLayout";
+import ResetPasswordPage from "@/dashboard/auth/pages/ResetPasswordPage";
 import ProtectedRoute from "./ProtectedRoutes";
 import PublicRoute from "./PublicRoutes";
 import NotFound from "../components/ui/NotFound";
@@ -43,6 +46,16 @@ const protectedRoutes = [
 ];
 
 const router = createBrowserRouter([
+  {
+    // Not under PublicRoute: the emailed link opens even where someone is signed in.
+    // The server builds it (config app.frontend_reset_password_path).
+    element: <PasswordLayout />,
+    errorElement: <RouteError />,
+    children: [
+      { path: "/forgot-password", element: <ForgotPasswordPage /> },
+      { path: "/reset-password", element: <ResetPasswordPage /> },
+    ],
+  },
   {
     element: <PublicRoute />,
     errorElement: <RouteError />,

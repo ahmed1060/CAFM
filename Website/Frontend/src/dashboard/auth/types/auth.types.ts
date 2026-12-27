@@ -48,3 +48,14 @@ export interface ChangePasswordVariables {
   password: string;
   password_confirmation: string;
 }
+
+export interface ForgotPasswordVariables {
+  email: string;
+}
+
+export interface ResetPasswordVariables {
+  email: string;
+  reset_token: string;
+  password: string;
+  password_confirmation: string;
+}
