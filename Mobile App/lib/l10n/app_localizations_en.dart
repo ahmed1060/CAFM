@@ -1541,6 +1541,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderSentForReview => 'The work is done and sent for review';
 
   @override
+  String get ppmDone => 'The PPM is done and closed';
+
+  @override
+  String get orderSavedOffline =>
+      'Saved on this phone. It will be sent when you are online.';
+
+  @override
+  String get offlineOpTask => 'Tick a task';
+
+  @override
+  String get offlineOpComplete => 'Finish the work';
+
+  @override
+  String get offlineOpHold => 'Put on hold';
+
+  @override
+  String get offlineOpMoreTime => 'Ask for more time';
+
+  @override
+  String get offlineOpStart => 'Start the work';
+
+  @override
+  String get offlineOpIncident => 'Incident report';
+
+  @override
+  String get offlineOpScan => 'Scan a QR code';
+
+  @override
   String get completeTasksFirst => 'Please complete the required tasks first';
 
   @override

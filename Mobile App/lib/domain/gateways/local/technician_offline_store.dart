@@ -1,6 +1,7 @@
 import 'dart:convert';
 
-import 'package:hive/hive.dart';
+import 'package:flutter/foundation.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:injectable/injectable.dart' hide Order;
 import 'package:tameer_client/domain/entities/orders/order.dart';
 import 'package:tameer_client/domain/entities/orders/orders_response.dart';
@@ -116,6 +117,12 @@ class TechnicianOfflineStore {
     }
   }
 
+  /// Whether a change made on this work order still waits to be sent.
+  bool hasPendingFor(int orderId) => readPendingOperations().any((op) {
+        final payload = op['payload'];
+        return payload is Map && payload['orderId'] == orderId;
+      });
+
   Future<void> enqueueOperation(Map<String, dynamic> operation) async {
     final ops = readPendingOperations();
     ops.add(operation);
@@ -161,6 +168,10 @@ class TechnicianOfflineStore {
       return [];
     }
   }
+
+  /// Tells the home page when the failed list changes.
+  ValueListenable<Box<String>> get failedOperationsListenable =>
+      _box.listenable(keys: const [TechnicianOfflineConstants.failedOperationsKey]);
 
   Future<void> dismissFailedOperations() async {
     await _box.delete(TechnicianOfflineConstants.failedOperationsKey);

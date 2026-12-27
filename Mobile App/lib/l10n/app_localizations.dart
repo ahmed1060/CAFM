@@ -3131,6 +3131,60 @@ abstract class AppLocalizations {
   /// **'The work is done and sent for review'**
   String get orderSentForReview;
 
+  /// No description provided for @ppmDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The PPM is done and closed'**
+  String get ppmDone;
+
+  /// No description provided for @orderSavedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. It will be sent when you are online.'**
+  String get orderSavedOffline;
+
+  /// No description provided for @offlineOpTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick a task'**
+  String get offlineOpTask;
+
+  /// No description provided for @offlineOpComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the work'**
+  String get offlineOpComplete;
+
+  /// No description provided for @offlineOpHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Put on hold'**
+  String get offlineOpHold;
+
+  /// No description provided for @offlineOpMoreTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for more time'**
+  String get offlineOpMoreTime;
+
+  /// No description provided for @offlineOpStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the work'**
+  String get offlineOpStart;
+
+  /// No description provided for @offlineOpIncident.
+  ///
+  /// In en, this message translates to:
+  /// **'Incident report'**
+  String get offlineOpIncident;
+
+  /// No description provided for @offlineOpScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a QR code'**
+  String get offlineOpScan;
+
   /// No description provided for @completeTasksFirst.
   ///
   /// In en, this message translates to:

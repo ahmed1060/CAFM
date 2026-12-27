@@ -32,11 +32,32 @@ class TechnicianHomePage extends StatefulWidget {
 class _TechnicianHomePageState extends State<TechnicianHomePage> {
   final loading = LoadingOverlay();
   final ordersBloc = getIt<OrdersBloc>();
+  RoutingController? _root;
+  bool _covered = false;
 
   @override
   void initState() {
     super.initState();
     ordersBloc.add(const GetTechnicianStatsEvent());
+  }
+
+  /// Finishing or holding an order goes back to this same page, so it has to load again: it
+  /// used to keep the old statuses until it was pulled down.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final root = AutoRouter.of(context).root;
+    if (identical(root, _root)) return;
+    _root?.removeListener(_onRouteChanged);
+    _root = root..addListener(_onRouteChanged);
+  }
+
+  void _onRouteChanged() {
+    final covered = (_root?.stackData.length ?? 1) > 1;
+    if (_covered && !covered && mounted) {
+      ordersBloc.add(const GetTechnicianStatsEvent());
+    }
+    _covered = covered;
   }
 
   @override
@@ -120,6 +141,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage> {
 
   @override
   void dispose() {
+    _root?.removeListener(_onRouteChanged);
     loading.hide();
     super.dispose();
   }

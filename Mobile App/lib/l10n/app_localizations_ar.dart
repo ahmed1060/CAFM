@@ -1541,6 +1541,34 @@ class AppLocalizationsAr extends AppLocalizations {
   String get orderSentForReview => 'تم إنهاء العمل وإرساله للمراجعة';
 
   @override
+  String get ppmDone => 'تم إنهاء الصيانة الدورية وإغلاقها';
+
+  @override
+  String get orderSavedOffline =>
+      'تم الحفظ على هذا الهاتف، وسيتم الإرسال عند عودة الاتصال.';
+
+  @override
+  String get offlineOpTask => 'تعليم مهمة كمنفذة';
+
+  @override
+  String get offlineOpComplete => 'إنهاء العمل';
+
+  @override
+  String get offlineOpHold => 'إيقاف مؤقت';
+
+  @override
+  String get offlineOpMoreTime => 'طلب وقت إضافي';
+
+  @override
+  String get offlineOpStart => 'بدء العمل';
+
+  @override
+  String get offlineOpIncident => 'بلاغ حادث';
+
+  @override
+  String get offlineOpScan => 'مسح رمز QR';
+
+  @override
   String get completeTasksFirst => 'من فضلك أكمل المهام المطلوبة أولاً';
 
   @override
