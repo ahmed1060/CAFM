@@ -1,0 +1,112 @@
+name: Mobile app - iOS
+
+# Builds the Tameer Internal iPhone app (the development server's app, never the
+# live one), as an unsigned .ipa. Nothing is published: download it from the
+# run and sign it with a free Apple ID, which lasts 7 days. Run by hand only:
+# Actions → Mobile app - iOS → Run workflow. How to install it, and what TestFlight
+# will need: Mobile App/tools/README-internal-ios.md.
+#
+# It builds the branch picked in the menu's "Use workflow from", and that branch needs
+# this file. GitHub shows "Run workflow" only while the file is on main too. Keep the
+# copies on main, v2 and v7-industrial the same: a branch made from any of them has it.
+
+on:
+  workflow_dispatch:
+
+run-name: iOS ${{ github.ref_name }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ios
+  cancel-in-progress: false
+
+env:
+  # The same numbering as the Android workflow, counted by this workflow's own runs.
+  VERSION_OFFSET: 100
+
+jobs:
+  ios:
+    name: Build the .ipa
+    # GitHub's free Mac machines run short at times. If a run stays queued, set the
+    # repository variable IOS_RUNNER to another label, such as macos-latest, and run again.
+    runs-on: ${{ vars.IOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: Mobile App
+    steps:
+      - name: A branch, not a tag
+        if: github.ref_type != 'branch'
+        working-directory: .
+        run: |
+          echo "::error::Pick a branch in \"Use workflow from\", not a tag."
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Pinned to a commit (v2.24.0), as in the Android workflow.
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          channel: stable
+          # ios/Runner/AppDelegate.swift needs 3.38 or later; CI and Android use 3.35.7.
+          flutter-version: '3.38.10'
+
+      - name: Internal name
+        # The same name as on Android, and the reason iOS shows when it asks to let the
+        # app reach a server on the local network.
+        run: |
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Tameer Internal" ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string Tameer Internal connects to the development server on the company network." ios/Runner/Info.plist
+
+      - name: Build (unsigned)
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          code=$((VERSION_OFFSET + RUN_NUMBER))
+          echo "CODE=$code" >> "$GITHUB_ENV"
+          echo "NAME=1.2.$RUN_NUMBER" >> "$GITHUB_ENV"
+          # Named for Android, but on iPhone too this flag is what picks the development server.
+          flutter build ios --release --no-codesign \
+            --build-name="1.2.$RUN_NUMBER" --build-number="$code" \
+            --dart-define=TAMEER_INTERNAL_ANDROID=true
+
+      - name: Check the server and package the .ipa
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          app=build/ios/iphoneos/Runner.app
+          host="$(sed -n "s/^const _updateHost = '\([0-9A-Za-z.-]*\)';.*$/\1/p" lib/core/services/internal_app_updater.dart)"
+          live="$(sed -n "s#^ *: 'https://\([0-9A-Za-z.-]*\)';.*\$#\1#p" lib/core/utils/app_constants.dart)"
+          if [ -z "$host" ] || [ -z "$live" ]; then
+            echo "::error::The server addresses weren't found in the app's code."
+            exit 1
+          fi
+          if ! grep -aqF "http://$host" "$app/Frameworks/App.framework/App" || grep -aqF "$live" "$app/Frameworks/App.framework/App"; then
+            echo "::error::This build doesn't point to the development server only."
+            exit 1
+          fi
+          # For the file name: v7-industrial, claude-v7-mobile-fixes.
+          file="tameer-internal-ios-v$CODE-$(printf '%s' "$BRANCH" | tr -c 'A-Za-z0-9.' '-' | cut -c 1-60)"
+          echo "FILE=$file" >> "$GITHUB_ENV"
+          mkdir -p out/Payload
+          cp -R "$app" out/Payload/
+          cd out
+          zip -qry "$file-unsigned.ipa" Payload
+          rm -rf Payload
+          {
+            echo "### Tameer Internal for iPhone $NAME ($CODE)"
+            echo
+            echo "Built from \`$BRANCH\`, commit \`${GITHUB_SHA::7}\`. The unsigned .ipa is under **Artifacts** below: sign it with a free Apple ID (Mobile App/tools/README-internal-ios.md)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.FILE }}
+          path: Mobile App/out
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
