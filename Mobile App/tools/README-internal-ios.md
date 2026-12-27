@@ -4,7 +4,7 @@ For testing on the development server until the company has its own Apple Develo
 
 ## Build
 
-**Actions → Mobile app - iOS → Run workflow** builds the app (`.github/workflows/mobile-ios.yml`). Leave the menu's own branch on `main`, and type the branch to build in **branch**. Empty means the one the development server was last deployed from. The file, `tameer-internal-ios-v<code>-<branch>-unsigned.ipa`, is in the run's **Artifacts** for 14 days. The build stops if it points to the live server.
+**Actions → Mobile app - iOS → Run workflow** builds the app (`.github/workflows/mobile-ios.yml`). Pick the branch to build in **Use workflow from**: the menu opens on `main`. A branch made before the workflow was added has no copy of it: merge `v2` or `v7-industrial`, the one it came from, into it first. The file, `tameer-internal-ios-v<code>-<branch>-unsigned.ipa`, is in the run's **Artifacts** for 14 days. The build stops if it points to the live server.
 
 ## Install
 

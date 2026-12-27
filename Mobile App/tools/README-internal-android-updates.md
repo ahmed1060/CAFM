@@ -43,9 +43,9 @@ Reopen version `11` on the company network to try the update.
 
 ## Build and publish from GitHub
 
-**Actions → Mobile app - Android → Run workflow** builds the app and publishes it to the development server (`.github/workflows/mobile-android.yml`). Nothing is built or copied on a laptop. Leave the menu's own branch on `main`: that is only where the workflow's file is.
+**Actions → Mobile app - Android → Run workflow** builds the app and publishes it to the development server (`.github/workflows/mobile-android.yml`). Nothing is built or copied on a laptop.
 
-- **branch**: the branch to build. Empty means the one the development server was last deployed from.
+- **Use workflow from**: the branch to build. The menu opens on `main`, so pick the branch each time. A branch made before the workflow was added has no copy of it, and GitHub says so: merge `v2` or `v7-industrial`, the one it came from, into it first.
 - **publish** (ticked): the new version goes to the server, and the installed app asks for the update on its next start. Everyone with the app has to update to go on, so untick it to get the APK only.
 - **Only the branch that is live on the development server is published.** The publish job reads the live release on the server and finds the branch it was deployed from, so after a deploy from `main`, `main` is the one that publishes. For any other branch the run gives the APK only and says why, and the same when it can't tell which branch is live.
 - **notes**: what changed. The phones show it with the update.
