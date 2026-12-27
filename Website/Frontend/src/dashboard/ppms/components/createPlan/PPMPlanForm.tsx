@@ -24,6 +24,7 @@ import {
   BaseRadioCardRoot,
 } from "@/core/components/ui/cards/BaseRadioCard";
 import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { planDescription } from "../../utils/planDescription";
 import {
   planFormFieldErrors,
   planNeedsStartDate,
@@ -334,6 +335,7 @@ export default function PPMPlanForm({
   const onSubmit = (data: PPMPlanFormValues) => {
     const formattedData = {
       ...data,
+      description: planDescription(data.description),
       assign_due_days:
         data.assign_due_days === null ||
         data.assign_due_days === undefined ||

@@ -108,7 +108,7 @@ export default function SitesFilters({
             options={[
               { label: t("filters.all_statuses"), value: "" },
               ...siteStatusOptions.map((opt) => ({
-                label: t(`status.${opt.label.toLowerCase().replace(" ", "_")}`),
+                label: opt.label,
                 value: opt.value?.toString(),
               })),
             ]}
@@ -123,7 +123,7 @@ export default function SitesFilters({
             options={[
               { label: t("filters.all_types"), value: "" },
               ...siteTypeOptions.map((opt) => ({
-                label: t(`type.${opt.label.toLowerCase().replace(" ", "_")}`),
+                label: opt.label,
                 value: opt.value?.toString(),
               })),
             ]}

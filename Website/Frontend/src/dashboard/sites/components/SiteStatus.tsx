@@ -7,14 +7,11 @@ interface SiteStatusProps {
 }
 
 export default function SiteStatus({ status }: SiteStatusProps) {
-  const { t } = useTranslation("sites");
+  // Re-renders on a language change; the label itself is already in the current language.
+  useTranslation();
   const option = siteStatusOptions.find((opt) => String(opt.value) === String(status));
 
   if (!option) return null;
 
-  return (
-    <Badge colorPalette={option.color}>
-      {t(`status.${option.label.toLowerCase().replace(" ", "_")}`)}
-    </Badge>
-  );
+  return <Badge colorPalette={option.color}>{option.label}</Badge>;
 }
