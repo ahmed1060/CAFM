@@ -1,0 +1,263 @@
+name: Mobile app - Android
+
+# Builds the Tameer Internal Android app (the development server's app, never the
+# live one) and, unless "publish" is unticked, puts it on the development server,
+# where the installed app offers it as an update. Run by hand only:
+# Actions → Mobile app - Android → Run workflow. Setup and use:
+# Mobile App/tools/README-internal-android-updates.md, "Build and publish from GitHub".
+#
+# It builds the branch picked in the menu's "Use workflow from", and that branch needs
+# this file. GitHub shows "Run workflow" only while the file is on main too. Keep the
+# copies on main, v2 and v7-industrial the same: a branch made from any of them has it.
+#
+# Only the branch that the development server runs is published, because every phone
+# has to take the update and the app has to match the server. Any other branch gives
+# the APK only.
+#
+# Settings → Secrets and variables → Actions:
+#   ANDROID_DEBUG_KEYSTORE (secret)      the debug keystore that signed the installed
+#                                        app, as base64. Phones refuse any other key.
+#   INTERNAL_APK_CERT_SHA256 (variable)  that key's certificate fingerprint. A build
+#                                        signed with another key stops here.
+#
+# The repository is public and "publish" runs on our own server: never add a
+# push or pull_request trigger here.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to the development server (the phones ask for the update). Untick for the APK only
+        type: boolean
+        default: true
+      notes:
+        description: What changed (shown on the phones)
+        type: string
+        default: ''
+
+run-name: Android ${{ github.ref_name }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-android
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Build the APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Above every version built by hand so far (1.1.9 was 17), and one higher each run.
+      VERSION_OFFSET: 100
+    outputs:
+      code: ${{ steps.version.outputs.code }}
+      name: ${{ steps.version.outputs.name }}
+      file: ${{ steps.version.outputs.file }}
+    steps:
+      - name: A branch, not a tag
+        if: github.ref_type != 'branch'
+        run: |
+          echo "::error::Pick a branch in \"Use workflow from\", not a tag."
+          exit 1
+
+      - name: Signing key
+        env:
+          ANDROID_DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+          EXPECTED: ${{ vars.INTERNAL_APK_CERT_SHA256 }}
+        run: |
+          if [ -z "$ANDROID_DEBUG_KEYSTORE" ] || [ -z "$EXPECTED" ]; then
+            echo "::error::Add the secret ANDROID_DEBUG_KEYSTORE and the variable INTERNAL_APK_CERT_SHA256 first (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          # Where the Android build looks for its debug key; the alias and password are Android's own.
+          keystore="$RUNNER_TEMP/android/debug.keystore"
+          mkdir -p "$RUNNER_TEMP/android"
+          echo "ANDROID_USER_HOME=$RUNNER_TEMP/android" >> "$GITHUB_ENV"
+          ( umask 077 && printf '%s' "$ANDROID_DEBUG_KEYSTORE" | base64 --decode --ignore-garbage > "$keystore" )
+          if ! keytool -exportcert -keystore "$keystore" -storepass android -alias androiddebugkey -file "$RUNNER_TEMP/cert.der" > /dev/null 2>&1; then
+            echo "::error::ANDROID_DEBUG_KEYSTORE isn't an Android debug keystore in base64."
+            exit 1
+          fi
+          expected="$(printf '%s' "$EXPECTED" | tr -d ': \t\r\n' | tr 'A-F' 'a-f')"
+          actual="$(sha256sum "$RUNNER_TEMP/cert.der" | cut -d ' ' -f 1)"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::The key's fingerprint is $actual, not INTERNAL_APK_CERT_SHA256. It isn't the key of the installed app, so phones would refuse the update."
+            exit 1
+          fi
+          echo "EXPECTED_SIGNER=$expected" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Tests of the publishing scripts
+        run: python3 -m unittest discover -s "Mobile App/tools"
+
+      - name: Version and update address
+        id: version
+        working-directory: Mobile App
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          # The app accepts updates from this one host only, so the address comes from its code.
+          host="$(sed -n "s/^const _updateHost = '\([0-9A-Za-z.-]*\)';\r\?$/\1/p" lib/core/services/internal_app_updater.dart)"
+          if [ -z "$host" ]; then
+            echo "::error::No _updateHost in internal_app_updater.dart."
+            exit 1
+          fi
+          echo "UPDATES_URL=http://$host/mobile-updates" >> "$GITHUB_ENV"
+          # For the file name: v7-industrial, claude-v7-mobile-fixes.
+          slug="$(printf '%s' "$BRANCH" | tr -c 'A-Za-z0-9.' '-' | cut -c 1-60)"
+          {
+            echo "code=$((VERSION_OFFSET + RUN_NUMBER))"
+            echo "name=1.2.$RUN_NUMBER"
+            echo "file=tameer-internal-v$((VERSION_OFFSET + RUN_NUMBER))-$slug"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Pinned to a commit (v2.24.0): it isn't GitHub's own, and this job holds the signing key.
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          channel: stable
+          # The same version as the Mobile job in v2's ci.yml.
+          flutter-version: '3.35.7'
+
+      - name: Build
+        working-directory: Mobile App
+        env:
+          CODE: ${{ steps.version.outputs.code }}
+          NAME: ${{ steps.version.outputs.name }}
+        run: |
+          # The project asks for an 8 GB heap, which a GitHub machine may not have.
+          mkdir -p ~/.gradle
+          echo 'org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=2G' >> ~/.gradle/gradle.properties
+          flutter build apk --release \
+            --build-name="$NAME" --build-number="$CODE" \
+            --target-platform=android-arm,android-arm64,android-x64 \
+            --dart-define=TAMEER_INTERNAL_ANDROID=true \
+            --dart-define=TAMEER_INTERNAL_UPDATE_URL="$UPDATES_URL/latest.json"
+
+      - name: Check the APK and write the update file
+        env:
+          CODE: ${{ steps.version.outputs.code }}
+          NAME: ${{ steps.version.outputs.name }}
+          NOTES: ${{ inputs.notes }}
+          BRANCH: ${{ github.ref_name }}
+          FILE: ${{ steps.version.outputs.file }}
+        run: |
+          mkdir -p out/apk out/publish
+          apk="out/apk/$FILE.apk"
+          cp "Mobile App/build/app/outputs/flutter-apk/app-release.apk" "$apk"
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -name '[0-9]*' ! -name '*-*' | sort -V | tail -n 1)"
+
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          if ! grep -q "^package: name='com.tameer.client' versionCode='$CODE' versionName='$NAME'" "$RUNNER_TEMP/badging.txt"; then
+            head -n 1 "$RUNNER_TEMP/badging.txt"
+            echo "::error::The APK isn't com.tameer.client $NAME ($CODE)."
+            exit 1
+          fi
+          "$tools/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/signers.txt"
+          signers="$(sed -n 's/^.*certificate SHA-256 digest: *\([0-9a-f]*\)$/\1/p' "$RUNNER_TEMP/signers.txt" | sort -u)"
+          if [ "$signers" != "$EXPECTED_SIGNER" ]; then
+            cat "$RUNNER_TEMP/signers.txt"
+            echo "::error::The APK isn't signed with the installed app's key."
+            exit 1
+          fi
+
+          cp "Mobile App/tools/publish_internal_android.py" "Mobile App/tools/live_branch.py" out/publish/
+          SHA256="$(sha256sum "$apk" | cut -d ' ' -f 1)" python3 - <<'PYTHON'
+          import json, os
+
+          manifest = {
+              "versionCode": int(os.environ["CODE"]),
+              "versionName": os.environ["NAME"],
+              "apkUrl": f"{os.environ['UPDATES_URL']}/tameer-internal-v{os.environ['CODE']}.apk",
+              "releaseNotes": os.environ["NOTES"].strip(),
+              "sha256": os.environ["SHA256"],
+          }
+          text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+          # The app ignores a longer file.
+          if len(text.encode()) > 32 * 1024:
+              raise SystemExit("::error::The notes are too long.")
+          with open("out/publish/latest.json", "w", encoding="utf-8") as file:
+              file.write(text)
+          PYTHON
+          {
+            echo "### Tameer Internal $NAME ($CODE)"
+            echo
+            echo "Built from \`$BRANCH\`, commit \`${GITHUB_SHA::7}\`. The APK is under **Artifacts** below."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.version.outputs.file }}
+          path: out/apk
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.publish
+        with:
+          name: publish-files
+          path: out/publish
+          retention-days: 14
+          if-no-files-found: error
+
+  publish:
+    name: Publish to the development server
+    needs: android
+    if: inputs.publish
+    # The runner on the development server itself, as the deploy user (deploy/README.md on v2,
+    # "Automatic deploys"): no SSH, and nothing opened to the internet.
+    runs-on: [self-hosted, cafm-dev]
+    permissions:
+      contents: read
+      deployments: read
+    timeout-minutes: 15
+    env:
+      FOLDER: /var/www/tameer/mobile-updates
+      CODE: ${{ needs.android.outputs.code }}
+      NAME: ${{ needs.android.outputs.name }}
+      BRANCH: ${{ github.ref_name }}
+      FILE: ${{ needs.android.outputs.file }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/mobile
+
+      - name: Is this the branch the server runs?
+        id: live
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reason="$(python3 "$RUNNER_TEMP/mobile/publish-files/live_branch.py" "$BRANCH")"
+          if [ -n "$reason" ]; then
+            echo "::warning title=Not published::The APK is ready to download, and the phones get no update: $reason."
+            echo "**Not published:** $reason. The phones get no update." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
+      - name: Publish
+        if: steps.live.outputs.publish == 'true'
+        run: |
+          python3 "$RUNNER_TEMP/mobile/publish-files/publish_internal_android.py" "$FOLDER" \
+            "$RUNNER_TEMP/mobile/$FILE/$FILE.apk" \
+            "$RUNNER_TEMP/mobile/publish-files/latest.json"
+
+      - name: Check it as a phone sees it
+        if: steps.live.outputs.publish == 'true'
+        run: |
+          url="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["apkUrl"])' "$RUNNER_TEMP/mobile/publish-files/latest.json")"
+          curl -fsS --noproxy '*' --max-time 20 "${url%/*}/latest.json" | cmp - "$RUNNER_TEMP/mobile/publish-files/latest.json"
+          curl -fsS --noproxy '*' --max-time 60 "$url" | cmp - "$RUNNER_TEMP/mobile/$FILE/$FILE.apk"
+          echo "Published: phones on the company network now get $NAME ($CODE)." >> "$GITHUB_STEP_SUMMARY"
