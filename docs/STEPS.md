@@ -39,7 +39,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 5.2 | Pilot machine set up | | The pilot decisions in `DECISIONS.md` ("Deferred") are taken | To do |
 | 5.3 | Audit log (P8) | | Scope written, then built | To do |
 | **6** | **The full test** | Development server, phones | Every role, web and mobile, and the upgrade on a fresh copy of the live data; signed by name and date | To do |
-| **7** | **Production** | Owner | `RELEASE-MANUAL.md`, step by step | To do |
+| **7** | **Production** | Owner | `RELEASE-MANUAL.md`, step by step. Before go-live, the five "Checks that need the real server" in `docs/v2/PHASE-1-LOG.md` pass on it | To do |
 
 Laravel 12 comes before the warehouse because it touches the whole backend: the warehouse is then built once.
 
