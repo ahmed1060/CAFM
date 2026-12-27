@@ -9,6 +9,7 @@ import 'package:tameer_client/domain/gateways/local/technician_offline_constants
 import 'package:tameer_client/domain/gateways/local/technician_offline_store.dart';
 import 'package:tameer_client/domain/respositories/technician_work_orders_repository.dart';
 import 'package:tameer_client/features/Roles/technician/home/components/offline_failures_banner.dart';
+import 'package:tameer_client/features/Roles/technician/orders/components/order_card.dart';
 import 'package:tameer_client/features/Roles/technician/orders/components/work_type_info_widget.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
@@ -75,5 +76,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Priority'), findsOneWidget);
     expect(find.text('High'), findsOneWidget);
+  });
+
+  test('a PPM on hold or closed opens without a scan', () {
+    bool scan(int type, int status) =>
+        OrderCard.needsScan(Order(id: 1, workOrderType: type, status: status));
+
+    expect([scan(1, 2), scan(1, 3), scan(1, 4), scan(1, 9)], everyElement(isTrue));
+    expect([scan(1, 5), scan(1, 8), scan(2, 4)], everyElement(isFalse));
   });
 }
