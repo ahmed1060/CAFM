@@ -89,6 +89,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-29](#cc-29) | What the mobile app shows an admin and a client | 24 Dec 2026 | 🟢 |
 | [CC-30](#cc-30) | A department or checklist in use can't be deleted | 25 Dec 2026 | 🟢 |
 | [CC-31](#cc-31) | What "Completed Corrective" counts | 25 Dec 2026 | 🟢 |
+| [CC-32](#cc-32) | A user's departments follow their sites; a supervisor's team follows their departments | 27 Dec 2026 | 🟢 |
 
 ---
 
@@ -719,3 +720,29 @@ A company admin still deletes the departments they don't need (decision D2): clo
 **Where.** `DashboardCardService` (`summary`, `completedDetailsQuery`). Test: `DashboardCardsTest`.
 
 **Going back.** Remove the two status conditions. Nothing in the database changes.
+
+---
+
+<a id="cc-32"></a>
+## CC-32 · A user's departments follow their sites; a supervisor's team follows their departments
+
+**Changed** 27 Dec 2026, by Arafa's decision. 🟢 No rows change.
+
+**Before.** The user form listed every department, whatever site was chosen, and saved one department for a technician or a supervisor: saving someone who had two took one away. The server only checked that the department belonged to the right company, and only when the departments were sent. A supervisor's team was every technician of the site, in any department.
+
+**Now.**
+
+| Who | Departments they can have |
+|---|---|
+| Company admin | The active departments of their company |
+| Everyone else | The active departments offered at one or more of their sites. Several are allowed |
+
+- Changing the sites takes off, in the form, a department the new sites don't offer. The server refuses one that is sent, and refuses a move that would leave one behind.
+- A department the user already has never blocks an edit that leaves the sites as they are, also when the site stopped offering it later.
+- A supervisor's team is the technicians of the site who share one of the supervisor's departments, and only the work of those departments is counted. A supervisor with no department has no team.
+
+**Why.** Requests and plans already follow the departments a site offers (D1a) and the departments a person works in (D2). The user form and the team did not, so people were given departments their site doesn't have and saw other departments' technicians.
+
+**Where.** `StaffDepartments::siteProblem` and `siteProblemFor`, `SupervisorHomeController::teamQuery`; on the web `departmentsForUser.ts`. Tests: `DepartmentCompanyTest`, `TechnicianDepartmentsTest`, `departmentsForUser.test.ts`.
+
+**Going back.** Remove the `siteProblem` calls from the three user requests, and use `techniciansOnSiteQuery` again in the controller. Nothing in the database changes.

@@ -159,6 +159,73 @@ class DepartmentCompanyTest extends TestCase
         $this->assertSame([$this->plumbingA->id], $technician->fresh()->getAssignedDepartmentIds());
     }
 
+    public function test_a_users_departments_must_be_offered_at_their_sites(): void
+    {
+        $siteA2 = $this->site($this->companyA);
+        $cleaning = $this->department($this->companyA, 'Cleaning');
+        $this->plumbingA->sites()->sync([$this->siteA->id]);
+        $cleaning->sites()->sync([$this->siteA->id, $siteA2->id]);
+        Sanctum::actingAs($this->member(UserRoleEnum::SUPER_ADMIN, $this->siteA));
+
+        $payload = fn (string $email) => [
+            'first_name' => 'New', 'last_name' => 'Tech', 'email' => $email,
+            'password' => 'test-password', 'role' => UserRoleEnum::TECHNICIAN, 'company_id' => $this->companyA->id,
+        ];
+        $this->postJson('/api/v1/users', $payload('one@example.test') + ['site_ids' => [$siteA2->id], 'department_ids' => [$this->plumbingA->id]])
+            ->assertStatus(422)->assertJsonValidationErrors('department_ids');
+        $id = $this->postJson('/api/v1/users', $payload('two@example.test') + ['site_ids' => [$siteA2->id], 'department_ids' => [$cleaning->id]])
+            ->assertSuccessful()->json('data.id');
+
+        // The edit and the "assign departments" call follow the same rule.
+        $this->putJson("/api/v1/users/{$id}", ['department_ids' => [$cleaning->id, $this->plumbingA->id]])
+            ->assertStatus(422)->assertJsonValidationErrors('department_ids');
+        $this->postJson("/api/v1/users/{$id}/assign-departments", ['department_ids' => [$this->plumbingA->id]])
+            ->assertStatus(422)->assertJsonValidationErrors('department_ids');
+        $this->assertSame([$cleaning->id], User::query()->findOrFail($id)->getAssignedDepartmentIds());
+    }
+
+    public function test_moving_a_user_to_other_sites_checks_the_departments_they_keep(): void
+    {
+        $siteA2 = $this->site($this->companyA);
+        $cleaning = $this->department($this->companyA, 'Cleaning');
+        $this->plumbingA->sites()->sync([$this->siteA->id]);
+        $cleaning->sites()->sync([$this->siteA->id, $siteA2->id]);
+        $technician = $this->member(UserRoleEnum::TECHNICIAN, $this->siteA, [$this->plumbingA->id, $cleaning->id]);
+        Sanctum::actingAs($this->member(UserRoleEnum::SUPER_ADMIN, $this->siteA));
+        $url = "/api/v1/users/{$technician->id}";
+
+        $this->putJson($url, ['site_ids' => [$siteA2->id]])->assertStatus(422)->assertJsonValidationErrors('department_ids');
+        // Another company's site can't be reached with the old company's department.
+        $this->putJson($url, ['company_id' => $this->companyB->id, 'site_ids' => [$this->siteB->id]])
+            ->assertStatus(422)->assertJsonValidationErrors('department_ids');
+        $this->putJson($url, ['site_ids' => [$siteA2->id], 'department_ids' => [$cleaning->id]])->assertOk();
+        $this->assertSame([$cleaning->id], $technician->fresh()->getAssignedDepartmentIds());
+    }
+
+    public function test_a_department_the_site_stopped_offering_does_not_block_other_edits(): void
+    {
+        $technician = $this->member(UserRoleEnum::TECHNICIAN, $this->siteA, [$this->plumbingA->id]);
+        $this->plumbingA->sites()->sync([]);
+        Sanctum::actingAs($this->member(UserRoleEnum::SUPER_ADMIN, $this->siteA));
+
+        $this->putJson("/api/v1/users/{$technician->id}", [
+            'last_name' => 'Renamed', 'site_ids' => [$this->siteA->id], 'department_ids' => [$this->plumbingA->id],
+        ])->assertOk();
+        $this->assertSame('Renamed', $technician->fresh()->last_name);
+        $this->assertSame([$this->plumbingA->id], $technician->fresh()->getAssignedDepartmentIds());
+    }
+
+    public function test_the_list_says_which_sites_offer_each_department(): void
+    {
+        $siteA2 = $this->site($this->companyA);
+        $this->plumbingA->sites()->sync([$siteA2->id]);
+        Sanctum::actingAs($this->member(UserRoleEnum::SUPER_ADMIN, $this->siteA));
+
+        $rows = collect($this->getJson('/api/v1/departments?per_page=100')->assertOk()->json('data'))->keyBy('id');
+        $this->assertSame([$siteA2->id], $rows[$this->plumbingA->id]['site_ids']);
+        $this->assertSame([$this->siteB->id], $rows[$this->plumbingB->id]['site_ids']);
+    }
+
     public function test_reports_cannot_filter_by_another_companys_department(): void
     {
         Sanctum::actingAs($this->member(UserRoleEnum::ADMIN, $this->siteA));

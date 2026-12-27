@@ -95,7 +95,10 @@
       "select_site": "Select Site",
       "site_error": "Site is required",
       "select_department": "Select Department",
-      "department_error": "Department is required"
+      "department_error": "Department is required",
+      "choose_site_first": "Choose the site first: each site offers its own departments.",
+      "choose_company_first": "Choose the company first.",
+      "select_departments": "Select Departments"
     },
     "account_settings": {
       "title": "Account Settings",

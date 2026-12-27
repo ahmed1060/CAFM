@@ -95,7 +95,10 @@
       "select_site": "اختر الموقع",
       "site_error": "الموقع مطلوب",
       "select_department": "اختر القسم",
-      "department_error": "القسم مطلوب"
+      "department_error": "القسم مطلوب",
+      "choose_site_first": "اختر الموقع أولاً: لكل موقع أقسامه.",
+      "choose_company_first": "اختر الشركة أولاً.",
+      "select_departments": "اختر الأقسام"
     },
     "account_settings": {
       "title": "إعدادات الحساب",

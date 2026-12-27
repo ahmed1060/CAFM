@@ -27,6 +27,7 @@ export default function EditUser() {
   const {
     register,
     control,
+    setValue,
     handleSubmit,
     setError,
     formState: { errors },
@@ -38,7 +39,6 @@ export default function EditUser() {
       current_site_id: userData?.data?.current_site_id,
       site_ids: userData?.data?.sites?.map((s) => s.id) || [],
       company_id: userData?.data?.company_id,
-      department_id: userData?.data?.department_id,
       department_ids: userData?.data?.department_ids || [],
       user_id: userData?.data?.id ?? Number(id),
       first_name: userData?.data?.first_name,
@@ -55,13 +55,6 @@ export default function EditUser() {
       delete payload.password;
     }
     delete payload.password_confirmation;
-
-    // With in site_manager role
-    if (payload.role === "site_manager") {
-      delete payload.department_id;
-    } else {
-      delete payload.department_ids;
-    }
 
     updateUser(payload, {
       onSuccess: () => {
@@ -130,6 +123,7 @@ export default function EditUser() {
         {/* sites & departments */}
         <CompanyAndSiteAssignment
           control={control}
+          setValue={setValue}
           errors={errors}
           isEditMode={true}
           isDisabled={!checkPermission("users.assign_to_site")}
