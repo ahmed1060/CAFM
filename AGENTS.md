@@ -69,7 +69,7 @@ The live system (**V1**) is run by an outside vendor from their own repository a
    - in `PHASE-1.md`, tick the task
    - in `docs/review/12-fix-plan-addendum.md` (section 6) or `PROJECT_REVIEW.md`, tick the finding IDs closed
 7. Commit with the subject `P1-xx: <what changed>`, with the closed finding IDs in the body. Open or update the pull request into `v2`.
-8. **If that was the stage's last task, do its stage gate** (in `PHASE-1.md`): complete the stage's section of `DEV-SERVER-TEST.md`, write "Stage N ready for the dev-server test" in the log, and stop. Don't start the next stage until Arafa or Moez signs it under "Stage sign-off" in `PHASE-1-LOG.md` (decision P10); an agent never signs. While you wait, fix only the problems the owner records for that stage (`Stage N fix: <what>`, each with a test).
+8. **If that was the stage's last task, do its stage gate** (in `PHASE-1.md`): complete the stage's section of `DEV-SERVER-TEST.md`, write "Stage N ready for the dev-server test" in the log, and stop. Don't start the next stage until Arafa or Moez signs it under "Stage sign-off" in `PHASE-1-LOG.md` (decision P10); an agent never signs. When a stage's checks have passed on the development server, you may prepare a sign-off pull request for the signer ("How to sign" in the log), but never merge it, not even on a yes in chat: the signer's own press of Merge on GitHub is the signature. While you wait, fix only the problems the owner records for that stage (`Stage N fix: <what>`, each with a test).
 
 ## Stop and ask the owner (don't guess) when
 
