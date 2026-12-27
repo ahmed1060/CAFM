@@ -215,14 +215,16 @@ class DepartmentCompanyTest extends TestCase
         $this->assertSame([$this->plumbingA->id], $technician->fresh()->getAssignedDepartmentIds());
     }
 
-    public function test_the_list_says_which_sites_offer_each_department(): void
+    public function test_the_list_carries_each_departments_sites_and_request_categories(): void
     {
         $siteA2 = $this->site($this->companyA);
         $this->plumbingA->sites()->sync([$siteA2->id]);
+        $this->plumbingA->categories()->create(['name' => ['en' => 'Leaks', 'ar' => 'تسريبات']]);
         Sanctum::actingAs($this->member(UserRoleEnum::SUPER_ADMIN, $this->siteA));
 
         $rows = collect($this->getJson('/api/v1/departments?per_page=100')->assertOk()->json('data'))->keyBy('id');
         $this->assertSame([$siteA2->id], $rows[$this->plumbingA->id]['site_ids']);
+        $this->assertContains('Leaks', array_column(array_column($rows[$this->plumbingA->id]['categories'], 'name'), 'en'));
         $this->assertSame([$this->siteB->id], $rows[$this->plumbingB->id]['site_ids']);
     }
 

@@ -7,6 +7,8 @@ export interface LocalizedString {
 
 export interface BaseAssetCategory {
   id: number;
+  /** The row it is under; none for a category. */
+  parent_id?: number | null;
   name: LocalizedString;
   sub_categories_count?: number;
   types_count?: number;

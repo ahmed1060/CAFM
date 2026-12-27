@@ -298,7 +298,9 @@
     "next": "Next",
     "remove": "Remove",
     "notifications": "Notifications",
-    "settings": "Settings"
+    "settings": "Settings",
+    "expand": "Expand",
+    "collapse": "Collapse"
   },
   "enums": {
     "site_status": {

@@ -90,6 +90,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-30](#cc-30) | A department or checklist in use can't be deleted | 25 Dec 2026 | 🟢 |
 | [CC-31](#cc-31) | What "Completed Corrective" counts | 25 Dec 2026 | 🟢 |
 | [CC-32](#cc-32) | A user's departments follow their sites; a supervisor's team follows their departments | 27 Dec 2026 | 🟢 |
+| [CC-33](#cc-33) | One settings tab for each subject; a department's categories are "request categories" | 27 Dec 2026 | 🟢 |
 
 ---
 
@@ -526,7 +527,7 @@ Only the super admin sees the archive, restores, or deletes for good. A company 
 
 **Before.** One tree of Category → Sub Category → Type for the whole system. Every site saw all of it, in every form and Excel template.
 
-**Now.** The tree is still one, kept by the super admin in System Configuration. Each site **ticks the part it uses**, in **Site Settings → "Asset categories used"**, the same idea as the departments a site offers.
+**Now.** The tree is still one, kept by the super admin in Settings → Asset Categories (System Configuration before CC-33). Each site **ticks the part it uses**, in **Site Settings → "Asset categories used"**, the same idea as the departments a site offers.
 
 - **Every site starts with the whole tree.** Nothing changes for a site until someone edits its list. A new site also starts with all of it.
 - Ticking a row ticks what is under it and what is above it. Unticking takes off what is under it.
@@ -746,3 +747,26 @@ A company admin still deletes the departments they don't need (decision D2): clo
 **Where.** `StaffDepartments::siteProblem` and `siteProblemFor`, `SupervisorHomeController::teamQuery`; on the web `departmentsForUser.ts`. Tests: `DepartmentCompanyTest`, `TechnicianDepartmentsTest`, `departmentsForUser.test.ts`.
 
 **Going back.** Remove the `siteProblem` calls from the three user requests, and use `techniciansOnSiteQuery` again in the controller. Nothing in the database changes.
+
+## CC-33 · One settings tab for each subject; a department's categories are "request categories"
+
+**Changed** 27 Dec 2026, by Arafa's and Moez's decision. 🟢 No rows and no permissions change.
+
+**Before.** "System Configuration" held asset categories, checklist task groups and four number cards on one page, with small scrolling lists and the same add button twice. "Departments" listed all the companies' departments together. "Category" meant two things: what an asset is, and what a request is about.
+
+**Now.**
+
+| Tab | What it holds | Permission |
+|---|---|---|
+| Asset Categories | One tree (category, sub category, type) with a search in both languages. A new row is added from the row it goes under | `settings.configuration` |
+| Checklist Task Groups | The groups by their order, with a search | `settings.configuration` |
+| Departments | A table under each company: code, class, request categories, users, and how many sites offer it | `departments.view_list` |
+
+- A department's categories are called **request categories** in settings, in the corrective request and in the PPM plan form. Asset categories keep their name.
+- The old address `/settings/configuration` opens Asset Categories.
+
+**Why.** People got lost between the two tabs, and mixed up the two kinds of category.
+
+**Where.** `dashboard/settings/pages`, `components/AssetCategories`, `components/DepartmentsList`, `components/TaskGroups`. `GET /departments` rows now carry `categories`. Tests: `categoryNodes.test.ts`, `departmentGroups.test.ts`, `DepartmentCompanyTest`.
+
+**Going back.** Revert the pull request. Nothing in the database changes.

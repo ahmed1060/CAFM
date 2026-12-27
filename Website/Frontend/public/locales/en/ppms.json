@@ -311,8 +311,8 @@
     },
     "department": "Department",
     "department_placeholder": "Select department",
-    "category": "Category",
-    "category_placeholder": "Select category (optional)"
+    "category": "Request Category",
+    "category_placeholder": "Select request category (optional)"
   },
   "ppm_plans": {
     "actions": {

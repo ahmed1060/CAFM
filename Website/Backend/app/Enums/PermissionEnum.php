@@ -204,7 +204,7 @@ class PermissionEnum
     /** Frontend page: Settings → General Settings tab. */
     public const SETTINGS_GENERAL = 'settings.general';
 
-    /** Frontend page: Settings → System Configuration tab. */
+    /** Frontend page: Settings → Asset Categories and Checklist Task Groups tabs. */
     public const SETTINGS_CONFIGURATION = 'settings.configuration';
 
     public const SETTINGS_CLIENT_INFO = 'settings.client_info';

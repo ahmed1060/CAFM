@@ -7,7 +7,8 @@ import { usePermissions } from "@/core/hooks/usePermissions";
 
 const GeneralSettengs = lazy(() => import("../pages/GeneralSettengs"));
 const Settings = lazy(() => import("../pages/Settings"));
-const SystemConfiguration = lazy(() => import("../pages/SystemConfiguration"));
+const AssetCategoriesSettings = lazy(() => import("../pages/AssetCategoriesSettings"));
+const TaskGroupsSettings = lazy(() => import("../pages/TaskGroupsSettings"));
 const DepartmentsSettings = lazy(() => import("../pages/DepartmentsSettings"));
 
 function SettingsIndexRedirect() {
@@ -17,7 +18,7 @@ function SettingsIndexRedirect() {
   const targetRoute = checkPermission("settings.general")
     ? "general"
     : checkPermission("settings.configuration")
-      ? "configuration"
+      ? "asset-categories"
       : "departments";
 
   return <Navigate replace to={targetRoute} />;
@@ -46,12 +47,27 @@ export const settingsRoutes = [
         permission: "settings.general",
       },
       {
-        path: "configuration",
+        path: "asset-categories",
         element: (
           <Suspense fallback={<BaseLoader h="100vh" size="lg" />}>
-            <SystemConfiguration />
+            <AssetCategoriesSettings />
           </Suspense>
         ),
+        permission: "settings.configuration",
+      },
+      {
+        path: "task-groups",
+        element: (
+          <Suspense fallback={<BaseLoader h="100vh" size="lg" />}>
+            <TaskGroupsSettings />
+          </Suspense>
+        ),
+        permission: "settings.configuration",
+      },
+      {
+        // The old System Configuration tab, for saved links.
+        path: "configuration",
+        element: <Navigate replace to="/settings/asset-categories" />,
         permission: "settings.configuration",
       },
       {
