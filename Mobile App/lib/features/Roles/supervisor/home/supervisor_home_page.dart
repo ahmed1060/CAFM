@@ -2,6 +2,7 @@ import 'package:auto_route/annotations.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tameer_client/core/routes/reload_on_return.dart';
 import 'package:tameer_client/core/routes/app_router.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
 import 'package:tameer_client/domain/entities/tasks/supervisor_home_response.dart';
@@ -27,7 +28,7 @@ class SupervisorHomePage extends StatefulWidget {
   State<SupervisorHomePage> createState() => _SupervisorHomePageState();
 }
 
-class _SupervisorHomePageState extends State<SupervisorHomePage> {
+class _SupervisorHomePageState extends State<SupervisorHomePage> with ReloadOnReturn {
   final loading = LoadingOverlay();
   final tasksBloc = getIt<TasksBloc>();
 
@@ -36,6 +37,9 @@ class _SupervisorHomePageState extends State<SupervisorHomePage> {
     super.initState();
     tasksBloc.add(const GetHomeDataEvent());
   }
+
+  @override
+  void reload() => tasksBloc.add(const GetHomeDataEvent());
 
   @override
   Widget build(BuildContext context) {

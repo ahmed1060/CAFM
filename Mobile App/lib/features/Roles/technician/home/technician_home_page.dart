@@ -3,6 +3,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tameer_client/core/routes/app_router.dart';
+import 'package:tameer_client/core/routes/reload_on_return.dart';
 import 'package:tameer_client/domain/entities/orders/order.dart';
 import 'package:tameer_client/features/Roles/technician/home/components/home_buttons.dart';
 import 'package:tameer_client/features/Roles/technician/home/components/home_header.dart';
@@ -29,11 +30,10 @@ class TechnicianHomePage extends StatefulWidget {
   State<TechnicianHomePage> createState() => _TechnicianHomePageState();
 }
 
-class _TechnicianHomePageState extends State<TechnicianHomePage> {
+class _TechnicianHomePageState extends State<TechnicianHomePage>
+    with ReloadOnReturn {
   final loading = LoadingOverlay();
   final ordersBloc = getIt<OrdersBloc>();
-  RoutingController? _root;
-  bool _covered = false;
 
   @override
   void initState() {
@@ -41,24 +41,8 @@ class _TechnicianHomePageState extends State<TechnicianHomePage> {
     ordersBloc.add(const GetTechnicianStatsEvent());
   }
 
-  /// Finishing or holding an order goes back to this same page, so it has to load again: it
-  /// used to keep the old statuses until it was pulled down.
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final root = AutoRouter.of(context).root;
-    if (identical(root, _root)) return;
-    _root?.removeListener(_onRouteChanged);
-    _root = root..addListener(_onRouteChanged);
-  }
-
-  void _onRouteChanged() {
-    final covered = (_root?.stackData.length ?? 1) > 1;
-    if (_covered && !covered && mounted) {
-      ordersBloc.add(const GetTechnicianStatsEvent());
-    }
-    _covered = covered;
-  }
+  void reload() => ordersBloc.add(const GetTechnicianStatsEvent());
 
   @override
   Widget build(BuildContext context) {
@@ -141,7 +125,6 @@ class _TechnicianHomePageState extends State<TechnicianHomePage> {
 
   @override
   void dispose() {
-    _root?.removeListener(_onRouteChanged);
     loading.hide();
     super.dispose();
   }
