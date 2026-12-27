@@ -321,7 +321,7 @@ Recorded by Moez on 25 Dec 2026, from the rows of "Dev-server test results" belo
 
 ## Dev-server test results
 
-Filled in by the owner during each stage gate and P1-43. The 24 Dec rows were run by Claude at Moez's request, on test companies made for it.
+Filled in by the owner during each stage gate and P1-43. The 24 and 27 Dec rows were run by Claude at Moez's request, on test companies made for it. They do not mean a stage has passed: "Stage sign-off" says that.
 
 | Date | Stage | Check | Role and app | What happened | Screenshot | Fixed in |
 |---|---|---|---|---|---|---|
@@ -340,3 +340,23 @@ Filled in by the owner during each stage gate and P1-43. The 24 Dec rows were ru
 | 24 Dec 2026 | 2 | Mobile: admin's pages | Admin, app | Invented data on every page but Requests; no sign-out | — | PR 102 |
 | 24 Dec 2026 | 2 | Mobile: report an incident | Technician, app | Refused after filling the form: technicians don't have the permission (intended, R1–R7), so the card is hidden for them | — | PR 102 |
 | 24 Dec 2026 | 2 | Mobile: Arabic, kept after a restart | Technician, app | Correct | — | — |
+| 27 Dec 2026 | All | Deploys of PRs #121, #117 and #143, then the smoke test; server checks (services, queues, failed jobs, backups, disk) | Server | Three deploys passed. Everything healthy: no failed jobs, no PPM without a department, no lifecycle problems | — | — |
+| 27 Dec 2026 | 1 | Company settings follow the company form's permissions | All roles, API | 18 of 18 checks correct | — | PR 143 |
+| 27 Dec 2026 | 1 | Mobile: change password (wrong current password, 7 characters, 8 characters) | Technician, app 18 | The first two are refused with a clear message and the user stays signed in; the third is accepted and the other device is signed out | — | — |
+| 27 Dec 2026 | 1 | Mobile: what the phone's log shows | Technician, app 18 | No password, token or order text | — | — |
+| 27 Dec 2026 | 1 | Mobile: sign out offline with a change waiting, another technician signs in on the same phone | Technicians, app 18 | The change is not sent as the other technician's; it is sent when its owner signs in again. The offline sign-out keeps loading until the app is reopened | — | PR 144 (v7) |
+| 27 Dec 2026 | 1 | An admin with no site | Admin, API | Sees only their own company's sites, assets, plans, requests and PPMs | — | — |
+| 27 Dec 2026 | 2 | Mobile: open a PPM by scanning, required tasks and photo, complete | Technician, app 18 | Refused without the tasks and the photo; completed with them | — | — |
+| 27 Dec 2026 | 2 | Mobile: work offline (tasks, photo, completion), then reconnect | Technician, app 18 | Everything is sent. A refused change is shown with its reason and can be dismissed, but the notice is late and hard to read | — | PR 144 (v7) |
+| 27 Dec 2026 | 2 | Mobile: hold a PPM, ask for more time, resume, finish | Technician, supervisor, app 18 | Correct. A PPM on hold can only be opened from the notification: from the list the scan is refused | — | PR 144 (v7) |
+| 27 Dec 2026 | 2 | Mobile: notifications | Two technicians, app 18 | Arrives once, for the technician it is meant for only. From the app's own list it opens the order | — | — |
+| 27 Dec 2026 | 2 | Mobile: a suspended user | Technician, app 18 | Signed out at the next action; a new sign-in is refused with the reason | — | — |
+| 27 Dec 2026 | 2 | Mobile: new request with a photo, required fields, departments of the site | Client, app 18 | Each missing field is refused with a clear message; the request arrives with its department, category and photo | — | — |
+| 27 Dec 2026 | 2 | Mobile: assign a corrective and a PPM | Supervisor, app 18 | Correct. The home pages show old numbers after an action until refreshed | — | PR 144 (v7) |
+| 27 Dec 2026 | 2 | Mobile: Arabic | Technician, supervisor, app 18 | Kept after a restart; validation messages in Arabic. Some labels and server messages are still English | — | Open (v7) |
+| 27 Dec 2026 | 2 | Excel export with a name that starts with "=" | Super admin, API | Saved as text, not as a formula | — | — |
+| 27 Dec 2026 | 3 | Archive a site, restore it, delete it for good | Super admin, admin, API | Correct: the SLA stops while archived; only a super admin deletes for good; work orders stay | — | — |
+| 27 Dec 2026 | 3 | SLA times per priority, a changed priority, a duplicate SLA | Super admin, API | Correct | — | — |
+| 27 Dec 2026 | 4 | A category that is switched off | Super admin, client, API | Not offered, and a request with it is refused | — | — |
+| 27 Dec 2026 | 4 | A plan in another department | Supervisors of two departments, API | Can't be opened or created | — | — |
+| 27 Dec 2026 | 7 | Upgrade rehearsal on the development server: the backup of 20 Dec restored into a separate database, then the deployed release's migrations and data steps on a separate copy | Moez, server | 33 migrations in one go in 12 seconds, no error, none left. Users, companies, sites, assets, PPM plans, checklists, work orders and notifications keep the same number of rows. The data steps found nothing to fix, and every check after them gives 0. Uploaded files were not part of it, nor was opening the upgraded copy in a browser | — | — |
