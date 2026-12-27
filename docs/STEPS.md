@@ -15,14 +15,14 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | # | Step | Where | Finished when | State |
 |---|---|---|---|---|
 | **1** | **What can be done away from the office** | Laptop, GitHub | The rows 1.1 to 1.5 are done | **In progress** |
-| 1.1 | Bring the latest `v2` into `v7-industrial` | GitHub | CI green, merged | Done 25 Dec 2026 (PR 116) |
-| 1.2 | Incident types and links (PR 113), checklists and permits (PR 114) | Laptop, GitHub | Upgrade tried on copies of real data, rolled back and run again; CI green; merged into `v7-industrial` | In progress |
-| 1.3 | The upgrade on the live data | Laptop | Every migration runs on a copy of the live database; record counts compared | In progress (PR 117) |
-| 1.4 | Web checks of `v2` on the laptop | Laptop | Each screen tried; problems fixed in a pull request | Done 25 Dec 2026; the fixes wait for Moez's yes |
-| 1.5 | Shared tables: who owns each one (INT-20) | GitHub | Table and recommendation written; Moez decides | To do |
+| 1.1 | Bring the latest `v2` into `v7-industrial` | GitHub | CI green, merged | Done 25 Dec 2026 (PR 116); again on 27 Dec in PR 163 |
+| 1.2 | Incident types and links (PR 113), checklists and permits (PR 114) | Laptop, GitHub | Upgrade tried on copies of real data, rolled back and run again; CI green; merged into `v7-industrial` | Done 25 Dec 2026 (PR 113, PR 114) |
+| 1.3 | The upgrade on the live data | Laptop | Every migration runs on a copy of the live database; record counts compared | Done 25 Dec 2026 on the laptop; PR 117 merged 27 Dec |
+| 1.4 | Web checks of `v2` on the laptop | Laptop | Each screen tried; problems fixed in a pull request | Done 25 Dec 2026; the fixes were merged 27 Dec (PR 121) |
+| 1.5 | Shared tables: who owns each one (INT-20) | GitHub | Table and recommendation written; Moez decides | Done 25 Dec 2026: Moez accepted the recommendations (`docs/v7/SHARED-TABLES.md` on `v7-industrial`) |
 | **2** | **Close Phase 1 on the development server** | Company network, phone | Rows 2.1 to 2.4 are done | Waiting for the network |
-| 2.1 | Web, mobile and SLA checks, on the newest app build | Development server | Every line of "Full Phase 1 regression" passes or is accepted in writing | Started 24 Dec |
-| 2.2 | Full upgrade rehearsal on the Stage 0 backup | Development server | Record counts match, as in `DEV-SERVER-TEST.md` | To do |
+| 2.1 | Web, mobile and SLA checks, on the newest app build | Development server | Every line of "Full Phase 1 regression" passes or is accepted in writing | Web, email and phone checks run 27 Dec 2026; the results are in `docs/v2/PHASE-1-LOG.md`. Left: a recheck of the last fixes, and the checks that wait for the clock or the server |
+| 2.2 | Full upgrade rehearsal on the Stage 0 backup | Development server | Record counts match, as in `DEV-SERVER-TEST.md` | Rehearsed 27 Dec 2026; see `docs/v2/PHASE-1-LOG.md` |
 | 2.3 | Sign-off of stages 0 to 7, then "Phase 1 passed" | `PHASE-1-LOG.md` | Each stage has a name and a date | To do |
 | 2.4 | `main` into `v2`, then `v2` into `main` | GitHub | Moez reviews and merges | To do |
 | **3** | **One version** | GitHub, development server | `main` holds everything and the development server runs it | To do |
