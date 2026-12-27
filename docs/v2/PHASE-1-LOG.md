@@ -323,7 +323,7 @@ Recorded by Moez on 25 Dec 2026, from the rows of "Dev-server test results" belo
 
 ## Dev-server test results
 
-Filled in by the owner during each stage gate and P1-43. The 24 and 27 Dec rows were run by Claude at Moez's request, on test companies made for it. They do not mean a stage has passed: "Stage sign-off" says that.
+Filled in by the owner during each stage gate and P1-43. The 24 and 27 Dec rows were run by Claude at Moez's request, and from the web checks of 27 Dec on at Arafa's, on test companies made for it. They do not mean a stage has passed: "Stage sign-off" says that.
 
 | Date | Stage | Check | Role and app | What happened | Screenshot | Fixed in |
 |---|---|---|---|---|---|---|
@@ -362,3 +362,19 @@ Filled in by the owner during each stage gate and P1-43. The 24 and 27 Dec rows 
 | 27 Dec 2026 | 4 | A category that is switched off | Super admin, client, API | Not offered, and a request with it is refused | — | — |
 | 27 Dec 2026 | 4 | A plan in another department | Supervisors of two departments, API | Can't be opened or created | — | — |
 | 27 Dec 2026 | 7 | Upgrade rehearsal on the development server: the backup of 20 Dec restored into a separate database, then the deployed release's migrations and data steps on a separate copy | Moez, server | 33 migrations in one go in 12 seconds, no error, none left. Users, companies, sites, assets, PPM plans, checklists, work orders and notifications keep the same number of rows. The data steps found nothing to fix, and every check after them gives 0. Uploaded files were not part of it, nor was opening the upgraded copy in a browser | — | — |
+| 27 Dec 2026 | 1 | Password reset email: the emailed link, a used or older link, four requests in a row, an unknown address and the System account | Trial user, web and email | Only the newest link works, and once; the fourth request is refused; an unknown address and the System account get the same reply and no email. The web had no page for the link; it has one now, and the whole flow passes on the server | — | PR 155 |
+| 27 Dec 2026 | 1 | Account activated email | Super admin, trial user | A link to set a password, no password in it; the user's own password still works | — | PR 155 |
+| 27 Dec 2026 | 1 | Sign-in code by email | Trial supervisor in a company that needs it | Nothing opens before the code; the right one signs in; after five wrong codes the sixth is refused | — | — |
+| 27 Dec 2026 | 1 | Password rule and change; the System account | All roles, API | Under 8 characters or a wrong current password is refused; the old one stops working. The System account is not listed and can't sign in | — | — |
+| 27 Dec 2026 | 2 | Excel exports made in the background, import results, the PPM plan template | All roles, API | The files open with their rows, and roles without the permission are refused. They now keep to the user who asked | — | PR 154 |
+| 27 Dec 2026 | 2 | Assign a request, close one, send one | Supervisor, site manager, client, web | Correct. Empty forms are refused, with Arabic messages in Arabic | — | — |
+| 27 Dec 2026 | 2 | Asset field on the request form | Admin, web | Shown for Maintenance, not for House Keeping | — | — |
+| 27 Dec 2026 | 2 | Live updates | Supervisor, web | A new request shows in the open list within 2 seconds, without a refresh | — | — |
+| 27 Dec 2026 | 2 | Keyboard only: assign, notifications, buildings and floors | Supervisor, super admin, web | Correct | — | — |
+| 27 Dec 2026 | 2 | Import of PPM plans with good and bad rows | Supervisor, API | Good rows are created; a wrong frequency and another department are refused with a reason | — | — |
+| 27 Dec 2026 | 2 | A page whose record does not exist | Super admin, web | Sites, assets and PPM plans say "not found"; the user, request and PPM order pages open empty | — | Open |
+| 27 Dec 2026 | 3 | Frequency of a plan; delete a plan with and without started orders | Supervisor, API | The due date moves with the frequency; a plan with started orders is not deleted | — | — |
+| 27 Dec 2026 | 4 | Two departments: a request with no category, moving a plan, the dashboard | Client, supervisors of two departments, API | Each supervisor sees and is told about their own department only | — | — |
+| 27 Dec 2026 | 5 | Spare parts request | Technician, email | The department's supervisor is told, and the company's procurement address gets one email with the order, part and quantity | — | — |
+| 27 Dec 2026 | 5 | Response time missed | Technician, supervisor, API | One alert only | — | — |
+| 27 Dec 2026 | All | Mobile: update from 18 to 101 to 102 | Technician, app | Installs over the old one and stays signed in | — | — |
