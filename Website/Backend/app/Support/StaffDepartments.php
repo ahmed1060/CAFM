@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Enums\UserRoleEnum;
+use App\Models\Department;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -12,6 +14,8 @@ use Illuminate\Support\Facades\DB;
 class StaffDepartments
 {
     public const MESSAGE = 'Admins, supervisors and technicians must belong to at least one department.';
+
+    public const COMPANY_MESSAGE = "Choose active departments of the user's own company.";
 
     /** @var string[] */
     public const ROLES = [UserRoleEnum::ADMIN, UserRoleEnum::SUPERVISOR, UserRoleEnum::TECHNICIAN];
@@ -63,5 +67,54 @@ class StaffDepartments
             ->all();
 
         return array_values(array_unique(array_map('intval', array_merge($pivot, $legacy))));
+    }
+
+    /**
+     * Whether a user's departments go with their sites: every department must be offered (D1a)
+     * at one of the sites. Company admins and super admins work in the whole company, so the
+     * company rule is enough for them.
+     *
+     * @param  int[]  $departmentIds
+     * @param  int[]  $siteIds
+     * @return string|null the message for the person, null when everything is fine
+     */
+    public static function siteProblem(?string $role, array $departmentIds, array $siteIds): ?string
+    {
+        if ($departmentIds === [] || $siteIds === [] || in_array($role, [UserRoleEnum::ADMIN, UserRoleEnum::SUPER_ADMIN], true)) {
+            return null;
+        }
+
+        $names = Department::query()
+            ->whereIn('id', $departmentIds)
+            ->whereNotExists(fn ($offer) => $offer
+                ->from('department_site')
+                ->whereColumn('department_site.department_id', 'departments.id')
+                ->whereIn('department_site.site_id', $siteIds))
+            ->orderBy('id')
+            ->get(['id', 'name'])
+            ->map(fn (Department $department) => $department->name)
+            ->implode(', ');
+
+        return $names === '' ? null : "Not offered at the user's sites: {$names}. Choose departments that these sites offer.";
+    }
+
+    /**
+     * The same rule for an existing user. A department they already have doesn't block an edit
+     * that leaves the sites as they are; when the sites change, all of them are checked.
+     *
+     * @param  int[]|null  $departmentIds  null when the edit doesn't touch the departments
+     * @param  int[]|null  $siteIds  null when the edit doesn't touch the sites
+     */
+    public static function siteProblemFor(User $user, ?string $role, ?array $departmentIds, ?array $siteIds): ?string
+    {
+        $currentSites = DB::table('site_memberships')->where('user_id', $user->id)->pluck('site_id')->map(fn ($id) => (int) $id)->all();
+        // An empty list of sites leaves the sites unchanged (UserService::updateUser).
+        $sites = $siteIds === null || $siteIds === [] ? $currentSites : $siteIds;
+        $currentDepartments = self::current((int) $user->id);
+
+        $sitesChange = array_diff($sites, $currentSites) !== [] || array_diff($currentSites, $sites) !== [];
+        $toCheck = $departmentIds ?? $currentDepartments;
+
+        return self::siteProblem($role, $sitesChange ? $toCheck : array_values(array_diff($toCheck, $currentDepartments)), $sites);
     }
 }

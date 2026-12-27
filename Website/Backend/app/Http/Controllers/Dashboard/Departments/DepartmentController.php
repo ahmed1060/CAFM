@@ -42,7 +42,7 @@ class DepartmentController extends Controller
     {
         // P1-30 (D2): only the departments of the user's companies (a super admin sees all).
         $departments = $this->departmentService->list(
-            withRelations: ['assignedUsers', 'users'],
+            withRelations: ['assignedUsers', 'users', 'sites:id'],
             orderBy: 'created_at',
             orderType: 'desc',
             // A deleted company's departments are left out: there is nothing left to use them for.

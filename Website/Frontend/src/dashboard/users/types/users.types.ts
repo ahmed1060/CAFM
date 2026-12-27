@@ -110,6 +110,8 @@ export interface DepartmentsTypes {
   service_class?: 1 | 2 | null;
   active?: boolean;
   categories?: DepartmentCategoryType[];
+  /** The sites that offer it (P1-31, D1a); in the list only. */
+  site_ids?: number[];
 }
 export interface LocalizedText {
   ar: string;

@@ -19,7 +19,6 @@ use App\Support\CorrectiveAssignableTechnicians;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -38,7 +37,7 @@ class SupervisorHomeController extends Controller
 
         $siteId = $this->resolveSiteId($request, $user);
 
-        $teamMembersCount = $this->techniciansOnSiteQuery($siteId)->count();
+        $teamMembersCount = $this->teamQuery($user, $siteId)->count();
 
         $baseWorkOrders = WorkOrder::query()->departmentVisibleTo()->where('site_id', $siteId);
 
@@ -87,7 +86,7 @@ class SupervisorHomeController extends Controller
         $siteId = $this->resolveSiteId($request, $user);
         $site = Site::query()->find($siteId);
 
-        $teamMembersCount = $this->techniciansOnSiteQuery($siteId)->count();
+        $teamMembersCount = $this->teamQuery($user, $siteId)->count();
 
         $tasksAssignedCount = WorkOrder::query()->departmentVisibleTo()
             ->where('site_id', $siteId)
@@ -142,8 +141,8 @@ class SupervisorHomeController extends Controller
 
         $siteId = $this->resolveSiteId($request, $user);
 
-        $totalTeam = $this->techniciansOnSiteQuery($siteId)->count();
-        $onDuty = $this->techniciansOnSiteQuery($siteId)
+        $totalTeam = $this->teamQuery($user, $siteId)->count();
+        $onDuty = $this->teamQuery($user, $siteId)
             ->where('status', UserStatusEnum::ACTIVE)
             ->count();
 
@@ -170,7 +169,7 @@ class SupervisorHomeController extends Controller
             $cursor->addDay();
         }
 
-        $topPerformers = $this->topPerformersThisWeek($siteId, $weekStart, $weekEnd);
+        $topPerformers = $this->topPerformersThisWeek($user, $siteId, $weekStart, $weekEnd);
 
         return $this->responseData([
             'team_overview' => [
@@ -241,7 +240,7 @@ class SupervisorHomeController extends Controller
     }
 
     /**
-     * Technicians assigned to the supervisor's current site (team list for UI cards).
+     * The supervisor's team at their current site (team list for UI cards).
      *
      * Query: page, per_page, site_id (super admin only).
      */
@@ -260,11 +259,12 @@ class SupervisorHomeController extends Controller
             return $this->showMessage('Site not found.', 404);
         }
 
-        $query = $this->techniciansOnSiteQuery($siteId)
+        $query = $this->teamQuery($user, $siteId)
             ->with(['department', 'assignedDepartments'])
             ->withCount([
                 'assignedWorkOrders as active_tasks_count' => function ($q) use ($siteId) {
-                    $q->where('site_id', $siteId)
+                    $q->departmentVisibleTo()
+                        ->where('site_id', $siteId)
                         ->where('status', '!=', WorkOrderStatusEnum::CLOSED);
                 },
             ])
@@ -407,11 +407,8 @@ class SupervisorHomeController extends Controller
             $averageCompletionHours = round((float) $avgMinutes / 60, 1);
         }
 
-        $table = (new WorkOrder())->getTable();
-
-        $aggregates = DB::table($table)
+        $aggregates = WorkOrder::query()->departmentVisibleTo()->toBase()
             ->where('site_id', $siteId)
-            ->whereNull('deleted_at')
             ->whereNotNull('assigned_to')
             ->whereNotNull('completed_at')
             ->whereBetween('completed_at', [$start, $end])
@@ -425,14 +422,8 @@ class SupervisorHomeController extends Controller
             ->get()
             ->keyBy(fn ($row) => (int) $row->assigned_to);
 
-        $technicians = User::query()
+        $technicians = $this->teamQuery($user, $siteId)
             ->where('status', UserStatusEnum::ACTIVE)
-            ->whereHas('roles', function ($q) {
-                $q->where('name', UserRoleEnum::TECHNICIAN);
-            })
-            ->whereHas('assignedSites', function ($q) use ($siteId) {
-                $q->where('sites.id', $siteId);
-            })
             ->with(['department', 'assignedDepartments'])
             ->orderBy('first_name')
             ->orderBy('last_name')
@@ -492,16 +483,25 @@ class SupervisorHomeController extends Controller
     }
 
     /**
-     * Technicians assigned to the given site (Spatie role + site_memberships).
+     * The supervisor's team: the technicians of the site who work in one of the supervisor's
+     * departments, in any of theirs. A supervisor with no department has no team.
      */
-    private function techniciansOnSiteQuery(int $siteId)
+    private function teamQuery(User $supervisor, int $siteId)
     {
+        $departmentIds = $supervisor->getAssignedDepartmentIds();
+
         return User::query()
             ->whereHas('roles', function ($q) {
                 $q->where('name', UserRoleEnum::TECHNICIAN);
             })
             ->whereHas('assignedSites', function ($q) use ($siteId) {
                 $q->where('sites.id', $siteId);
+            })
+            ->where(function ($q) use ($departmentIds) {
+                $q->whereIn('users.department_id', $departmentIds)
+                    ->orWhereHas('assignedDepartments', function ($departments) use ($departmentIds) {
+                        $departments->whereIn('departments.id', $departmentIds);
+                    });
             });
     }
 
@@ -547,13 +547,10 @@ class SupervisorHomeController extends Controller
      *
      * @return list<array{user_id: int, full_name: string, initials: string, title: array<string, string>, performance_percent: float}>
      */
-    private function topPerformersThisWeek(int $siteId, Carbon $weekStart, Carbon $weekEnd): array
+    private function topPerformersThisWeek(User $supervisor, int $siteId, Carbon $weekStart, Carbon $weekEnd): array
     {
-        $table = (new WorkOrder())->getTable();
-
-        $rows = DB::table($table)
+        $rows = WorkOrder::query()->departmentVisibleTo()->toBase()
             ->where('site_id', $siteId)
-            ->whereNull('deleted_at')
             ->whereNotNull('assigned_to')
             ->whereNotNull('completed_at')
             ->whereBetween('completed_at', [$weekStart, $weekEnd])
@@ -584,7 +581,7 @@ class SupervisorHomeController extends Controller
             return $b['total_tasks'] <=> $a['total_tasks'];
         })->values();
 
-        $siteTechnicianIds = $this->techniciansOnSiteQuery($siteId)->pluck('id')->all();
+        $siteTechnicianIds = $this->teamQuery($supervisor, $siteId)->pluck('users.id')->all();
         $siteTechnicianIdSet = array_flip($siteTechnicianIds);
 
         $topThree = $ranked
