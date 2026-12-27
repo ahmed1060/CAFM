@@ -59,7 +59,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-06 needs no migration. `seed:super-admin`, `demo:seed-correctives` and demo/debug seeders exit with an error in Laravel's production environment. Use `php artisan seed:super-admin --email=phase1-admin@example.test` only on a non-production instance. Save the generated password from that run for the first sign-in. If the address already exists, the command leaves the account untouched and reports that it skipped creation.
 - P1-07 needs no migration. Existing departments stay shared until P1-30.
 - P1-08 adds nullable `users.company_id` through the normal migration step. Existing admins with sites retain their memberships. For an existing admin with no site records, confirm their company and save it in Users before creating their first site.
-- P1-09 requires only the API deploy. Keep existing role grants. Bulk activation resets passwords and requires a super admin.
+- P1-09 requires only the API deploy. Keep existing role grants. Bulk activation requires a super admin; it keeps the password the user chose and emails a one-time "Set a new password" link (since P1-25).
 - P1-10 needs the updated API, import workers and web build. If an older queued import fails because it has no site, resubmit it with an authorized site. Site-less checklists and their tasks are accessible to super admins until P1-33 settles how global checklists work.
 - P1-11 needs the API, import workers and updated web build. Use the usual worker restart to load the import authorization changes. No permission reseed or migration is required. Review failed development imports after deployment, since batches are checked against the submitting user's current permissions.
 - P1-12 needs the API, updated web build and updated internal mobile build together. Verify that the email worker delivers codes. Accounts subject to 2FA need to sign in again with the updated clients when their existing session next contacts the API. Clients that lack the code-entry step need the updated build before those accounts can sign in. Codes expire after 10 minutes and pending sessions expire after 15 minutes. No migration is required.
@@ -105,7 +105,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-14, any user on mobile (Android). Update from the previous build without signing out and expect to stay signed in. In Android settings, check that the app has no backup data.
 - P1-17, company admin of a company that requires the email code. Clear their current site (or use an admin with no site picked) and sign in on web. Expect the email code step.
 - P1-17, any test account on web. Enter a wrong password 5 times. Expect the 6th try to say too many attempts and to wait. After 15 minutes, sign in normally. Ask for a password reset email 4 times in a row and expect the 4th to be refused.
-- P1-17, company admin on web. Open the company settings and save. Expect name and contact changes to save, and the user, site and asset limits to stay as the super admin set them.
+- P1-17, super admin on web. Open the company settings and save. Expect name and contact changes to save. As a company admin: editing the company is refused, limits included (the admin role has no right to it; confirmed by Arafa on 27 Dec 2026).
 - P1-17, any user on web. Put `=1+1` as the name of a test asset or site, export the list to Excel, open it and expect the cell to show `=1+1` as text, not `2`.
 - P1-17, super admin on web. Activate a pending test user. Open the email: it has no password, only a sign-in button and a "Set a new password" link. The link works once and for 3 days. The user can still sign in with the password they chose when they registered.
 - P1-17, any user on web. Open the app normally and expect it to work (no CORS errors in the browser console) and live updates to arrive. From another site's origin (for example a local HTML page calling the API), expect the browser to block the call. Mobile keeps working because it sends no origin.
@@ -241,7 +241,7 @@ Use a development site with a supervisor, an assigned technician, a client user,
 - P1-34, server. Before `--fix`, run `php artisan health:lifecycle` and note the counts. Run `php artisan health:lifecycle --fix`, then run it again: incidents with one possible site and active plans with a start date are fixed; anything left is listed for a person to fix.
 - P1-34, admin. Set a site to Inactive: its open orders can still be worked and closed, but a new request, asset, incident, PPM plan or permit there is refused, and so is moving one into it.
 - P1-34, admin. Change an asset's site, or a site's company: refused. Edit and save an asset without changing its site: it saves.
-- P1-34, supervisor. Suspend a technician with an open order: the order goes back to Submitted with no technician and a history line. Do the same with a role change, a delete and taking a site off the technician. Give a technician two sites: refused.
+- P1-34, supervisor. Suspend a technician with an open order: the order goes back to Submitted with no technician and a history line. Do the same with a role change, a delete and taking a site off the technician. Give a technician two sites: accepted (allowed since the decision of 17 Dec 2026).
 - P1-34, supervisor. Change a PPM plan's frequency: the next due date moves to the new schedule from the start date. Create an active plan with no start date: refused. Add an asset that no checklist on the plan covers: refused.
 - P1-34, supervisor. Delete a plan whose orders are all Submitted or Assigned: the plan and those orders go, closed ones stay. Start one order of another plan, then delete that plan: refused.
 - P1-34, server. Run `php artisan ppm:generate-work-orders` with a due plan: new orders have the site and no building or floor; an asset no checklist covers is skipped and logged.
@@ -364,7 +364,7 @@ Start with the smoke test by role at the top of this file, then work through the
 
 Web:
 - Roles: a grant added by hand survives the deploy and `seed:roles`; the work-order group lists "Execute own work orders" and "Act on behalf of the assignee" (P1-03, P1-18).
-- Users: create a user with sites and departments; bulk activation resets the password; activating a pending user sends an email with no password and a one-time "Set a new password" link (P1-09, P1-17, P1-25).
+- Users: create a user with sites and departments; bulk activation keeps the password; activating a pending user sends an email with no password and a one-time "Set a new password" link (P1-09, P1-17, P1-25).
 - Users: the System account is not listed and can't sign in or reset its password (P1-26). A deleted user's email and employee ID, and a deleted asset's serial, can be used again; a live duplicate is refused (P1-28).
 - Companies: a new company already has a Maintenance department; deleting a company with a live site is refused (P1-27, P1-30).
 - Departments: adding one needs a company; it shows only for that company; codes are unique; categories can be added and switched off (P1-30, P1-31).
@@ -379,7 +379,7 @@ Web:
 Web:
 - Sees only their own company's sites, assets, PPM plans, users and departments; an admin with no site sees empty lists, not another company's (P1-08, P1-10, P1-30).
 - Editing a user of another company, changing an email or making yourself super admin is refused (P1-09).
-- Company settings: name and contact save; user, site and asset limits stay as the super admin set them (P1-17).
+- Company settings: a company admin cannot edit the company or its limits; the super admin can (P1-17; confirmed by Arafa on 27 Dec 2026).
 - Departments: add, rename and delete their own; another company's department by id gives not found (P1-30).
 - Corrective requests: one made without a department lands in Maintenance; clearing the department is refused; changing the priority recalculates the deadlines from when it was raised; at a site with no SLA the company default SLA applies, or No SLA (P1-29, P1-31).
 - Assets: create one with a photo, notes and a QR code; edit it and keep the photos; its site can't be changed; a `.php` upload is refused (P1-13, P1-23, P1-25, P1-34).

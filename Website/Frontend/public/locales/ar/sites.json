@@ -206,7 +206,15 @@
     "select_department": "اختر القسم",
     "department_required": "اختر قسمًا.",
     "sla_modal_description": "حدّد وقت الاستجابة ووقت الحل لقسم وأولوية في هذا الموقع.",
-    "no_departments_offered": "هذا الموقع لا يقدّم أي قسم نشط بعد. حدّد الأقسام التي يقدّمها من تبويب الإعدادات الخاص بالموقع أولًا."
+    "no_departments_offered": "هذا الموقع لا يقدّم أي قسم نشط بعد. حدّد الأقسام التي يقدّمها من تبويب الإعدادات الخاص بالموقع أولًا.",
+    "sla_add_title": "إضافة إعداد SLA",
+    "sla_update_title": "تعديل إعداد الـ SLA",
+    "sla_during": "أثناء ساعات العمل",
+    "sla_after": "بعد ساعات العمل",
+    "sla_response_min": "وقت الاستجابة (بالدقائق)",
+    "sla_resolution_min": "وقت الحل (بالدقائق)",
+    "sla_add": "إضافة SLA",
+    "sla_update": "تعديل الـ SLA"
   },
   "settings": {
     "header": {
