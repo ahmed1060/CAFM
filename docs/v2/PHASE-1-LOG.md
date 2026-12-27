@@ -115,6 +115,7 @@ Moez has finished his Track B part. No more notes go to him. The web, mobile and
 
 | Date | Who | Task | What | Files | Tests | Suite vs baseline | V7 overlap | Left |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-27 | Claude (Arafa) | Who signs the stages | The stage sign-off rule names the two people who may sign, Arafa (Ahmed Hossam, GitHub `ahmed1060`) or Moez (GitHub `euphron123`), and the older lines that said only "the owner" signs now agree with decision P10. Nothing is signed. | `AGENTS.md`, `docs/STEPS.md`, `DECISIONS.md` (P7, P10), `PHASE-1.md`, `CODEX-SETUP.md`, `BRANCHING.md`, this log | Docs only, no test | Code untouched | None | The sign-off itself |
 | 2026-12-27 | Claude (Moez) | Company settings | The three company settings routes (client information, notifications, security) follow the company form's permissions: `companies.configure_settings`, and also `companies.toggle_2fa` for the security one. No web or mobile screen calls these routes, so nothing changes on a screen. | `SettingsController.php`, this log | `CompanySettingsAccessTest` (2) | Companies 24 and roles 18 checks pass (local, MySQL 8.0.46); the whole backend in the PR's CI | None | - |
 | 2026-12-25 | Claude (Moez: everything that can be done away from the office) | The upgrade on the live data | Tried on a copy of the live database of 30 Nov 2026, on Moez's laptop. `migrate` stopped twice: (1) the live `migrations` table lists 21 names and 91 older ones are missing, so it began at the first file ("Table 'users' already exists"); (2) 12 buildings, 13 floors, 19 units, 1 zone and 17 notifications belong to sites or users that are gone, so MySQL refused the foreign keys of `2026_12_15_130100`. The new script adds the names and clears those rows; nothing a work order names is touched. The live schema differs from the migrations only in `companies.name` and `headquarters`, the precision of the sites' coordinates and one index. | `deploy/mysql/prepare-live-upgrade.sql`, `RELEASE-MANUAL.md` step 3b, this log | `PrepareLiveUpgradeTest` (3): the list is exactly the vendor's files, a second run changes nothing, only orphans go | Not affected (no app code) | — | Moez or Arafa to approve clearing those rows on the live database |
 | 2026-12-25 | Claude (Moez: go on with the notes of the web checks) | Follow-up to the web checks (step 1.4) | **Department of a request (CC-25):** it can't change once the request has left Pending Assignment, also on hold with no technician (CC-28). **"Completed Corrective" (CC-31):** counts Closed requests only. **Holding a PPM twice:** checked, no fault: the second tap answers 200 and changes nothing, and the time counts once from the first; a test now holds it. **`/api-docs/`:** the 200 seen on 24 Dec came from the web address, where every path opens the web app; `DEV-SERVER-TEST.md` now says to try it on the API address. | `UpdateCorrectiveWorkOrderRequest.php`, `DashboardCardService.php`, `CONCEPT-CHANGES.md`, `DEV-SERVER-TEST.md`, this log | `PpmHoldRulesTest` (+1), `CorrectiveDepartmentIntegrityTest`, `DashboardCardsTest` | Work order, PPM and dashboard tests: 220 pass (local, MySQL 8). Whole suite: see the PR's CI | None | On dev: `/api-docs/` on the API address |
@@ -270,7 +271,7 @@ The Answer column is filled from Track A's work: units_count (P1-40), department
 
 ## Stage sign-off
 
-Filled in by the owner after each stage's dev-server test (decision P7). Codex starts the next stage only after "passed".
+Signed by Arafa or Moez after each stage's dev-server test (decisions P7 and P10). Codex starts the next stage only after "passed".
 
 On 2026-12-10, the owner deferred the Stage 0 development-server checks to a later batch and allowed Stage 1 work to proceed. Stage 0 remains pending until the owner runs the checks and records the result.
 
@@ -278,9 +279,9 @@ On 2026-12-10, the owner deferred the Stage 0 development-server checks to a lat
 
 **25 Dec 2026 (Moez, asked for in chat):** "Deployed to dev server" is filled in from the Deploy workflow's runs, and the table "Tested and passed on the development server" under this one lists the checks that were tried on the development server and worked. It covers only those checks: a check listed there does not mean its stage has passed, and checks not listed are not done yet. The sign-off itself is separate and still open (decisions P7 and P10).
 
-**How to sign (decision P10, 25 Dec 2026):** when a stage's checks have passed on the development server, Moez or Arafa writes "passed", their name and the date in its row.
+**How to sign (decision P10, 25 Dec 2026):** when a stage's checks have passed on the development server, Arafa (Ahmed Hossam, GitHub `ahmed1060`) or Moez (GitHub `euphron123`) writes "passed", their name and the date in its row.
 
-| Stage | Ready for test (agent) | Deployed to dev server (owner) | Result ("passed" or what is left) | Signed by | Date |
+| Stage | Ready for test (agent) | Deployed to dev server (owner) | Result ("passed" or what is left) | Signed by (Arafa or Moez) | Date |
 |---|---|---|---|---|---|
 | 0 Foundations | Stage 0 ready for the dev-server test (2026-12-10) | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — | — | — |
 | 1 Security | — | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — | — | — |

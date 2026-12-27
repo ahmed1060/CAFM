@@ -67,7 +67,7 @@ Laravel 12 comes before the warehouse because it touches the whole backend: the 
 - **One step at a time, in order.** Something new goes under the step it belongs to, not in front of the current one.
 - **Two people never work on the same step.** Whoever starts writes their name in the log first, and starts from the latest code. This holds for Arafa, Moez and every agent.
 - **Merged is not tested.** A stage is "passed" only after its checks ran on the development server and someone signed with a name and a date.
-- **Signing** needs no permission on GitHub: Moez or Arafa writes their name and the date in "Stage sign-off" in `PHASE-1-LOG.md`. An agent never signs for them.
+- **Signing** needs no permission on GitHub: Arafa (Ahmed Hossam, GitHub `ahmed1060`) or Moez (GitHub `euphron123`) writes their name and the date in "Stage sign-off" in `PHASE-1-LOG.md`. An agent never signs for them.
 - **Nobody touches the live system** before step 7.
 - **No client data** in the repository, not even in a screenshot.
 
