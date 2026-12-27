@@ -308,7 +308,9 @@
     "next": "التالي",
     "remove": "إزالة",
     "notifications": "الإشعارات",
-    "settings": "الإعدادات"
+    "settings": "الإعدادات",
+    "expand": "فتح",
+    "collapse": "إغلاق"
   },
   "enums": {
     "site_status": {

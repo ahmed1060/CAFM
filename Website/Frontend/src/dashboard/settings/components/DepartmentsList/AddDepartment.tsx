@@ -47,7 +47,7 @@ export default function AddDepartment() {
 
   return (
     <>
-      <Button size="xs" variant="outline" onClick={() => setIsOpen(true)} disabled={isPending}>
+      <Button size="sm" onClick={() => setIsOpen(true)} disabled={isPending}>
         <FaPlus />
         {t("actions.add_department")}
       </Button>

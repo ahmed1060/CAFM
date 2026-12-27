@@ -1,36 +1,23 @@
-import { Box, Heading, HStack, Icon, Text } from "@chakra-ui/react";
-import { LuUsersRound } from "react-icons/lu";
+import { Box } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
-import AddDepartment from "../components/AdditionButtonsBar/AddDepartment";
-import UserDepartments from "../components/Departments.tsx/UserDepartments";
+import { LuUsersRound } from "react-icons/lu";
+import DepartmentsList from "../components/DepartmentsList/DepartmentsList";
+import SettingsHeading from "../components/SettingsHeading";
 
 /**
  * Departments have their own tab, so a company admin can manage their company's departments
- * without the system configuration page (P1-30).
+ * without the super admin's settings (P1-30).
  */
-function DepartmentsSettings() {
+export default function DepartmentsSettings() {
   const { t } = useTranslation("settings");
-
   return (
     <Box>
-      <Heading>
-        <HStack>
-          <Icon as={LuUsersRound} />
-          <Text fontSize="xl">{t("departments.page_title")}</Text>
-        </HStack>
-        <Text fontSize="xs" color="gray.500">
-          {t("departments.page_description")}
-        </Text>
-      </Heading>
-      <PermissionGuard permission="departments.create">
-        <HStack as="section" mt={4}>
-          <AddDepartment />
-        </HStack>
-      </PermissionGuard>
-      <UserDepartments />
+      <SettingsHeading
+        icon={LuUsersRound}
+        title={t("departments.page_title")}
+        description={t("departments.page_description")}
+      />
+      <DepartmentsList />
     </Box>
   );
 }
-
-export default DepartmentsSettings;
