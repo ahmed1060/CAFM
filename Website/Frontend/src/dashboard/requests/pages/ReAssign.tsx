@@ -1,3 +1,4 @@
+import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import { useTranslation } from "react-i18next";
 import TopBar from "@/core/components/layout/pages/Topbar";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
@@ -13,7 +14,7 @@ export default function ReAssign() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const { data: requestResponse, isLoading } = useGetCorrectiveRequest(
+  const { data: requestResponse, isLoading, error } = useGetCorrectiveRequest(
     id || "",
   );
   const request = requestResponse?.data;
@@ -37,6 +38,8 @@ export default function ReAssign() {
       remarks: data.remarks,
     });
   };
+
+  if (error && !requestResponse) return <LoadErrorState error={error} record="work_order" onBack={() => navigate("/corrective-requests")} />;
 
   return (
     <VStack align="start" m={6}>
