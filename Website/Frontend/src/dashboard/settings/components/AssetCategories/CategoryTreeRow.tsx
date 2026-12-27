@@ -38,7 +38,7 @@ export default function CategoryTreeRow({ node, openIds, allOpen, onToggle, onAc
         justify="space-between"
         gap={3}
         py={2}
-        ps={{ base: (level - 1) * 4 + 2, md: (level - 1) * 8 + 2 }}
+        ps={{ base: `${level - 0.5}rem`, md: `${level * 2 - 1.5}rem` }}
         pe={2}
         borderBottomWidth="1px"
         borderColor="border.muted"
@@ -59,7 +59,7 @@ export default function CategoryTreeRow({ node, openIds, allOpen, onToggle, onAc
           <Text
             fontSize="sm"
             fontWeight={level === 1 ? "bold" : level === 2 ? "semibold" : "normal"}
-            ps={level === 3 ? 2 : 0}
+            ps={level === 3 ? 10 : 0}
             truncate>
             {name}
           </Text>
