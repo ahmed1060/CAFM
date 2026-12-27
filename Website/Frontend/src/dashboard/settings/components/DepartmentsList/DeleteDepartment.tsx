@@ -1,6 +1,6 @@
-import { useTranslation } from "react-i18next";
 import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import { Button, HStack, Text, VStack } from "@chakra-ui/react";
+import { useTranslation } from "react-i18next";
 import type { DepartmentsTypes } from "@/dashboard/users/types/users.types";
 import { useDeleteDepartment } from "../../hooks/settingsMutations";
 
@@ -30,15 +30,14 @@ export default function DeleteDepartment({
   return (
     <BaseDialog
       title={t("departments.delete_title")}
-      description={t("translation:form.cannot_undo")}
+      description={t("forms.common.delete_description")}
       open={isOpen}
       onOpenChange={(details) => setIsOpen(details.open)}
     >
       <VStack align="stretch" gap={4}>
         <Text fontSize="sm">
-          {t("translation:form.confirm_delete", {
-            name: department?.name[i18n.language === "ar" ? "ar" : "en"],
-            interpolation: { escapeValue: false },
+          {t("forms.common.delete_confirmation", {
+            name: department?.name[i18n.language as "ar" | "en"] || department?.name.en,
           })}
         </Text>
         <HStack justifyContent="flex-end" gap={3}>
@@ -48,7 +47,7 @@ export default function DeleteDepartment({
             onClick={() => setIsOpen(false)}
             disabled={isPending}
           >
-            {t("translation:actions.cancel")}
+            {t("forms.common.cancel")}
           </Button>
           <Button
             colorPalette="red"
@@ -58,7 +57,7 @@ export default function DeleteDepartment({
             loading={isPending}
             disabled={isPending}
           >
-            {t("departments.delete_title")}
+            {t("forms.common.delete")}
           </Button>
         </HStack>
       </VStack>

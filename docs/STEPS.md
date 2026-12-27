@@ -39,7 +39,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 5.2 | Pilot machine set up | | The pilot decisions in `DECISIONS.md` ("Deferred") are taken | Machine chosen by Moez, 25 Dec 2026, and rehearsed on the laptop (`docs/v7/PILOT.md`); needs the plant's answers and step 3 |
 | 5.3 | Audit log (P8) | | Scope written, then built | To do |
 | **6** | **The full test** | Development server, phones | Every role, web and mobile, and the upgrade on a fresh copy of the live data; signed by name and date | To do |
-| **7** | **Production** | Owner | `RELEASE-MANUAL.md`, step by step | To do |
+| **7** | **Production** | Owner | `RELEASE-MANUAL.md`, step by step. Before go-live, the five "Checks that need the real server" in `docs/v2/PHASE-1-LOG.md` pass on it | To do |
 
 Laravel 12 comes before the warehouse because it touches the whole backend: the warehouse is then built once.
 
@@ -55,7 +55,8 @@ Laravel 12 comes before the warehouse because it touches the whole backend: the 
 | Into | What happens | Who says yes |
 |---|---|---|
 | `v7-industrial` | Nothing deploys | Claude may merge what it checked while Moez is away (25 Dec 2026); tell him after |
-| `v2`, documents only | Nothing deploys | The same |
+| `v2`, documents only | Nothing deploys | The same, except a sign-off pull request |
+| `v2`, a sign-off pull request (P10) | Nothing deploys | Only the signer named in it, who presses Merge themselves. An agent never merges it, not even on a yes in chat |
 | `v2`, code | **The development server updates itself** | Moez |
 | `main` | The base of the release | `v2`: Moez reviews. `v7-industrial`: Arafa reviews |
 
@@ -67,7 +68,7 @@ Laravel 12 comes before the warehouse because it touches the whole backend: the 
 - **One step at a time, in order.** Something new goes under the step it belongs to, not in front of the current one.
 - **Two people never work on the same step.** Whoever starts writes their name in the log first, and starts from the latest code. This holds for Arafa, Moez and every agent.
 - **Merged is not tested.** A stage is "passed" only after its checks ran on the development server and someone signed with a name and a date.
-- **Signing** needs no permission on GitHub: Moez or Arafa writes their name and the date in "Stage sign-off" in `PHASE-1-LOG.md`. An agent never signs for them.
+- **Signing** needs no permission on GitHub: Arafa (Ahmed Hossam, GitHub `ahmed1060`) or Moez (GitHub `euphron123`) writes their name and the date in "Stage sign-off" in `PHASE-1-LOG.md`. An agent never signs for them. It may prepare a sign-off pull request, which the named signer merges themselves on GitHub; that press is the signature ("How to sign" in the log).
 - **Nobody touches the live system** before step 7.
 - **No client data** in the repository, not even in a screenshot.
 

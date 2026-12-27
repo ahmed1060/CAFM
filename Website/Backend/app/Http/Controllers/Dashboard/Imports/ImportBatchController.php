@@ -21,7 +21,7 @@ class ImportBatchController extends Controller
         }
 
         $user = $request->user();
-        if ($batch->user_id !== $user->id && ! $user->isSuperAdminOrCompanyAdmin()) {
+        if ($batch->user_id !== $user->id && ! $user->isSuperAdmin()) {
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 

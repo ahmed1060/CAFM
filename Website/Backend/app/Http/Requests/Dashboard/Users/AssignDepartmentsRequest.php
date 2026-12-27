@@ -36,9 +36,28 @@ class AssignDepartmentsRequest extends FormRequest
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'department_id.exists' => StaffDepartments::COMPANY_MESSAGE,
+            'department_ids.*.exists' => StaffDepartments::COMPANY_MESSAGE,
+        ];
+    }
+
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
+            $user = User::query()->find($this->route('id'));
+            $siteProblem = $user
+                ? StaffDepartments::siteProblemFor($user, $user->getRoleNames()->first(), StaffDepartments::fromPayload($this->all()), null)
+                : null;
+            if ($siteProblem !== null) {
+                $validator->errors()->add('department_ids', $siteProblem);
+            }
+
             // P1-29 (INT-08): admins, supervisors and technicians keep at least one department.
             if ((array) $this->input('department_ids', []) !== []) {
                 return;

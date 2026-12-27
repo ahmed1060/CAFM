@@ -74,6 +74,12 @@ class DashboardCardsTest extends TestCase
             'status' => WorkOrderStatusEnum::CLOSED,
             'completed_at' => now()->subHour(),
         ]);
+        // Finished but waiting for review: still open, not completed.
+        $this->makeWorkOrder($super, $site, [
+            'work_order_type' => WorkOrderTypeEnum::CORRECTIVE,
+            'status' => WorkOrderStatusEnum::PENDING_REVIEW,
+            'completed_at' => now()->subHour(),
+        ]);
 
         Asset::query()->create([
             'serial_number' => 'ASSET-ACTIVE',
@@ -95,7 +101,7 @@ class DashboardCardsTest extends TestCase
             ->assertJsonPath('cards.soft_services_ppm.count', 1)
             // The plan with no service takes its department's: Maintenance is Hard.
             ->assertJsonPath('cards.hard_services_ppm.count', 2)
-            ->assertJsonPath('cards.open_corrective.count', 2)
+            ->assertJsonPath('cards.open_corrective.count', 3)
             ->assertJsonPath('cards.completed_corrective.count', 1)
             ->assertJsonPath('cards.completed_ppm.count', 0)
             ->assertJsonPath('cards.corrective_sla_breaches.count', 1)
@@ -104,6 +110,12 @@ class DashboardCardsTest extends TestCase
             ->assertJsonPath('kpis.open_ppms_pending', 3)
             ->assertJsonPath('filters.applied.date_preset', 'month')
             ->assertJsonPath('filters.applied.custom_override', false);
+
+        // The card's list holds the same rows as its number.
+        $this->getJson('/api/v1/reports/dashboard/cards/completed_corrective/details')
+            ->assertOk()
+            ->assertJsonCount(1, 'details.data')
+            ->assertJsonPath('details.data.0.status', WorkOrderStatusEnum::CLOSED);
     }
 
     public function test_a_plan_with_no_service_takes_its_departments_and_the_total_counts_every_open_ppm(): void

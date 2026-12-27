@@ -105,6 +105,40 @@ class PpmHoldRulesTest extends TestCase
         $this->assertNotNull(PpmHold::query()->where('work_order_id', $wo->id)->value('ended_at'));
     }
 
+    public function test_holding_twice_keeps_the_first_hold_and_its_time(): void
+    {
+        foreach ([PpmHoldReasonEnum::SPARE_PART => 90, PpmHoldReasonEnum::OTHER => 0] as $reason => $stopped) {
+            $wo = $this->ppm();
+            $targetBefore = $wo->target_resolution_at->copy();
+            $until = now()->addDays(2);
+
+            Sanctum::actingAs($this->tech);
+            $this->hold($wo, $reason, $until)->assertOk();
+            $first = $wo->fresh();
+
+            // A double tap, or the app sending it again: with another end and another reason.
+            $this->travel(30)->minutes();
+            $this->hold($wo, PpmHoldReasonEnum::SPARE_PART, now()->addDays(9))->assertOk();
+
+            $again = $wo->fresh();
+            $this->assertEquals($first->on_hold_started_at, $again->on_hold_started_at);
+            $this->assertEquals($first->ppm_due_frozen_since, $again->ppm_due_frozen_since);
+            $this->assertEquals($first->target_resolution_at, $again->target_resolution_at);
+            $hold = PpmHold::query()->where('work_order_id', $wo->id)->sole();
+            $this->assertSame($reason, $hold->reason);
+            $this->assertTrue($hold->expected_until->eq($until));
+
+            // The time that counts runs from the first tap, once.
+            $this->travel(60)->minutes();
+            Sanctum::actingAs($this->supervisor);
+            $this->postJson("/api/v1/open-ppms/{$wo->id}/set-on-progress")->assertOk();
+            $wo->refresh();
+            $this->assertSame($stopped, (int) $wo->sla_frozen_minutes);
+            $this->assertSame($stopped, (int) $wo->ppm_due_shift_minutes);
+            $this->assertTrue($wo->target_resolution_at->eq($targetBefore->copy()->addMinutes($stopped)));
+        }
+    }
+
     public function test_another_reason_keeps_the_time_running_until_a_supervisor_approves(): void
     {
         Event::fake([NotificationEvent::class]);

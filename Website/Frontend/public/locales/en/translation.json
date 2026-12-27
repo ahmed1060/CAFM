@@ -344,7 +344,9 @@
     "notifications": "Notifications",
     "settings": "Settings",
     "main_menu": "Main menu",
-    "skip_to_content": "Skip to content"
+    "skip_to_content": "Skip to content",
+    "expand": "Expand",
+    "collapse": "Collapse"
   },
   "enums": {
     "site_domain": {
@@ -503,7 +505,6 @@
     "ppms": "PPMs",
     "ppms_checklist": "PPMs Checklist",
     "general_settings": "General Settings",
-    "configuration": "Configuration",
     "departments": "Departments",
     "roles": "Roles",
     "safety": "Safety",
@@ -516,6 +517,8 @@
     "reassigned": "Reassigned",
     "on_hold": "On Hold",
     "closed": "Closed",
-    "corrective_requests": "Corrective Requests"
+    "corrective_requests": "Corrective Requests",
+    "asset_categories": "Asset Categories",
+    "task_groups": "Checklist Task Groups"
   }
 }

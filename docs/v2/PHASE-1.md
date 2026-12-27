@@ -5,7 +5,7 @@
 **Branch:** `v2`.
 **Rules:** `AGENTS.md`. **Decisions:** `DECISIONS.md` (don't re-decide).
 
-**How to use this list.** Work top to bottom; a stage's tasks can run in any order once their dependencies are done. **Owner decision 15 Dec 2026: one dev-server test after all of Phase 1; the stage gates below no longer stop the work, and their checks run together after P1-43 (see `DECISIONS.md` P7).** Originally, **each stage ended with a gate:** the owner deploys `v2` to the development server and tests it, and the next stage starts only after the owner signs the stage off (decision P7). Each task lists:
+**How to use this list.** Work top to bottom; a stage's tasks can run in any order once their dependencies are done. **Owner decision 15 Dec 2026: one dev-server test after all of Phase 1; the stage gates below no longer stop the work, and their checks run together after P1-43 (see `DECISIONS.md` P7).** Originally, **each stage ended with a gate:** the owner deploys `v2` to the development server and tests it, and the next stage starts only after Arafa or Moez signs the stage off (decisions P7 and P10). Each task lists:
 
 | Field | Meaning |
 |---|---|
@@ -76,10 +76,10 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 ### [ ] Stage 0 gate: dev-server test
 - **Agent, after the stage's last task:**
   - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 0" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
-  - write "Stage 0 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 1 until the owner signs this stage off
+  - write "Stage 0 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 1 until Arafa or Moez signs this stage off
 - **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
 - **Fixes:** each problem gets a test and its own commit `Stage 0 fix: <what>`, and the owner re-checks it on the development server.
-- **Passed when:** the owner writes "Stage 0 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **Passed when:** Arafa or Moez signs Stage 0 as "passed" under "Stage sign-off" in `PHASE-1-LOG.md` (decision P10).
 - **This stage's focus:**
   - **This is the first V2 deploy on the development server.** Write the "Every deploy" section of `DEV-SERVER-TEST.md` here, so every later stage reuses it:
     - a backup of the development database and uploads, and how to restore it; **keep this first backup** for the final rehearsal in P1-43
@@ -270,10 +270,10 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 ### [ ] Stage 1 gate: dev-server test
 - **Agent, after the stage's last task:**
   - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 1" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
-  - write "Stage 1 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 2 until the owner signs this stage off
+  - write "Stage 1 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 2 until Arafa or Moez signs this stage off
 - **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
 - **Fixes:** each problem gets a test and its own commit `Stage 1 fix: <what>`, and the owner re-checks it on the development server.
-- **Passed when:** the owner writes "Stage 1 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **Passed when:** Arafa or Moez signs Stage 1 as "passed" under "Stage sign-off" in `PHASE-1-LOG.md` (decision P10).
 - **This stage's focus:**
   - Each role sees only its own company's, site's and department's records. Try opening another company's record by changing the ID in the URL; it must fail.
   - Uploading a `.php` file (or one renamed to `.jpg`) is rejected.
@@ -345,10 +345,10 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 ### [ ] Stage 2 gate: dev-server test
 - **Agent, after the stage's last task:**
   - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 2" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
-  - write "Stage 2 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 3 until the owner signs this stage off
+  - write "Stage 2 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 3 until Arafa or Moez signs this stage off
 - **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
 - **Fixes:** each problem gets a test and its own commit `Stage 2 fix: <what>`, and the owner re-checks it on the development server.
-- **Passed when:** the owner writes "Stage 2 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **Passed when:** Arafa or Moez signs Stage 2 as "passed" under "Stage sign-off" in `PHASE-1-LOG.md` (decision P10).
 - **This stage's focus:**
   - The mobile and web fixes from this stage, on both apps: sign-in, requests, the offline queue, logout, push notifications.
   - Validation errors appear in Arabic and English, and a validation error no longer logs the user out.
@@ -398,10 +398,10 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 ### [ ] Stage 3 gate: dev-server test
 - **Agent, after the stage's last task:**
   - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 3" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
-  - write "Stage 3 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 4 until the owner signs this stage off
+  - write "Stage 3 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 4 until Arafa or Moez signs this stage off
 - **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
 - **Fixes:** each problem gets a test and its own commit `Stage 3 fix: <what>`, and the owner re-checks it on the development server.
-- **Passed when:** the owner writes "Stage 3 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **Passed when:** Arafa or Moez signs Stage 3 as "passed" under "Stage sign-off" in `PHASE-1-LOG.md` (decision P10).
 - **This stage's focus:**
   - Work orders move only through valid states (no completing a cancelled order, no double-completing).
   - Double-clicking or double-submitting doesn't create duplicates or skip numbers.
@@ -487,10 +487,10 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 ### [ ] Stage 4 gate: dev-server test
 - **Agent, after the stage's last task:**
   - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 4" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
-  - write "Stage 4 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 5 until the owner signs this stage off
+  - write "Stage 4 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 5 until Arafa or Moez signs this stage off
 - **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
 - **Fixes:** each problem gets a test and its own commit `Stage 4 fix: <what>`, and the owner re-checks it on the development server.
-- **Passed when:** the owner writes "Stage 4 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **Passed when:** Arafa or Moez signs Stage 4 as "passed" under "Stage sign-off" in `PHASE-1-LOG.md` (decision P10).
 - **This stage's focus:**
   - **This stage changes existing data. Back up first.** The deploy notes include the one-time data steps with their commands: departments per company (P1-30), the type-to-department migration and its mismatch report (P1-31), and the PPM department backfill (P1-32).
   - After the data steps, every existing work order and PPM plan is in Maintenance, and the mismatch report has been read and handled.
@@ -533,10 +533,10 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 ### [ ] Stage 5 gate: dev-server test
 - **Agent, after the stage's last task:**
   - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 5" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
-  - write "Stage 5 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 6 until the owner signs this stage off
+  - write "Stage 5 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 6 until Arafa or Moez signs this stage off
 - **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
 - **Fixes:** each problem gets a test and its own commit `Stage 5 fix: <what>`, and the owner re-checks it on the development server.
-- **Passed when:** the owner writes "Stage 5 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **Passed when:** Arafa or Moez signs Stage 5 as "passed" under "Stage sign-off" in `PHASE-1-LOG.md` (decision P10).
 - **This stage's focus:**
   - References to another company's or site's records are rejected (buildings, assets, users, departments).
   - Editing a record updates what depends on it.
@@ -596,10 +596,10 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 ### [ ] Stage 6 gate: dev-server test
 - **Agent, after the stage's last task:**
   - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 6" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
-  - write "Stage 6 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 7 until the owner signs this stage off
+  - write "Stage 6 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 7 until Arafa or Moez signs this stage off
 - **Owner:** run "Every deploy" in `DEV-SERVER-TEST.md` (backup first), then the stage's deploy notes, the stage's checks and the smoke test. Record problems in `PHASE-1-LOG.md` under "Dev-server test results".
 - **Fixes:** each problem gets a test and its own commit `Stage 6 fix: <what>`, and the owner re-checks it on the development server.
-- **Passed when:** the owner writes "Stage 6 passed" under "Stage sign-off" in `PHASE-1-LOG.md`.
+- **Passed when:** Arafa or Moez signs Stage 6 as "passed" under "Stage sign-off" in `PHASE-1-LOG.md` (decision P10).
 - **This stage's focus:**
   - The V2 deploy steps from P1-37 are used for this deploy for the first time; update "Every deploy" to match.
   - The V2 server configuration from P1-38 is applied to the development server (nginx runs only `index.php`, no phpMyAdmin on the public site, real client IPs, Horizon-only queues with the `exports` queue).
@@ -666,7 +666,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
   - Never put real hostnames, IP addresses, passwords or keys in the file: use placeholders such as `<dev-api-host>`.
 - **Do (owner):** deploy the final `v2`, run the full regression and the upgrade rehearsal, and record problems in `PHASE-1-LOG.md` under "Dev-server test results".
 - **Then (agent):** fix each recorded problem as its own small commit `P1-43: <fix>` with a test, and the owner re-checks it.
-- **Done when:** every check passes on the development server, or the owner has accepted it in writing in the log, and the owner writes "Stage 7 passed" and "Phase 1 passed" under "Stage sign-off".
+- **Done when:** every check passes on the development server, or the owner has accepted it in writing in the log, and Arafa or Moez writes "Stage 7 passed" and "Phase 1 passed" under "Stage sign-off" (decision P10).
 - **Effort:** S for the agent's documents; the owner's test time and the fixes depend on what's found.
 - **Status (17 Dec 2026):** the agent's documents are done: `DEV-SERVER-TEST.md` has the Stage 7 performance checks, the **Full upgrade rehearsal** (restore the Stage 0 backup into `<rehearsal-db-name>`, a separate release copy with mail to the log and no workers, all migrations in one go, the data steps in order, a per-table row-count diff with what may and may not change, the P1-30/31/33 SQL checks, clean-up) and the **Full Phase 1 regression** by role and app. Placeholders only. Waiting on the owner's dev-server run after the `phase1-moez` merge.
 

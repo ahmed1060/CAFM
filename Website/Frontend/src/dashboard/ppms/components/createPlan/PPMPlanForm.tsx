@@ -24,6 +24,7 @@ import {
   BaseRadioCardRoot,
 } from "@/core/components/ui/cards/BaseRadioCard";
 import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
+import { planDescription } from "../../utils/planDescription";
 import {
   planFormFieldErrors,
   planNeedsStartDate,
@@ -357,12 +358,7 @@ export default function PPMPlanForm({
   const onSubmit = (data: PPMPlanFormValues) => {
     const formattedData = {
       ...data,
-      // An empty description is sent as none: the API refuses {en: "", ar: ""}, which blocked
-      // editing plans that came in through the template without one (found in V7 S7).
-      description:
-        data.description?.en?.trim() || data.description?.ar?.trim()
-          ? data.description
-          : null,
+      description: planDescription(data.description),
       assign_due_days:
         data.assign_due_days === null ||
         data.assign_due_days === undefined ||
