@@ -43,11 +43,13 @@ Reopen version `11` on the company network to try the update.
 
 ## Build and publish from GitHub
 
-**Actions → Mobile app - Android → Run workflow** builds the app from `v2` and publishes it to the development server (`.github/workflows/mobile-android.yml`). Nothing is built or copied on a laptop.
+**Actions → Mobile app - Android → Run workflow** builds the app and publishes it to the development server (`.github/workflows/mobile-android.yml`). Nothing is built or copied on a laptop. Leave the menu's own branch on `main`: that is only where the workflow's file is.
 
+- **branch**: the branch to build. Empty means the one the development server was last deployed from.
 - **publish** (ticked): the new version goes to the server, and the installed app asks for the update on its next start. Everyone with the app has to update to go on, so untick it to get the APK only.
+- **Only the branch that is live on the development server is published.** The publish job reads the live release on the server and finds the branch it was deployed from, so after a deploy from `main`, `main` is the one that publishes. For any other branch the run gives the APK only and says why, and the same when it can't tell which branch is live.
 - **notes**: what changed. The phones show it with the update.
-- The APK is in the run's **Artifacts** for 14 days, published or not. The repository is public, so anyone signed in to GitHub can download it. It works on the company network only.
+- The APK is in the run's **Artifacts** for 14 days, published or not, with the branch in its name. An APK of another branch installs over the internal app on that phone and works with the same server. The next published version replaces it. The repository is public, so anyone signed in to GitHub can download it. It works on the company network only.
 - **Versions** need no typing: run 1 is `1.2.1` with code `101`, run 2 is `1.2.2` with code `102`. They start above every version built by hand (`1.1.9` was code `17`).
 - If only the publish job failed, fix the cause and choose **Re-run failed jobs**: it publishes the same APK. For anything else, start a new run.
 
