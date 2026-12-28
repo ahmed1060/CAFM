@@ -1,5 +1,42 @@
 # Branches and merge order (owner, 10 Dec 2026)
 
+## From the day Phase 1 is signed: five branches (decision P11, 28 Dec 2026)
+
+**Not in force yet.** Everything under "Until then" below holds until "Phase 1 passed" is signed.
+
+| Branch | What it is | Who puts code in it |
+|---|---|---|
+| `myclicx-version` | The code as we received it: the first commit, `6e43505` | Nobody. Closed |
+| `facility-version` | The system for Facility clients. Begins as today's `v2` | Facility and general features, by pull request |
+| `facility-industrial` | Facility and Industrial together. Begins as today's `v7-industrial` | Industrial features by pull request, and `facility-version` by merge |
+| `dev` | What the development server runs. A merge deploys itself | One of the two versions, to be tried |
+| `production` | What the live server runs. A merge deploys itself after an approval | A tested tag of one of the two versions, when Moez and Arafa say so |
+
+**The way of a change:** its own branch → its version → `dev`, tried on the web and the app → `production`.
+
+**The five rules**
+
+1. **Features go into two versions only.** Nothing goes into `myclicx-version`.
+2. **A general change goes into `facility-version` first,** and reaches `facility-industrial` by merging the one into the other. So it is made once. An Industrial change goes into `facility-industrial` only, and `facility-industrial` is never merged into `facility-version`.
+3. **A check point is a tag, made after the test on `dev` passed:** `facility-1.0`, `industrial-1.0` and so on. The live server gets exactly that tag, so what goes live is what was tried.
+4. **`dev` carries one version at a time.** Before a release, the version that will go live is the one tried there. Each version has its own database on the development server.
+5. **The live deploy starts by itself but waits for a press of approval,** and takes a backup first.
+
+Going from Facility to Facility/Industrial on the live server adds tables and is easy. Going back after people have worked on it means restoring a backup.
+
+**The change-over,** in this order:
+
+| # | What | Who |
+|---|---|---|
+| 1 | "Phase 1 passed" is signed; tag `facility-1.0` | Moez signs |
+| 2 | Make the five branches. `main` stays, closed, until step 5 | Agent |
+| 3 | The workflows, `AGENTS.md`, `CLAUDE.md`, `STEPS.md` and the open pull requests use the new names | Agent, by pull request |
+| 4 | Let `dev` deploy to the `development` environment; `production` with required reviewers | Arafa (needs admin) |
+| 5 | `dev` becomes the default branch, so that "Run workflow" keeps working; protect the other four | Arafa (needs admin) |
+| 6 | Bring the general features into `facility-version`: `docs/v2/GENERAL-FEATURES.md` | Agent, after the choice |
+
+## Until then
+
 **Renamed 20 Dec 2026 (owner and Arafa):** the Phase 1 branch `v2-phase1` is now **`v2`**. Older logs and decisions keep the old name. A merge into `v2` deploys itself to the development server (`deploy/README.md`, "Automatic deploys").
 
 Two developers build V2 in parallel, each on their own branch. **Phase 1 merges into `main` first; Phase 2 merges after it.**
