@@ -1330,4 +1330,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get completeTasksFirst =>
       'من فضلك أكمل المهام المطلوبة أولاً';
+
+  @override
+  String get selectSite => 'اختر الموقع';
+
+  @override
+  String get selectSiteMessage => 'يرجى اختيار الموقع';
 }

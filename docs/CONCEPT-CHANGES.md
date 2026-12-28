@@ -91,6 +91,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-31](#cc-31) | What "Completed Corrective" counts | 25 Dec 2026 | 🟢 |
 | [CC-32](#cc-32) | A user's departments follow their sites; a supervisor's team follows their departments | 27 Dec 2026 | 🟢 |
 | [CC-33](#cc-33) | One settings tab for each subject; a department's categories are "request categories" | 27 Dec 2026 | 🟢 |
+| [CC-34](#cc-34) | Who can raise a request from the app | 28 Dec 2026 | 🟢 |
 
 ---
 
@@ -748,6 +749,7 @@ A company admin still deletes the departments they don't need (decision D2): clo
 
 **Going back.** Remove the `siteProblem` calls from the three user requests, and use `techniciansOnSiteQuery` again in the controller. Nothing in the database changes.
 
+<a id="cc-33"></a>
 ## CC-33 · One settings tab for each subject; a department's categories are "request categories"
 
 **Changed** 27 Dec 2026, by Arafa's and Moez's decision. 🟢 No rows and no permissions change.
@@ -770,3 +772,23 @@ A company admin still deletes the departments they don't need (decision D2): clo
 **Where.** `dashboard/settings/pages`, `components/AssetCategories`, `components/DepartmentsList`, `components/TaskGroups`. `GET /departments` rows now carry `categories`. Tests: `categoryNodes.test.ts`, `departmentGroups.test.ts`, `DepartmentCompanyTest`.
 
 **Going back.** Revert the pull request. Nothing in the database changes.
+
+<a id="cc-34"></a>
+## CC-34 · Who can raise a request from the app
+
+**Changed** 28 Dec 2026, by Moez's decision. 🟢 No rows and no permissions change.
+
+**Before.** The "New Request" card was on the client's home page only. A supervisor, a site manager and an admin had the permission to create a request but could use it on the web only.
+
+**Now.** The card goes by the permission `corrective_requests.create`, whatever the role.
+
+- **Where:** on the home page of the client, the supervisor and the site manager, and above the requests list for an admin, whose app has no home page.
+- **The technician** doesn't have the permission to begin with, so sees no card. Giving it on the Roles screen shows the card on the technician's home page after the next sign-in.
+- **An admin** isn't bound to one site, so the form asks for the site first; the departments and buildings are then that site's. Everyone else's request goes to their current site, as before, and the building list now holds that site's buildings only.
+- **After the app update** a user who was already signed in signs out and in once: the app keeps the permissions at sign-in.
+
+**Why.** Whoever may raise a request on the web must be able to raise it on the phone too.
+
+**Where.** `NewRequestSection`, `SiteWidget` and `AddRequestPage` in the app. Test: `new_request_card_test.dart`. The same change, with the machine, is IC-22 on `v7-industrial`.
+
+**Going back.** Take `corrective_requests.create` from the role on the Roles screen (this closes the web form for it too).

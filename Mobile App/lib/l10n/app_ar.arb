@@ -450,5 +450,7 @@
   "ppmHoldNewEnd": "الانتهاء المتوقع الجديد",
   "ppmHoldMoreTimeSent": "تم إرسال طلب الوقت الإضافي إلى المشرف",
   "orderSentForReview": "تم إنهاء العمل وإرساله للمراجعة",
-  "completeTasksFirst": "من فضلك أكمل المهام المطلوبة أولاً"
+  "completeTasksFirst": "من فضلك أكمل المهام المطلوبة أولاً",
+  "selectSite": "اختر الموقع",
+  "selectSiteMessage": "يرجى اختيار الموقع"
 }

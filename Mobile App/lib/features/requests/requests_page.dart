@@ -10,6 +10,7 @@ import 'package:tameer_client/features/requests/components/search_bar_widget.dar
 import 'package:tameer_client/l10n/app_localizations.dart';
 
 import 'package:tameer_client/core/theme/app_colors.dart';
+import 'package:tameer_client/features/general_components/new_request_card.dart';
 
 @RoutePage()
 class RequestsPage extends StatefulWidget {
@@ -42,6 +43,11 @@ class _RequestsPageState extends State<RequestsPage> {
         ),
         body: const Column(
           children: [
+            // An admin's app has no home page: requests are the first thing they see.
+            NewRequestSection(
+              onlyWithoutHome: true,
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+            ),
             SearchBarWidget(),
             Expanded(child: RequestsListWidget()),
           ],

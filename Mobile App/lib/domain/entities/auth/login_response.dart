@@ -44,6 +44,10 @@ class User {
   @JsonKey(name: "status")
   final int? statusId;
 
+  /// The permission names the server sends at sign-in. Null for a user saved by an older app
+  /// version, before it kept them.
+  final List<String>? permissions;
+
   const User({
     this.id,
     this.firstName,
@@ -55,6 +59,7 @@ class User {
     this.currentSite,
     this.currentSiteId,
     this.statusId,
+    this.permissions,
   });
 
   factory User.fromJson(Map<String, dynamic> json) => _$UserFromJson(json);
