@@ -188,7 +188,7 @@
         "active_sla": "وقت SLA النشط",
         "frozen": "الوقت المجمد"
       },
-      "related_images": "الصور بعد الإصلاح",
+      "related_images": "صور الطلب",
       "spare_parts": {
         "title": "طلبات قطع الغيار",
         "add_button": "طلب قطعة غيار",

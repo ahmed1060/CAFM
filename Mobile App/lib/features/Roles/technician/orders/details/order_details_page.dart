@@ -11,6 +11,7 @@ import 'package:tameer_client/features/Roles/technician/orders/components/work_t
 import 'package:tameer_client/features/general_components/overlay_loading.dart';
 import 'package:tameer_client/features/requests/add/component/add_photos_widget.dart';
 import 'package:tameer_client/features/requests/bloc/request_bloc.dart';
+import 'package:tameer_client/features/requests/details/request_photos.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
 import 'package:tameer_client/core/theme/app_colors.dart';
@@ -99,6 +100,13 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
           children: [
             /// Work Type Card
             WorkTypeInfoWidget(order: order),
+
+            /// What the request was raised with, before and after the work
+            if (!_isPpm)
+              RequestPhotos(
+                media: order.media,
+                padding: const EdgeInsets.only(top: 16),
+              ),
 
             const SizedBox(height: 20),
 

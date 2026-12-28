@@ -2,6 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:tameer_client/core/utils/app_constants.dart';
 import 'package:tameer_client/domain/entities/orders/order_check_list.dart';
+import 'package:tameer_client/domain/entities/requests/request_order.dart'
+    show RequestMedia;
 import 'package:tameer_client/l10n/app_localizations.dart';
 
 import '../../../core/utils/enums.dart';
@@ -27,6 +29,7 @@ class Order {
   final List<OrderCheckList>? checklists;
   final List<MaintenanceTasks>? tasks;
   final WorkOrderDepartment? department;
+  final List<RequestMedia>? media;
 
   const Order({
     this.id,
@@ -42,6 +45,7 @@ class Order {
     this.checklists,
     this.tasks,
     this.department,
+    this.media,
   });
 
   factory Order.fromJson(Map<String, dynamic> json) => _$OrderFromJson(json);
