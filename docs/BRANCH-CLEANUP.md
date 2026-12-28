@@ -11,7 +11,7 @@ Made on 28 Dec 2026 for Moez. **The first list was deleted the same day, on Moez
 | `v7-industrial` | The industrial line |
 | `claude/v7-complete` | The complete version, PR 182. Goes after it is merged |
 | `claude/v2-app-assign-close` | PR 186, merged on 28 Dec. Can go |
-| `claude/v2-send-back-permission` | PR 188. Goes after it is merged |
+| `claude/v2-send-back-permission` | PR 188, merged on 28 Dec. Can go |
 | `claude/v2-work-split` | This pull request. Goes after it is merged |
 
 ## 1. Deleted on 28 Dec 2026: 84 branches, all merged
@@ -130,5 +130,5 @@ Their pull requests are still open, but all their code is already inside `claude
 ## How to delete, and how to get one back
 
 - **Who:** Moez says yes, then Claude deletes the list in one go. The check above is run again just before, and a branch that got a new commit since is left alone.
-- **From now on:** Arafa turns on "Automatically delete head branches" (Settings, General), so a merged branch goes by itself (A2 in `docs/WORK-SPLIT.md`).
+- **From now on:** Arafa turns on "Automatically delete head branches" (Settings, General), so a merged branch goes by itself (A4 in `docs/WORK-SPLIT.md`).
 - **To get one back:** press "Restore branch" at the bottom of its pull request, or `git push origin <last commit>:refs/heads/<branch>`.
