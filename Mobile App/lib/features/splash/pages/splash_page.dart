@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../../core/routes/app_router.dart';
+import '../../../core/services/firebase/app_notification.dart';
 import '../../../core/services/internal_app_updater.dart';
 import '../../../core/utils/post_login_navigation.dart';
 import '../../../domain/gateways/local/local_gateway.dart';
@@ -63,6 +64,7 @@ class _SplashPageState extends State<SplashPage> {
     } else {
       context.router.replace(const LoginRoute());
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) => AppNotifications.splashLeft());
     unawaited(InternalAppUpdater.maybePrompt(rootNavigatorKey));
   }
 

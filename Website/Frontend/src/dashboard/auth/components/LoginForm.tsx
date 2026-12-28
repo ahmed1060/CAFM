@@ -1,13 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
-import { Box, Button, Input, Stack } from "@chakra-ui/react";
+import { Box, Button, Input, Link as ChakraLink, Stack } from "@chakra-ui/react";
 import { Controller, useForm } from "react-hook-form";
 import { applyServerErrors } from "@/core/api/serverErrors";
 import type { LoginVariables } from "@/dashboard/auth/types/auth.types";
 import BaseCheckbox from "@/core/components/ui/form/BaseCheckbox";
 import BaseField from "@/core/components/ui/form/BaseField";
 import { PasswordInput } from "@/core/components/ui/form/password-input";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 const LoginForm = () => {
   const { t } = useTranslation("auth");
@@ -95,6 +95,9 @@ const LoginForm = () => {
           >
             {t("login.submit")}
           </Button>
+          <ChakraLink asChild alignSelf="center" fontSize="sm" color="brand.700">
+            <Link to="/forgot-password">{t("forgot.title")}</Link>
+          </ChakraLink>
         </Stack>
       </form>
     </Box>

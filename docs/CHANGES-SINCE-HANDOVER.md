@@ -5,7 +5,7 @@
 - How each concept worked, in detail, and how to go back: `docs/CONCEPT-CHANGES.md` (CC) and `docs/v7/CONCEPT-CHANGES.md` (IC).
 - What is left: `docs/STEPS.md`. The work day by day: `docs/v2/PHASE-1-LOG.md`, `docs/v7/WORKLOG.md`.
 
-**Where the changes are today (26 Dec 2026).** Nothing below is on the live system. The live system still runs the vendor's code, and nothing goes live before the whole project is finished and tested (decision P9).
+**Where the changes are today (27 Dec 2026).** Nothing below is on the live system. The live system still runs the vendor's code, and nothing goes live before the whole project is finished and tested (decision P9).
 
 | Mark | Meaning |
 |---|---|
@@ -26,19 +26,19 @@
 
 ## In numbers
 
-Measured from Git on 26 Dec 2026 at `9464409` with `python scripts/changes-since-handover.py`. Run it again to update the table.
+Measured from Git on 27 Dec 2026 at `85c5d72` with `python scripts/changes-since-handover.py`. Run it again to update the table.
 
 | What | Received | Now |
 |---|---:|---:|
-| Backend tests | 117 | 723 |
-| Web tests | 0 | 161 |
-| Mobile tests | 1 | 163 |
+| Backend tests | 117 | 744 |
+| Web tests | 0 | 192 |
+| Mobile tests | 1 | 166 |
 | Database migrations | 111 | 170 |
 | Tables the migrations create | 44 | 62 |
 | Permissions | 97 | 109 |
-| Workflows on GitHub (checks, deploy) | 0 | 2 |
+| Workflows on GitHub (checks, deploy, app builds) | 0 | 4 |
 
-248 commits (merges not counted) on 19 different days, 23 Nov to 26 Dec 2026. Files changed: server 693, web 437, mobile 204.
+276 commits (merges not counted) on 20 different days, 23 Nov to 27 Dec 2026. Files changed: server 700, web 472, mobile 210.
 
 **Known security advisories in the packages we use**, both columns checked on 26 Dec 2026:
 
@@ -73,6 +73,8 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | A sign-in never ended, even after a password change | It lasts 7 days (30 with "Remember me"), and ends when the password changes or the user is suspended | 15 Dec | PR 18 | Dev |
 | Photos and files were in a public folder, open for ever to anyone with the link | They are private, each link works 30 minutes, and a file is checked by its content (CC-21) | 15 Dec | PR 16, 17 | Dev |
 | The mobile app wrote sign-in keys and replies to the phone's log | Release builds write none | 15 Dec | PR 33 | Dev |
+| The emails that let a user set a new password opened a page the web app did not have | A page of its own, and "Forgot your password?" on the sign-in page | 27 Dec | PR 155 | Dev |
+| Company settings, exports and import results had rules of their own | The same permissions as the company form, and a file opens only for the person who made it | 27 Dec | PR 143, 154 | Dev |
 | Laravel 10, out of security support since February 2025 | Laravel 13, supported until March 2028 | 26 Dec | PR 134 | Open |
 
 ### Corrective requests and work orders
@@ -83,6 +85,7 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | One department list for all companies | Each company has its own; each site ticks the ones it offers (CC-8, CC-9) | 17 Dec | PR 51, 73 | Dev |
 | A status could change to any other; a closed request could start again | Fixed steps, and nothing leaves Closed (CC-12) | 15 Dec | PR 27 | Dev |
 | A request with no department was hidden from supervisors | Every request has a department, and one rule says who sees it (CC-10) | 17 Dec | PR 50, 53 | Dev |
+| The user form listed every department, whatever site was chosen, and a supervisor's team was every technician of the site | The departments the user's sites offer, and the technicians of the supervisor's own departments (CC-32) | 27 Dec | PR 161 | Dev |
 | Technicians could finish requests but not PPMs; supervisors could not assign PPMs | One permission for both kinds. History shows who acted for whom (CC-13) | 15 Dec | PR 22 | Dev |
 | Where a site had no SLA, the times were unclear | The site's SLA, then the company's default, then "No SLA", left out of the on-time figures (CC-11) | 17 Dec | PR 50, 72 | Dev |
 | A request sent to the wrong department stayed there | The department can change before assignment, the technician on hold or in review (CC-25) | 24 Dec | PR 97 | Dev |
@@ -122,6 +125,8 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 |---|---|---|---|---|
 | Deleting a site hid it, and PPMs were still made for it | Archive first, with restore; deleting for good keeps the history (CC-14) | 15 Dec | PR 30 | Dev |
 | Every site saw the whole category tree | Each site ticks the categories it uses (CC-27) | 24 Dec | PR 99 | Dev |
+| One long "System Configuration" page, and "category" meant two things | A tab for each subject, with a search; a department's categories are "request categories" (CC-33) | 27 Dec | PR 162 | Dev |
+| A link to a deleted user, client, site or work permit opened an empty page | The page says the record is gone, or that the user has no access to it, with a way back | 27 Dec | PR 167 | Open |
 | An incident's type and classification were picked separately and could disagree | One list of 16 types that sets the classification, with links to the machine, building and floor (IC-12) | 25 Dec | PR 113 | V7 |
 | A work permit did not say what kind of work it covers | One of eight types on the permit (IC-14) | 25 Dec | PR 114 | V7 |
 | The server, web and app each had their own copy of every list of statuses and types | One list from the server (IC-15) | 24 Dec | PR 115 | V7 |
@@ -155,14 +160,12 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | Nothing was checked automatically | Every pull request runs the tests of the server, web and app, and a security check of the packages | 10–23 Dec | PR 4, 21, 46 | Dev and V7 |
 | A push to the vendor's main branch went straight to the live system, with no test and no backup | Our deploy takes a backup, checks the release and has a way back. A merge into `v2` updates the development server by itself: 21 of 22 runs succeeded, 20 to 24 Dec (CC-22) | 15–20 Dec | PR 29, 85 | Dev |
 | The server's setup was not written anywhere in the code | It is kept as files in `deploy/`, and the development server is set up from them | 15–20 Dec | PR 23 | Dev |
-| No release instructions | `RELEASE-MANUAL.md`, and an upgrade tried on a copy of the live database | 17–25 Dec | PR 67, 103; the fixes from the try are in PR 117 | Dev; PR 117 open |
+| No release instructions | `RELEASE-MANUAL.md`, and an upgrade tried on a copy of the live database | 17–25 Dec | PR 67, 103, 117 | Dev |
 
 ## Waiting
 
 | What | State | Change |
 |---|---|---|
-| Fixes from the web checks of `v2` | Approved by Moez, to be merged on 27 Dec | PR 121 |
-| Preparing for the live data | Approved by Moez, to be merged after PR 121 | PR 117 |
 | Laravel 13 (by way of 12) | Tested on a laptop; merged after Phase 1 is in `main` | PR 134 |
 | One shape for the server's replies: the mobile app's part | After the phone tests; the server and the web are built (Open) | `docs/v2/API-STANDARDS.md` |
 | Warehouse: the keeper's role, its own page, reorder, transfer between sites | Design approved by Moez, 25 Dec; part 1 of 5 is built (Open) | `docs/v7/WAREHOUSE-DESIGN.md` |

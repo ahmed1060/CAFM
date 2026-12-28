@@ -149,6 +149,17 @@ class PpmPlanTemplateImport
                 continue;
             }
 
+            // A checklist or an asset this site doesn't have is the row's error, not a link left out silently.
+            $linkProblems = $this->unknownLinks($assetSerialNumber, $checklistIds, (int) $data['site_id']);
+            if ($linkProblems !== []) {
+                $errors[] = [
+                    'row' => $row,
+                    'message' => implode(' ', $linkProblems),
+                ];
+
+                continue;
+            }
+
             // P1-34 (INT-16): an asset named in column G needs a checklist in this row that covers it.
             if (is_string($assetSerialNumber) && trim($assetSerialNumber) !== '') {
                 $serialAssetId = Asset::query()
@@ -262,6 +273,30 @@ class PpmPlanTemplateImport
         }
 
         return ['created' => $created, 'errors' => [...$errors, ...$this->alreadyImportedNote()]];
+    }
+
+    /**
+     * What this row names that the upload site doesn't have. The same message whether it is
+     * another site's record or no record at all.
+     *
+     * @param  list<int>  $checklistIds
+     * @return list<string>
+     */
+    private function unknownLinks(mixed $assetSerialNumber, array $checklistIds, int $siteId): array
+    {
+        $problems = [];
+
+        $serial = is_string($assetSerialNumber) ? trim($assetSerialNumber) : '';
+        if ($serial !== '' && ! Asset::query()->where('serial_number', $serial)->where('site_id', $siteId)->exists()) {
+            $problems[] = "No asset with the serial number \"{$serial}\" (column G) at this site.";
+        }
+
+        $missing = array_diff($checklistIds, PpmPlanSiteLinks::checklistsAtSite($checklistIds, $siteId));
+        if ($missing !== []) {
+            $problems[] = 'Checklist '.implode(', ', $missing).' (column H) is not offered at this site.';
+        }
+
+        return $problems;
     }
 
     private function readRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row): array

@@ -22,7 +22,7 @@ interface EditDepartmentProps {
 
 export default function EditDepartment({ isOpen, setIsOpen, department }: EditDepartmentProps) {
   const { t } = useTranslation("settings");
-  // Categories come from their own endpoint: the list doesn't carry them, and inactive ones count.
+  // Read again when it opens: the list may be older than the last change to the categories.
   const { data: categories, isLoading } = useGetDepartmentCategories(department?.id, { enabled: isOpen });
 
   return (

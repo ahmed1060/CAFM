@@ -4,8 +4,8 @@ import { loadErrorKind } from "@/core/utils/loadError";
 
 interface LoadErrorStateProps {
   error: unknown;
-  /** What the page shows, so a 403 names it. */
-  record: "work_order" | "ppm_plan" | "checklist";
+  /** What the page shows, so a 403 names it; left out, it says "this record". */
+  record?: "work_order" | "ppm_plan" | "checklist" | "record";
   onBack: () => void;
 }
 
@@ -13,7 +13,7 @@ interface LoadErrorStateProps {
  * What a details page shows when its record didn't load (P1-32): no access,
  * gone, or a failure with a retry.
  */
-export default function LoadErrorState({ error, record, onBack }: LoadErrorStateProps) {
+export default function LoadErrorState({ error, record = "record", onBack }: LoadErrorStateProps) {
   const { t } = useTranslation();
   const kind = loadErrorKind(error);
   const message =

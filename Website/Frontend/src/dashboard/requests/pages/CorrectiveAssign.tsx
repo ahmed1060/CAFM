@@ -1,3 +1,4 @@
+import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import TopBar from "@/core/components/layout/pages/Topbar";
 import {
   Container,
@@ -9,7 +10,7 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { useState } from "react";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import TechnicianGrid from "../components/TechnicianGrid";
 import {
   useGetAvailableTechnicians,
@@ -25,6 +26,7 @@ import TechnicianFilters from "../components/TechnicianFilters";
 export default function CorrectiveAssign() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation("requests");
+  const navigate = useNavigate();
   const [params, setParams] = useState({
     search: "",
     department_id: "",
@@ -35,7 +37,7 @@ export default function CorrectiveAssign() {
   const [selectedTechnician, setSelectedTechnician] =
     useState<UsersType | null>(null);
 
-  const { data: requestResponse, isLoading: isRequestLoading } =
+  const { data: requestResponse, isLoading: isRequestLoading, error } =
     useGetCorrectiveRequest(id!);
 
   const { data: availableTechnicians, isLoading: isTechniciansLoading } =
@@ -63,6 +65,8 @@ export default function CorrectiveAssign() {
     if (!selectedTechnician || !id) return;
     assign({ technicianId: selectedTechnician.id, requestId: id });
   };
+
+  if (error && !requestResponse) return <LoadErrorState error={error} record="work_order" onBack={() => navigate("/corrective-requests")} />;
 
   return (
     <Container fluid pb={10}>

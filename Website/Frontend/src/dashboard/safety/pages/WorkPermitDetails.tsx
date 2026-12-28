@@ -1,4 +1,5 @@
 import { formatDateTime } from "@/core/utils/dateTime";
+import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import {
   Badge,
@@ -27,7 +28,7 @@ export default function WorkPermitDetails() {
   const { checkPermission } = usePermissions();
   const { id } = useParams();
   const { t, i18n } = useTranslation("safety");
-  const { data, isLoading } = useGetWorkPermitDetails(id!);
+  const { data, isLoading, error } = useGetWorkPermitDetails(id!);
   const workPermit = data?.data?.data;
   const navigate = useNavigate();
 
@@ -39,6 +40,7 @@ export default function WorkPermitDetails() {
     workPermit?.tasks?.filter((task) => !task.required) || [];
 
   if (isLoading) return <BaseLoader />;
+  if (error && !data) return <LoadErrorState error={error} onBack={() => navigate("/safety")} />;
 
   return (
     <Container>

@@ -1,7 +1,7 @@
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { Controller, useWatch } from "react-hook-form";
-import type { Control, FieldErrors } from "react-hook-form";
+import type { Control, FieldErrors, UseFormSetValue } from "react-hook-form";
 import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { useTranslation } from "react-i18next";
 import type { UpdateUserPayload } from "../types/users.types";
@@ -10,9 +10,11 @@ import { useGetDepartments } from "../hooks/departmentsQueries";
 import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
 import { LuX, LuStar } from "react-icons/lu";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { departmentsForUser, keepFittingDepartments } from "../utils/departmentsForUser";
 
 interface CompanyAndSiteAssignmentProps {
   control: Control<UpdateUserPayload>;
+  setValue: UseFormSetValue<UpdateUserPayload>;
   errors: FieldErrors<UpdateUserPayload>;
   isEditMode?: boolean;
   isDisabled?: boolean;
@@ -20,6 +22,7 @@ interface CompanyAndSiteAssignmentProps {
 
 export default function CompanyAndSiteAssignment({
   control,
+  setValue,
   errors,
   isEditMode = false,
   isDisabled = false,
@@ -46,6 +49,11 @@ export default function CompanyAndSiteAssignment({
       name: "department_ids",
     }) || [];
 
+  const companyId = useWatch({
+    control,
+    name: "company_id",
+  });
+
   const primarySiteId = useWatch({
     control,
     name: "current_site_id",
@@ -70,11 +78,34 @@ export default function CompanyAndSiteAssignment({
       value: String(s.id),
     })) ?? [];
 
-  const departmentOptions =
-    departments?.map((d) => ({
-      label: d.name?.[lang],
-      value: String(d.id),
-    })) ?? [];
+  // Only the departments the chosen sites (or the admin's company) offer.
+  const allowedDepartments = departmentsForUser(departments, {
+    role,
+    companyId,
+    siteIds: selectedSiteIds,
+  });
+  const departmentOptions = allowedDepartments.map((d) => ({
+    label: d.name?.[lang] || d.name?.en,
+    value: String(d.id),
+  }));
+  const departmentName = (id: number) => {
+    const department = departments?.find((d) => d.id === id);
+    return department?.name?.[lang] || department?.name?.en || `#${id}`;
+  };
+  const needsWorkplaceFirst = role === "admin" ? !companyId : selectedSiteIds.length === 0;
+
+  /** After the sites or the company change, a department they don't offer is taken off. */
+  const dropDepartmentsThatNoLongerFit = (change: { siteIds?: number[]; companyId?: number }) => {
+    const kept = keepFittingDepartments(selectedDepartmentIds, departments, {
+      role,
+      companyId,
+      siteIds: selectedSiteIds,
+      ...change,
+    });
+    if (kept.length !== selectedDepartmentIds.length) {
+      setValue("department_ids", kept, { shouldDirty: true });
+    }
+  };
 
   const companyOptions =
     companiesData?.data?.data?.map((c) => ({
@@ -82,8 +113,14 @@ export default function CompanyAndSiteAssignment({
       value: String(c.id),
     })) ?? [];
 
+  // The server names one wrong department as department_ids.0, .1...
+  const departmentError =
+    errors.department_ids?.message ??
+    (Array.isArray(errors.department_ids)
+      ? errors.department_ids.find((error) => error?.message)?.message
+      : undefined);
+
   const isAdmin = role === "admin";
-  const isSiteManager = role === "site_manager";
 
   return (
     <BaseCard
@@ -126,7 +163,9 @@ export default function CompanyAndSiteAssignment({
                   value={field.value ? [String(field.value)] : []}
                   onValueChange={(details) => {
                     const val = details.value[0];
-                    field.onChange(val ? Number(val) : undefined);
+                    const newCompanyId = val ? Number(val) : undefined;
+                    field.onChange(newCompanyId);
+                    dropDepartmentsThatNoLongerFit({ companyId: newCompanyId });
                   }}
                 />
                 {errors.company_id && (
@@ -166,6 +205,7 @@ export default function CompanyAndSiteAssignment({
                     onValueChange={(details) => {
                       const newIds = details.value.map(Number);
                       field.onChange(newIds);
+                      dropDepartmentsThatNoLongerFit({ siteIds: newIds });
 
                       // If primary site is removed, or if it was empty and we just added one, set primary
                       if (
@@ -243,6 +283,7 @@ export default function CompanyAndSiteAssignment({
                                     (i: number) => i !== id,
                                   );
                                   field.onChange(newIds);
+                                  dropDepartmentsThatNoLongerFit({ siteIds: newIds });
                                   if (isPrimary) {
                                     control._formValues.current_site_id =
                                       newIds[0] || undefined;
@@ -267,115 +308,80 @@ export default function CompanyAndSiteAssignment({
             )}
           </VStack>
         )}
-        {/* department */}
-        {isSiteManager ? (
-          // select multiple departments
-          <VStack w="full" align="stretch" gap="4">
-            <Controller
-              name="department_ids"
-              control={control}
-              render={({ field }) => (
-                <VStack w="full" align="start" gap="1">
-                  <BaseSelect
-                    multiple
-                    options={[...departmentOptions]}
-                    placeholder={t("add_user.company_site.select_departments", {
-                      defaultValue: "Select Departments",
-                    })}
-                    loading={depsLoading}
-                    disabled={isDisabled}
-                    value={
-                      Array.isArray(field.value) ? field.value.map(String) : []
-                    }
-                    onValueChange={(details) => {
-                      const newIds = details.value.map(Number);
-                      field.onChange(newIds);
-                    }}
-                  />
-                  {errors.department_ids && (
-                    <Text fontSize="xs" color="red.500">
-                      {errors.department_ids.message}
-                    </Text>
-                  )}
-                </VStack>
-              )}
-            />
-            {/* selected departments items*/}
-            <HStack flexWrap="wrap" gap={2}>
-              {selectedDepartmentIds?.map((id) => {
-                const department = departmentOptions.find(
-                  (o) => Number(o.value) === id,
-                );
-                return (
-                  <Controller
-                    key={id}
-                    name="department_ids"
-                    control={control}
-                    render={({ field }) => (
-                      <HStack
-                        key={id}
-                        bg="gray.200"
-                        px={2}
-                        py={1}
-                        borderRadius="md">
-                        <Text fontSize="sm">{department?.label}</Text>
-                        <IconButton
-                          aria-label={t("add_user.company_site.remove_selection")}
-                          size="xs"
-                          variant="ghost"
-                          colorPalette="red"
-                          onClick={() => {
-                            const newIds = (
-                              Array.isArray(field.value) ? field.value : []
-                            ).filter((i: number) => i !== id);
-                            field.onChange(newIds);
-                          }}>
-                          <LuX />
-                        </IconButton>
-                      </HStack>
-                    )}
-                  />
-                );
-              })}
-            </HStack>
-          </VStack>
-        ) : (
-          // select single department
+        {/* A user can work in several departments: sending one would take the others away. */}
+        <VStack w="full" align="stretch" gap="4">
           <Controller
-            name="department_id"
+            name="department_ids"
             control={control}
             render={({ field }) => (
               <VStack w="full" align="start" gap="1">
                 <BaseSelect
-                  options={[
-                    {
-                      label: t("add_user.company_site.select_department", {
-                        defaultValue: "Select Department",
-                      }),
-                      value: "",
-                    },
-                    ...departmentOptions,
-                  ]}
-                  placeholder={t("add_user.company_site.select_department", {
-                    defaultValue: "Select Department",
+                  multiple
+                  options={[...departmentOptions]}
+                  placeholder={t("add_user.company_site.select_departments", {
+                    defaultValue: "Select Departments",
                   })}
                   loading={depsLoading}
-                  disabled={isDisabled}
-                  value={field.value ? [String(field.value)] : []}
+                  disabled={isDisabled || needsWorkplaceFirst}
+                  value={
+                    Array.isArray(field.value) ? field.value.map(String) : []
+                  }
                   onValueChange={(details) => {
-                    const val = details.value[0];
-                    field.onChange(val ? Number(val) : undefined);
+                    const newIds = details.value.map(Number);
+                    field.onChange(newIds);
                   }}
                 />
-                {errors.department_id && (
+                {needsWorkplaceFirst && (
+                  <Text fontSize="xs" color="fg.muted">
+                    {role === "admin"
+                      ? t("add_user.company_site.choose_company_first")
+                      : t("add_user.company_site.choose_site_first")}
+                  </Text>
+                )}
+                {departmentError && (
                   <Text fontSize="xs" color="red.500">
-                    {errors.department_id.message}
+                    {departmentError}
                   </Text>
                 )}
               </VStack>
             )}
           />
-        )}
+          {/* selected departments items*/}
+          <HStack flexWrap="wrap" gap={2}>
+            {selectedDepartmentIds?.map((id) => {
+              return (
+                <Controller
+                  key={id}
+                  name="department_ids"
+                  control={control}
+                  render={({ field }) => (
+                    <HStack
+                      key={id}
+                      bg="gray.200"
+                      px={2}
+                      py={1}
+                      borderRadius="md">
+                      <Text fontSize="sm">{departmentName(id)}</Text>
+                      <IconButton
+                        aria-label={t("add_user.company_site.remove_selection")}
+                        size="xs"
+                        variant="ghost"
+                        colorPalette="red"
+                        onClick={() => {
+                          const newIds = (
+                            Array.isArray(field.value) ? field.value : []
+                          ).filter((i: number) => i !== id);
+                          field.onChange(newIds);
+                        }}>
+                        <LuX />
+                      </IconButton>
+                    </HStack>
+                  )}
+                />
+              );
+            })}
+          </HStack>
+        </VStack>
       </VStack>
     </BaseCard>
   );

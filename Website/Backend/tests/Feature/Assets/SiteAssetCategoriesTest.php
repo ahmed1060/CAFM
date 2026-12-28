@@ -192,6 +192,22 @@ class SiteAssetCategoriesTest extends TestCase
         $this->putJson("/api/v1/assets/{$id}", ['category_id' => $this->plumbing->id])->assertStatus(422);
     }
 
+    public function test_the_asset_list_filters_by_a_category_with_everything_under_it(): void
+    {
+        foreach (['SN-1' => $this->screw, 'SN-2' => $this->plumbing] as $serial => $category) {
+            Asset::query()->create(['serial_number' => $serial, 'name' => ['en' => $serial, 'ar' => $serial], 'site_id' => $this->siteA->id, 'category_id' => $category->id, 'status' => 1]);
+        }
+        Sanctum::actingAs($this->user(UserRoleEnum::SITE_MANAGER, $this->siteA), ['*']);
+
+        $serials = fn (string $query): array => collect($this->getJson('/api/v1/assets?' . $query)->assertOk()->json('data'))->pluck('serial_number')->sort()->values()->all();
+
+        $this->assertSame(['SN-1'], $serials('category_id=' . $this->hvac->id));
+        $this->assertSame(['SN-1'], $serials('category_id=' . $this->chillers->id));
+        $this->assertSame(['SN-1'], $serials('category_id=' . $this->screw->id));
+        $this->assertSame(['SN-2'], $serials('category_id=' . $this->plumbing->id));
+        $this->assertSame(['SN-1', 'SN-2'], $serials(''));
+    }
+
     public function test_a_checklist_uses_a_category_all_its_sites_use(): void
     {
         SiteAssetCategories::replace($this->siteA->id, [$this->hvac->id]);

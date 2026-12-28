@@ -106,7 +106,9 @@
       "select_departments": "Select Departments",
       "remove_selection": "Remove selection",
       "set_primary": "Set as primary",
-      "remove_site": "Remove site"
+      "remove_site": "Remove site",
+      "choose_site_first": "Choose the site first: each site offers its own departments.",
+      "choose_company_first": "Choose the company first."
     },
     "account_settings": {
       "title": "Account Settings",

@@ -106,7 +106,9 @@
       "select_departments": "اختر الأقسام",
       "remove_selection": "إزالة الاختيار",
       "set_primary": "تعيين كموقع أساسي",
-      "remove_site": "إزالة الموقع"
+      "remove_site": "إزالة الموقع",
+      "choose_site_first": "اختر الموقع أولاً: لكل موقع أقسامه.",
+      "choose_company_first": "اختر الشركة أولاً."
     },
     "account_settings": {
       "title": "إعدادات الحساب",

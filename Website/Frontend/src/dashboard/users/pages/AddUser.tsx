@@ -24,6 +24,7 @@ export default function AddUser() {
   const {
     register,
     control,
+    setValue,
     handleSubmit,
     setError,
     formState: { errors },
@@ -82,6 +83,7 @@ export default function AddUser() {
         />
         <CompanyAndSiteAssignment
           control={control}
+          setValue={setValue}
           errors={errors}
           isDisabled={!checkPermission("users.assign_to_site")}
         />

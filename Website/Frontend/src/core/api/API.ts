@@ -7,7 +7,7 @@ declare module "axios" {
   interface AxiosRequestConfig {
     /** Skip the success toast: one action sends several requests and shows one message. */
     quiet?: boolean;
-    /** Skip the error toast: the app carries on without the answer. */
+    /** Skip the error toast: the app carries on without the answer, or the page says it itself. */
     quietErrors?: boolean;
   }
 }

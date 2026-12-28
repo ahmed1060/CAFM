@@ -1,3 +1,4 @@
+import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import { Box, Button, HStack, VStack } from "@chakra-ui/react";
 import SolidTopBar from "../../../core/components/layout/pages/SolidTopBar";
 import PersonalInformation from "../components/PersonalInformation";
@@ -21,12 +22,13 @@ export default function EditUser() {
   const { t } = useTranslation("users");
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { data: userData, isLoading: isLoadingUser } = useGetUser(Number(id));
+  const { data: userData, isLoading: isLoadingUser, error } = useGetUser(Number(id));
   const { mutate: updateUser, isPending } = useUpdateUser(Number(id));
 
   const {
     register,
     control,
+    setValue,
     handleSubmit,
     setError,
     formState: { errors },
@@ -38,7 +40,6 @@ export default function EditUser() {
       current_site_id: userData?.data?.current_site_id,
       site_ids: userData?.data?.sites?.map((s) => s.id) || [],
       company_id: userData?.data?.company_id,
-      department_id: userData?.data?.department_id,
       department_ids: userData?.data?.department_ids || [],
       user_id: userData?.data?.id ?? Number(id),
       first_name: userData?.data?.first_name,
@@ -56,13 +57,6 @@ export default function EditUser() {
     }
     delete payload.password_confirmation;
 
-    // With in site_manager role
-    if (payload.role === "site_manager") {
-      delete payload.department_id;
-    } else {
-      delete payload.department_ids;
-    }
-
     updateUser(payload, {
       onSuccess: () => {
         navigate(-1);
@@ -76,6 +70,7 @@ export default function EditUser() {
         <BaseLoader />
       </Box>
     );
+  if (error && !userData) return <LoadErrorState error={error} onBack={() => navigate("/users")} />;
   return (
     <VStack w="full" as="form" onSubmit={handleSubmit(onSubmit)}>
       <SolidTopBar
@@ -130,6 +125,7 @@ export default function EditUser() {
         {/* sites & departments */}
         <CompanyAndSiteAssignment
           control={control}
+          setValue={setValue}
           errors={errors}
           isEditMode={true}
           isDisabled={!checkPermission("users.assign_to_site")}

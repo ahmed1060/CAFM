@@ -53,6 +53,17 @@ class StoreUserRequest extends FormRequest
     }
 
     /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'department_id.exists' => StaffDepartments::COMPANY_MESSAGE,
+            'department_ids.*.exists' => StaffDepartments::COMPANY_MESSAGE,
+        ];
+    }
+
+    /**
      * Apply role-based site assignment validation after base rules pass.
      */
     public function withValidator($validator): void
@@ -62,6 +73,15 @@ class StoreUserRequest extends FormRequest
             if (StaffDepartments::needsDepartment($this->input('role'))
                 && (StaffDepartments::fromPayload($this->all()) ?? []) === []) {
                 $validator->errors()->add('department_ids', StaffDepartments::MESSAGE);
+            }
+
+            $siteProblem = StaffDepartments::siteProblem(
+                $this->input('role'),
+                StaffDepartments::fromPayload($this->all()) ?? [],
+                array_values(array_filter(array_map('intval', (array) $this->input('site_ids', [])))),
+            );
+            if ($siteProblem !== null) {
+                $validator->errors()->add('department_ids', $siteProblem);
             }
 
             // P1-28 (DB-05): a deleted user's employee ID can be used again.

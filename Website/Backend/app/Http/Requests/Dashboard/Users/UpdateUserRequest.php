@@ -60,6 +60,17 @@ class UpdateUserRequest extends FormRequest
     }
 
     /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'department_id.exists' => StaffDepartments::COMPANY_MESSAGE,
+            'department_ids.*.exists' => StaffDepartments::COMPANY_MESSAGE,
+        ];
+    }
+
+    /**
      * Keep at least one site for a technician or client user when site_ids is provided
      * (both may have more than one site, owner decision 17 Dec),
      * and enforce company_id for admin when reassigning.
@@ -71,12 +82,19 @@ class UpdateUserRequest extends FormRequest
             // whether the departments are cleared or the role changes to one of those.
             $payloadDepartments = StaffDepartments::fromPayload($this->all());
             $roleChanging = $this->filled('role');
-            if ($payloadDepartments !== null || $roleChanging) {
+            $siteIds = $this->input('site_ids') === null
+                ? null
+                : array_values(array_filter(array_map('intval', (array) $this->input('site_ids'))));
+            if ($payloadDepartments !== null || $roleChanging || $siteIds !== null) {
                 $target = User::query()->find($this->route('user') ?? $this->route('id'));
                 if ($target) {
                     $role = $roleChanging ? (string) $this->input('role') : $target->getRoleNames()->first();
+                    $siteProblem = StaffDepartments::siteProblemFor($target, $role, $payloadDepartments, $siteIds);
+                    if ($siteProblem !== null) {
+                        $validator->errors()->add('department_ids', $siteProblem);
+                    }
                     $departments = $payloadDepartments ?? StaffDepartments::current((int) $target->id);
-                    if (StaffDepartments::needsDepartment($role) && $departments === []) {
+                    if (($payloadDepartments !== null || $roleChanging) && StaffDepartments::needsDepartment($role) && $departments === []) {
                         $validator->errors()->add('department_ids', StaffDepartments::MESSAGE);
                     }
                 }

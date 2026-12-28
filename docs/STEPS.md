@@ -15,14 +15,14 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | # | Step | Where | Finished when | State |
 |---|---|---|---|---|
 | **1** | **What can be done away from the office** | Laptop, GitHub | The rows 1.1 to 1.5 are done | **In progress** |
-| 1.1 | Bring the latest `v2` into `v7-industrial` | GitHub | CI green, merged | Done 25 Dec 2026 (PR 116) |
+| 1.1 | Bring the latest `v2` into `v7-industrial` | GitHub | CI green, merged | Done 25 Dec 2026 (PR 116), and again 27 Dec with everything merged into `v2` that day |
 | 1.2 | Incident types and links (PR 113), checklists and permits (PR 114) | Laptop, GitHub | Upgrade tried on copies of real data, rolled back and run again; CI green; merged into `v7-industrial` | Done 25 Dec 2026 (PR 113, PR 114) |
-| 1.3 | The upgrade on the live data | Laptop | Every migration runs on a copy of the live database; record counts compared | Ran well on the laptop 25 Dec 2026; PR 117 waits for Moez |
-| 1.4 | Web checks of `v2` on the laptop | Laptop | Each screen tried; problems fixed in a pull request | Tried 25 Dec 2026; the fixes for `v2` are in PR 121, which Moez approved for Sunday 27 Dec |
+| 1.3 | The upgrade on the live data | Laptop | Every migration runs on a copy of the live database; record counts compared | Done 25 Dec 2026 on the laptop; PR 117 merged 27 Dec |
+| 1.4 | Web checks of `v2` on the laptop | Laptop | Each screen tried; problems fixed in a pull request | Done 25 Dec 2026; the fixes were merged 27 Dec (PR 121) |
 | 1.5 | Shared tables: who owns each one (INT-20) | GitHub | Table and recommendation written; Moez decides | Done 25 Dec 2026: Moez accepted the recommendations (`docs/v7/SHARED-TABLES.md`) |
 | **2** | **Close Phase 1 on the development server** | Company network, phone | Rows 2.1 to 2.4 are done | Waiting for the network |
-| 2.1 | Web, mobile and SLA checks, on the newest app build | Development server | Every line of "Full Phase 1 regression" passes or is accepted in writing | Started 24 Dec |
-| 2.2 | Full upgrade rehearsal on the Stage 0 backup | Development server | Record counts match, as in `DEV-SERVER-TEST.md` | To do |
+| 2.1 | Web, mobile and SLA checks, on the newest app build | Development server | Every line of "Full Phase 1 regression" passes or is accepted in writing | Web, email and phone checks run 27 Dec 2026; the results are in `docs/v2/PHASE-1-LOG.md`. Left: a recheck of the last fixes, and the checks that wait for the clock or the server |
+| 2.2 | Full upgrade rehearsal on the Stage 0 backup | Development server | Record counts match, as in `DEV-SERVER-TEST.md` | Rehearsed 27 Dec 2026; see `docs/v2/PHASE-1-LOG.md` |
 | 2.3 | Sign-off of stages 0 to 7, then "Phase 1 passed" | `PHASE-1-LOG.md` | Each stage has a name and a date | To do |
 | 2.4 | `main` into `v2`, then `v2` into `main` | GitHub | Moez reviews and merges | To do |
 | **3** | **One version** | GitHub, development server | `main` holds everything and the development server runs it | To do |
@@ -40,7 +40,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 5.3 | Audit log (P8) | | Scope written, then built | Scope written 26 Dec 2026 (`docs/v7/AUDIT-LOG-SCOPE.md`); its six decisions taken by Moez the same day; ready to build in its turn |
 | 5.4 | Extra permissions for one user, on top of the role | | The extras work on web and app, and the audit log records them | Decided by Moez, 26 Dec 2026: only adds, never takes away; it holds on every site the user has; the super admin alone gives it, with a reason; it goes when the role changes. Before it: the places that ask for a role's name instead of a permission |
 | **6** | **The full test** | Development server, phones | Every role, web and mobile, and the upgrade on a fresh copy of the live data; signed by name and date | To do |
-| **7** | **Production** | Owner | `RELEASE-MANUAL.md`, step by step | To do |
+| **7** | **Production** | Owner | `RELEASE-MANUAL.md`, step by step. Before go-live, the five "Checks that need the real server" in `docs/v2/PHASE-1-LOG.md` pass on it | To do |
 
 The Laravel upgrade (4.5) comes before the warehouse because it touches the whole backend: the warehouse is then built once.
 
@@ -56,7 +56,8 @@ The Laravel upgrade (4.5) comes before the warehouse because it touches the whol
 | Into | What happens | Who says yes |
 |---|---|---|
 | `v7-industrial` | Nothing deploys | Claude may merge what it checked while Moez is away (25 Dec 2026); tell him after |
-| `v2`, documents only | Nothing deploys | The same |
+| `v2`, documents only | Nothing deploys | The same, except a sign-off pull request |
+| `v2`, a sign-off pull request (P10) | Nothing deploys | Only the signer named in it, who presses Merge themselves. An agent never merges it, not even on a yes in chat |
 | `v2`, code | **The development server updates itself** | Moez |
 | `main` | The base of the release | `v2`: Moez reviews. `v7-industrial`: Arafa reviews |
 
@@ -68,7 +69,7 @@ The Laravel upgrade (4.5) comes before the warehouse because it touches the whol
 - **One step at a time, in order.** Something new goes under the step it belongs to, not in front of the current one.
 - **Two people never work on the same step.** Whoever starts writes their name in the log first, and starts from the latest code. This holds for Arafa, Moez and every agent.
 - **Merged is not tested.** A stage is "passed" only after its checks ran on the development server and someone signed with a name and a date.
-- **Signing** needs no permission on GitHub: Moez or Arafa writes their name and the date in "Stage sign-off" in `PHASE-1-LOG.md`. An agent never signs for them.
+- **Signing** needs no permission on GitHub: Arafa (Ahmed Hossam, GitHub `ahmed1060`) or Moez (GitHub `euphron123`) writes their name and the date in "Stage sign-off" in `PHASE-1-LOG.md`. An agent never signs for them. It may prepare a sign-off pull request, which the named signer merges themselves on GitHub; that press is the signature ("How to sign" in the log).
 - **Nobody touches the live system** before step 7.
 - **No client data** in the repository, not even in a screenshot.
 
