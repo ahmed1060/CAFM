@@ -1,3 +1,4 @@
+import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -90,7 +91,7 @@ export default function EditSite() {
   const siteTypes = useEnumOptions(siteTypeOptions);
   const contractTypes = useEnumOptions(contractTypeOptions);
   const workingHoursTypes = useEnumOptions(workingHoursTypeOptions);
-  const { data: siteResponse, isLoading: isLoadingSite } = useGetSiteDetails(
+  const { data: siteResponse, isLoading: isLoadingSite, error } = useGetSiteDetails(
     id!,
   );
   const { data: companiesData, isLoading: isLoadingCompanies } =
@@ -156,6 +157,7 @@ export default function EditSite() {
   };
 
   if (isLoadingSite) return <BaseLoader h="100vh" size="lg" />;
+  if (error && !siteResponse) return <LoadErrorState error={error} onBack={() => navigate("/sites")} />;
 
   return (
     <Container fluid>

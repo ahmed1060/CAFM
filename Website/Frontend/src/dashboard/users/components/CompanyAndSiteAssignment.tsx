@@ -363,7 +363,7 @@ export default function CompanyAndSiteAssignment({
                       borderRadius="md">
                       <Text fontSize="sm">{departmentName(id)}</Text>
                       <IconButton
-                        aria-label="Remove selection"
+                        aria-label={t("add_user.company_site.remove_selection")}
                         size="xs"
                         variant="ghost"
                         colorPalette="red"

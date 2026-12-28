@@ -1,6 +1,7 @@
+import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import PageHeader from "@/core/components/layout/pages/PageHeader";
 import { Badge, Container } from "@chakra-ui/react";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { useGetCompanyById } from "../hooks/companiesQueries";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import EditCompanyForm from "../components/EditCompanyForm";
@@ -11,13 +12,15 @@ export default function EditCompany() {
   const { t } = useTranslation("companies");
   const enumLabel = useEnumLabel();
   const { id } = useParams();
-  const { data, isFetching } = useGetCompanyById(id!);
+  const navigate = useNavigate();
+  const { data, isFetching, error } = useGetCompanyById(id!);
   const company = data?.data?.data;
   const type = enumLabel("company_type", company?.type);
   const industry = enumLabel("company_industry", company?.industry);
   if (isFetching) {
     return <BaseLoader size="xl" h="100vh" />;
   }
+  if (error && !data) return <LoadErrorState error={error} onBack={() => navigate("/clients")} />;
   return (
     <Container fluid>
       <PageHeader

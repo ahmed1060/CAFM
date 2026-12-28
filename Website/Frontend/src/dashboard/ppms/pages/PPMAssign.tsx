@@ -1,3 +1,4 @@
+import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import TopBar from "@/core/components/layout/pages/Topbar";
 import {
   Container,
@@ -46,7 +47,7 @@ export default function PPMAssign() {
   const [selectedTechnician, setSelectedTechnician] =
     useState<UsersType | null>(null);
 
-  const { data: requestResponse, isLoading: isRequestLoading } = useGetOpenPPM(
+  const { data: requestResponse, isLoading: isRequestLoading, error } = useGetOpenPPM(
     id!,
   );
   // assign multiple ppms
@@ -111,6 +112,8 @@ export default function PPMAssign() {
       assign({ technicianId: selectedTechnician.id, requestId: id });
     }
   };
+
+  if (isSingleAssign && error && !requestResponse) return <LoadErrorState error={error} record="work_order" onBack={() => navigate("/open-ppms")} />;
 
   return (
     <Container fluid pb={10} py={4}>

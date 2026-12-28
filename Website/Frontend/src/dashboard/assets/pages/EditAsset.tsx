@@ -1,3 +1,4 @@
+import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import { message } from "@/core/lib/zodMessage";
 import BaseSteps from "@/core/components/ui/steps/BaseSteps";
 import { Container, Box, VStack } from "@chakra-ui/react";
@@ -230,11 +231,12 @@ function EditAssetForm({ asset }: { asset: AssetsType }) {
 
 export default function EditAsset() {
   const { id } = useParams();
-  const { data: assetData, isLoading } = useGetAssetById(id!);
+  const navigate = useNavigate();
+  const { data: assetData, isLoading, error } = useGetAssetById(id!);
   const asset = extractAssetFromResponse(assetData);
 
   if (isLoading) return <BaseLoader h="100vh" size="lg" />;
-  if (!asset) return <BaseLoader h="100vh" size="lg" />;
+  if (!asset) return <LoadErrorState error={error} onBack={() => navigate("/assets")} />;
 
   return <EditAssetForm asset={asset} />;
 }
