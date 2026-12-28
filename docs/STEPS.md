@@ -24,10 +24,11 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 2.1 | Web, mobile and SLA checks, on the newest app build | Development server | Every line of "Full Phase 1 regression" passes or is accepted in writing | Run 27 and 28 Dec 2026, the last fixes rechecked; the results are in `docs/v2/PHASE-1-LOG.md`. The deploy with maintenance mode passed on 28 Dec. A client reporting an incident from the app moved to step 4.6 (Moez, 28 Dec) |
 | 2.2 | Full upgrade rehearsal on the Stage 0 backup | Development server | Record counts match, as in `DEV-SERVER-TEST.md` | Rehearsed 27 Dec 2026; see `docs/v2/PHASE-1-LOG.md` |
 | 2.3 | Sign-off of stages 0 to 7, then "Phase 1 passed" | `PHASE-1-LOG.md` | Each stage has a name and a date | To do |
-| 2.4 | `main` into `v2`, then `v2` into `main` | GitHub | Moez reviews and merges | To do |
-| **3** | **One version** | GitHub, development server | `main` holds everything and the development server runs it | To do |
-| 3.1 | `main` into `v7-industrial`, then `v7-industrial` into `main` | GitHub | CI green; Arafa reviews | To do |
-| 3.2 | The development server deploys the one version | Deploy workflow | The machines, spare parts and running-hours screens open there | To do |
+| 2.4 | The five branches (decision P11) | GitHub | The change-over in `docs/v2/BRANCHING.md` is done | To do |
+| **3** | **Two versions, each complete** | GitHub, development server | Both versions were tried on the development server | To do |
+| 3.1 | The general features into `facility-version` | One pull request each | The list in `docs/v2/GENERAL-FEATURES.md` is chosen and done | To do |
+| 3.2 | `facility-version` into `facility-industrial` | GitHub | CI green | To do |
+| 3.3 | The development server runs `facility-industrial` | Deploy workflow | The machines, spare parts and running-hours screens open there | To do |
 | **4** | **The rest of Phase 2** | One pull request each | Each one tried on the development server | To do |
 | 4.1 | Shared tables, as decided in 1.5 | | INT-20 ticked | To do |
 | 4.2 | Imports: read the file once, safe to repeat, text cells | | Importing the same file twice adds nothing | To do |
@@ -47,7 +48,7 @@ Laravel 12 comes before the warehouse because it touches the whole backend: the 
 ## How every change is made
 
 1. **Take the latest code first:** `git fetch`, and check that the folder has nothing unsaved.
-2. **A branch of its own** from the latest `v2` (Phase 1 fixes) or `v7-industrial` (Phase 2 and 3), until step 3 leaves one main branch.
+2. **A branch of its own** from the latest `v2` (Phase 1 fixes) or `v7-industrial` (Phase 2 and 3), until the five branches of decision P11 replace them (`docs/v2/BRANCHING.md`).
 3. **Change only what the step needs.** Every fix has a test. New migrations only; never edit one that has run.
 4. **Try it on the laptop:** the tests and, when rows change, the upgrade on a copy of real data: up, back, and up again.
 5. **Pull request, and CI green.**
