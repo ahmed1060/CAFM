@@ -87,6 +87,28 @@ class WorkOrderExecutionTest extends TestCase
         $this->postJson("/api/v1/corrective-work-orders/{$wo->id}/complete", [])->assertStatus(422);
     }
 
+    public function test_only_someone_who_assigns_sends_finished_work_back(): void
+    {
+        $tech = $this->makeUser(UserRoleEnum::TECHNICIAN);
+        $wo = $this->corrective($tech, WorkOrderStatusEnum::PENDING_REVIEW);
+        $url = "/api/v1/corrective-work-orders/{$wo->id}/reassign-same";
+
+        foreach ([$tech, $this->makeUser(UserRoleEnum::TECHNICIAN)] as $technician) {
+            Sanctum::actingAs($technician);
+            $this->postJson($url, ['remarks' => 'Not finished'])->assertForbidden();
+        }
+        $this->assertSame(WorkOrderStatusEnum::PENDING_REVIEW, (int) $wo->fresh()->status);
+
+        foreach ([UserRoleEnum::SUPERVISOR, UserRoleEnum::ADMIN] as $role) {
+            $wo->fresh()->update(['status' => WorkOrderStatusEnum::PENDING_REVIEW]);
+            Sanctum::actingAs($this->makeUser($role));
+            $this->postJson($url, [])->assertStatus(422);
+            $this->postJson($url, ['remarks' => 'Not finished'])->assertOk();
+            $this->assertSame(WorkOrderStatusEnum::REASSIGNED, (int) $wo->fresh()->status);
+            $this->assertSame($tech->id, (int) $wo->fresh()->assigned_to);
+        }
+    }
+
     public function test_technician_executes_their_own_ppm(): void
     {
         $tech = $this->makeUser(UserRoleEnum::TECHNICIAN);

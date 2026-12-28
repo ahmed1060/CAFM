@@ -92,6 +92,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-32](#cc-32) | A user's departments follow their sites; a supervisor's team follows their departments | 27 Dec 2026 | 🟢 |
 | [CC-33](#cc-33) | One settings tab for each subject; a department's categories are "request categories" | 27 Dec 2026 | 🟢 |
 | [CC-34](#cc-34) | Who can raise a request from the app | 28 Dec 2026 | 🟢 |
+| [CC-35](#cc-35) | Assigning, closing and sending back a request from the app | 28 Dec 2026 | 🟢 |
 
 ---
 
@@ -792,3 +793,34 @@ A company admin still deletes the departments they don't need (decision D2): clo
 **Where.** `NewRequestSection`, `SiteWidget` and `AddRequestPage` in the app. Test: `new_request_card_test.dart`. The same change, with the machine, is IC-22 on `v7-industrial`.
 
 **Going back.** Take `corrective_requests.create` from the role on the Roles screen (this closes the web form for it too).
+
+<a id="cc-35"></a>
+## CC-35 · Assigning, closing and sending back a request from the app
+
+**Changed** 28 Dec 2026, by Moez's decision. 🟢 No rows, no permissions and no server code change.
+
+**Before.** In the app only a supervisor could assign, and only a new request, from their tasks. Everything after that was on the web: closing finished work, sending it back, changing the technician, resuming work on hold. A site manager's app had no list of requests.
+
+**Now.** The request's page in the app has the steps of the web's page, each by its permission, whatever the role.
+
+| Status | Button | Permission |
+|---|---|---|
+| Submitted | Assign technician | `corrective_requests.assign` and `work_orders.assign` |
+| Pending review | Approve and close (asks first) | `corrective_requests.close` |
+| Pending review | Send back to the same technician, with the reason | the two of Assign, and `corrective_requests.change_status` |
+| Pending review | Assign to another technician | as Assign |
+| On hold | Resume work | `work_orders.resume` |
+| On hold | Change technician; "Assign technician" when the last one is no longer available, and then without Resume (CC-28) | as Assign |
+| Assigned to In progress, Reassigned | Do the work, on the technician's behalf | `work_orders.execute` and `work_orders.act_on_behalf` |
+
+- **Who can be picked:** the active technicians of the request's site and department, from the server. Whoever has the work now is shown but can't be picked again.
+- **Where from:** the requests list (admin), the new Requests card on the site manager's home page, the supervisor's tasks (a new one still opens the assign page), and a notification.
+- **A notification** about a request opens the request for everyone but the technician, who still gets the work itself. Before, a supervisor, a site manager and an admin got the technician's page; "Do the work" takes them there.
+- The list is called "My Requests" for a client only, "Requests" for the others.
+- **Not in the app:** moving a new request to another department (CC-25). It stays on the web.
+
+**Why.** Whoever runs the work on the web has to be able to run it from the phone, with the same flow.
+
+**Where.** `RequestAction` (which steps), `RequestActions` and `TechnicianPicker` in the app. Test: `request_actions_test.dart`.
+
+**Going back.** Take the permission from the role on the Roles screen (this closes the web's button too), or revert the pull request.

@@ -3,6 +3,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tameer_client/core/routes/app_router.dart';
+import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/features/requests/components/priority_chip.dart';
 import 'package:tameer_client/features/requests/components/status_widget.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
@@ -122,7 +123,14 @@ class _TasksPageState extends State<TasksPage> {
                         child: Text(AppLocalizations.of(context)!.no_orders_found),
                       ),
                     )
-                  : _TaskCard(task: data[index]),
+                  : _TaskCard(
+                      task: data[index],
+                      onChanged: () => tasksBloc.refreshTasks(
+                        _selectedFilter?.name,
+                        1,
+                        _pageSize,
+                      ),
+                    ),
             ),
           ),
         ),
@@ -208,14 +216,22 @@ class _FilterBar extends StatelessWidget {
 
 class _TaskCard extends StatelessWidget {
   final Task task;
+  final VoidCallback onChanged;
 
-  const _TaskCard({required this.task});
+  const _TaskCard({required this.task, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () {
-        if (task.status == 1) context.router.push(AssignTaskRoute(taskId: task.id??0));
+        if (task.status == WorkOrderStatusEnum.submitted.id) {
+          context.router.push(AssignTaskRoute(taskId: task.id ?? 0));
+        } else if (task.workOrderType == WorkOrderTypeEnum.corrective.id) {
+          // Close it, send it back or change its technician (CC-35).
+          context.router.push(
+            RequestDetailsRoute(requestId: task.id ?? 0, onChanged: onChanged),
+          );
+        }
       },
       child: Container(
         padding: const EdgeInsets.all(14),

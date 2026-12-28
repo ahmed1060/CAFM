@@ -15,9 +15,11 @@ PageRouteInfo? notificationTarget({
   if (id == null || id == 0) return null;
   switch (kind) {
     case 'corrective_work_order':
-      return role == UserRoleEnum.clientUser
-          ? RequestDetailsRoute(requestId: id)
-          : OrderDetailsRoute(orderId: id, workType: 2);
+      // A technician does the work; everyone else follows the request, and takes the next
+      // step of it there (CC-35).
+      return role == null || role == UserRoleEnum.technician
+          ? OrderDetailsRoute(orderId: id, workType: 2)
+          : RequestDetailsRoute(requestId: id);
     case 'open_ppm_work_order':
       // Clients don't work on PPMs; everyone else opens the PPM's details (FRM-23).
       return role == UserRoleEnum.clientUser

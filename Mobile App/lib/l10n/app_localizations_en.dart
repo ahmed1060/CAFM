@@ -1336,4 +1336,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get selectSiteMessage => 'Please select a site';
+
+  @override
+  String get assignTechnician => 'Assign technician';
+
+  @override
+  String get changeTechnician => 'Change technician';
+
+  @override
+  String get assignAnotherTechnician => 'Assign to another technician';
+
+  @override
+  String get sendBackSameTechnician => 'Send back to the same technician';
+
+  @override
+  String get sendBack => 'Send back';
+
+  @override
+  String get sendBackHint => 'What is left to do';
+
+  @override
+  String get approveAndClose => 'Approve and close';
+
+  @override
+  String get approveAndCloseQuestion =>
+      'The work is done as it should be? A closed request cannot be opened again.';
+
+  @override
+  String get resumeWork => 'Resume work';
+
+  @override
+  String get workOnRequest => 'Do the work';
+
+  @override
+  String get technicianAssigned => 'The technician was assigned';
+
+  @override
+  String get requestSentBack => 'The request went back to the technician';
+
+  @override
+  String get requestClosed => 'The request was closed';
+
+  @override
+  String get workResumed => 'The work was resumed';
+
+  @override
+  String get currentTechnician => 'Has the work now';
+
+  @override
+  String get openRequests => 'Open requests';
+
+  @override
+  String get noTechniciansForRequest =>
+      'No active technician in this department at this site';
+
+  @override
+  String get staysOnHoldNotice =>
+      'The work stays on hold with the new technician until it is resumed.';
+
+  @override
+  String get technicianUnavailableNotice =>
+      'The technician is no longer available. Assign another one.';
+
+  @override
+  String get requestsCardHint => 'Assign, follow up and close';
 }
