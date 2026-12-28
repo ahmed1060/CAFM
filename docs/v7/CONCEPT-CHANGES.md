@@ -48,6 +48,7 @@ A work order In progress or On hold ─> the machine shows Under maintenance ─
 | [IC-19](#ic-19) | When a spare part must be ordered again | 26 Dec 2026 | 🟢 |
 | [IC-20](#ic-20) | Permissions that opened more than their name says | 26 Dec 2026 | 🟢 |
 | [IC-21](#ic-21) | Who can report an incident | 27 Dec 2026 | 🟢 |
+| [IC-22](#ic-22) | Who can raise a request from the app | 28 Dec 2026 | 🟢 |
 
 ---
 
@@ -448,3 +449,21 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 
 **Where.** `PermissionEnum`, `ReportIncidentSection` in the app.
 
+<a id="ic-22"></a>
+## IC-22 · Who can raise a request from the app
+
+**Before.** The "New Request" card was on the client's home page only. A supervisor, a site manager and an admin had the permission to create a request but could use it on the web only.
+
+**Now.** The card goes by the permission `corrective_requests.create`, whatever the role.
+
+- **Where:** on the home page of the client, the supervisor and the site manager, and above the requests list for an admin, whose app has no home page.
+- **The technician** still doesn't have the permission, so sees no card. Giving it on the Roles screen shows the card on the technician's home page after the next sign-in.
+- **An admin** isn't bound to one site, so the form asks for the site first; the departments, buildings and machines are then that site's. Everyone else's request goes to their current site, as before, and the building list now holds that site's buildings only.
+
+**Why.** Whoever may raise a request on the web must be able to raise it on the phone too. Moez, 28 Dec 2026.
+
+**Data.** None: no migration, and nobody's permissions change.
+
+**Going back.** Take `corrective_requests.create` from the role on the Roles screen (this closes the web form for it too).
+
+**Where.** `NewRequestSection`, `SiteWidget` and `AddRequestPage` in the app.

@@ -3496,6 +3496,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No assets in this category'**
   String get noAssetsInCategory;
+
+  /// No description provided for @selectSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Site'**
+  String get selectSite;
+
+  /// No description provided for @selectSiteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a site'**
+  String get selectSiteMessage;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

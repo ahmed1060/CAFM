@@ -1742,4 +1742,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noAssetsInCategory => 'لا توجد أصول في هذه الفئة';
+
+  @override
+  String get selectSite => 'اختر الموقع';
+
+  @override
+  String get selectSiteMessage => 'يرجى اختيار الموقع';
 }

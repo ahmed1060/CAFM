@@ -1742,4 +1742,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noAssetsInCategory => 'No assets in this category';
+
+  @override
+  String get selectSite => 'Select Site';
+
+  @override
+  String get selectSiteMessage => 'Please select a site';
 }

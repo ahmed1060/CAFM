@@ -578,5 +578,7 @@
   "daysShort": "{days} ي",
   "technicianAvailable": "متاح",
   "technicianOffDuty": "خارج الدوام",
-  "noAssetsInCategory": "لا توجد أصول في هذه الفئة"
+  "noAssetsInCategory": "لا توجد أصول في هذه الفئة",
+  "selectSite": "اختر الموقع",
+  "selectSiteMessage": "يرجى اختيار الموقع"
 }

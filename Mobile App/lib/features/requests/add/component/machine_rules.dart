@@ -1,3 +1,4 @@
+import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/domain/entities/requests/asset_option.dart';
 import 'package:tameer_client/domain/entities/requests/department_response.dart';
 
@@ -14,6 +15,11 @@ class MachineRules {
     'site_manager',
     'supervisor',
   };
+
+  /// IC-22: an admin isn't bound to one site and picks the request's; the server takes a
+  /// site from nobody else.
+  static bool choosesSite(UserRoleEnum? role) =>
+      role == UserRoleEnum.superAdmin || role == UserRoleEnum.admin;
 
   static bool isStaff(String? roleId) => roleId != null && staffRoles.contains(roleId);
 

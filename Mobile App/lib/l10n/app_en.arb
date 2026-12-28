@@ -592,5 +592,7 @@
   "@daysShort": {"placeholders": {"days": {"type": "String"}}},
   "technicianAvailable": "Available",
   "technicianOffDuty": "Off duty",
-  "noAssetsInCategory": "No assets in this category"
+  "noAssetsInCategory": "No assets in this category",
+  "selectSite": "Select Site",
+  "selectSiteMessage": "Please select a site"
 }
