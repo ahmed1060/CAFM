@@ -5,7 +5,7 @@
     "super_admin": "A super admin can always use both.",
     "web": "Web",
     "mobile": "Mobile app",
-    "choose_one": "Choose at least one: web or mobile."
+    "at_least": "Choose at least one: web or mobile."
   },
   "header": {
     "title": "User Management",

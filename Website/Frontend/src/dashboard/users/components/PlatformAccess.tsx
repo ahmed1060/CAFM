@@ -19,7 +19,7 @@ export default function PlatformAccess({ control, errors }: PlatformAccessProps)
   const nowhere = !isSuperAdmin && !web && !mobile;
   // Our own rule is read from the two boxes, so it goes away with either; the rest is the server's.
   const refused = errors.web_access?.type === "validate" ? undefined : errors.web_access?.message;
-  const error = nowhere ? t("platform.choose_one") : refused;
+  const error = nowhere ? t("platform.at_least") : refused;
 
   return (
     <BaseCard title={t("platform.title")} rounded="xl">

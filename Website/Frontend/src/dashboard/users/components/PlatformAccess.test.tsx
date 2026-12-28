@@ -48,7 +48,7 @@ describe("PlatformAccess", () => {
     await toggle("platform.web");
     await toggle("platform.mobile");
     fireEvent.click(screen.getByText("save"));
-    expect((await screen.findByRole("alert")).textContent).toBe("platform.choose_one");
+    expect((await screen.findByRole("alert")).textContent).toBe("platform.at_least");
     expect(onSave).not.toHaveBeenCalled();
 
     await toggle("platform.mobile");
