@@ -20,8 +20,8 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 1.3 | The upgrade on the live data | Laptop | Every migration runs on a copy of the live database; record counts compared | Done 25 Dec 2026 on the laptop; PR 117 merged 27 Dec |
 | 1.4 | Web checks of `v2` on the laptop | Laptop | Each screen tried; problems fixed in a pull request | Done 25 Dec 2026; the fixes were merged 27 Dec (PR 121) |
 | 1.5 | Shared tables: who owns each one (INT-20) | GitHub | Table and recommendation written; Moez decides | Done 25 Dec 2026: Moez accepted the recommendations (`docs/v7/SHARED-TABLES.md` on `v7-industrial`) |
-| **2** | **Close Phase 1 on the development server** | Company network, phone | Rows 2.1 to 2.4 are done | Waiting for the network |
-| 2.1 | Web, mobile and SLA checks, on the newest app build | Development server | Every line of "Full Phase 1 regression" passes or is accepted in writing | Web, email and phone checks run 27 Dec 2026; the results are in `docs/v2/PHASE-1-LOG.md`. Left: a recheck of the last fixes, and the checks that wait for the clock or the server |
+| **2** | **Close Phase 1 on the development server** | Company network, phone | Rows 2.1 to 2.4 are done | **In progress** |
+| 2.1 | Web, mobile and SLA checks, on the newest app build | Development server | Every line of "Full Phase 1 regression" passes or is accepted in writing | Run 27 and 28 Dec 2026, the last fixes rechecked; the results are in `docs/v2/PHASE-1-LOG.md`. Left: a deploy with maintenance mode (stage 6), and a client reporting an incident (stages 2 and 7) |
 | 2.2 | Full upgrade rehearsal on the Stage 0 backup | Development server | Record counts match, as in `DEV-SERVER-TEST.md` | Rehearsed 27 Dec 2026; see `docs/v2/PHASE-1-LOG.md` |
 | 2.3 | Sign-off of stages 0 to 7, then "Phase 1 passed" | `PHASE-1-LOG.md` | Each stage has a name and a date | To do |
 | 2.4 | `main` into `v2`, then `v2` into `main` | GitHub | Moez reviews and merges | To do |
