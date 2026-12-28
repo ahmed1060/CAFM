@@ -19,6 +19,9 @@ class UsersApi extends HttpClient {
   updateUserStatus(id: string | number, status: number) {
     return this.patch(`/${id}/status`, { status });
   }
+  unlockSignIn(id: string | number) {
+    return this.post(`/${id}/unlock-sign-in`, {});
+  }
 }
 const usersApi = new UsersApi();
 export default usersApi;
