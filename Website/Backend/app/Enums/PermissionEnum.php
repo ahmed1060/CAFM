@@ -268,7 +268,7 @@ class PermissionEnum
 
     /**
      * Owner decision (Dec 22): may this role sign in to and use the mobile app? A switch on the
-     * Roles screen; every role has it unless an admin turns it off (EnsureMobileAccess).
+     * Roles screen; every role has it unless an admin turns it off (EnsurePlatformAccess).
      */
     public const MOBILE_ACCESS = 'mobile.access';
 

@@ -6,6 +6,7 @@ use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Models\User;
 use App\Support\ActiveExists;
+use App\Support\PlatformAccess;
 use App\Support\StaffDepartments;
 use App\Support\UserCompanies;
 use Illuminate\Foundation\Http\FormRequest;
@@ -56,6 +57,8 @@ class UpdateUserRequest extends FormRequest
             'password' => ['sometimes', 'nullable', 'string', Password::defaults()],
             'role' => ['sometimes', 'nullable', 'string', 'in:' . implode(',', UserRoleEnum::all())],
             'status' => ['sometimes', 'nullable', 'integer', 'in:' . implode(',', UserStatusEnum::all())],
+            'web_access' => ['sometimes', 'required', 'boolean'],
+            'mobile_access' => ['sometimes', 'required', 'boolean'],
         ];
     }
 
@@ -97,6 +100,19 @@ class UpdateUserRequest extends FormRequest
                     if (($payloadDepartments !== null || $roleChanging) && StaffDepartments::needsDepartment($role) && $departments === []) {
                         $validator->errors()->add('department_ids', StaffDepartments::MESSAGE);
                     }
+                }
+            }
+
+            // IC-23: the boxes sent, else the user's own, must leave them somewhere to work.
+            if ($this->hasAny(['web_access', 'mobile_access', 'role'])) {
+                $target = User::query()->find($this->route('user') ?? $this->route('id'));
+                $platform = $target === null ? null : PlatformAccess::problem(
+                    $this->boolean('web_access', $target->web_access),
+                    $this->boolean('mobile_access', $target->mobile_access),
+                    $roleChanging ? (string) $this->input('role') : $target->getRoleNames()->first(),
+                );
+                if ($platform !== null) {
+                    $validator->errors()->add('web_access', $platform);
                 }
             }
 

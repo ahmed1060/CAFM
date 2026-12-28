@@ -72,10 +72,10 @@ Route::get('media/file', [MediaFileController::class, 'show'])
 Route::middleware(['auth:sanctum', 'license'])->prefix('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/2fa/send', [AuthController::class, 'sendTwoFactorCode']);
-    Route::post('/2fa/verify', [AuthController::class, 'verifyTwoFactorCode'])->middleware('mobile.access');
+    Route::post('/2fa/verify', [AuthController::class, 'verifyTwoFactorCode'])->middleware('platform.access');
 });
 
-Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'mobile.access'])->group(function () {
+Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'platform.access'])->group(function () {
 
     // Auth routes
     Route::prefix('auth')->group(function () {
@@ -102,7 +102,7 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'mobile.access'])-
 });
 
 // Main dashboard API routes require auth + current site access.
-Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'mobile.access', 'current.site'])->group(function () {
+Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'platform.access', 'current.site'])->group(function () {
 
     Route::get('reports/dashboard', HomeDashboardController::class);
     Route::get('reports/dashboard/cards/{card_key}/details', DashboardCardDetailsController::class);

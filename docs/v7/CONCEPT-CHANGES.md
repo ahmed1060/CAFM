@@ -49,6 +49,7 @@ A work order In progress or On hold ─> the machine shows Under maintenance ─
 | [IC-20](#ic-20) | Permissions that opened more than their name says | 26 Dec 2026 | 🟢 |
 | [IC-21](#ic-21) | Who can report an incident | 27 Dec 2026 | 🟢 |
 | [IC-22](#ic-22) | Who can raise a request from the app | 28 Dec 2026 | 🟢 |
+| [IC-23](#ic-23) | Where a user may work: web, mobile or both | 28 Dec 2026 | 🟢 |
 
 ---
 
@@ -467,3 +468,26 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 **Going back.** Take `corrective_requests.create` from the role on the Roles screen (this closes the web form for it too).
 
 **Where.** `NewRequestSection`, `SiteWidget` and `AddRequestPage` in the app.
+
+<a id="ic-23"></a>
+## IC-23 · Where a user may work: web, mobile or both
+
+**Before.** Everyone with an active account could use the web. The app went by the role only (`mobile.access`, IC-10).
+
+**Now.** Two boxes on the user, **Web** and **Mobile app**, when a user is made and when they are edited.
+
+- **The web** opens if the user's Web box is ticked.
+- **The app** opens if the user's Mobile box is ticked **and** the role has `mobile.access`. So the role says who can have the app at all, and the box says which of them.
+- **Closing a box works on the next call:** the user is signed out there and told why, in their language. Their session on the other one stays.
+- **At least one must stay open.** A role without the app (the store keeper) can't be left without the web. A super admin always has both.
+- **What a user may do is still the permissions**, one list for the web and the app. The boxes only say where.
+
+Every existing user keeps both, and a new user has both ticked to begin with. App builds that don't yet say they are the app (before `X-Client`) are not checked by the boxes.
+
+**Why.** To decide for each person where they may work. Moez, 28 Dec 2026.
+
+**Data.** Migration 33: `users.web_access` and `users.mobile_access`, both on by default.
+
+**Going back.** Tick both boxes for everyone, or roll back migration 33 with the code.
+
+**Where.** `PlatformAccess`, `EnsurePlatformAccess` (was `EnsureMobileAccess`), `AuthService::login()`; `PlatformAccess.tsx` on the web. The app needed no change.

@@ -1,4 +1,12 @@
 {
+  "platform": {
+    "title": "Platform access",
+    "description": "Where this user can sign in. The mobile app also needs the role's Mobile access permission.",
+    "super_admin": "A super admin can always use both.",
+    "web": "Web",
+    "mobile": "Mobile app",
+    "choose_one": "Choose at least one: web or mobile."
+  },
   "header": {
     "title": "User Management",
     "description": "System-wide user accounts and role management"

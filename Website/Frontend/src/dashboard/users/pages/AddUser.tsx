@@ -2,6 +2,7 @@ import { Box, Button, VStack } from "@chakra-ui/react";
 import SolidTopBar from "../../../core/components/layout/pages/SolidTopBar";
 import PersonalInformation from "../components/PersonalInformation";
 import RoleSelection from "../components/RoleSelection";
+import PlatformAccess from "../components/PlatformAccess";
 import { useNavigate } from "react-router";
 import AccountSettings from "../components/AccountSettings";
 import CompanyAndSiteAssignment from "../components/CompanyAndSiteAssignment";
@@ -34,6 +35,8 @@ export default function AddUser() {
       role: "",
       status: 3,
       site_ids: [],
+      web_access: true,
+      mobile_access: true,
     },
   });
 
@@ -81,6 +84,7 @@ export default function AddUser() {
           control={control}
           isDisabled={!checkPermission("users.change_role")}
         />
+        <PlatformAccess control={control} errors={errors} />
         <CompanyAndSiteAssignment
           control={control}
           setValue={setValue}

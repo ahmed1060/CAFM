@@ -185,5 +185,10 @@
     "Not enough in stock: :stock on hand, :needed needed. Receive more, or count the shelf if the number is wrong.": "الرصيد لا يكفي: الموجود :stock والمطلوب :needed. سجّل استلام كمية أخرى، أو اجرد الرف إذا كان الرقم غير صحيح.",
     "site_id is required when it cannot be derived from your current site.": "اختر الموقع: لم يتم تحديده من موقعك الحالي.",
     "company_id is required when it cannot be derived from your current site.": "اختر الشركة: لم يتم تحديدها من موقعك الحالي.",
-    "site_id is required.": "اختر الموقع."
+    "site_id is required.": "اختر الموقع.",
+    "Your role can't use the mobile app. Please use the web app or contact your administrator.": "دورك لا يسمح باستخدام تطبيق الموبايل. استخدم الموقع أو تواصل مع مسؤول النظام.",
+    "Your account can't use the mobile app. Please use the web app or contact your administrator.": "حسابك غير مفتوح على تطبيق الموبايل. استخدم الموقع أو تواصل مع مسؤول النظام.",
+    "Your account can't use the web app. Please use the mobile app or contact your administrator.": "حسابك غير مفتوح على الموقع. استخدم تطبيق الموبايل أو تواصل مع مسؤول النظام.",
+    "Choose at least one: web or mobile.": "اختر واحدًا على الأقل: الموقع أو الموبايل.",
+    "This role can't use the mobile app, so the user needs the web.": "هذا الدور لا يستخدم تطبيق الموبايل، فلا بد من فتح الموقع للمستخدم."
 }
