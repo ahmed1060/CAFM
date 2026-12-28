@@ -3508,6 +3508,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please select a site'**
   String get selectSiteMessage;
+
+  /// No description provided for @assignTechnician.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign technician'**
+  String get assignTechnician;
+
+  /// No description provided for @changeTechnician.
+  ///
+  /// In en, this message translates to:
+  /// **'Change technician'**
+  String get changeTechnician;
+
+  /// No description provided for @assignAnotherTechnician.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign to another technician'**
+  String get assignAnotherTechnician;
+
+  /// No description provided for @sendBackSameTechnician.
+  ///
+  /// In en, this message translates to:
+  /// **'Send back to the same technician'**
+  String get sendBackSameTechnician;
+
+  /// No description provided for @sendBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Send back'**
+  String get sendBack;
+
+  /// No description provided for @sendBackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What is left to do'**
+  String get sendBackHint;
+
+  /// No description provided for @approveAndClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve and close'**
+  String get approveAndClose;
+
+  /// No description provided for @approveAndCloseQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'The work is done as it should be? A closed request cannot be opened again.'**
+  String get approveAndCloseQuestion;
+
+  /// No description provided for @resumeWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume work'**
+  String get resumeWork;
+
+  /// No description provided for @workOnRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Do the work'**
+  String get workOnRequest;
+
+  /// No description provided for @technicianAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'The technician was assigned'**
+  String get technicianAssigned;
+
+  /// No description provided for @requestSentBack.
+  ///
+  /// In en, this message translates to:
+  /// **'The request went back to the technician'**
+  String get requestSentBack;
+
+  /// No description provided for @requestClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The request was closed'**
+  String get requestClosed;
+
+  /// No description provided for @workResumed.
+  ///
+  /// In en, this message translates to:
+  /// **'The work was resumed'**
+  String get workResumed;
+
+  /// No description provided for @currentTechnician.
+  ///
+  /// In en, this message translates to:
+  /// **'Has the work now'**
+  String get currentTechnician;
+
+  /// No description provided for @openRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Open requests'**
+  String get openRequests;
+
+  /// No description provided for @noTechniciansForRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'No active technician in this department at this site'**
+  String get noTechniciansForRequest;
+
+  /// No description provided for @staysOnHoldNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The work stays on hold with the new technician until it is resumed.'**
+  String get staysOnHoldNotice;
+
+  /// No description provided for @technicianUnavailableNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The technician is no longer available. Assign another one.'**
+  String get technicianUnavailableNotice;
+
+  /// No description provided for @requestsCardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign, follow up and close'**
+  String get requestsCardHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

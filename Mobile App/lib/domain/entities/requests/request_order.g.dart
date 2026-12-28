@@ -53,6 +53,8 @@ RequestOrder _$RequestOrderFromJson(Map<String, dynamic> json) => RequestOrder(
   asset: AssetOption.fromJsonOrNull(json['asset']),
   machineSource: (json['machine_source'] as num?)?.toInt(),
   machineNote: json['machine_note'] as String?,
+  technicianUnavailable:
+      json['technician_unavailable'] as Map<String, dynamic>?,
 );
 
 Map<String, dynamic> _$RequestOrderToJson(RequestOrder instance) =>
@@ -83,6 +85,7 @@ Map<String, dynamic> _$RequestOrderToJson(RequestOrder instance) =>
       'asset': instance.asset,
       'machine_source': instance.machineSource,
       'machine_note': instance.machineNote,
+      'technician_unavailable': instance.technicianUnavailable,
     };
 
 Site _$SiteFromJson(Map<String, dynamic> json) => Site(

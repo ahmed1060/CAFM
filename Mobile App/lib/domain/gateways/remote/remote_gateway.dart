@@ -21,6 +21,7 @@ import 'package:tameer_client/domain/entities/requests/create_request_response.d
 import 'package:tameer_client/domain/entities/requests/request_stats.dart';
 import 'package:tameer_client/domain/entities/requests/requests_response.dart';
 import 'package:tameer_client/domain/entities/requests/show_request_response.dart';
+import 'package:tameer_client/domain/entities/requests/assignable_technician.dart';
 import 'package:tameer_client/domain/entities/requests/site_option.dart';
 import 'package:tameer_client/domain/entities/tasks/supervisor_analytics_response.dart';
 import 'package:tameer_client/domain/entities/tasks/supervisor_home_response.dart';
@@ -124,6 +125,22 @@ abstract class RemoteGateway {
     @Query("page") int page,
     @Query("status") int? status,
   );
+
+  // CC-35: the steps of the web's request page.
+  @GET("${AppConstants.prefix}/corrective-work-orders/{id}/technicians")
+  Future<HttpResponse<AssignableTechniciansResponse>> getAssignableTechnicians(
+    @Path("id") int id, [
+    @Query("per_page") int perPage = 100,
+  ]);
+
+  @POST("${AppConstants.prefix}/corrective-work-orders/{id}/reassign-same")
+  Future<HttpResponse<GeneralResponse>> reassignSameTechnician(
+    @Path("id") int id,
+    @Body() Map<String, dynamic> dto,
+  );
+
+  @POST("${AppConstants.prefix}/corrective-work-orders/{id}/close")
+  Future<HttpResponse<GeneralResponse>> closeRequest(@Path("id") int id);
 
   @GET("${AppConstants.prefix}/buildings")
   Future<HttpResponse<BuildingResponse>> getBuildings([

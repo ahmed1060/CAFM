@@ -13,6 +13,7 @@ import 'package:tameer_client/domain/entities/orders/meter_reading.dart';
 import 'package:tameer_client/domain/entities/orders/order.dart' show Order;
 import 'package:tameer_client/domain/entities/orders/technician_performance.dart';
 import 'package:tameer_client/domain/entities/orders/technician_stats.dart';
+import 'package:tameer_client/domain/entities/requests/assignable_technician.dart';
 import 'package:tameer_client/domain/entities/requests/building_response.dart';
 import 'package:tameer_client/domain/entities/requests/department_response.dart';
 import 'package:tameer_client/domain/entities/requests/asset_option.dart';
@@ -131,6 +132,16 @@ abstract class RequestRepository {
 
   /// V7 S4: the counter reading that goes with finishing the PPM [workOrderId].
   Future<GeneralResponse> recordMeterReading(int workOrderId, MeterReadingDto reading);
+
+  /// Who can take the request: the active technicians of its site and department.
+  Future<AssignableTechniciansResponse> getAssignableTechnicians(int requestId);
+
+  Future<GeneralResponse> assignTechnician(int requestId, int technicianId);
+
+  /// Finished work that isn't right goes back to whoever did it, with the reason.
+  Future<GeneralResponse> sendBackToTechnician(int requestId, String remarks);
+
+  Future<GeneralResponse> closeRequest(int requestId);
 }
 
 @Singleton(as: RequestRepository)
@@ -406,6 +417,42 @@ class RequestRepositoryImpl extends RequestRepository {
   Future<GeneralResponse> recordMeterReading(int workOrderId, MeterReadingDto reading) async {
     return await _remoteGateway
         .recordMeterReading(reading.assetId, reading.toBody(workOrderId: workOrderId))
+        .getDateOrThrowException();
+  }
+
+  @override
+  Future<AssignableTechniciansResponse> getAssignableTechnicians(
+    int requestId,
+  ) async {
+    return await _remoteGateway
+        .getAssignableTechnicians(requestId)
+        .getDateOrThrowException();
+  }
+
+  @override
+  Future<GeneralResponse> assignTechnician(
+    int requestId,
+    int technicianId,
+  ) async {
+    return await _remoteGateway.assignCorrectiveTask(requestId, {
+      "assigned_to": technicianId,
+    }).getDateOrThrowException();
+  }
+
+  @override
+  Future<GeneralResponse> sendBackToTechnician(
+    int requestId,
+    String remarks,
+  ) async {
+    return await _remoteGateway.reassignSameTechnician(requestId, {
+      "remarks": remarks,
+    }).getDateOrThrowException();
+  }
+
+  @override
+  Future<GeneralResponse> closeRequest(int requestId) async {
+    return await _remoteGateway
+        .closeRequest(requestId)
         .getDateOrThrowException();
   }
 }

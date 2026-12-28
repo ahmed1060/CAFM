@@ -16,6 +16,8 @@ import '../../../general_components/alert_messages.dart';
 import '../../../general_components/header_widget.dart';
 import '../../../general_components/overlay_loading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
+import 'package:tameer_client/features/general_components/action_card.dart';
 import 'package:tameer_client/features/general_components/new_request_card.dart';
 import 'package:tameer_client/features/general_components/report_incident_card.dart';
 
@@ -215,6 +217,23 @@ class _ManagerHomePageState extends State<ManagerHomePage> with ReloadOnReturn {
 
           const NewRequestSection(padding: EdgeInsets.only(top: 14)),
           const ReportIncidentSection(padding: EdgeInsets.only(top: 14)),
+
+          // The site manager's app had no requests list (CC-35).
+          if (context.read<AuthBloc>().user?.permissions?.contains(
+                'corrective_requests.view_list',
+              ) ??
+              false)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: ActionCard(
+                icon: Icons.list_alt,
+                color: AppColors.white,
+                iconBackground: AppColors.primary,
+                title: AppLocalizations.of(context)!.nav_requests,
+                subtitle: AppLocalizations.of(context)!.requestsCardHint,
+                onTap: () => context.router.push(const RequestsRoute()),
+              ),
+            ),
 
           const SizedBox(height: 20),
 

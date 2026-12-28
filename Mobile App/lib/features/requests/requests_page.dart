@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:tameer_client/core/di/injection_container.dart';
+import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/domain/respositories/request_repo.dart';
+import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
 import 'package:tameer_client/features/requests/bloc/list/request_list_bloc.dart';
 import 'package:tameer_client/features/requests/components/requests_list_widget.dart';
 import 'package:tameer_client/features/requests/components/search_bar_widget.dart';
@@ -34,7 +36,10 @@ class _RequestsPageState extends State<RequestsPage> {
         appBar: AppBar(
           centerTitle: false,
           title: Text(
-            AppLocalizations.of(context)!.my_requests,
+            // Only a client's list is their own requests.
+            context.read<AuthBloc>().user?.role == UserRoleEnum.clientUser
+                ? AppLocalizations.of(context)!.my_requests
+                : AppLocalizations.of(context)!.nav_requests,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
               color: AppColors.textSecondary,
               fontWeight: FontWeight.bold,
