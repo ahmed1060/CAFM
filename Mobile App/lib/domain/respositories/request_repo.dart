@@ -21,6 +21,7 @@ import 'package:tameer_client/domain/entities/requests/request_dto.dart';
 import 'package:tameer_client/domain/entities/requests/request_stats.dart';
 import 'package:tameer_client/domain/entities/requests/requests_response.dart';
 import 'package:tameer_client/domain/entities/requests/show_request_response.dart';
+import 'package:tameer_client/domain/entities/requests/site_option.dart';
 import '../entities/auth/login_response.dart';
 import '../entities/orders/order_response.dart';
 import '../entities/orders/orders_response.dart';
@@ -94,11 +95,14 @@ abstract class RequestRepository {
 
   Future<CompleteOrderResponse> progressPpmOrder(int id);
 
-  Future<BuildingResponse> getBuildings();
+  Future<BuildingResponse> getBuildings({int? siteId});
+
+  /// The sites an admin can put a request at.
+  Future<SiteOptionsResponse> getSiteOptions();
 
   Future<FloorResponse> getFloors(int buildingId);
 
-  Future<DepartmentResponse> getDepartments();
+  Future<DepartmentResponse> getDepartments({int? siteId});
 }
 
 @Singleton(as: RequestRepository)
@@ -313,8 +317,13 @@ class RequestRepositoryImpl extends RequestRepository {
   }
 
   @override
-  Future<BuildingResponse> getBuildings() async {
-    return await _remoteGateway.getBuildings().getDateOrThrowException();
+  Future<BuildingResponse> getBuildings({int? siteId}) async {
+    return await _remoteGateway.getBuildings(siteId).getDateOrThrowException();
+  }
+
+  @override
+  Future<SiteOptionsResponse> getSiteOptions() async {
+    return await _remoteGateway.getSiteOptions().getDateOrThrowException();
   }
 
   @override
@@ -323,7 +332,7 @@ class RequestRepositoryImpl extends RequestRepository {
   }
 
   @override
-  Future<DepartmentResponse> getDepartments() async {
-    return await _remoteGateway.getDepartments().getDateOrThrowException();
+  Future<DepartmentResponse> getDepartments({int? siteId}) async {
+    return await _remoteGateway.getDepartments(siteId).getDateOrThrowException();
   }
 }

@@ -18,6 +18,7 @@ import 'package:tameer_client/domain/entities/requests/create_request_response.d
 import 'package:tameer_client/domain/entities/requests/request_stats.dart';
 import 'package:tameer_client/domain/entities/requests/requests_response.dart';
 import 'package:tameer_client/domain/entities/requests/show_request_response.dart';
+import 'package:tameer_client/domain/entities/requests/site_option.dart';
 import 'package:tameer_client/domain/entities/tasks/supervisor_analytics_response.dart';
 import 'package:tameer_client/domain/entities/tasks/supervisor_home_response.dart';
 import 'package:tameer_client/domain/entities/tasks/team_member_response.dart';
@@ -122,7 +123,15 @@ abstract class RemoteGateway {
   );
 
   @GET("${AppConstants.prefix}/buildings")
-  Future<HttpResponse<BuildingResponse>> getBuildings();
+  Future<HttpResponse<BuildingResponse>> getBuildings([
+    @Query("site_id") int? siteId,
+  ]);
+
+  // CC-34: the sites an admin can put a request at (the server's largest page).
+  @GET("${AppConstants.prefix}/sites")
+  Future<HttpResponse<SiteOptionsResponse>> getSiteOptions([
+    @Query("per_page") int perPage = 100,
+  ]);
 
   @GET("${AppConstants.prefix}/buildings/{buildingId}/floors")
   Future<HttpResponse<FloorResponse>> getFloors(
@@ -132,7 +141,9 @@ abstract class RemoteGateway {
   // The departments a request can go to, for every role that can create one (P1-19,
   // contract C2). `/departments` needs departments.view_list, which clients don't have.
   @GET("${AppConstants.prefix}/departments/options")
-  Future<HttpResponse<DepartmentResponse>> getDepartments();
+  Future<HttpResponse<DepartmentResponse>> getDepartments([
+    @Query("site_id") int? siteId,
+  ]);
 
   @POST("${AppConstants.prefix}/media/upload")
   @MultiPart()

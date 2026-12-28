@@ -8,6 +8,7 @@ import 'package:tameer_client/features/Roles/technician/home/components/home_but
 import 'package:tameer_client/features/Roles/technician/home/components/home_header.dart';
 import 'package:tameer_client/features/Roles/technician/home/components/offline_failures_banner.dart';
 import 'package:tameer_client/features/Roles/technician/orders/components/order_card.dart';
+import 'package:tameer_client/features/general_components/new_request_card.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
 import '../../../../core/di/injection_container.dart';
@@ -79,6 +80,12 @@ class _TechnicianHomePageState extends State<TechnicianHomePage> {
                       if (stats != null) ...[
                         const HomeButtons(),
                         SizedBox(height: AppSpacing.sectionGap(context)),
+                        // Closed for a technician unless the Roles screen opens it (CC-34).
+                        NewRequestSection(
+                          padding: EdgeInsets.only(
+                            bottom: AppSpacing.listItemGap(context),
+                          ),
+                        ),
                         // By default technicians can't report incidents (DECISIONS, R1-R7).
                         if (stats.canReportIncidents == true) ...[
                           const _IncidentCard(),

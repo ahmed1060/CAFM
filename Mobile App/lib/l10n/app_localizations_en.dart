@@ -1330,4 +1330,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get completeTasksFirst =>
       'Please complete the required tasks first';
+
+  @override
+  String get selectSite => 'Select Site';
+
+  @override
+  String get selectSiteMessage => 'Please select a site';
 }
