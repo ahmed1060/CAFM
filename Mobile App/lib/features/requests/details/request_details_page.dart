@@ -14,6 +14,8 @@ import 'package:tameer_client/features/requests/components/status_widget.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
 import 'package:tameer_client/core/theme/app_colors.dart';
+import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
+import 'package:tameer_client/features/requests/details/request_actions.dart';
 import '../../general_components/alert_messages.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -21,7 +23,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 class RequestDetailsPage extends StatefulWidget {
   final int requestId;
 
-  const RequestDetailsPage({super.key, required this.requestId});
+  /// The page that opened this one reads its list again after a step taken here.
+  final VoidCallback? onChanged;
+
+  const RequestDetailsPage({
+    super.key,
+    required this.requestId,
+    this.onChanged,
+  });
 
   @override
   State<RequestDetailsPage> createState() => _RequestDetailsPageState();
@@ -122,6 +131,12 @@ class _RequestDetailsPageState extends State<RequestDetailsPage> {
 
               ],
             ),
+          ),
+
+          RequestActions(
+            request: request,
+            user: context.read<AuthBloc>().user,
+            onChanged: _requestChanged,
           ),
 
           // Description
@@ -299,6 +314,13 @@ class _RequestDetailsPageState extends State<RequestDetailsPage> {
         ],
       ),
     );
+  }
+
+  void _requestChanged() {
+    widget.onChanged?.call();
+    if (!requestBloc.isClosed) {
+      requestBloc.add(GetRequestEvent(widget.requestId));
+    }
   }
 
   bool _hasMedia(RequestOrder request) {

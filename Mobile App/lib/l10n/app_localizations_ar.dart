@@ -1336,4 +1336,68 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get selectSiteMessage => 'يرجى اختيار الموقع';
+
+  @override
+  String get assignTechnician => 'تعيين فني';
+
+  @override
+  String get changeTechnician => 'تغيير الفني';
+
+  @override
+  String get assignAnotherTechnician => 'تعيين فني آخر';
+
+  @override
+  String get sendBackSameTechnician => 'إعادة لنفس الفني';
+
+  @override
+  String get sendBack => 'إعادة';
+
+  @override
+  String get sendBackHint => 'ما المطلوب استكماله';
+
+  @override
+  String get approveAndClose => 'اعتماد وإغلاق';
+
+  @override
+  String get approveAndCloseQuestion =>
+      'هل تم العمل كما يجب؟ لا يمكن فتح الطلب بعد إغلاقه.';
+
+  @override
+  String get resumeWork => 'استئناف العمل';
+
+  @override
+  String get workOnRequest => 'تنفيذ العمل';
+
+  @override
+  String get technicianAssigned => 'تم تعيين الفني';
+
+  @override
+  String get requestSentBack => 'تمت إعادة الطلب إلى الفني';
+
+  @override
+  String get requestClosed => 'تم إغلاق الطلب';
+
+  @override
+  String get workResumed => 'تم استئناف العمل';
+
+  @override
+  String get currentTechnician => 'الفني الحالي';
+
+  @override
+  String get openRequests => 'الطلبات المفتوحة';
+
+  @override
+  String get noTechniciansForRequest =>
+      'لا يوجد فني نشط في هذا القسم بهذا الموقع';
+
+  @override
+  String get staysOnHoldNotice =>
+      'يظل العمل متوقفًا مع الفني الجديد حتى يتم استئنافه.';
+
+  @override
+  String get technicianUnavailableNotice =>
+      'الفني لم يعد متاحًا. عيّن فنيًا آخر.';
+
+  @override
+  String get requestsCardHint => 'التعيين والمتابعة والإغلاق';
 }

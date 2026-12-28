@@ -491,10 +491,15 @@ class RequestDetailsRoute extends PageRouteInfo<RequestDetailsRouteArgs> {
   RequestDetailsRoute({
     Key? key,
     required int requestId,
+    VoidCallback? onChanged,
     List<PageRouteInfo>? children,
   }) : super(
          RequestDetailsRoute.name,
-         args: RequestDetailsRouteArgs(key: key, requestId: requestId),
+         args: RequestDetailsRouteArgs(
+           key: key,
+           requestId: requestId,
+           onChanged: onChanged,
+         ),
          initialChildren: children,
        );
 
@@ -504,32 +509,44 @@ class RequestDetailsRoute extends PageRouteInfo<RequestDetailsRouteArgs> {
     name,
     builder: (data) {
       final args = data.argsAs<RequestDetailsRouteArgs>();
-      return RequestDetailsPage(key: args.key, requestId: args.requestId);
+      return RequestDetailsPage(
+        key: args.key,
+        requestId: args.requestId,
+        onChanged: args.onChanged,
+      );
     },
   );
 }
 
 class RequestDetailsRouteArgs {
-  const RequestDetailsRouteArgs({this.key, required this.requestId});
+  const RequestDetailsRouteArgs({
+    this.key,
+    required this.requestId,
+    this.onChanged,
+  });
 
   final Key? key;
 
   final int requestId;
 
+  final VoidCallback? onChanged;
+
   @override
   String toString() {
-    return 'RequestDetailsRouteArgs{key: $key, requestId: $requestId}';
+    return 'RequestDetailsRouteArgs{key: $key, requestId: $requestId, onChanged: $onChanged}';
   }
 
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     if (other is! RequestDetailsRouteArgs) return false;
-    return key == other.key && requestId == other.requestId;
+    return key == other.key &&
+        requestId == other.requestId &&
+        onChanged == other.onChanged;
   }
 
   @override
-  int get hashCode => key.hashCode ^ requestId.hashCode;
+  int get hashCode => key.hashCode ^ requestId.hashCode ^ onChanged.hashCode;
 }
 
 /// generated route for
