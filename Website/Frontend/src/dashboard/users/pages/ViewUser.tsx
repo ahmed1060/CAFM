@@ -6,6 +6,7 @@ import { LuUserX, LuUserCheck } from "react-icons/lu";
 import UserTicketsOverView from "../components/UserTicketsOverView";
 import RecentActivity from "../components/RecentActivity";
 import LoginInformation from "../components/LoginInformation";
+import UnlockSignIn from "../components/UnlockSignIn";
 import AssignmentInformation from "../components/AssignmentInformation";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
@@ -45,6 +46,7 @@ export default function ViewUser() {
         description={t("view_user.header.description")}
       >
         <Box spaceX={"2"}>
+          <UnlockSignIn userId={Number(id)} />
           {isActive
             ? checkPermission("users.suspend") && (
                 <Button

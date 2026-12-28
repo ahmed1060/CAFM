@@ -94,6 +94,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-34](#cc-34) | Who can raise a request from the app | 28 Dec 2026 | 🟢 |
 | [CC-35](#cc-35) | Assigning, closing and sending back a request from the app | 28 Dec 2026 | 🟢 |
 | [CC-36](#cc-36) | A request's pictures are shown at every status | 28 Dec 2026 | 🟢 |
+| [CC-37](#cc-37) | The super admin lets a locked user sign in again | 28 Dec 2026 | 🟢 |
 
 ---
 
@@ -840,5 +841,25 @@ A company admin still deletes the departments they don't need (decision D2): clo
 **Why.** The picture shows what is wrong, so it is needed while the work is being given and done, not only after it.
 
 **Where.** `CorrectiveDetails.tsx`; `RequestPhotos` in the app; `task.media` in the supervisor's task details. Tests: `CorrectiveDetails.test.tsx`, `request_photos_test.dart`, `TechnicianDepartmentsTest`.
+
+**Going back.** Revert the pull request.
+
+---
+
+<a id="cc-37"></a>
+## CC-37 · The super admin lets a locked user sign in again
+
+**Changed** 28 Dec 2026, asked for by Arafa. 🟢 No rows and no permissions change.
+
+**Before.** After 5 wrong passwords from one address, or 20 from all of them, an account waited up to 15 minutes ("Too many sign-in attempts. Try again later."). Nobody could shorten it.
+
+**Now.** The user's page on the web has **Unlock sign-in**, which asks first. It forgets that user's wrong tries: passwords from any address, the sign-in code, reset emails and reset codes. The password doesn't change, and the limits count again from zero.
+
+- **Super admin only**, fixed in the code and not a permission on the Roles screen. The server refuses everyone else.
+- Each use is written in the System Logs, with who did it and for whom.
+- **Not covered:** the limit of 20 sign-in requests a minute from one address, for everyone behind it. It ends by itself within the minute.
+- A super admin who is locked out needs another super admin, or the 15 minutes.
+
+**Where.** `AuthAttemptLimiter::unlock()`, `POST /users/{user}/unlock-sign-in`, `UnlockSignIn.tsx`. Tests: `AuthThrottlingTest`, `UnlockSignIn.test.tsx`.
 
 **Going back.** Revert the pull request.

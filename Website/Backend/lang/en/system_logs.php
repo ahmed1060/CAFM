@@ -11,6 +11,7 @@ return [
         'site_archived' => 'Site archived',
         'site_restored' => 'Site restored',
         'site_deleted' => 'Site deleted',
+        'user_sign_in_unlocked' => 'Sign-in unlocked',
         'work_order_created' => 'Work order created',
         'work_order_updated' => 'Work order updated',
         'work_order_deleted' => 'Work order deleted',
