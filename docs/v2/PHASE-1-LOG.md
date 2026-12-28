@@ -337,7 +337,7 @@ Recorded by Moez on 25 Dec 2026, from the rows of "Dev-server test results" belo
 
 ## Dev-server test results
 
-Filled in by the owner during each stage gate and P1-43. The 24 and 27 Dec rows were run by Claude at Moez's request, and from the web checks of 27 Dec on at Arafa's, on test companies made for it. They do not mean a stage has passed: "Stage sign-off" says that.
+Filled in by the owner during each stage gate and P1-43. The 24, 27 and 28 Dec rows were run by Claude at Moez's request, and from the web checks of 27 Dec on at Arafa's, on test companies made for it. They do not mean a stage has passed: "Stage sign-off" says that.
 
 | Date | Stage | Check | Role and app | What happened | Screenshot | Fixed in |
 |---|---|---|---|---|---|---|
@@ -386,7 +386,7 @@ Filled in by the owner during each stage gate and P1-43. The 24 and 27 Dec rows 
 | 27 Dec 2026 | 2 | Live updates | Supervisor, web | A new request shows in the open list within 2 seconds, without a refresh | — | — |
 | 27 Dec 2026 | 2 | Keyboard only: assign, notifications, buildings and floors | Supervisor, super admin, web | Correct | — | — |
 | 27 Dec 2026 | 2 | Import of PPM plans with good and bad rows | Supervisor, API | Good rows are created; a wrong frequency and another department are refused with a reason | — | — |
-| 27 Dec 2026 | 2 | A page whose record does not exist | Super admin, web | Sites, assets and PPM plans say "not found"; the user, request and PPM order pages open empty | — | Open |
+| 27 Dec 2026 | 2 | A page whose record does not exist | Super admin, web | Sites, assets and PPM plans say "not found"; the user, request and PPM order pages open empty | — | PR 167 (v7) |
 | 27 Dec 2026 | 3 | Frequency of a plan; delete a plan with and without started orders | Supervisor, API | The due date moves with the frequency; a plan with started orders is not deleted | — | — |
 | 27 Dec 2026 | 4 | Two departments: a request with no category, moving a plan, the dashboard | Client, supervisors of two departments, API | Each supervisor sees and is told about their own department only | — | — |
 | 27 Dec 2026 | 5 | Spare parts request | Technician, email | The department's supervisor is told, and the company's procurement address gets one email with the order, part and quantity | — | — |
@@ -434,3 +434,17 @@ Filled in by the owner during each stage gate and P1-43. The 24 and 27 Dec rows 
 | 27 Dec 2026 | 4 | Departments on the user form | Super admin, company admin, web and API | **Failed**: every department is listed whatever site is chosen; a user moved to another company's site kept the old company's department; saving a user who has two departments took one away | — | PR 161 (CC-32) |
 | 27 Dec 2026 | 4 | Supervisor's team | Supervisor of House Keeping, API | **Failed**: the technicians of Maintenance and their task counts are listed too | — | PR 161 (CC-32) |
 | 27 Dec 2026 | 2 | PPM plan import with another site's checklist or asset | Supervisor, API | Nothing of the other site is linked, but the plan is created without it and with no message | — | PR 161 (CC-32) |
+| 28 Dec 2026 | 1 | How long a sign-in lasts; company admins with no site; log files | Moez, server | 30 days with "Remember me", 7 without; no admin without a site; one log file a day | — | — |
+| 28 Dec 2026 | All | Production checks A1, B1 to B4 and C2 (`docs/review/14-production-checks.md`) | Moez, server; API | `/horizon` refuses; debug off; only `index.php` runs PHP; no phpMyAdmin; one scheduler, and Horizon is the only queue consumer | — | — |
+| 28 Dec 2026 | All | `seed:roles` twice | Moez, server | No right added or removed | — | — |
+| 28 Dec 2026 | 3, 4, 5 | `ppm:generate-work-orders` with two plans due, then again | Moez, server | Two orders with new numbers, the plan's department, no building or floor, made by the System account, one notice per person; the second run makes nothing | — | — |
+| 28 Dec 2026 | 4 | Assign an open PPM on its page | Supervisor, web | Only technicians of the order's department are offered, with no department filter; the assignee shows in the details | — | — |
+| 28 Dec 2026 | 4 | Move a plan to another department while its PPM is assigned | Super admin, API | The PPM goes back to Submitted in the new department, with nobody on it; that department's supervisor opens it | — | — |
+| 28 Dec 2026 | 3 | Delete a plan whose only order is Submitted | Supervisor, API | The plan and the order are gone; a plan with a started order is refused | — | — |
+| 28 Dec 2026 | 5 | A checklist with no site | All roles, API | Only the super admin sees it; the others once it has a site | — | — |
+| 28 Dec 2026 | 5 | The 08:00 daily summary | Site manager, two supervisors | 32 requests for the manager, 31 for Maintenance and 1 for House Keeping: the same as the lists | — | — |
+| 28 Dec 2026 | 4 | Recheck of PR 161: departments on the user form; the supervisor's team | Super admin, two supervisors, web and API | Only the chosen site's departments are listed; the House Keeping supervisor's team holds that department's technician only | — | PR 161 |
+| 28 Dec 2026 | 2 | Recheck of PR 161: PPM plan import with another site's checklist or asset | Supervisor, API | Both rows are refused with a reason; the good row is imported | — | PR 161 |
+| 28 Dec 2026 | 2 | Recheck of PR 160: asset list by category; a notification with the app closed | Site manager, technician, app 104 | The category lists its assets; one notification arrives, and tapping it opens the notifications list | — | PR 160 |
+| 28 Dec 2026 | 2 | The settings tabs of PR 162, English and Arabic | Super admin, web | All open with no error; the old address opens Asset Categories | — | PR 162 |
+| 28 Dec 2026 | 6 | Rollback with the Deploy workflow | GitHub Actions, dev | 4 seconds, `/health` answered 200 all along; sign-in and the lists of five roles work on the earlier release | — | — |
