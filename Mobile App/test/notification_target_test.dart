@@ -14,10 +14,12 @@ void main() {
     expect(route.args?.orderId, 7);
   });
 
-  test('a corrective request opens the request for a client and the order for staff', () {
-    expect(notificationTarget(kind: 'corrective_work_order', referenceId: 3, role: UserRoleEnum.clientUser), isA<RequestDetailsRoute>());
-    final staff = notificationTarget(kind: 'corrective_work_order', referenceId: 3, role: UserRoleEnum.supervisor);
-    expect((staff! as OrderDetailsRoute).args?.workType, 2);
+  test('a corrective request opens the work for a technician and the request for everyone else', () {
+    for (final role in UserRoleEnum.values.where((role) => role != UserRoleEnum.technician)) {
+      expect(notificationTarget(kind: 'corrective_work_order', referenceId: 3, role: role), isA<RequestDetailsRoute>(), reason: role.id);
+    }
+    final technician = notificationTarget(kind: 'corrective_work_order', referenceId: 3, role: UserRoleEnum.technician);
+    expect((technician! as OrderDetailsRoute).args?.workType, 2);
   });
 
   test('kinds without a screen open nothing', () {
