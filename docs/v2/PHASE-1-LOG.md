@@ -310,7 +310,7 @@ On 2026-12-10, the owner deferred the Stage 0 development-server checks to a lat
 | Stage | Ready for test (agent) | Deployed to dev server (owner) | Result ("passed" or what is left) | Signed by (Arafa or Moez) | Date |
 |---|---|---|---|---|---|
 | 0 Foundations | Stage 0 ready for the dev-server test (2026-12-10) | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | passed | Moez | 28 Dec 2026 |
-| 1 Security | — | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — | — | — |
+| 1 Security | — | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | passed | Moez | 28 Dec 2026 |
 | 2 Broken features and contracts | — | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — | — | — |
 | 3 Data integrity | — | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | passed | Moez | 28 Dec 2026 |
 | 4 Departments | Stage 4 ready for the dev-server test (2026-12-17); tested with the rest after P1-43 | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | — | — | — |
