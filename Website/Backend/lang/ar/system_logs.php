@@ -11,6 +11,7 @@ return [
         'site_archived' => 'تمت أرشفة موقع',
         'site_restored' => 'تمت استعادة موقع',
         'site_deleted' => 'تم حذف موقع',
+        'user_sign_in_unlocked' => 'تم فتح تسجيل الدخول لمستخدم',
         'work_order_created' => 'تم إنشاء أمر عمل',
         'work_order_updated' => 'تم تحديث أمر عمل',
         'work_order_deleted' => 'تم حذف أمر عمل',

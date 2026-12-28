@@ -127,7 +127,12 @@
     "actions": {
       "deactivate": "Deactivate",
       "edit_user": "Edit User",
-      "activate": "Activate"
+      "activate": "Activate",
+      "unlock_sign_in": "Unlock sign-in"
+    },
+    "unlock": {
+      "title": "Unlock sign-in?",
+      "description": "Use it when this user sees \"Too many sign-in attempts\". Their wrong tries are forgotten and they can sign in at once. The password does not change."
     },
     "profile": {
       "employee_id": "Employee ID",
