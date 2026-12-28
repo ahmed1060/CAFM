@@ -24,7 +24,7 @@ class AuthApi extends HttpClient {
   }
 
   async me(): Promise<User> {
-    const res = await this.get<UserResponse>("/profile");
+    const res = await this.get<UserResponse>("/profile", undefined, { showsOutage: true });
     return res.data;
   }
 

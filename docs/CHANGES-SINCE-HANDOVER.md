@@ -151,8 +151,9 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | Mobile: a wrong field signed the user out, and deleting the account failed | Both work | 15 Dec | PR 35 | Dev |
 | Notifications went to people who could not open the record; no SLA breach alerts | They go to those who can act, in Arabic and English, with breach alerts (CC-20) | 17–24 Dec | PR 56, 101 | Dev |
 | The server answered in several shapes, and wrote most times with no time zone | One shape for every read, and times with their zone for the web (D22). The app's old fields stay until its next build | 26 Dec | PR 136 | Open |
-| In the app only a client could raise a request; the other roles had to use the web | Every role that has the permission can raise one from the app; an admin picks the site first (IC-22) | 28 Dec | (this PR) | Open |
-| Every active account could sign in to the web, and nothing on the user said where they work | Two boxes on the user, Web and Mobile app; closing one signs the user out there on the next call (IC-23) | 28 Dec | (this PR) | Open |
+| In the app only a client could raise a request; the other roles had to use the web | Every role that has the permission can raise one from the app; an admin picks the site first (IC-22) | 28 Dec | PR 180 (`v2`), 170 | Open |
+| Every active account could sign in to the web, and nothing on the user said where they work | Two boxes on the user, Web and Mobile app; closing one signs the user out there on the next call (IC-23) | 28 Dec | PR 171 | Open |
+| Opening a page while the server was being updated showed the sign-in page, as if signed out | The page says the system is being updated, keeps the user signed in and opens by itself | 28 Dec | PR 169 | Dev |
 
 ### How the system is built, tested and run
 

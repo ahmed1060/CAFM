@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Throwable;
 
@@ -31,5 +32,18 @@ class Handler extends ExceptionHandler
                 \Sentry\Laravel\Integration::captureUnhandledException($e);
             }
         });
+    }
+
+    /**
+     * An API address answers 401 whatever the client accepts. Without this, a request that doesn't
+     * ask for JSON is sent to a "login" page the backend doesn't have, and gets a 500.
+     */
+    protected function unauthenticated($request, AuthenticationException $exception)
+    {
+        if ($request->is('api/*')) {
+            return response()->json(['message' => $exception->getMessage()], 401);
+        }
+
+        return parent::unauthenticated($request, $exception);
     }
 }
