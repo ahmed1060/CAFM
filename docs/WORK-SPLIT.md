@@ -45,14 +45,14 @@ Moez asked for this on 28 Dec 2026, so that Moez (with Claude) and Arafa (with C
 | **A6** | Step 5.3: the audit log (`docs/v7/AUDIT-LOG-SCOPE.md`, in PR 182; its decisions are taken, don't reopen them) | M4 | Its own checks pass on the development server |
 | **A7** | The app and its versions (`docs/v2/API-STANDARDS.md`, in PR 182): C, the app sends its version and shows "Please update"; then E, it reads the new fields; F last, the old fields go | M4 | An old build is asked to update, and a new one works |
 | **A8** | Importing for one site: choosing one site comes first, and the template downloaded holds that site's lists only. Today the templates differ: some hold every site the user has, some the current site, some none. Importing sites themselves stays as it is (Arafa, 28 Dec) | M4 | Every import page asks for the site; a file made for another site is refused with a clear message |
-| **A9** | Deleting a corrective request, for the super admin only (Arafa, 28 Dec). See "Deleting a request" below | A6, which records it, and Moez's yes on the details | Only a super admin sees the button, and the server refuses everyone else |
+| **A9** | Deleting a corrective request, for the super admin only (Arafa, 28 Dec). See "Deleting a request" below | A6, which records it | Only a super admin sees the button, and the server refuses everyone else |
 | **A10** | Small things on the screens, one pull request for all: the icons on the black "Assigned Sites" chip can hardly be seen; "Back" on the PPM assign page is always English; editing an asset asks for a manufacturer although it is optional when adding; a client user sees the "all companies" filter; the old `/clients/add` page is still there; the cards on the site manager's home page in the app cover the user's picture and the bell | M4 | Looked at in both languages |
 
 A2, A7 and M6 all change the app: whoever comes second starts from the other's merged code.
 
-### Deleting a request (A9): proposal
+### Deleting a request (A9)
 
-- **Fixed to the super admin** in the code. Today it is a permission, `corrective_requests.delete`, which the Roles screen can give to any role, and no page has the button. It leaves the Roles screen.
+- **Fixed to the super admin** in the code, not a permission (**decided by Moez, 28 Dec 2026**, as Arafa asked). The three points under this one are how it is meant to be built; say so here if one should change. Today it is a permission, `corrective_requests.delete`, which the Roles screen can give to any role, and no page has the button. It leaves the Roles screen.
 - **For trial and duplicate requests.** Real work is closed, not deleted, or the reports and the time figures change.
 - **Asks for a reason**, and keeps who deleted it, when and why. The request leaves the lists and reports but stays in the database, as deleting already does, so it can be brought back.
 - **Refused while spare parts issued on it haven't been returned**, or the stock would be wrong.
