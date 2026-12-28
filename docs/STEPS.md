@@ -21,7 +21,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 1.4 | Web checks of `v2` on the laptop | Laptop | Each screen tried; problems fixed in a pull request | Done 25 Dec 2026; the fixes were merged 27 Dec (PR 121) |
 | 1.5 | Shared tables: who owns each one (INT-20) | GitHub | Table and recommendation written; Moez decides | Done 25 Dec 2026: Moez accepted the recommendations (`docs/v7/SHARED-TABLES.md` on `v7-industrial`) |
 | **2** | **Close Phase 1 on the development server** | Company network, phone | Rows 2.1 to 2.4 are done | **In progress** |
-| 2.1 | Web, mobile and SLA checks, on the newest app build | Development server | Every line of "Full Phase 1 regression" passes or is accepted in writing | Run 27 and 28 Dec 2026, the last fixes rechecked; the results are in `docs/v2/PHASE-1-LOG.md`. Left: a deploy with maintenance mode (stage 6), and a client reporting an incident (stages 2 and 7) |
+| 2.1 | Web, mobile and SLA checks, on the newest app build | Development server | Every line of "Full Phase 1 regression" passes or is accepted in writing | Run 27 and 28 Dec 2026, the last fixes rechecked; the results are in `docs/v2/PHASE-1-LOG.md`. The deploy with maintenance mode passed on 28 Dec. A client reporting an incident from the app moved to step 4.6 (Moez, 28 Dec) |
 | 2.2 | Full upgrade rehearsal on the Stage 0 backup | Development server | Record counts match, as in `DEV-SERVER-TEST.md` | Rehearsed 27 Dec 2026; see `docs/v2/PHASE-1-LOG.md` |
 | 2.3 | Sign-off of stages 0 to 7, then "Phase 1 passed" | `PHASE-1-LOG.md` | Each stage has a name and a date | To do |
 | 2.4 | `main` into `v2`, then `v2` into `main` | GitHub | Moez reviews and merges | To do |
@@ -34,6 +34,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 4.3 | API standards: one reply shape, times with a time zone, versions | | Old app builds still work | To do |
 | 4.4 | Mobile foundations, translation, accessibility | | As in the plan | To do |
 | 4.5 | Laravel 12 and dependency clean-up | | CI green, no open High advisory | To do |
+| 4.6 | A client reports an incident from the app (PR 150), moved here from Phase 1 | Development server, phone | The incident arrives with its type and one of the four severities | To do |
 | **5** | **The rest of Phase 3** | One pull request each | | To do |
 | 5.1 | Warehouse: stock, issue and receive, reorder, the keeper's role | | Design approved, then built | To do; needs the keeper's role decided |
 | 5.2 | Pilot machine set up | | The pilot decisions in `DECISIONS.md` ("Deferred") are taken | To do |
