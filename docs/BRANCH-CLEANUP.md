@@ -1,6 +1,6 @@
 # Branches that are not needed any more
 
-Made on 28 Dec 2026 for Moez. **Nothing has been deleted yet.** Each branch was checked with git, not by its name: its last commit is inside the branch named beside it, so deleting it loses no code. The pull requests, their comments and the signatures stay on GitHub.
+Made on 28 Dec 2026 for Moez. **The first list was deleted the same day, on Moez's word; the second waits for PR 182.** Each branch was checked with git, not by its name: its last commit is inside the branch named beside it, so deleting it loses no code. The pull requests, their comments and the signatures stay on GitHub.
 
 ## Stay
 
@@ -10,10 +10,11 @@ Made on 28 Dec 2026 for Moez. **Nothing has been deleted yet.** Each branch was 
 | `v2` | Phase 1; what the development server runs |
 | `v7-industrial` | The industrial line |
 | `claude/v7-complete` | The complete version, PR 182. Goes after it is merged |
-| `claude/v2-app-assign-close` | PR 186. Goes after it is merged |
+| `claude/v2-app-assign-close` | PR 186, merged on 28 Dec. Can go |
+| `claude/v2-send-back-permission` | PR 188. Goes after it is merged |
 | `claude/v2-work-split` | This pull request. Goes after it is merged |
 
-## 1. Can go now: 84 branches, all merged
+## 1. Deleted on 28 Dec 2026: 84 branches, all merged
 
 | Branch | Pull request | Its code is in | Last commit |
 |---|---|---|---|
@@ -128,6 +129,6 @@ Their pull requests are still open, but all their code is already inside `claude
 
 ## How to delete, and how to get one back
 
-- **Who:** Moez says yes, then Claude deletes the first list in one go. The check above is run again just before, and a branch that got a new commit since is left alone.
+- **Who:** Moez says yes, then Claude deletes the list in one go. The check above is run again just before, and a branch that got a new commit since is left alone.
 - **From now on:** Arafa turns on "Automatically delete head branches" (Settings, General), so a merged branch goes by itself (A2 in `docs/WORK-SPLIT.md`).
 - **To get one back:** press "Restore branch" at the bottom of its pull request, or `git push origin <last commit>:refs/heads/<branch>`.
