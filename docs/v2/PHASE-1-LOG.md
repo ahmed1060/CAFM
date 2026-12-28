@@ -307,7 +307,7 @@ On 2026-12-10, the owner deferred the Stage 0 development-server checks to a lat
 - Stage 6, P1-37: backup and restore from the off-server copy, with the alert test.
 - Stage 6, P1-38: the 16 checks in `deploy/README.md` ("Verify").
 
-**A check moved to the V7 line (Moez, 28 Dec 2026):** a **client reporting an incident from the app** (stages 1, 2 and 7: P1-10, P1-20, P1-42). In Phase 1 the app has no incident report for a client; it arrives with https://github.com/ahmed1060/CAFM/pull/150. The check runs on the development server after that pull request is merged (step 4 of `docs/STEPS.md`), and doesn't hold these stages back. The same report from a technician and a supervisor passed on 27 Dec.
+**A check moved to the V7 line (Moez, 28 Dec 2026):** a **client reporting an incident from the app** (stages 1, 2 and 7: P1-10, P1-20, P1-42). In Phase 1 the app has no incident report for a client; it arrives with https://github.com/ahmed1060/CAFM/pull/150. The check runs on the development server after that pull request is merged (step 4 of `docs/STEPS.md`), and doesn't hold these stages back. The report itself works from the app: a Near Miss sent from the phone on 27 Dec was saved as Near Miss (stage 7 row in "Dev-server test results").
 
 | Stage | Ready for test (agent) | Deployed to dev server (owner) | Result ("passed" or what is left) | Signed by (Arafa or Moez) | Date |
 |---|---|---|---|---|---|
