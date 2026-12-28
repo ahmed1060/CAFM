@@ -4,6 +4,15 @@ import { isAxiosError } from "axios";
 export type LoadErrorKind = "forbidden" | "not_found" | "failed";
 
 /**
+ * The server didn't answer, or answered that it can't (503 while it is being updated).
+ * It says nothing about the user, who is still signed in.
+ */
+export function isServerUnavailable(error: unknown): boolean {
+  if (!isAxiosError(error)) return false;
+  return !error.response || error.response.status >= 500;
+}
+
+/**
  * A 403 means the user can't see this record (for example a work order or PPM
  * plan in a department or site they don't work in); a 404 means it's gone.
  * Anything else is a failure worth retrying.

@@ -1,5 +1,6 @@
 import axios, { isAxiosError } from "axios";
 import { toaster } from "../components/ui/toaster";
+import { isServerUnavailable } from "../utils/loadError";
 import i18n from "../lib/i18n";
 import { clearPendingToken, getPendingToken } from "@/dashboard/auth/pendingToken";
 
@@ -9,6 +10,8 @@ declare module "axios" {
     quiet?: boolean;
     /** Skip the error toast: the page says what went wrong itself. */
     showsErrors?: boolean;
+    /** The page itself says when the server is down (ServerUnavailable), so no toast for that. */
+    showsOutage?: boolean;
   }
 }
 
@@ -78,11 +81,15 @@ Axios.interceptors.response.use(
         }
       }
       message = response.data?.message ?? response.data?.error_message ?? i18n.t("errors.something_went_wrong");
-
+      // Laravel's own text in maintenance mode, always in English.
+      if (response.status === 503 && message === "Service Unavailable") {
+        message = i18n.t("errors.maintenance_title");
+      }
     }
 
     // One toast per distinct error: a retried query doesn't show it twice.
-    if (!error?.config?.showsErrors) {
+    const shownByPage = error?.config?.showsErrors || (error?.config?.showsOutage && isServerUnavailable(error));
+    if (!shownByPage) {
       toaster.create({
         id: `api-error:${response?.status ?? "network"}:${message}`,
         title: i18n.t("toast.error"),

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authApi } from "../api/auth.api";
+import { isServerUnavailable } from "@/core/utils/loadError";
 import { clearPendingToken, setPendingToken } from "../pendingToken";
 import { disconnectEcho } from "@/core/websocket/echoClient";
 import type {
@@ -52,6 +53,8 @@ export const useUserQuery = () => {
     queryFn: () => authApi.me(),
     retry: false,
     enabled: !!localStorage.getItem("token"),
+    // While the server is down the page asks again by itself, and opens once it is back.
+    refetchInterval: ({ state }) => (!state.data && isServerUnavailable(state.error) ? 15_000 : false),
   });
 };
 

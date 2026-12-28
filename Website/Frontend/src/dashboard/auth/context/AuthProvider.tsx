@@ -13,6 +13,8 @@ interface AuthContextType {
   permissions: string[] | undefined;
   isLoading: boolean;
   isAuthenticated: boolean;
+  /** Why the signed-in user couldn't be read, if it failed. */
+  userError: Error | null;
   login: UseMutationResult<LoginResponse, Error, LoginVariables>;
   logout: UseMutationResult<void, Error, void>;
 
@@ -21,7 +23,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const { data: user, isLoading: isUserLoading } = useUserQuery();
+  const { data: user, isLoading: isUserLoading, error: userError } = useUserQuery();
   const loginMutation = useLoginMutation();
   const logoutMutation = useLogoutMutation();
 
@@ -30,6 +32,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     permissions: user?.data?.permissions,
     isLoading: isUserLoading,
     isAuthenticated: !!user,
+    userError,
     login: loginMutation,
     logout: logoutMutation,
   };

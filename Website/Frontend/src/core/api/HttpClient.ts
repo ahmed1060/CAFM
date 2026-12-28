@@ -11,8 +11,8 @@ class HttpClient {
   baseUrl(path: string = "") {
     return `/${this.version}/${this.resource}${path}`;
   }
-  get<R>(path: string = "", params?: AxiosRequestConfig["params"]): Promise<R> {
-    return Axios.get(this.baseUrl(path), { params }) as Promise<R>;
+  get<R>(path: string = "", params?: AxiosRequestConfig["params"], config?: AxiosRequestConfig): Promise<R> {
+    return Axios.get(this.baseUrl(path), { ...config, params }) as Promise<R>;
   }
   post<T, R>(path: string = "", data?: T, config?: AxiosRequestConfig): Promise<R> {
     return Axios.post(this.baseUrl(path), data, config) as Promise<R>;

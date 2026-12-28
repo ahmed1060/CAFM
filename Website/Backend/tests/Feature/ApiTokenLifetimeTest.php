@@ -38,6 +38,11 @@ class ApiTokenLifetimeTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
     }
 
+    public function test_a_signed_out_request_gets_401_also_when_it_does_not_ask_for_json(): void
+    {
+        $this->get('/api/v1/auth/profile')->assertUnauthorized()->assertJsonStructure(['message']);
+    }
+
     public function test_password_change_signs_out_other_devices_and_keeps_this_one(): void
     {
         $user = $this->makeTechnician();

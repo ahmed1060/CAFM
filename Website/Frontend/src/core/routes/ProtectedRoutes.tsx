@@ -3,12 +3,14 @@ import { useAuth } from "@/dashboard/auth/context/AuthProvider";
 import { Center, Spinner } from "@chakra-ui/react";
 import { getPendingToken } from "@/dashboard/auth/pendingToken";
 import { useImportStatus } from "../hooks/useImportStatus";
+import { isServerUnavailable } from "../utils/loadError";
+import ServerUnavailable from "./ServerUnavailable";
 import { useUserNotification } from "../hooks/useUserNotification";
 
 const ProtectedRoute = ({ routes }: { routes: any[] }) => {
   const location = useLocation();
 
-  const { permissions, isAuthenticated, isLoading } = useAuth();
+  const { permissions, isAuthenticated, isLoading, userError } = useAuth();
 
   const { importStatusModal } = useImportStatus();
   useUserNotification();
@@ -25,6 +27,11 @@ const ProtectedRoute = ({ routes }: { routes: any[] }) => {
     );
   }
 
+
+  // The server is down or being updated: the user is still signed in, so not the sign-in page.
+  if (!isAuthenticated && isServerUnavailable(userError)) {
+    return <ServerUnavailable error={userError} />;
+  }
 
   if (!isAuthenticated) {
     return <Navigate to={getPendingToken() ? "/verify-2fa" : "/login"} replace />;
