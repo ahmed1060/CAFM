@@ -50,6 +50,8 @@ RequestOrder _$RequestOrderFromJson(Map<String, dynamic> json) => RequestOrder(
       : DepartmentCategory.fromJson(
           json['department_category'] as Map<String, dynamic>,
         ),
+  technicianUnavailable:
+      json['technician_unavailable'] as Map<String, dynamic>?,
 );
 
 Map<String, dynamic> _$RequestOrderToJson(RequestOrder instance) =>
@@ -77,6 +79,7 @@ Map<String, dynamic> _$RequestOrderToJson(RequestOrder instance) =>
       'department': instance.department,
       'department_name': instance.departmentName,
       'department_category': instance.departmentCategory,
+      'technician_unavailable': instance.technicianUnavailable,
     };
 
 Site _$SiteFromJson(Map<String, dynamic> json) => Site(

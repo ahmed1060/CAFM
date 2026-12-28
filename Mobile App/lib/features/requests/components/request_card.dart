@@ -15,7 +15,10 @@ import 'package:tameer_client/core/theme/app_spacing.dart';
 class RequestCard extends StatelessWidget {
   final RequestOrder requestOrder;
 
-  const RequestCard({super.key, required this.requestOrder});
+  /// A step taken in the details: the list is no longer up to date.
+  final VoidCallback? onChanged;
+
+  const RequestCard({super.key, required this.requestOrder, this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +27,12 @@ class RequestCard extends StatelessWidget {
       child: CardView(
         elevation: 1,
         onTap: () {
-          context.router.push(RequestDetailsRoute(requestId: requestOrder.id??0));
+          context.router.push(
+            RequestDetailsRoute(
+              requestId: requestOrder.id ?? 0,
+              onChanged: onChanged,
+            ),
+          );
         },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
