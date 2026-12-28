@@ -482,7 +482,7 @@ The form suggests a tenth of the shorter of the two: the calendar limit, or the 
 - **At least one must stay open.** A role without the app (the store keeper) can't be left without the web. A super admin always has both.
 - **What a user may do is still the permissions**, one list for the web and the app. The boxes only say where.
 
-Every existing user keeps both, and a new user has both ticked to begin with. App builds that don't yet say they are the app (before `X-Client`) are not checked by the boxes.
+Every existing user keeps both. A new user has both ticked to begin with, except a **technician** or a **client**, who starts with the app only (Moez, 28 Dec); the form can change it. App builds that don't yet say they are the app (before `X-Client`) are not checked by the boxes.
 
 **Why.** To decide for each person where they may work. Moez, 28 Dec 2026.
 

@@ -111,8 +111,25 @@ class PlatformAccessTest extends TestCase
         // A change that says nothing about the boxes leaves them.
         $this->putJson("/api/v1/users/{$id}", ['first_name' => 'Other'])->assertOk()->assertJsonPath('data.mobile_access', false);
 
+    }
+
+    public function test_a_new_technician_or_client_starts_on_the_app_only(): void
+    {
+        $site = Site::factory()->create();
+        Sanctum::actingAs($this->user(UserRoleEnum::SUPER_ADMIN), ['*']);
+
         $this->postJson('/api/v1/users', $this->payload($site))->assertCreated()
+            ->assertJsonPath('data.web_access', false)->assertJsonPath('data.mobile_access', true);
+        $this->postJson('/api/v1/users', ['role' => UserRoleEnum::SITE_MANAGER] + $this->payload($site))->assertCreated()
             ->assertJsonPath('data.web_access', true)->assertJsonPath('data.mobile_access', true);
+        // What was chosen on the form wins.
+        $this->postJson('/api/v1/users', $this->payload($site) + ['web_access' => true, 'mobile_access' => true])->assertCreated()
+            ->assertJsonPath('data.web_access', true);
+
+        // A role whose app was closed starts on the web, or nobody could be added to it.
+        RolePermissions::revoke(UserRoleEnum::CLIENT_USER, [PermissionEnum::MOBILE_ACCESS]);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->postJson('/api/v1/users', $this->payload($site))->assertCreated()->assertJsonPath('data.web_access', true);
     }
 
     public function test_a_user_is_never_left_with_nowhere_to_work(): void

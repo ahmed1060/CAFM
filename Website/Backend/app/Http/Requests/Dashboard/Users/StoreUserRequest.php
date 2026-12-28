@@ -23,6 +23,14 @@ class StoreUserRequest extends FormRequest
         return true;
     }
 
+    /** IC-23: a request that says nothing about the boxes gets the ones a new user of this role starts with. */
+    protected function prepareForValidation(): void
+    {
+        if (! $this->hasAny(['web_access', 'mobile_access']) && is_string($this->input('role'))) {
+            $this->merge(['web_access' => PlatformAccess::startsOnWeb($this->input('role')), 'mobile_access' => true]);
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *

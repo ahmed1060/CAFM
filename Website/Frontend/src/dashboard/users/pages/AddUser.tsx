@@ -6,7 +6,8 @@ import PlatformAccess from "../components/PlatformAccess";
 import { useNavigate } from "react-router";
 import AccountSettings from "../components/AccountSettings";
 import CompanyAndSiteAssignment from "../components/CompanyAndSiteAssignment";
-import { useForm } from "react-hook-form";
+import { useEffect } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { applyServerErrors } from "@/core/api/serverErrors";
 import type {
   CreateUserPayload,
@@ -39,6 +40,13 @@ export default function AddUser() {
       mobile_access: true,
     },
   });
+
+  // Each role brings the boxes it starts with (IC-23): a technician or a client has the app only.
+  const role = useWatch({ control, name: "role" });
+  useEffect(() => {
+    setValue("web_access", role !== "technician" && role !== "client_user");
+    setValue("mobile_access", true);
+  }, [role, setValue]);
 
   const onSubmit = (data: UpdateUserPayload) => {
     const payload = { ...data };

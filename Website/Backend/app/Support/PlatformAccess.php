@@ -55,10 +55,19 @@ final class PlatformAccess
             return self::CHOOSE_ONE;
         }
 
-        $roleOpensMobile = Role::query()->where('name', $role)
+        return self::roleOpensMobile($role) ? null : self::ROLE_NEEDS_WEB;
+    }
+
+    /** A new technician or client starts on the app only (Moez, Dec 28), unless their role has no app. */
+    public static function startsOnWeb(?string $role): bool
+    {
+        return ! in_array($role, [UserRoleEnum::TECHNICIAN, UserRoleEnum::CLIENT_USER], true) || ! self::roleOpensMobile($role);
+    }
+
+    private static function roleOpensMobile(?string $role): bool
+    {
+        return Role::query()->where('name', $role)
             ->whereHas('permissions', fn ($query) => $query->where('name', PermissionEnum::MOBILE_ACCESS))
             ->exists();
-
-        return $roleOpensMobile ? null : self::ROLE_NEEDS_WEB;
     }
 }
