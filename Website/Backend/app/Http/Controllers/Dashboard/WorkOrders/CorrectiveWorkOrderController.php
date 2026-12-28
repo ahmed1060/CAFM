@@ -57,6 +57,8 @@ class CorrectiveWorkOrderController extends Controller
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['responding', 'start', 'complete', 'setOnHold', 'createSparePartsRequest']);
         // CC-24: resuming is not the technician's; it has its own permission.
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_RESUME)->only(['setOnProgress']);
+        // Sending finished work back is an assignment: a technician has change_status, not assign.
+        $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_ASSIGN)->only(['reassignSameTechnician']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_CHANGE_STATUS)->only(['reassignSameTechnician']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_CLOSE)->only(['close']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_VIEW_DETAILS)->only(['getSparePartsRequests']);
