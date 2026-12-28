@@ -93,6 +93,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-33](#cc-33) | One settings tab for each subject; a department's categories are "request categories" | 27 Dec 2026 | 🟢 |
 | [CC-34](#cc-34) | Who can raise a request from the app | 28 Dec 2026 | 🟢 |
 | [CC-35](#cc-35) | Assigning, closing and sending back a request from the app | 28 Dec 2026 | 🟢 |
+| [CC-36](#cc-36) | A request's pictures are shown at every status | 28 Dec 2026 | 🟢 |
 
 ---
 
@@ -824,3 +825,20 @@ A company admin still deletes the departments they don't need (decision D2): clo
 **Where.** `RequestAction` (which steps), `RequestActions` and `TechnicianPicker` in the app. Test: `request_actions_test.dart`.
 
 **Going back.** Take the permission from the role on the Roles screen (this closes the web's button too), or revert the pull request.
+
+---
+
+<a id="cc-36"></a>
+## CC-36 · A request's pictures are shown at every status
+
+**Changed** 28 Dec 2026, asked for by Moez. 🟢 No rows and no permissions change.
+
+**Before.** The web's request page showed the pictures only at Submitted, Pending Review and Closed. In the app, the technician's work page and the supervisor's assign page never showed them, and the request's own page had them at the very bottom.
+
+**Now.** Whoever may open a corrective request sees its pictures at every status, on the web and in the app, right under the description. They are the ones it was raised with and, after the work, the ones the technician added. The technician sees them before starting, and also offline once the work has been opened. In Arabic the web's title says "صور الطلب" instead of "الصور بعد الإصلاح" (pictures after the repair).
+
+**Why.** The picture shows what is wrong, so it is needed while the work is being given and done, not only after it.
+
+**Where.** `CorrectiveDetails.tsx`; `RequestPhotos` in the app; `task.media` in the supervisor's task details. Tests: `CorrectiveDetails.test.tsx`, `request_photos_test.dart`, `TechnicianDepartmentsTest`.
+
+**Going back.** Revert the pull request.

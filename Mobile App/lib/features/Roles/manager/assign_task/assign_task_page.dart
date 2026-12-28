@@ -6,6 +6,7 @@ import 'package:tameer_client/domain/entities/tasks/tasks_response.dart';
 import 'package:tameer_client/features/general_components/card_view.dart';
 import 'package:tameer_client/features/general_components/rounded_button.dart';
 import 'package:tameer_client/features/requests/components/priority_chip.dart';
+import 'package:tameer_client/features/requests/details/request_photos.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
 import '../../../../core/di/injection_container.dart';
@@ -84,21 +85,35 @@ class _AssignTaskPageState extends State<AssignTaskPage> {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         children: [
-          const SizedBox(height: 8),
-          if (taskResponse.task != null)
-            _TaskDetailsCard(task: taskResponse.task!),
-          const SizedBox(height: 16),
-          _TechnicianSelector(
-            technicians: technicians,
-            selectedIndex: _selectedTechnicianIndex,
-            onSelected: (index) {
-              final tech = technicians[index];
-              if (tech.availabilityStatus == TechnicianStatus.available.name) {
-                setState(() => _selectedTechnicianIndex = index);
-              }
-            },
+          // Scrolls, so the pictures and a long list leave the button in place
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  const SizedBox(height: 8),
+                  if (taskResponse.task != null)
+                    _TaskDetailsCard(task: taskResponse.task!),
+                  RequestPhotos(
+                    media: taskResponse.task?.media,
+                    padding: const EdgeInsets.only(top: 16),
+                  ),
+                  const SizedBox(height: 16),
+                  _TechnicianSelector(
+                    technicians: technicians,
+                    selectedIndex: _selectedTechnicianIndex,
+                    onSelected: (index) {
+                      final tech = technicians[index];
+                      if (tech.availabilityStatus ==
+                          TechnicianStatus.available.name) {
+                        setState(() => _selectedTechnicianIndex = index);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                ],
+              ),
+            ),
           ),
-          const Spacer(),
           _AssignButton(
             enabled:
                 _selectedTechnicianIndex != null &&

@@ -89,6 +89,21 @@ class TechnicianDepartmentsTest extends TestCase
         $this->assertArrayHasKey('specialty', $technician);
     }
 
+    // CC-36: the pictures a request was raised with are on the app's assign page.
+    public function test_task_details_carry_the_pictures_of_the_request(): void
+    {
+        Sanctum::actingAs($this->supervisor);
+        $order = $this->makeOrder();
+        $this->assertSame([], $this->getJson("/api/v1/supervisor/task-details/{$order->id}")->assertOk()->json('task.media'));
+
+        $picture = $order->media()->create(['file_url' => 'uploads/leak.jpg', 'uploaded_by' => $this->supervisor->id]);
+
+        $media = $this->getJson("/api/v1/supervisor/task-details/{$order->id}")->assertOk()->json('task.media');
+        $this->assertCount(1, $media);
+        $this->assertSame($picture->id, $media[0]['id']);
+        $this->assertStringEndsWith('uploads/leak.jpg', $media[0]['file_url']);
+    }
+
     public function test_supervisor_tasks_say_which_department_they_belong_to(): void
     {
         Sanctum::actingAs($this->supervisor);
