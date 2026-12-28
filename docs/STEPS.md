@@ -27,7 +27,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 2.3 | Sign-off of stages 0 to 7, then "Phase 1 passed" | `PHASE-1-LOG.md` | Each stage has a name and a date | Stages 0 to 7 signed by Moez, 28 Dec 2026. "Phase 1 passed" is left |
 | 2.4 | The five branches (decision P11) | GitHub | The change-over in `docs/v2/BRANCHING.md` is done | To do |
 | **3** | **Two versions, each complete** | GitHub, development server | Both versions were tried on the development server | To do |
-| 3.1 | The general features into `facility-version` | One pull request each | The list in `docs/v2/GENERAL-FEATURES.md` is chosen and done | To do |
+| 3.1 | The general features into `facility-version`, and nothing industrial (P13) | One pull request each | The list in `docs/v2/GENERAL-FEATURES.md` is done | To do |
 | 3.2 | `facility-version` into `facility-industrial` | GitHub | CI green | To do |
 | 3.3 | The development server runs `facility-industrial` | Deploy workflow | The machines, spare parts and running-hours screens open there | To do |
 | **4** | **The rest of Phase 2** | One pull request each | Each one tried on the development server | To do |
