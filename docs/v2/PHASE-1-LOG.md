@@ -26,7 +26,7 @@ Shared log for Phase 1 on branch `v2-phase1`. Arafa (Ahmed Hossam) works on it w
 
 | Task | Who | Since |
 |---|---|---|
-| Handover step 2: record the CC-37 development-server test | Arafa with Codex | 29 Dec 2026 |
+| — | — | — |
 
 ## Questions for the owner
 
@@ -463,3 +463,4 @@ Filled in by the owner during each stage gate and P1-43. The 24, 27 and 28 Dec r
 | 28 Dec 2026 | CC | Assign, close and send back a request from the app (CC-35) | Supervisor, site manager, admin, client, technician; app 1.2.6 (106) on an Android phone, dev | Each of the first three took one request from assigning to closing. The supervisor pressed every button but "Do the work"; the site manager assigned, sent back, changed the technician and closed; the admin assigned, assigned to another one and closed. A reason is required, closing asks first, the current technician can't be picked, and the list is up to date on going back. Resume shows for the supervisor only, as in the dev permissions. The client sees no button on their finished request, nor the technician on theirs. A notification opens the request for the site manager. The same steps through the API: 21 of 21 for each role. Not tried on the phone: "Do the work" opened from the button, and the screens in Arabic | — | PR 186 |
 | 28 Dec 2026 | 2 | Sending finished work back asks for the assign permission too | Supervisor, site manager, admin, two technicians, client; API, dev | The first three can; both technicians and the client get 403 and the request stays in Pending Review | — | PR 188 |
 | 28 Dec 2026 | CC | A request's pictures at every status (CC-36), app 1.2.7 and web | Claude, at Moez's request: app on an Android phone as technician, client, site manager, supervisor and admin; web as supervisor, site manager, admin and super admin | Passed. Six requests, one each Submitted, Assigned, In Progress, On Hold, Pending Review and Closed: the pictures show in all of them for every role (on the phone the technician was tried on the four from Assigned to Pending Review). The supervisor sees them on the page where the technician is chosen, and a picture opens large when pressed | — | PR 190 |
+| 29 Dec 2026 | CC | Unlock sign-in (CC-37) after the PR 193 deploy | Arafa: trial technician, super admin and regular admin on the web | Passed. `/health` returned `ok`. The trial technician was locked out after five incorrect attempts, and the correct password was refused until a super admin unlocked sign-in. The technician signed in immediately afterward. The regular admin had no unlock button. System Logs recorded the actor and the unlocked account. | — | PR 191, deployed by PR 193 |
