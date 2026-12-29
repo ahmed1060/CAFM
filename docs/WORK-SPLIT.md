@@ -2,6 +2,8 @@
 
 Moez asked for this on 28 Dec 2026, so that Moez (with Claude) and Arafa (with Codex) each know their part and nobody waits for the other. **`docs/STEPS.md` has the order of the project; this file has the owner of each piece of work that is left.** It holds from the day its pull request is merged.
 
+**Since 29 Dec 2026 Moez is off, and Arafa with Codex carries on with both lists.** The order, the details and the rules for this time are in `docs/HANDOVER.md`. The owners below hold again when Moez is back.
+
 ## Where we are (28 Dec 2026)
 
 | Part | State |
@@ -28,7 +30,7 @@ Moez asked for this on 28 Dec 2026, so that Moez (with Claude) and Arafa (with C
 | **M2** | Sign "Phase 1 passed" | M1 is on the development server | Moez merged its pull request |
 | **M3** | The five branches: make them, then the workflows, `AGENTS.md`, `CLAUDE.md` and `STEPS.md` with the new names (`docs/v2/BRANCHING.md`) | M2 | A merge into `dev` deploys itself |
 | **M4** | The complete version (PR 182) into `facility-industrial`, with what `v2` got since | M3 | CI green; the machines, spare parts and running-hours screens open on the development server |
-| **M5** | `facility-version` gets all the general features (`docs/v2/GENERAL-FEATURES.md`). **Recommended, waits for Moez's answer:** begin it from the complete version with the industrial part closed by a setting, instead of moving 18 features one by one | M4, and the answer | A Facility client sees nothing industrial, on the web and in the app |
+| **M5** | `facility-version` gets the general features Moez chose (`docs/v2/GENERAL-FEATURES.md`), one pull request each, in the order written there. It begins as `v2` and never holds anything industrial (**decided by Moez, 28 Dec 2026**, P13) | M3 | Every row there is done and tried on the development server; there is no industrial screen, table or code in the branch |
 | **M6** | Warehouse, part 4: the app's "available" mark, and the machine form no longer sends an old stock number (`docs/v7/WAREHOUSE-DESIGN.md`, in PR 182). Part 5, transfer between sites, waits for a second site with stock | M4 | Tried on a phone |
 | **M7** | Step 5.4: extra permissions for one user, on top of the role | M4 and A6, which records them | Works on the web and in the app |
 | **M8** | The pilot machine: the plant's answers, its data, the rehearsal again on the development server (step 5.2) | M4, and the plant's answers | The machine runs the whole cycle there |
@@ -66,7 +68,7 @@ A2, A7 and M6 all change the app: whoever comes second starts from the other's m
 | **T1** | Step 6, the full test on the development server: every role, web and phone, and the upgrade on a fresh copy of the live data | Moez the roles, Arafa the upgrade | M1 to M8 and A1 to A10 are done |
 | **T2** | The live server: installed by `deploy/README.md` with HTTPS and its own certificate, its own `APP_KEY`, and a backup kept off the server | Arafa | T1 passed |
 | **T3** | The deploy to it: starts from `production`, waits for a press of approval, takes a backup first, can go back. A deploy and a rollback are tried before it has users | Arafa | T2 |
-| **T4** | The five "Checks that need the real server" in `docs/v2/PHASE-1-LOG.md` | Both | T3 |
+| **T4** | Everything under "Before go-live" in `docs/v2/PHASE-1-LOG.md`, the five real-server checks among them | Both | T3 |
 | **T5** | Step 7, the release, by `docs/v2/RELEASE-MANUAL.md` | Both say yes | T4 passed |
 
 T4 is the first time the system meets that server. Leave time between T2 and the release date, in case a check fails.

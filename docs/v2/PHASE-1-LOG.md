@@ -115,6 +115,8 @@ Moez has finished his Track B part. No more notes go to him. The web, mobile and
 
 | Date | Who | Task | What | Files | Tests | Suite vs baseline | V7 overlap | Left |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-29 | Claude (Moez) | Handover to Arafa with Codex | Moez is off; Arafa with Codex carries on with every piece that is left. Where we stopped, the order, the clashes to expect and what is easy to miss are in one file. | `docs/HANDOVER.md`, `AGENTS.md`, `CLAUDE.md`, `WORK-SPLIT.md`, `STEPS.md` | Docs only, no test | Code untouched | None | Step 1 of the handover: merge PR 193 |
+| 2026-12-28 | Claude (Moez) | Closing Phase 1; what `facility-version` holds | Moez decided: Phase 1 is signed now and the live server's points stay a condition of go-live (P14); `facility-version` gets the chosen general features and nothing industrial (P13). The exit gate is ticked with its evidence, and "Phase 1 passed" has a row to sign. | `DECISIONS.md`, `PHASE-1.md`, `WORK-SPLIT.md`, `GENERAL-FEATURES.md`, `STEPS.md`, this log | Docs only, no test | Code untouched | None | Moez merges the sign-off pull request |
 | 2026-12-28 | Claude (Moez) | A package with two High advisories | CI stopped the deploy of PR 191: two High advisories on `egulias/email-validator` up to 4.0.5 were published while it ran. Updated to 4.0.7, the fixed release; nothing else in the lock changed. | `composer.lock` | `composer audit` finds no High or Critical; CI runs the suite | CI | The V7 line needs the same update when it takes `v2` in | — |
 | 2026-12-28 | Claude (asked for by Arafa) | Unlock sign-in, for the super admin only (CC-37) | A button on the user's page forgets that user's wrong sign-in and reset tries, so they don't wait the 15 minutes. Fixed to the super admin on the server and on the web; written in the System Logs. The limits themselves are as they were. | `AuthAttemptLimiter.php`, `TwoFactorAuthentication.php`, `UserController.php`, `api.php`, `SystemLogAction.php`, `UnlockSignIn.tsx` (new), `ViewUser.tsx`, texts in both languages | `AuthThrottlingTest` (+4), `UnlockSignIn.test.tsx` (2) | The sign-in and two-step files pass; the whole suites in the PR's CI | None | Try it on dev: lock a test user, unlock, sign in |
 | 2026-12-28 | Claude (asked for by Moez) | A request's pictures at every status (CC-36) | The web's request page hid the pictures from Assigned to On Hold; the app's work page (technician) and assign page (supervisor) never had them. They now show at every status, under the description. The supervisor's task details carry `media`; the assign page scrolls, so the button stays in place. | `CorrectiveDetails.tsx`, `ar/requests.json`, `request_photos.dart` (new), `request_details_page.dart`, `order_details_page.dart`, `assign_task_page.dart`, `order(.g).dart`, `tasks_response(.g).dart`, `SupervisorHomeController.php`, `SupervisorTaskDetailWorkOrderResource.php` | `CorrectiveDetails.test.tsx` (10, 6 fail before), `request_photos_test.dart` (3), `TechnicianDepartmentsTest` (+1) | The web's request tests and the server's file pass; the whole suites in the PR's CI | `CorrectiveDetails.tsx` has the same condition there | Try it on dev, on the web and with a new app build |
@@ -313,6 +315,13 @@ On 2026-12-10, the owner deferred the Stage 0 development-server checks to a lat
 - Stage 6, P1-37: backup and restore from the off-server copy, with the alert test.
 - Stage 6, P1-38: the 16 checks in `deploy/README.md` ("Verify").
 
+**Before go-live (Moez, 28 Dec 2026, decision P14):** "Phase 1 passed" may be signed while these are open. Each one must pass on the live server before any user is let in (T4 in `docs/WORK-SPLIT.md`):
+
+- the five checks above. The 16 in `deploy/README.md` cover PHP only through `index.php` (PROD-02), no phpMyAdmin (PROD-01), the users' real addresses (PROD-05), and TLS with the server reachable through Cloudflare only (PROD-06); the backup check covers PROD-09
+- one queue consumer only (PROD-07) and debug mode off (PROD-04): passed on the development server on 28 Dec, checked again there
+- the server deployed from this repository, with its accounts and secrets in the company's name (PROD-08)
+- the Firebase keys replaced and restricted (SEC-20, piece A3)
+
 **A check moved to the V7 line (Moez, 28 Dec 2026):** a **client reporting an incident from the app** (stages 1, 2 and 7: P1-10, P1-20, P1-42). In Phase 1 the app has no incident report for a client; it arrives with https://github.com/ahmed1060/CAFM/pull/150. The check runs on the development server after that pull request is merged (step 4 of `docs/STEPS.md`), and doesn't hold these stages back. The report itself works from the app: a Near Miss sent from the phone on 27 Dec was saved as Near Miss (stage 7 row in "Dev-server test results").
 
 | Stage | Ready for test (agent) | Deployed to dev server (owner) | Result ("passed" or what is left) | Signed by (Arafa or Moez) | Date |
@@ -325,6 +334,7 @@ On 2026-12-10, the owner deferred the Stage 0 development-server checks to a lat
 | 5 Integrity sweep and notifications | Stage 5 ready for the dev-server test (2026-12-17); tested with the rest after P1-43 | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | passed | Moez | 28 Dec 2026 |
 | 6 Safety net and V2 operations | Stage 6 ready for the dev-server test (2026-12-17); tested with the rest after P1-43. P1-38 and the Track B half of P1-37 arrive with the phase1-moez merge | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | passed | Moez | 28 Dec 2026 |
 | 7 Enhancements and clean-up (P1-43) | Stage 7 ready for the dev-server test (2026-12-17); the full upgrade rehearsal and the full Phase 1 regression run after the phase1-moez merge | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | passed | Moez | 28 Dec 2026 |
+| **Phase 1 passed** | The conditions are ticked in `PHASE-1.md` ("Phase 1 exit gate") | On dev | — | — | — |
 
 ### Tested and passed on the development server (recorded 25 Dec 2026)
 

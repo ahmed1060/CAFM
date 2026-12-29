@@ -15,7 +15,7 @@ The live system (**V1**) is run by an outside vendor from their own repository a
 | Track | Who | Branch |
 |---|---|---|
 | Phase 1 (this work) | Arafa (Ahmed Hossam) with Codex | `v2`, which merges into `main` **first** |
-| Phase 2 and the industrial module (running-hours PPM, spare parts) | Moez with Claude | `v7-industrial` (Moez's Phase 2 branch), which merges into `main` **after** Phase 1. Don't touch it |
+| Phase 2 and the industrial module (running-hours PPM, spare parts) | Moez with Claude | `v7-industrial` (Moez's Phase 2 branch), which merges into `main` **after** Phase 1. Don't touch it, except as `docs/HANDOVER.md` says |
 | Review and plan documents | — | `claude/serene-clarke-kgbolo`, merged into `main` before work starts |
 
 **Branch rules:** `docs/v2/BRANCHING.md`. In short:
@@ -28,7 +28,8 @@ The live system (**V1**) is run by an outside vendor from their own repository a
 ## Read first (in this order)
 
 0. `docs/STEPS.md`: the steps to the live release in order, where we are, and how every change is made.
-0a. `docs/WORK-SPLIT.md`: who does what of the work that is left. **Codex works for Arafa: take only the pieces under "Arafa with Codex" (A1 to A10), and only when "Starts when" is true.**
+00. **`docs/HANDOVER.md`: where we stopped on 29 Dec 2026 and what comes next, in order. Read it before anything else.** While its first table says Arafa with Codex holds the work, Codex takes **every** piece that is left, the ones under "Moez with Claude" too, and may work on the industrial line as that file says. Add its closing line at the end of each day.
+0a. `docs/WORK-SPLIT.md`: the full description of every piece that is left (M, A and T), and when each one may start.
 1. `docs/v2/DECISIONS.md`: every product and technical decision already taken. **Do not re-decide any of them.**
 2. `docs/v2/PHASE-1.md`: the ordered Phase 1 task list (P1-00 … P1-43) with what each task closes, how to do it and when it is done.
 3. `docs/v2/PHASE-1-LOG.md`: who is on what, and what has been done. Pick the next task from here.

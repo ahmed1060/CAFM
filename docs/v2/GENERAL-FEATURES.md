@@ -28,6 +28,8 @@
 
 Pull requests that share a row are added up, so a file in two of them counts twice. 14 and 18 were not made as one pull request, so they were not measured.
 
+**Row 19 (the warehouse)** was made for a machine's parts, so its links to machines are left out when it moves.
+
 **Stays Industrial:** machines, units and components, production lines and their dashboard, criticality, running-hours PPM, counter readings, the machine on a request and its scan.
 
 **How each one moves:** its own branch from `facility-version`, its own tests and CI, tried on the development server, then `facility-version` is merged into `facility-industrial`.

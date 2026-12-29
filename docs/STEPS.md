@@ -6,7 +6,7 @@
 
 - What each step contains: `docs/v2/PHASE-1.md`, `docs/review/12-fix-plan-addendum.md`, `docs/v7/WORKLOG.md` (on `v7-industrial`).
 - What was decided: `docs/v2/DECISIONS.md`. What changed in a concept: `docs/CONCEPT-CHANGES.md`.
-- **Who does what is left: `docs/WORK-SPLIT.md`** (28 Dec 2026).
+- **Who does what is left: `docs/WORK-SPLIT.md`** (28 Dec 2026). **Since 29 Dec Arafa with Codex carries on with all of it: `docs/HANDOVER.md`.**
 - This file says only **the order, and where we are**.
 
 ## Where we are
@@ -27,7 +27,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 2.3 | Sign-off of stages 0 to 7, then "Phase 1 passed" | `PHASE-1-LOG.md` | Each stage has a name and a date | Stages 0 to 7 signed by Moez, 28 Dec 2026. "Phase 1 passed" is left |
 | 2.4 | The five branches (decision P11) | GitHub | The change-over in `docs/v2/BRANCHING.md` is done | To do |
 | **3** | **Two versions, each complete** | GitHub, development server | Both versions were tried on the development server | To do |
-| 3.1 | The general features into `facility-version` | One pull request each | The list in `docs/v2/GENERAL-FEATURES.md` is chosen and done | To do |
+| 3.1 | The general features into `facility-version`, and nothing industrial (P13) | One pull request each | The list in `docs/v2/GENERAL-FEATURES.md` is done | To do |
 | 3.2 | `facility-version` into `facility-industrial` | GitHub | CI green | To do |
 | 3.3 | The development server runs `facility-industrial` | Deploy workflow | The machines, spare parts and running-hours screens open there | To do |
 | **4** | **The rest of Phase 2** | One pull request each | Each one tried on the development server | To do |
@@ -60,7 +60,7 @@ Laravel 12 comes before the warehouse because it touches the whole backend: the 
 | `v7-industrial` | Nothing deploys | Claude may merge what it checked while Moez is away (25 Dec 2026); tell him after |
 | `v2`, documents only | Nothing deploys | The same, except a sign-off pull request |
 | `v2`, a sign-off pull request (P10) | Nothing deploys | Only the signer named in it, who presses Merge themselves. An agent never merges it, not even on a yes in chat |
-| `v2`, code | **The development server updates itself** | Moez |
+| `v2`, code | **The development server updates itself** | Moez; Arafa while `docs/HANDOVER.md` is in force |
 | `main` | The base of the release | `v2`: Moez reviews. `v7-industrial`: Arafa reviews |
 
 7. **Check it on the development server** when it reaches it, and write the result in the log.
