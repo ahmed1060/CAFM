@@ -12,6 +12,7 @@ Instructions for Claude Code sessions in this repository. The full agent rules a
 
 ## Always
 
+- **Who holds the work:** `docs/HANDOVER.md`. While its first table says Arafa with Codex, start nothing without Moez's word; when Moez is back, read section 11 first.
 - **Where we are and what comes next:** `docs/STEPS.md`. Read it first; work on nothing that has no step there.
 - **Decisions:** `docs/v2/DECISIONS.md` is settled. Don't re-decide anything in it; ask the owner instead.
 - **Branches and merge order:** `docs/v2/BRANCHING.md`.

@@ -2,6 +2,8 @@
 
 Moez asked for this on 28 Dec 2026, so that Moez (with Claude) and Arafa (with Codex) each know their part and nobody waits for the other. **`docs/STEPS.md` has the order of the project; this file has the owner of each piece of work that is left.** It holds from the day its pull request is merged.
 
+**Since 29 Dec 2026 Moez is off, and Arafa with Codex carries on with both lists.** The order, the details and the rules for this time are in `docs/HANDOVER.md`. The owners below hold again when Moez is back.
+
 ## Where we are (28 Dec 2026)
 
 | Part | State |
