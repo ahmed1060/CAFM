@@ -49,7 +49,7 @@ Laravel 12 comes before the warehouse because it touches the whole backend: the 
 ## How every change is made
 
 1. **Take the latest code first:** `git fetch`, and check that the folder has nothing unsaved.
-2. **A branch of its own** from the latest `v2` (Phase 1 fixes) or `v7-industrial` (Phase 2 and 3), until the five branches of decision P11 replace them (`docs/v2/BRANCHING.md`).
+2. **A branch of its own** from the latest `facility-version` or `facility-industrial`, following decision P11 (`docs/v2/BRANCHING.md`).
 3. **Change only what the step needs.** Every fix has a test. New migrations only; never edit one that has run.
 4. **Try it on the laptop:** the tests and, when rows change, the upgrade on a copy of real data: up, back, and up again.
 5. **Pull request, and CI green.**
@@ -57,11 +57,10 @@ Laravel 12 comes before the warehouse because it touches the whole backend: the 
 
 | Into | What happens | Who says yes |
 |---|---|---|
-| `v7-industrial` | Nothing deploys | Claude may merge what it checked while Moez is away (25 Dec 2026); tell him after |
-| `v2`, documents only | Nothing deploys | The same, except a sign-off pull request |
-| `v2`, a sign-off pull request (P10) | Nothing deploys | Only the signer named in it, who presses Merge themselves. An agent never merges it, not even on a yes in chat |
-| `v2`, code | **The development server updates itself** | Moez; Arafa while `docs/HANDOVER.md` is in force |
-| `main` | The base of the release | `v2`: Moez reviews. `v7-industrial`: Arafa reviews |
+| `facility-version`, `facility-industrial` | Nothing deploys | Arafa after green CI during the handover |
+| `dev` | **The development server updates itself** when deployable files change | Arafa after green CI during the handover |
+| A sign-off pull request (P10) | Documentation only | The named signer presses Merge themselves |
+| `production` | The live release, starting at T3 | Arafa and Moez |
 
 7. **Check it on the development server** when it reaches it, and write the result in the log.
 8. **Update the log** and the table above, in the same pull request.
@@ -81,5 +80,5 @@ Laravel 12 comes before the warehouse because it touches the whole backend: the 
 |---|---|
 | The company network | Steps 2, 3.2 and 6: the development server is reachable only from there |
 | A phone with the newest build | The mobile checks in 2.1 and 6 |
-| Moez or Arafa | Signing, merging code into `v2`, merging into `main`, clearing old rows on the live database (PR 117) |
+| Moez or Arafa | Signing and version-branch approvals. Anything on the live system needs both Arafa and Moez. |
 | A decision | Shared tables (1.5), the warehouse keeper (5.1), the pilot machine (5.2) |

@@ -7,8 +7,8 @@ name: Mobile app - Android
 # Mobile App/tools/README-internal-android-updates.md, "Build and publish from GitHub".
 #
 # It builds the branch picked in the menu's "Use workflow from", and that branch needs
-# this file. GitHub shows "Run workflow" only while the file is on main too. Keep the
-# copies on main, v2 and v7-industrial the same: a branch made from any of them has it.
+# this file. GitHub shows "Run workflow" when the file is on the default branch.
+# Keep a copy on dev, facility-version and facility-industrial.
 #
 # Only the branch that the development server runs is published, because every phone
 # has to take the update and the app has to match the server. Any other branch gives
