@@ -24,7 +24,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | **2** | **Close Phase 1 on the development server** | Company network, phone | Rows 2.1 to 2.4 are done | **In progress** |
 | 2.1 | Web, mobile and SLA checks, on the newest app build | Development server | Every line of "Full Phase 1 regression" passes or is accepted in writing | Run 27 and 28 Dec 2026, the last fixes rechecked; the results are in `docs/v2/PHASE-1-LOG.md`. The deploy with maintenance mode passed on 28 Dec. A client reporting an incident from the app moved to step 4.6 (Moez, 28 Dec) |
 | 2.2 | Full upgrade rehearsal on the Stage 0 backup | Development server | Record counts match, as in `DEV-SERVER-TEST.md` | Rehearsed 27 Dec 2026; see `docs/v2/PHASE-1-LOG.md` |
-| 2.3 | Sign-off of stages 0 to 7, then "Phase 1 passed" | `PHASE-1-LOG.md` | Each stage has a name and a date | Stages 0 to 7 signed by Moez, 28 Dec 2026. "Phase 1 passed" is left |
+| 2.3 | Sign-off of stages 0 to 7, then "Phase 1 passed" | `PHASE-1-LOG.md` | Each stage has a name and a date | Done. Stages 0 to 7 signed by Moez on 28 Dec 2026. "Phase 1 passed" signed by Arafa on 29 Dec 2026 ([PR 195](https://github.com/ahmed1060/CAFM/pull/195)) |
 | 2.4 | The five branches (decision P11) | GitHub | The change-over in `docs/v2/BRANCHING.md` is done | To do |
 | **3** | **Two versions, each complete** | GitHub, development server | Both versions were tried on the development server | To do |
 | 3.1 | The general features into `facility-version`, and nothing industrial (P13) | One pull request each | The list in `docs/v2/GENERAL-FEATURES.md` is done | To do |
