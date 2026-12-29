@@ -45,6 +45,8 @@ This file says where we stopped, what is left, in which order, and what is easy 
 | **11** | **M7** extra permissions for one user (needs A6). **M8** the pilot machine (needs the plant's answers) | As in `WORK-SPLIT.md` |
 | **12** | **T1 to T5**: the full test, the live server, its deploy, the checks on it, the release | As in `WORK-SPLIT.md`. T2 to T5 need both Arafa and Moez |
 
+Arafa deferred the production branch and reviewer setup on 29 Dec. Development work continues with A5. The production setup resumes with Arafa and Moez when it is ready.
+
 **A3** (stores, Firebase keys, iPhone) runs beside all of this. It needs accounts, so Arafa does it by hand.
 
 `docs/WORK-SPLIT.md` has the full description of every M, A and T piece. Read its row before starting one.

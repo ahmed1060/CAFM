@@ -131,4 +131,45 @@ out="$(bash "$CAFM_ROOT/current/deploy/rollback.sh" r5)"
 called "r5 horizon:terminate" || fail "rollback: no fallback to horizon:terminate"
 rm -f "$work/no-sudo"
 
+# 8. A5: the profile selector rejects an unprepared root and keeps both profiles intact.
+export CAFM_PROFILE_ROOT="$work/profiles-root"
+switch_profile() { bash "$repo/deploy/switch-development-profile.sh" "$@"; }
+if switch_profile industrial > /dev/null 2>&1; then fail "switched an unprepared root"; fi
+
+shared="$CAFM_ROOT/shared"
+mkdir -p "$CAFM_PROFILE_ROOT/profiles/facility" "$CAFM_PROFILE_ROOT/profiles/industrial" "$shared/industrial-storage/app"
+mv "$shared/storage" "$shared/facility-storage"
+ln -s "$shared/facility-storage" "$CAFM_PROFILE_ROOT/profiles/facility/storage"
+ln -s "$shared/industrial-storage" "$CAFM_PROFILE_ROOT/profiles/industrial/storage"
+mv "$shared/.env" "$CAFM_PROFILE_ROOT/profiles/facility/.env"
+for version in facility industrial; do
+    printf 'DB_DATABASE=fixture_%s\n' "$version" > "$CAFM_PROFILE_ROOT/profiles/$version/.env"
+    printf 'DB_NAME=fixture_%s\n' "$version" > "$CAFM_PROFILE_ROOT/profiles/$version/backup.env"
+    printf '%s\n' "$version" > "$CAFM_PROFILE_ROOT/profiles/$version/storage/app/fixture"
+done
+touch "$CAFM_PROFILE_ROOT/.cafm-development-profiles"
+ln -s profiles/facility "$CAFM_PROFILE_ROOT/active"
+ln -s "$CAFM_PROFILE_ROOT/active/.env" "$shared/.env"
+ln -s "$CAFM_PROFILE_ROOT/active/storage" "$shared/storage"
+
+logged_release="$CAFM_ROOT/current/Website/Backend"
+rm "$CAFM_PROFILE_ROOT/profiles/industrial/backup.env"
+if switch_profile industrial > /dev/null 2>&1; then fail "accepted incomplete profile"; fi
+[ "$(readlink "$CAFM_PROFILE_ROOT/active")" = profiles/facility ] || fail "incomplete profile changed active link"
+printf 'DB_NAME=fixture_industrial\n' > "$CAFM_PROFILE_ROOT/profiles/industrial/backup.env"
+if switch_profile '../industrial' > /dev/null 2>&1; then fail "accepted invalid profile name"; fi
+
+verify_profile() {
+    grep -qx "DB_DATABASE=fixture_$1" "$logged_release/.env" || fail "wrong database settings for $1"
+    grep -qx "$1" "$logged_release/storage/app/fixture" || fail "wrong storage for $1"
+    grep -qx "DB_NAME=fixture_$1" "$CAFM_PROFILE_ROOT/active/backup.env" || fail "wrong backup settings for $1"
+}
+verify_profile facility
+switch_profile industrial > /dev/null
+verify_profile industrial
+switch_profile industrial > /dev/null
+verify_profile industrial
+switch_profile facility > /dev/null
+verify_profile facility
+
 echo "release-test: all checks passed"
