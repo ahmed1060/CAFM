@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [v2, main]
+    branches: [facility-version, facility-industrial, dev, production, v2, main, v7-industrial]
   # The Deploy workflow runs these checks first (P1-37).
   workflow_call:
 

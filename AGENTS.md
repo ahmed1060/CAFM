@@ -14,16 +14,15 @@ The live system (**V1**) is run by an outside vendor from their own repository a
 
 | Track | Who | Branch |
 |---|---|---|
-| Phase 1 (this work) | Arafa (Ahmed Hossam) with Codex | `v2`, which merges into `main` **first** |
-| Phase 2 and the industrial module (running-hours PPM, spare parts) | Moez with Claude | `v7-industrial` (Moez's Phase 2 branch), which merges into `main` **after** Phase 1. Don't touch it, except as `docs/HANDOVER.md` says |
-| Review and plan documents | — | `claude/serene-clarke-kgbolo`, merged into `main` before work starts |
+| Facility and general features | As assigned in `docs/HANDOVER.md` and `docs/WORK-SPLIT.md` | `facility-version` |
+| Industrial module (running-hours PPM, spare parts) | As assigned in `docs/HANDOVER.md` and `docs/WORK-SPLIT.md` | `facility-industrial` |
+| Development-server integration | Arafa merges and tests | `dev` |
 
 **Branch rules:** `docs/v2/BRANCHING.md`. In short:
 
-- merge `main` into `v2` whenever `main` changes
-- never merge the Phase 2 branch into `v2`
-- never merge into `main` before the Phase 1 exit gate
-- the final pull request `v2` → `main` is reviewed by Moez
+- Open pull requests into the version branch that owns the change. General changes go into `facility-version` first and reach `facility-industrial` from there.
+- Bring one version at a time into `dev` for the development-server test. Arafa merges after green CI during the handover.
+- `myclicx-version` and `main` are closed. Live and `production` changes require both Arafa and Moez.
 
 ## Read first (in this order)
 
@@ -59,6 +58,8 @@ The live system (**V1**) is run by an outside vendor from their own repository a
 
 ## Working loop for every task
 
+Use `docs/HANDOVER.md` for the current piece and the version branches above for its pull request. The numbered Phase 1 steps below describe the completed Phase 1 track.
+
 1. Read `PHASE-1-LOG.md`. Take the **lowest-numbered open task** whose dependencies are done, unless the owner named another one.
 2. Put your name and date in "Who is on what" and commit that line first: `P1-xx: start`.
 3. Read the task in `PHASE-1.md` and every finding it lists in `docs/review/`. Open the cited `file:line` and confirm the problem still exists. If it no longer exists, say so in the log and mark the finding "already fixed".
@@ -70,7 +71,7 @@ The live system (**V1**) is run by an outside vendor from their own repository a
    - in `docs/CONCEPT-CHANGES.md`, **when the change alters how an existing concept works** (a rule, a cycle, a status, who sees or does what, the meaning of a field): add or update its entry in the same pull request, with Before, Now, Why, Flow, Where and Going back
    - in `PHASE-1.md`, tick the task
    - in `docs/review/12-fix-plan-addendum.md` (section 6) or `PROJECT_REVIEW.md`, tick the finding IDs closed
-7. Commit with the subject `P1-xx: <what changed>`, with the closed finding IDs in the body. Open or update the pull request into `v2`.
+7. Commit with the subject `P1-xx: <what changed>`, with the closed finding IDs in the body. Open or update the pull request into the applicable version branch.
 8. **If that was the stage's last task, do its stage gate** (in `PHASE-1.md`): complete the stage's section of `DEV-SERVER-TEST.md`, write "Stage N ready for the dev-server test" in the log, and stop. Don't start the next stage until Arafa or Moez signs it under "Stage sign-off" in `PHASE-1-LOG.md` (decision P10); an agent never signs. When a stage's checks have passed on the development server, you may prepare a sign-off pull request for the signer ("How to sign" in the log), but never merge it, not even on a yes in chat: the signer's own press of Merge on GitHub is the signature. While you wait, fix only the problems the owner records for that stage (`Stage N fix: <what>`, each with a test).
 
 ## Stop and ask the owner (don't guess) when
