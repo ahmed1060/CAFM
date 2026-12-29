@@ -7,7 +7,7 @@
 # around them if asked), an atomic switch of the `current` symlink, Horizon and Reverb restarted.
 # A rollback switches back to the previous release with deploy/rollback.sh.
 #
-# Automatic deploys (owner and Arafa, 20 Dec 2026): every push to v2 (a merged pull request)
+# Automatic deploys (owner and Arafa, 20 Dec 2026): every push to dev (a merged pull request)
 # deploys itself to "development". That environment is the internal development server: its job runs
 # on the self-hosted runner installed there as the deploy user (labels self-hosted, cafm-dev), which
 # builds and activates the release locally, with no SSH and nothing opened to the internet
@@ -42,11 +42,11 @@ on:
         description: Maintenance mode while migrations run (only for migrations the live code can't work with)
         type: boolean
         default: false
-  # A merge into v2 goes to the development server by itself. With no inputs, the jobs
+  # A merge into dev goes to the development server by itself. With no inputs, the jobs
   # below read environment "development", action "deploy" and no maintenance mode.
   # A merge that changes only documentation deploys nothing.
   push:
-    branches: [v2]
+    branches: [dev]
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
@@ -80,10 +80,10 @@ jobs:
       DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/var/www/cafm' }}
       HEALTH_URLS: ${{ vars.HEALTH_URLS }}
     steps:
-      - name: Production deploys come from main only
-        if: inputs.environment == 'production' && github.ref != 'refs/heads/main'
+      - name: Production deploys come from production only
+        if: inputs.environment == 'production' && github.ref != 'refs/heads/production'
         run: |
-          echo "Production deploys run from main; this run is on $GITHUB_REF." >&2
+          echo "Production deploys run from production; this run is on $GITHUB_REF." >&2
           exit 1
 
       - uses: actions/checkout@v4
