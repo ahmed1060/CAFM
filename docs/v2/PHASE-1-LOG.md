@@ -26,7 +26,7 @@ Shared log for Phase 1 on branch `v2-phase1`. Arafa (Ahmed Hossam) works on it w
 
 | Task | Who | Since |
 |---|---|---|
-| M3/A4: Industrial CI dependency update | Arafa with Codex | 29 Dec 2026 |
+| — | — | — |
 
 ## Questions for the owner
 
