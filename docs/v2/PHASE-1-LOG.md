@@ -334,7 +334,7 @@ On 2026-12-10, the owner deferred the Stage 0 development-server checks to a lat
 | 5 Integrity sweep and notifications | Stage 5 ready for the dev-server test (2026-12-17); tested with the rest after P1-43 | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | passed | Moez | 28 Dec 2026 |
 | 6 Safety net and V2 operations | Stage 6 ready for the dev-server test (2026-12-17); tested with the rest after P1-43. P1-38 and the Track B half of P1-37 arrive with the phase1-moez merge | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | passed | Moez | 28 Dec 2026 |
 | 7 Enhancements and clean-up (P1-43) | Stage 7 ready for the dev-server test (2026-12-17); the full upgrade rehearsal and the full Phase 1 regression run after the phase1-moez merge | On dev since 20 Dec 2026 (91058b0); now 60b767d (24 Dec, PR #110) | passed | Moez | 28 Dec 2026 |
-| **Phase 1 passed** | The conditions are ticked in `PHASE-1.md` ("Phase 1 exit gate") | On dev | — | — | — |
+| **Phase 1 passed** | The conditions are ticked in `PHASE-1.md` ("Phase 1 exit gate") | On dev | passed | Arafa | 29 Dec 2026 |
 
 ### Tested and passed on the development server (recorded 25 Dec 2026)
 
