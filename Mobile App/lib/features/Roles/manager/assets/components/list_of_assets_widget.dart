@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tameer_client/core/theme/app_colors.dart';
 import 'package:tameer_client/domain/entities/manager/assets_categories_reponse.dart';
+import 'package:tameer_client/l10n/app_localizations.dart';
 
 import '../../../../general_components/app_filter_chip.dart';
 import '../../bloc/manager_bloc.dart';
@@ -75,6 +77,20 @@ class _ListOfAssetsWidgetState extends State<ListOfAssetsWidget> {
           if (state is! AssetsLoadedState ||
               state.typeId != widget.list[selectedTab].id) {
             return ListView(physics: const AlwaysScrollableScrollPhysics());
+          }
+          if (state.list.isEmpty) {
+            // Still a list, so it can be pulled to refresh.
+            return ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 80, 16, 16),
+              children: [
+                Text(
+                  AppLocalizations.of(context)!.noAssetsInCategory,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
+              ],
+            );
           }
           return ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),

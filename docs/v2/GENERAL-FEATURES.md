@@ -21,8 +21,8 @@
 | 13 | What each permission does, beside its name; the wide permissions split | PR 141, 142 | 24 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
 | 14 | Who may use the app, by role, and tabs by permission | 22 Dec, IC-10 | — | Yes: 15 needs it | Yes, 28 Dec. In `facility-version`, not on the development server yet |
 | 15 | Web, Mobile or both, on each user | PR 171 | 11 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
-| 16 | App: refusals while offline, clearer messages, the last English texts | PR 144, 165 | 11 | Yes | Yes, 28 Dec |
-| 17 | The reason for a refusal in Arabic | PR 166 | 0 | Yes | Yes, 28 Dec |
+| 16 | App: refusals while offline, clearer messages, the last English texts | PR 144, 165 | 11 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
+| 17 | The reason for a refusal in Arabic | PR 166 | 0 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
 | 18 | One list of spare parts on a work order: requested, approved, issued, used | S3, IC-7 | — | Yes: it isn't tied to a machine | Yes, 28 Dec |
 | 19 | Parts catalog, stock, warehouse and the store keeper | 23 Dec, PR 137–139 | 63 | Later: made for a machine's parts | Yes, 28 Dec |
 

@@ -68,6 +68,14 @@ class PlatformAccessTest extends TestCase
         $this->profile($token, 'mobile')->assertOk();
     }
 
+    public function test_the_reason_comes_in_arabic(): void
+    {
+        $user = $this->user(UserRoleEnum::TECHNICIAN, ['web_access' => false]);
+
+        $this->login($user->email, 'web', ['Accept-Language' => 'ar'])->assertForbidden()
+            ->assertJsonPath('message', 'حسابك غير مفتوح على الموقع. استخدم تطبيق الموبايل أو تواصل مع مسؤول النظام.');
+    }
+
     public function test_the_mobile_box_does_not_open_the_app_for_a_role_without_it(): void
     {
         $user = $this->user(UserRoleEnum::TECHNICIAN);

@@ -15,6 +15,7 @@ import '../../../general_components/alert_messages.dart';
 import '../../../general_components/overlay_loading.dart';
 import '../orders/bloc/orders_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:tameer_client/core/routes/reload_on_return.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
 import 'package:tameer_client/core/theme/app_spacing.dart';
 import 'package:tameer_client/core/theme/app_typography.dart';
@@ -28,7 +29,8 @@ class TechnicianHomePage extends StatefulWidget {
   State<TechnicianHomePage> createState() => _TechnicianHomePageState();
 }
 
-class _TechnicianHomePageState extends State<TechnicianHomePage> {
+class _TechnicianHomePageState extends State<TechnicianHomePage>
+    with ReloadOnReturn {
   final loading = LoadingOverlay();
   final ordersBloc = getIt<OrdersBloc>();
 
@@ -37,6 +39,9 @@ class _TechnicianHomePageState extends State<TechnicianHomePage> {
     super.initState();
     ordersBloc.add(const GetTechnicianStatsEvent());
   }
+
+  @override
+  void reload() => ordersBloc.add(const GetTechnicianStatsEvent());
 
   @override
   Widget build(BuildContext context) {

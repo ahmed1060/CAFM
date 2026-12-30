@@ -108,7 +108,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get not_found_exception => 'غير موجود!';
 
   @override
-  String get cant_reach_exception => 'الاتصال بالإنترنت';
+  String get cant_reach_exception =>
+      'لا يوجد اتصال بالإنترنت. تأكد من الاتصال وحاول مرة أخرى.';
 
   @override
   String get conflict_exception => 'حدث خطأ ما';
@@ -183,7 +184,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nav_stats => 'الاحصائيات';
 
   @override
-  String get nav_teams => 'لفريق';
+  String get nav_teams => 'الفريق';
 
   @override
   String get nav_tasks => 'المهام';
@@ -1327,12 +1328,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ppmHoldMoreTimeSent => 'تم إرسال طلب الوقت الإضافي إلى المشرف';
 
   @override
-  String get orderSentForReview =>
-      'تم إنهاء العمل وإرساله للمراجعة';
+  String get orderSentForReview => 'تم إنهاء العمل وإرساله للمراجعة';
 
   @override
-  String get completeTasksFirst =>
-      'من فضلك أكمل المهام المطلوبة أولاً';
+  String get completeTasksFirst => 'من فضلك أكمل المهام المطلوبة أولاً';
 
   @override
   String get selectSite => 'اختر الموقع';
@@ -1475,4 +1474,113 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get enumFrequencyYearly => 'سنوي';
+
+  @override
+  String get ppmDone => 'تم إنهاء الصيانة الدورية وإغلاقها';
+
+  @override
+  String get orderSavedOffline =>
+      'تم الحفظ على هذا الهاتف، وسيتم الإرسال عند عودة الاتصال.';
+
+  @override
+  String get offlineOpTask => 'تعليم مهمة كمنفذة';
+
+  @override
+  String get offlineOpComplete => 'إنهاء العمل';
+
+  @override
+  String get offlineOpHold => 'إيقاف مؤقت';
+
+  @override
+  String get offlineOpMoreTime => 'طلب وقت إضافي';
+
+  @override
+  String get offlineOpStart => 'بدء العمل';
+
+  @override
+  String get offlineOpIncident => 'بلاغ حادث';
+
+  @override
+  String get offlineOpScan => 'مسح رمز QR';
+
+  @override
+  String get reportPriorityDistribution => 'توزيع الأولويات';
+
+  @override
+  String get reportResolutionTime => 'وقت إنهاء الطلبات';
+
+  @override
+  String get reportDepartmentPerformance => 'أداء الأقسام';
+
+  @override
+  String get reportTopTechnicians => 'أفضل الفنيين';
+
+  @override
+  String get reportTotalRequests => 'إجمالي الطلبات';
+
+  @override
+  String get reportAllDepartments => 'كل الأقسام';
+
+  @override
+  String get reportOfAllRequests => 'من كل الطلبات';
+
+  @override
+  String get reportSlaCompliance => 'الالتزام بالـ SLA';
+
+  @override
+  String get reportMaintenanceOnly => 'الصيانة فقط';
+
+  @override
+  String reportDoneWithNoSla(String count) {
+    return '$count اكتملت بدون SLA';
+  }
+
+  @override
+  String reportMinutes(String count) {
+    return '$count دقيقة';
+  }
+
+  @override
+  String reportAverageMinutes(String count) {
+    return 'المتوسط $count دقيقة';
+  }
+
+  @override
+  String get reportNoResolutionTime => 'لا توجد بيانات عن وقت الإنهاء';
+
+  @override
+  String reportDoneCount(String count) {
+    return '$count مكتملة';
+  }
+
+  @override
+  String get reportRequestsShort => 'الطلبات';
+
+  @override
+  String get reportDoneShort => 'المكتمل';
+
+  @override
+  String get reportPlanned => 'دورية';
+
+  @override
+  String get reportCorrective => 'إصلاحية';
+
+  @override
+  String hoursShort(String hours) {
+    return '$hours س';
+  }
+
+  @override
+  String daysShort(String days) {
+    return '$days ي';
+  }
+
+  @override
+  String get technicianAvailable => 'متاح';
+
+  @override
+  String get technicianOffDuty => 'خارج الدوام';
+
+  @override
+  String get noAssetsInCategory => 'لا توجد أصول في هذه الفئة';
 }
