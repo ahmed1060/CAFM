@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import { Button, HStack, VStack } from "@chakra-ui/react";
 import { LuBell } from "react-icons/lu";
@@ -8,6 +9,7 @@ import { useEffect } from "react";
 import { Controller, useForm, type SubmitHandler } from "react-hook-form";
 
 export default function NotificationSettings() {
+  const { t } = useTranslation("settings");
   interface NotificationSettingsInputs {
     email: boolean;
     push: boolean;
@@ -61,7 +63,7 @@ export default function NotificationSettings() {
       title={
         <HStack>
           <LuBell />
-          Notification Settings
+          {t("notifications.title")}
         </HStack>
       }
       borderRadius="xl"
@@ -73,8 +75,8 @@ export default function NotificationSettings() {
             control={control}
             render={({ field }) => (
               <OrientationSwitch
-                title="Email Notifications"
-                description="Receive notifications via email"
+                title={t("notifications.email")}
+                description={t("notifications.email_desc")}
                 checked={field.value}
                 onToggle={field.onChange}
                 disabled={!user?.data?.current_site?.company?.id}
@@ -87,8 +89,8 @@ export default function NotificationSettings() {
             control={control}
             render={({ field }) => (
               <OrientationSwitch
-                title="Push Notifications"
-                description="Browser push notifications for real-time updates"
+                title={t("notifications.push")}
+                description={t("notifications.push_desc")}
                 checked={field.value}
                 onToggle={field.onChange}
                 disabled={!user?.data?.current_site?.company?.id}
@@ -101,8 +103,8 @@ export default function NotificationSettings() {
             control={control}
             render={({ field }) => (
               <OrientationSwitch
-                title="SLA Breach Alerts"
-                description="Get notified when SLAs are breached"
+                title={t("notifications.sla")}
+                description={t("notifications.sla_desc")}
                 checked={field.value}
                 onToggle={field.onChange}
                 disabled={!user?.data?.current_site?.company?.id}
@@ -115,8 +117,8 @@ export default function NotificationSettings() {
             control={control}
             render={({ field }) => (
               <OrientationSwitch
-                title="Daily Summary"
-                description="Daily operational summary report"
+                title={t("notifications.daily")}
+                description={t("notifications.daily_desc")}
                 checked={field.value}
                 onToggle={field.onChange}
                 disabled={!user?.data?.current_site?.company?.id}
@@ -130,8 +132,8 @@ export default function NotificationSettings() {
             render={({ field }) => (
               <OrientationSwitch
                 borderBottomWidth="0px"
-                title="Weekly Report"
-                description="Comprehensive weekly performance report"
+                title={t("notifications.weekly")}
+                description={t("notifications.weekly_desc")}
                 checked={field.value}
                 onToggle={field.onChange}
                 disabled={!user?.data?.current_site?.company?.id}
@@ -145,7 +147,7 @@ export default function NotificationSettings() {
             loading={isUpdating}
             disabled={!user?.data?.current_site?.company?.id}
           >
-            Save Notification Settings
+            {t("notifications.save")}
           </Button>
         </VStack>
       </form>

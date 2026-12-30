@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { EmptyState, VStack } from "@chakra-ui/react";
 import { MdOutlineHourglassEmpty } from "react-icons/md";
 
@@ -7,9 +8,10 @@ interface BaseEmptyStateProps {
 }
 
 export default function BaseEmptyState({
-  title = "No Data",
-  description = "No data available",
+  title,
+  description,
 }: BaseEmptyStateProps) {
+  const { t } = useTranslation();
   return (
     <EmptyState.Root>
       <EmptyState.Content>
@@ -17,8 +19,8 @@ export default function BaseEmptyState({
           <MdOutlineHourglassEmpty />
         </EmptyState.Indicator>
         <VStack textAlign="center">
-          <EmptyState.Title>{title}</EmptyState.Title>
-          <EmptyState.Description>{description}</EmptyState.Description>
+          <EmptyState.Title>{title ?? t("empty.title")}</EmptyState.Title>
+          <EmptyState.Description>{description ?? t("empty.description")}</EmptyState.Description>
         </VStack>
       </EmptyState.Content>
     </EmptyState.Root>

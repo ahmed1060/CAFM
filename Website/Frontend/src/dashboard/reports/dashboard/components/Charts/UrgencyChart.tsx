@@ -1,5 +1,6 @@
 import { Chart, useChart } from "@chakra-ui/charts";
 import { Box, HStack, Text } from "@chakra-ui/react";
+import { useTranslation } from "react-i18next";
 import { Pie, PieChart, Sector, Tooltip } from "recharts";
 import type { UrgencyChart as UrgencyChartType } from "../../types/dashboard.types";
 
@@ -15,9 +16,10 @@ const urgencyColors: Record<keyof UrgencyChartType, string> = {
 };
 
 export default function UrgencyChart({ urgency }: UrgencyChartProps) {
+  const { t } = useTranslation();
   const urgencyData = urgency
     ? (Object.keys(urgencyColors) as Array<keyof UrgencyChartType>).map((key) => ({
-        name: urgency[key].label,
+        name: t(`enums.sla_priority.${key}`, { defaultValue: urgency[key].label }),
         value: urgency[key].percentage,
         color: urgencyColors[key],
       }))

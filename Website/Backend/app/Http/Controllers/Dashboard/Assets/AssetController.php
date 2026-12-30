@@ -269,7 +269,7 @@ class AssetController extends Controller implements WritesListExport
         $this->authorizeSiteAccessFor($asset);
 
         $this->assetService->loadRelations($asset, [
-            'site',
+            'site.company',
             'category.parent.parent',
             'media',
             'media.uploader',

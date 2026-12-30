@@ -88,7 +88,7 @@ export default function Companies() {
       name: t("table.industry"),
       render: (item) => (
         <Badge colorPalette="gray">
-          {t(`industries.${item.industry}`) || "- - -"}
+          {item.industry ? t(`industries.${item.industry}`) : "- - -"}
         </Badge>
       ),
     },
@@ -244,7 +244,7 @@ export default function Companies() {
               {checkPermission("companies.create") && <AddCompany />}
             </>
           }
-          searchPlaceholder="Search By Client Name"
+          searchPlaceholder={t("filters.search_placeholder")}
           onSearch={handleCompnaiesSearch}
           length={meta?.total || 0}
           pageSize={params.per_page}

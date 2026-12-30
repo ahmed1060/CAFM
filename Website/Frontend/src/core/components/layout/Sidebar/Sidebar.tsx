@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Box,
   Button,
@@ -48,6 +49,7 @@ interface SidebarProps {
 const StyledNavLink = chakra(NavLink);
 
 function Sidebar({ title = "Tameer", theme = "light" }: SidebarProps) {
+  const { t } = useTranslation();
   const sidebar = useSlotRecipe({ key: "sidebar" });
   const { itemsList } = useSidebarItems();
   const { data: user } = useUserQuery();
@@ -107,7 +109,9 @@ function Sidebar({ title = "Tameer", theme = "light" }: SidebarProps) {
                 fontSize="xs"
                 fontWeight="semibold"
                 textTransform={"capitalize"}>
-                {userData?.role.split("_").join(" ") + " Panel" || ""}
+                {userData?.role
+                  ? t(`role_panel.${userData.role}`, { defaultValue: userData.role.split("_").join(" ") })
+                  : ""}
               </Text>
             </VStack>
           </HStack>
@@ -159,7 +163,7 @@ function Sidebar({ title = "Tameer", theme = "light" }: SidebarProps) {
             onClick={() => logout()}
             disabled={isPending}>
             <HStack align="center" justify="center">
-              <Text>Logout</Text>
+              <Text>{t("actions.logout")}</Text>
               <Icon as={LuLogOut} />
             </HStack>
           </Button>
