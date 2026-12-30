@@ -99,7 +99,6 @@ class SeedWorkOrder7TasksSeeder extends DemoSeeder
                 'site_id' => $ppmPlan->site_id,
                 'category_id' => \App\Models\AssetCategory::first()?->id,
                 'name' => ['en' => 'Monthly Maintenance Checklist', 'ar' => 'قائمة الصيانة الشهرية'],
-                'frequency' => 1,
             ]);
 
             $ppmPlan->checklists()->attach($checklist->id);

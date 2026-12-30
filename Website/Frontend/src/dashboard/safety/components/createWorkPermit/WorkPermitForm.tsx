@@ -33,7 +33,10 @@ import type {
   WorkPermitFormProps,
   WorkPermitFormValues,
 } from "../../types/safety.types";
-import { safetyCategoryOptions } from "../../utils/saftey.constants";
+import {
+  permitTypeOptions,
+  safetyCategoryOptions,
+} from "../../utils/saftey.constants";
 import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { useEnumOptions } from "@/core/hooks/useEnumLabels";
@@ -45,6 +48,7 @@ export default function WorkPermitForm({
 }: WorkPermitFormProps) {
   const { t, i18n } = useTranslation("safety");
   const categories = useEnumOptions(safetyCategoryOptions);
+  const permitTypes = useEnumOptions(permitTypeOptions);
   const currentLang = i18n.language as "en" | "ar";
   const { checkPermission } = usePermissions();
 
@@ -76,6 +80,7 @@ export default function WorkPermitForm({
       name: "",
       description: "",
       category: "",
+      work_type: "",
       site: "",
       asset_category_id: "",
       mandatory: false,
@@ -113,6 +118,7 @@ export default function WorkPermitForm({
         name: workPermit?.name,
         description: workPermit?.description || "",
         category: workPermit?.category_id,
+        work_type: workPermit?.work_type ?? "",
         site: workPermit?.site?.id,
         asset_category_id: workPermit?.asset_category_id,
         mandatory:
@@ -143,6 +149,7 @@ export default function WorkPermitForm({
     const payload = {
       ...data,
       category: Number(data.category),
+      work_type: data.work_type ? Number(data.work_type) : null,
       site_id: data.site ? Number(data.site) : null,
       // Existing tasks keep their id and work type; new ones have neither (P1-23, FRM-12).
       tasks: data.tasks.map(({ task_id, work_type, ...task }) => ({
@@ -262,6 +269,37 @@ export default function WorkPermitForm({
               </BaseField>
             </Box>
 
+            {/* permit type (CLS-07): one saved without it can still be edited without it */}
+            <Box gridColumn={{ base: "span 2", md: "span 1" }}>
+              <Controller
+                control={control}
+                name="work_type"
+                rules={{
+                  required:
+                    !id || workPermit?.work_type
+                      ? t("create_work_permit.errors.required", {
+                          defaultValue: "This field is required",
+                        })
+                      : false,
+                }}
+                render={({ field }) => (
+                  <BaseField
+                    label={t("work_permit.permit_type.label")}
+                    error={errors.work_type?.message}>
+                    <BaseSelect
+                      placeholder={t("work_permit.permit_type.select")}
+                      options={permitTypes.map((option) => ({
+                        label: option.label,
+                        value: String(option.value),
+                      }))}
+                      value={field.value ? [String(field.value)] : []}
+                      onValueChange={(e) => field.onChange(e.value[0])}
+                    />
+                  </BaseField>
+                )}
+              />
+            </Box>
+
             {/* safety category */}
             <Box gridColumn={{ base: "span 2", md: "span 1" }}>
               <Controller
@@ -287,7 +325,7 @@ export default function WorkPermitForm({
               />
             </Box>
 
-            {/* work order type */}
+            {/* asset category */}
             <Box gridColumn={{ base: "span 2", md: "span 1" }}>
               <Controller
                 control={control}
@@ -299,7 +337,7 @@ export default function WorkPermitForm({
                 }}
                 render={({ field: taskField }) => (
                   <BaseField
-                    label={t("create_work_permit.tasks.work_type")}
+                    label={t("create_work_permit.asset_category")}
                     helperText={
                       notUsedAtSite(offered, taskField.value)
                         ? t("create_work_permit.category_not_at_site")
@@ -308,7 +346,7 @@ export default function WorkPermitForm({
                     error={errors.asset_category_id?.message}>
                     <BaseSelect
                       autoSelectSingle
-                      placeholder={t("create_work_permit.tasks.work_type")}
+                      placeholder={t("create_work_permit.asset_category")}
                       options={categoryOptions || []}
                       loading={isLoadingCategories || isLoadingSiteCategories}
                       value={[String(taskField.value)]}

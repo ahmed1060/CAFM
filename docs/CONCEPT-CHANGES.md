@@ -98,6 +98,8 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-38](#cc-38) | An incident has one type, which sets its classification | 30 Dec 2026 | 🟢 |
 | [CC-39](#cc-39) | Every role can report an incident | 30 Dec 2026 | 🟢 |
 | [CC-40](#cc-40) | Where the names of statuses and types come from | 30 Dec 2026 | 🟢 |
+| [CC-41](#cc-41) | How often a checklist runs | 30 Dec 2026 | 🟢 |
+| [CC-42](#cc-42) | The type of a work permit | 30 Dec 2026 | 🟢 |
 
 ---
 
@@ -930,3 +932,41 @@ A company admin still deletes the departments they don't need (decision D2): clo
 **Where.** Server: `app/Support/EnumCatalog.php`, `EnumCatalogController`; a new enum is added to that one list. Web: `core/hooks/useEnumLabels.ts`, `core/utils/enumLabels.ts` and `enumCatalog.ts`. App: `core/utils/enum_catalog.dart`, `AuthRepository.loadEnumCatalog`. `/service-types` and `/company-industries` stay for app builds from before this.
 
 **Going back.** Remove the call to `/meta/enums` in the web and the app: every value they know today keeps its name.
+
+<a id="cc-41"></a>
+## CC-41 · How often a checklist runs
+
+**Changed** 30 Dec 2026 (row 10 of `docs/v2/GENERAL-FEATURES.md`; CLS-06). It is IC-13 on `facility-industrial`.
+
+**Before.** A frequency was asked for twice: on the checklist and on the PPM plan. Only the plan's was used. A Monthly checklist on a Weekly plan ran weekly, and its screen still said Monthly.
+
+**Now.** Only the **plan** has a frequency. A checklist **shows** the frequency of the plans that use it, one or several, or "Not on a plan". The filter, the cards and the exports go by the same thing, counting only plans the user may see.
+
+**What a user notices.** No Frequency field on the checklist form or in its Excel template. The list may show another frequency than before, because it is now the one that really runs.
+
+**Why.** Two values for one thing, one of them ignored, told people the wrong schedule.
+
+**Data.** The old value stays in `ppm_checklists.frequency` and is no longer read; new checklists leave it empty. A frequency sent by an older client is ignored. An Excel file made from the old template still imports.
+
+**Where.** `Checklist::planFrequencies()`; `ChecklistResource` (`frequencies`, and `frequency` when there is exactly one); `ChecklistController`; the checklist template, import and exports; the web `ChecklistFrequencies.tsx`; migration `2026_12_25_110000_make_checklist_frequency_nullable`.
+
+**Going back.** Revert the change and roll the migration back: a checklist saved without a frequency takes the most frequent of its plans, or Monthly when it has none.
+
+<a id="cc-42"></a>
+## CC-42 · The type of a work permit
+
+**Changed** 30 Dec 2026 (row 10 of `docs/v2/GENERAL-FEATURES.md`; CLS-07). It is IC-14 on `facility-industrial`.
+
+**Before.** The kind of work a permit covers was kept on each of its **tasks**, only the tasks' Excel import could set it, and no screen showed it. The permit itself had a "safety category" that mixes when (Pre Work, Post Work) with what (Emergency).
+
+**Now.** The **permit** has a type, one of eight: Hot Work, Confined Space Entry, Working at Heights, Electrical Work, Excavation, Chemical Handling, Heavy Lifting, General Maintenance. The web form asks for it on a new permit; the list, the filter, the details page, the Excel template and the exports carry it. The safety category stays as a second, separate label.
+
+**What a user notices.** One more required field on a new permit, a Permit Type column and filter, and the type in place of the fixed "per work" badge on the details page. An old permit without a type says "Not set" and can still be edited without choosing one.
+
+**Why.** The permit type is what a safety officer looks for first, and one permit covers one kind of work.
+
+**Data.** An old permit stays "Not set" until someone picks its type. Its tasks can't tell: the old form offered asset categories under the label "Work type", so their `work_type` may hold a category's id. The API doesn't require the type, so an older client still saves; a value outside the eight is refused. An old Excel file without the column still imports.
+
+**Where.** `work_permits.work_type` (`WorkPermitWorkTypeEnum`); the permit requests, resource, counts, template, import and exports; the names come from the `work_permit_work_type` list (CC-40); the web `WorkPermitForm.tsx`, `PermitTypeBadge.tsx`, `WorkPermitFilters.tsx`; migration `2026_12_25_120000_add_work_type_to_work_permits`.
+
+**Going back.** Revert the change and roll the migration back: the column goes, with the types chosen since.

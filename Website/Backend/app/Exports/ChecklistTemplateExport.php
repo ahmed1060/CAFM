@@ -3,7 +3,6 @@
 namespace App\Exports;
 
 use App\Enums\AssetCategoryLevelEnum;
-use App\Enums\FrequencyEnum;
 use App\Models\Asset;
 use App\Models\AssetCategory;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
@@ -49,32 +48,22 @@ class ChecklistTemplateExport
             'A1' => 'Name (EN) *',
             'B1' => 'Name (AR) *',
             'C1' => 'Category (optional - select from dropdown; see Categories sheet)',
-            'D1' => 'Frequency *',
-            'E1' => 'Duration (e.g. 45 minutes)',
-            'F1' => 'Safety Notes',
-            'G1' => 'Asset Name (optional - EN | AR; see Assets sheet; for a specific asset only)',
+            // CLS-06: no Frequency column; how often a checklist runs comes from the PPM plan.
+            // The import tells this layout from the older one by the word Duration in D1.
+            'D1' => 'Duration (e.g. 45 minutes)',
+            'E1' => 'Safety Notes',
+            'F1' => 'Asset Name (optional - EN | AR; see Assets sheet; for a specific asset only)',
         ];
 
         foreach ($headers as $cell => $value) {
             $sheet->setCellValue($cell, $this->sanitizeForExcel($value));
         }
 
-        $sheet->getStyle('A1:G1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:F1')->getFont()->setBold(true);
         $sheet->freezePane('A2');
 
-        $this->addFrequencyValidation($sheet);
         $this->addCategoryValidation($sheet);
         $this->addAssetNameValidation($sheet);
-    }
-
-    private function addFrequencyValidation(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet): void
-    {
-        $labels = array_values(FrequencyEnum::labels());
-        $escapedLabels = array_map(static fn (string $label) => str_replace('"', '""', $label), $labels);
-        $list = '"' . implode(',', $escapedLabels) . '"';
-
-        $validation = $this->createListValidation($list, 'Select frequency label (see Options sheet for mapping)');
-        $sheet->setDataValidation('D' . self::DATA_ROW_START . ':D' . self::DATA_ROW_END, $validation);
     }
 
     private function addCategoryValidation(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet): void
@@ -97,7 +86,7 @@ class ChecklistTemplateExport
             'Select asset from dropdown (ID - EN | AR; importer stores asset ID).',
             true
         );
-        $sheet->setDataValidation('G' . self::DATA_ROW_START . ':G' . self::DATA_ROW_END, $validation);
+        $sheet->setDataValidation('F' . self::DATA_ROW_START . ':F' . self::DATA_ROW_END, $validation);
     }
 
     private function buildCategoriesSheet(Spreadsheet $spreadsheet, ?int $siteId): void
@@ -218,28 +207,20 @@ class ChecklistTemplateExport
     {
         $sheet = $spreadsheet->addSheet(new \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet($spreadsheet, 'Options'));
 
-        $sheet->setCellValue('A1', 'Frequency (use number in template)');
-        $sheet->setCellValue('B1', 'Label');
-        $sheet->getStyle('A1:B1')->getFont()->setBold(true);
-        $row = 2;
-        foreach (FrequencyEnum::labels() as $value => $label) {
-            $sheet->setCellValue('A' . $row, $value);
-            $sheet->setCellValue('B' . $row, $this->sanitizeForExcel($label));
-            $row++;
-        }
-
-        $row += 2;
+        $row = 1;
+        $sheet->setCellValue('A' . $row, 'How often a checklist runs is set on the PPM plan that uses it, not here.');
+        $sheet->getStyle('A' . $row)->getFont()->setBold(true);
+        $row++;
         $sheet->setCellValue('A' . $row, 'Category: select from dropdown in column C (display shows EN/AR name; importer stores category ID).');
         $sheet->getStyle('A' . $row)->getFont()->setBold(true);
         $row++;
-        $sheet->setCellValue('A' . $row, 'Asset Name: optional. Use column G to assign this checklist to one specific asset (dropdown shows ID - EN | AR; see Assets sheet).');
+        $sheet->setCellValue('A' . $row, 'Asset Name: optional. Use column F to assign this checklist to one specific asset (dropdown shows ID - EN | AR; see Assets sheet).');
         $sheet->getStyle('A' . $row)->getFont()->setBold(true);
         $row++;
         $sheet->setCellValue('A' . $row, 'Use either Category OR Asset Name — not both. Category applies to all assets under that category; asset name targets one asset.');
         $sheet->getStyle('A' . $row)->getFont()->setBold(true);
 
         $sheet->getColumnDimension('A')->setAutoSize(true);
-        $sheet->getColumnDimension('B')->setAutoSize(true);
     }
 
     /**

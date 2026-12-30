@@ -2,11 +2,9 @@
 
 namespace App\Http\Requests\Dashboard\Checklists;
 
-use App\Enums\FrequencyEnum;
 use App\Http\Requests\Concerns\ChecksCategoryChain;
 use App\Support\ActiveExists;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class StoreChecklistRequest extends FormRequest
@@ -68,7 +66,6 @@ class StoreChecklistRequest extends FormRequest
             'name' => ['required', 'array'],
             'name.en' => ['required', 'string', 'max:255'],
             'name.ar' => ['required', 'string', 'max:255'],
-            'frequency' => ['required', 'integer', Rule::in(FrequencyEnum::all())],
             'duration' => ['nullable', 'string', 'max:255'],
             'safety_notes' => ['nullable', 'string'],
             'description' => ['nullable', 'string'],
