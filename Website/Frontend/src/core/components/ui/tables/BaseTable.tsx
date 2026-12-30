@@ -504,7 +504,7 @@ export default function BaseTable<T extends { id: string | number }>({
             {...PagepaginationProps}
             justifyContent={{ base: "center", lg: "space-between" }}
             p="4"
-            wrap={{ base: "wrap", lg: "nowrap" }}>
+            wrap="wrap">
             {/* Number of Records per page  */}
             <TableShowRecordsNumbers
               onValueChange={onChangePageSize!}

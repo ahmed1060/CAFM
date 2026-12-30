@@ -28,7 +28,7 @@ import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { Tooltip } from "@/core/components/ui/tooltip";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { useDeleteAsset, useExportAssets } from "../hooks/assetsMutations";
-import { a11yLabel } from "@/core/utils/a11y";
+import { a11yLabel, keyboardClick } from "@/core/utils/a11y";
 
 interface AssetsTableProps {
   items: AssetsType[];
@@ -121,6 +121,8 @@ export default function AssetsTable({
                 <Icon
                   color="brand.700"
                   _hover={{ cursor: "pointer" }}
+                  aria-label={t("details.qr_code.view_qr")}
+                  {...keyboardClick} onClick={() => {}}
                   size="md">
                   <LuQrCode />
                 </Icon>

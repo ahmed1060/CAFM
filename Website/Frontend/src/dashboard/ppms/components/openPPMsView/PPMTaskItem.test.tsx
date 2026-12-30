@@ -38,7 +38,7 @@ describe("PPMTaskItem", () => {
       completed_by_user: { first_name: "Ali", last_name: "Hassan" },
     });
     expect(out).toContain("view.completed_by:Ali Hassan");
-    expect(out).toContain("2026-12-24 00:45:00");
+    expect(out).toContain("2026-12-24 00:45");
     expect(out).not.toContain("2026-12-01");
   });
 

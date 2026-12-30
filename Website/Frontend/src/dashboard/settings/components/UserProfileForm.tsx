@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseField from "@/core/components/ui/form/BaseField";
-import { Button, HStack, Input, VStack } from "@chakra-ui/react";
+import { Button, HStack, Stack, Input, VStack } from "@chakra-ui/react";
 import { Controller, useForm, type SubmitHandler } from "react-hook-form";
 import { LuUser } from "react-icons/lu";
 import { useEffect, useRef } from "react";
@@ -62,7 +62,7 @@ export default function UserProfileForm() {
     >
       <form onSubmit={handleSubmit(onSubmit)}>
         <VStack pt="4">
-          <HStack w="100%" gap="5">
+          <Stack direction={{ base: "column", md: "row" }} w="100%" gap="5">
             <BaseField
               label={t("profile.name")}
               error={errors.userName?.message}
@@ -105,9 +105,9 @@ export default function UserProfileForm() {
                 )}
               />
             </BaseField>
-          </HStack>
+          </Stack>
 
-          <HStack w="100%" gap="5" justifyContent="end">
+          <Stack direction={{ base: "column", md: "row" }} w="100%" gap="5" justifyContent="end">
             <BaseField
               label={t("profile.phone")}
               error={errors.userPhone?.message}
@@ -131,8 +131,8 @@ export default function UserProfileForm() {
             </BaseField>
 
             <Button
-              transform="translateY(15px)"
-              w="48%"
+              transform={{ md: "translateY(15px)" }}
+              w={{ base: "full", md: "48%" }}
               type="submit"
               alignSelf="flex-start"
               mt="2"
@@ -140,7 +140,7 @@ export default function UserProfileForm() {
             >
               {t("profile.save")}
             </Button>
-          </HStack>
+          </Stack>
         </VStack>
       </form>
     </BaseCard>
