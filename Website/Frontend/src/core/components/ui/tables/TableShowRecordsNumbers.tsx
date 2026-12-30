@@ -15,6 +15,7 @@ export default function TableShowRecordsNumbers({
       <Text>{t("pagination.showing")}</Text>
       <BaseSelect
         minW="70px"
+        inputLabel={t("pagination.rows")}
         options={[
           { label: "10", value: "10" },
           { label: "20", value: "20" },

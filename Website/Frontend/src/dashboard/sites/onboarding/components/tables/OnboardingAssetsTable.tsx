@@ -46,7 +46,7 @@ export default function OnboardingAssetsTable({
       name: t("table.serial_number"),
       render: (item) => (
         <HStack gap="1">
-          <Icon color="brand.500">
+          <Icon color="brand.700">
             <LuQrCode />
           </Icon>
           <Code variant="plain">{item.serial_number}</Code>

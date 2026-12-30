@@ -77,7 +77,7 @@ export default function IncidentDetails() {
               <BaseCard
                 title={
                   <HStack>
-                    <Icon as={LuFileText} color="brand.500" />
+                    <Icon as={LuFileText} color="brand.700" />
                     <Text>{t("report_incident.sections.details")}</Text>
                   </HStack>
                 }>
@@ -171,7 +171,7 @@ export default function IncidentDetails() {
               <BaseCard
                 title={
                   <HStack>
-                    <Icon as={LuImage} color="brand.500" />
+                    <Icon as={LuImage} color="brand.700" />
                     <Text>{t("report_incident.sections.evidence")}</Text>
                   </HStack>
                 }>
@@ -199,7 +199,7 @@ export default function IncidentDetails() {
                     ))}
                   </SimpleGrid>
                 ) : (
-                  <Box py={8} textAlign="center" color="gray.400">
+                  <Box py={8} textAlign="center" color="gray.500">
                     <LuImage size={40} style={{ margin: "0 auto 12px" }} />
                     <Text fontSize="sm">
                       {t("report_incident.placeholders.no_evidence") ||
@@ -293,10 +293,10 @@ export default function IncidentDetails() {
                       onClick: () => navigate(`/sites/${incident.site.id}`),
                     })}
                     py={2}
-                    pl={1}
+                    ps={1}
                     rounded={"md"}
                     _hover={{ backgroundColor: "gray.50" }}>
-                    <Icon as={LuMapPin} color="brand.500" size="md" />
+                    <Icon as={LuMapPin} color="brand.700" size="md" />
                     <VStack align="start" gap={0}>
                       <Text fontSize="sm" color="gray.500">
                         {t("report_incident.fields.site")}
@@ -308,7 +308,7 @@ export default function IncidentDetails() {
                   </HStack>
 
                   <HStack gap={3}>
-                    <Icon as={LuMapPin} color="brand.500" size="sm" />
+                    <Icon as={LuMapPin} color="brand.700" size="sm" />
                     <VStack align="start" gap={0}>
                       <Text fontSize="sm" color="gray.500">
                         {t("report_incident.fields.location")}
@@ -320,7 +320,7 @@ export default function IncidentDetails() {
                   </HStack>
 
                   <HStack gap={3}>
-                    <Icon as={LuClock} color="brand.500" />
+                    <Icon as={LuClock} color="brand.700" />
                     <VStack align="start" gap={0}>
                       <Text fontSize="sm" color="gray.500">
                         {t("report_incident.fields.date")}
@@ -338,7 +338,7 @@ export default function IncidentDetails() {
                 <VStack align="stretch" gap={4} py={2}>
                   <Box>
                     <HStack mb={2}>
-                      <Icon as={LuUsers} color="brand.500" />
+                      <Icon as={LuUsers} color="brand.700" />
                       <Text
                         fontSize="sm"
                         color="gray.500"
@@ -355,7 +355,7 @@ export default function IncidentDetails() {
                           </Badge>
                         ))
                       ) : (
-                        <Text fontSize="sm" color="gray.400">
+                        <Text fontSize="sm" color="gray.500">
                           {"- - -"}
                         </Text>
                       )}
@@ -381,7 +381,7 @@ export default function IncidentDetails() {
                           </Badge>
                         ))
                       ) : (
-                        <Text fontSize="sm" color="gray.400">
+                        <Text fontSize="sm" color="gray.500">
                           {"- - -"}
                         </Text>
                       )}
@@ -395,7 +395,7 @@ export default function IncidentDetails() {
                 <HStack gap={3} py={2}>
                   <Icon
                     as={LuUser}
-                    color="brand.500"
+                    color="brand.700"
                     boxSize={8}
                     p={1}
                     bg="brand.50"

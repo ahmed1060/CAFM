@@ -95,7 +95,7 @@ export const NotificationDetailsDialog = ({
           {/* Full content */}
           <VStack align="start" gap={1.5}>
             <HStack gap={1.5}>
-              <Icon as={LuBell} boxSize={3.5} color="gray.400" />
+              <Icon as={LuBell} boxSize={3.5} color="gray.500" />
               <Text
                 fontSize="xs"
                 fontWeight="semibold"

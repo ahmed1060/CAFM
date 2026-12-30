@@ -1,3 +1,4 @@
+import BaseConfirm from "@/core/components/ui/dialogs/BaseConfirm";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import type { GeneralResponseType } from "@/core/types/types";
@@ -188,6 +189,7 @@ export default function SpareParts() {
     setDraftRows((prev) => [...prev, newEmptyRow()]);
   };
 
+  const [rowToDelete, setRowToDelete] = useState<LocalSparePartRow | null>(null);
   const removeRow = (row: LocalSparePartRow) => {
     if (row.serverId) {
       deleteSparePart(row.serverId, {
@@ -235,6 +237,20 @@ export default function SpareParts() {
         <BaseLoader />
       ) : (
         <VStack gap={4} pt={4} align="stretch">
+          <BaseConfirm
+            open={!!rowToDelete}
+            onOpenChange={() => setRowToDelete(null)}
+            title={t("actions.delete")}
+            description={t("translation:form.confirm_delete", {
+              name: rowToDelete?.part_name,
+              interpolation: { escapeValue: false },
+            })}
+            confirmText={t("actions.delete")}
+            onConfirm={() => {
+              if (rowToDelete) removeRow(rowToDelete);
+              setRowToDelete(null);
+            }}
+          />
           {rows.length === 0 ? (
             <Text fontSize="sm" color="gray.500">
               {t("view.spare_parts_empty")}
@@ -274,7 +290,9 @@ export default function SpareParts() {
                         disabled={isMutating}
                         onClick={() => {
                           setActiveKey(row.key);
-                          removeRow(row);
+                          // A saved part is asked about first; a new, empty row just goes.
+                          if (row.serverId) setRowToDelete(row);
+                          else removeRow(row);
                         }}
                       >
                         <LuTrash2 />
@@ -305,6 +323,7 @@ export default function SpareParts() {
                               part_name: e.target.value,
                             });
                           }}
+                          aria-label={t("view.spare_parts_part_name")}
                           placeholder={t("view.spare_parts_part_name")}
                         />
                       </VStack>
@@ -317,6 +336,7 @@ export default function SpareParts() {
                         </Text>
                         <Input
                           type="number"
+                          aria-label={t("view.spare_parts_quantity")}
                           min={1}
                           value={row.quantity}
                           disabled={rowBusy}
@@ -361,6 +381,7 @@ export default function SpareParts() {
                               po_number: e.target.value,
                             });
                           }}
+                          aria-label={t("view.spare_parts_po_optional")}
                           placeholder={t("view.spare_parts_po_optional")}
                         />
                       </VStack>

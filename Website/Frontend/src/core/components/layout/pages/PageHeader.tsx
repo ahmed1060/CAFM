@@ -32,7 +32,7 @@ export default function PageHeader({
                 <LuArrowLeft className="rtl-flip" /> {backButtonLabel}
               </Link></Button>
           </Box>
-          <Heading fontWeight="bold" fontSize="3xl">
+          <Heading as="h1" fontWeight="bold" fontSize="3xl">
             {title}
           </Heading>
           <Text color="gray.500" fontSize="sm">

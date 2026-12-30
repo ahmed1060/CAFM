@@ -24,7 +24,7 @@ import {
 import { LuLogOut } from "react-icons/lu";
 import type { UserResponse } from "@/dashboard/auth/types/auth.types";
 import { FaArrowRight } from "react-icons/fa";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IoClose } from "react-icons/io5";
 import logo from "@/assets/logo.png";
 import { a11yLabel } from "@/core/utils/a11y";
@@ -62,32 +62,48 @@ function Sidebar({ title = "Tameer", theme = "light" }: SidebarProps) {
     base: true,
     lg: false,
   });
+  const openButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  // While the menu covers the page, only the menu can be scrolled, reached with Tab and read out.
   useEffect(() => {
-    if (isMobile && isSidebarOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    if (!isMobile || !isSidebarOpen) return;
+    const opener = openButton.current;
+    const page = document.getElementById("main");
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsSidebarOpen(false);
+    };
+    document.body.style.overflow = "hidden";
+    page?.setAttribute("inert", "");
+    document.addEventListener("keydown", onKeyDown);
+    closeButton.current?.focus();
 
     return () => {
       document.body.style.overflow = "";
+      page?.removeAttribute("inert");
+      document.removeEventListener("keydown", onKeyDown);
+      opener?.focus();
     };
   }, [isSidebarOpen, isMobile]);
 
   return (
     <>
       <Button aria-label={a11yLabel("open_menu")}
+        ref={openButton}
+        aria-expanded={isSidebarOpen}
+        aria-controls="sidebar"
         display={{ base: "flex", lg: "none" }}
         pos="fixed"
         top="50%"
-        left="10px"
+        insetStart="10px"
         zIndex="1000"
         variant="outline"
         bg="blue.100"
         onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
-        <FaArrowRight />
+        <FaArrowRight className="rtl-flip" />
       </Button>
       <Box
+        as="aside"
+        id="sidebar"
         css={styles.container}
         minW={"xs"}
         display={"flex"}
@@ -98,7 +114,7 @@ function Sidebar({ title = "Tameer", theme = "light" }: SidebarProps) {
           borderBottomWidth="1px"
           borderColor="gray.200">
           <HStack gap={3}>
-            <Image src={logo} w="50px" h="50px" objectFit="contain" />
+            <Image src={logo} alt="" w="50px" h="50px" objectFit="contain" />
             <VStack alignItems="start" gap="0">
               <Heading fontSize="lg" fontWeight="bold">
                 {title}
@@ -117,6 +133,7 @@ function Sidebar({ title = "Tameer", theme = "light" }: SidebarProps) {
           </HStack>
 
           <Button aria-label={a11yLabel("close")}
+            ref={closeButton}
             display={{ base: "flex", lg: "none" }}
             variant="subtle"
             colorPalette="red"
@@ -125,7 +142,7 @@ function Sidebar({ title = "Tameer", theme = "light" }: SidebarProps) {
           </Button>
         </HStack>
 
-        <Box css={styles.nav}>
+        <Box as="nav" aria-label={a11yLabel("main_menu")} css={styles.nav}>
           <Box pb={"4"}>
             <LanguageSwitcher />
           </Box>

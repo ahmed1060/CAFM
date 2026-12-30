@@ -121,6 +121,11 @@ describe("a drop-down with one choice", () => {
 });
 
 describe("a drop-down with several choices", () => {
+  it("has a name for a screen reader when nothing is written beside it", () => {
+    show(<Field options={two} start={["1"]} placeholder={undefined} inputLabel="Rows on each page" />);
+    expect(screen.getByRole("combobox", { name: "Rows on each page" })).toBeTruthy();
+  });
+
   it("shows the chosen names", () => {
     show(<Field multiple options={two} start={["1", "2"]} />);
     expect(input("North Site, South Site")).toBeTruthy();

@@ -107,7 +107,7 @@ export const NotificationsPanel = () => {
                   borderRadius="full"
                   position="absolute"
                   top="1"
-                  right="1"
+                  insetEnd="1"
                   size="sm"
                   px={1}
                   minW="4"

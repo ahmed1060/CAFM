@@ -1,7 +1,7 @@
 import { Box, VStack, HStack, Text, Icon } from "@chakra-ui/react";
 import bg_layer from "../../../../assets/BG_Card_layer.webp";
 import { formatNumber } from "@/core/utils/main.constants";
-import { GoArrowRight } from "react-icons/go";
+import { GoArrowLeft, GoArrowRight } from "react-icons/go";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { keyboardClick } from "@/core/utils/a11y";
@@ -39,7 +39,6 @@ export function InfoCard({
   const navigate = useNavigate();
   const laterDeg = Math.floor(((value || 0) * bGLayer) / 180) * 180;
   const { i18n } = useTranslation();
-  const currentLang = i18n.language === "ar" ? "row" : "row-reverse";
 
   return (
     <Box
@@ -80,7 +79,7 @@ export function InfoCard({
           <HStack
             justifyContent="space-between"
             w="full"
-            flexDirection={currentLang}
+            flexDirection="row-reverse"
           >
             <Box mb={"5px"} bg="blackAlpha.200" p={3} borderRadius="2xl">
               <Icon size="lg">{mainIcon}</Icon>
@@ -88,7 +87,7 @@ export function InfoCard({
             <Icon
               className="hover-arrow"
               size="lg"
-              as={GoArrowRight}
+              as={i18n.dir() === "rtl" ? GoArrowLeft : GoArrowRight}
               opacity={0}
               transform="translateX(-6px)"
               transition="all 0.2s ease"

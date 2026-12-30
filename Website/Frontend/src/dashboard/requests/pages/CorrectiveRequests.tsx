@@ -288,11 +288,11 @@ export default function CorrectiveRequests() {
                   lg: "14px",
                 }}
                 fontWeight="medium"
-                color={isActive ? "brand.600" : "gray.600"}
+                color={isActive ? "brand.700" : "gray.600"}
                 borderBottom="2px solid"
                 borderColor={isActive ? "brand.600" : "transparent"}
                 _hover={{
-                  color: "brand.600",
+                  color: "brand.700",
                 }}
                 transition="all 0.2s"
                 textAlign="center">
