@@ -164,6 +164,7 @@ Before the end of each day, Codex adds one line here, newest on top, so that Cla
 
 | Date | Steps finished | In progress, and on which branch | Next | Questions for Moez |
 |---|---|---|---|---|
+| 29 Dec 2026 | PRs 193 and 192 merged in order. Arafa verified Unlock sign-in on development and logged it in PR 194. Phase 1 signed by Arafa in PR 195 and closed in PR 196. The Facility and Industrial workflows landed in PRs 197 and 201. The first automatic deployment from `dev` and Arafa’s `/health`, sign-in and dashboard checks passed (PRs 198 and 199). `dev` is the default and the only development deployment branch. The version and archive rulesets are active, automatic deletion of merged PR branches is on, and 15 component drafts now target `facility-industrial`. | A5 on `codex/a5-development-databases` ([PR 202](https://github.com/ahmed1060/CAFM/pull/202)) is open with green CI. Development database setup and the switch rehearsal are pending. PR 182 remains a draft on `claude/v7-complete`. | Arafa merges PR 202, then applies and tests the two development database profiles. After that passes, proceed to M4 and PR 182. The production branch and reviewers are deferred until the production setup is ready. | Coordinate the production branch and reviewers with Arafa when the setup is ready. |
 | 29 Dec 2026 (start) | — | — | Step 1: merge PR 193 | — |
 
 When Moez is back, the table at the top is closed, and `docs/WORK-SPLIT.md` says again who does what.
