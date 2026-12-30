@@ -33,7 +33,7 @@ export function useGetOpenPpms(params: AxiosRequestConfig["params"]) {
 }
 
 export function useGetOpenPpmsStats(params: AxiosRequestConfig["params"]) {
-  return useQuery<GeneralResponseType<PPMsStatsType>>({
+  return useQuery<GeneralResponseType<{ data: PPMsStatsType }>>({
     queryKey: ["open-ppms-stats", params],
     queryFn: () => openPpmsApi.get("/stats", params),
   });
@@ -67,7 +67,7 @@ export function useGetAvailableTechnicians(
   params: AxiosRequestConfig["params"],
 ) {
   const { id } = useParams<{ id: string }>();
-  return useQuery<GeneralResponseType<{ technicians: []; meta: MetaType }>>({
+  return useQuery<GeneralResponseType<{ data: []; meta: MetaType }>>({
     queryKey: ["available-technicians", params],
     queryFn: () => openPpmsApi.get(`/${id}/technicians`, params),
   });
@@ -85,7 +85,7 @@ export function useGetPpms(params: AxiosRequestConfig["params"]) {
 }
 
 export function useGetPpmsStats(params: AxiosRequestConfig["params"]) {
-  return useQuery<GeneralResponseType<PPMPlansStatsType>>({
+  return useQuery<GeneralResponseType<{ data: PPMPlansStatsType }>>({
     queryKey: ["ppm_plans-stats", params],
     queryFn: () => ppmsApi.get("/stats", params),
   });
@@ -113,7 +113,7 @@ export function useRenewPpmPlan() {
 // PPM Checklists
 
 export function useGetChecklistStats(params: AxiosRequestConfig["params"]) {
-  return useQuery<GeneralResponseType<ChecklistStatsType>>({
+  return useQuery<GeneralResponseType<{ data: ChecklistStatsType }>>({
     queryKey: ["checklists-stats", params],
     queryFn: () => checklistApi.get("/stats", params),
   });

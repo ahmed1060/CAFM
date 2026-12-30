@@ -4,6 +4,7 @@ import 'package:json_annotation/json_annotation.dart';
 import '../../../core/utils/app_constants.dart';
 import '../../../l10n/app_localizations.dart';
 import '../orders/order.dart' show WorkOrderDepartment;
+import '../requests/request_order.dart' show RequestMedia;
 
 part 'tasks_response.g.dart';
 
@@ -43,6 +44,7 @@ class Task {
   @JsonKey(name: 'assigned_to_name')
   final String? assignToName;
   final WorkOrderDepartment? department;
+  final List<RequestMedia>? media;
 
   const Task({
     this.id,
@@ -56,6 +58,7 @@ class Task {
     this.statusLabel,
     this.assignToName,
     this.department,
+    this.media,
   });
 
   factory Task.fromJson(Map<String, dynamic> json) =>

@@ -8,6 +8,7 @@ use App\Models\SparePart;
 use App\Models\SparePartStock;
 use App\Models\SparePartSupplier;
 use App\Services\Industrial\SparePartCatalogService;
+use App\Services\Industrial\StockService;
 use Illuminate\Console\Command;
 
 /**
@@ -26,7 +27,7 @@ class FillSparePartTestData extends Command
 
     public const SUPPLIERS = ['TEST Supplier Alpha', 'TEST Supplier Beta', 'TEST Supplier Gamma'];
 
-    public function handle(SparePartCatalogService $catalog): int
+    public function handle(SparePartCatalogService $catalog, StockService $stockService): int
     {
         if (app()->isProduction()) {
             $this->error('This makes test data. It does not run on production.');
@@ -59,7 +60,9 @@ class FillSparePartTestData extends Command
                     default => 'ok',
                 };
                 if ($kind === 'unknown') {
-                    $stock?->delete();
+                    if ($stock) {
+                        $stockService->forgetTestStock($stock);
+                    }
                     $counts['unknown']++;
                 } else {
                     $min = 2 + $part->id % 3;

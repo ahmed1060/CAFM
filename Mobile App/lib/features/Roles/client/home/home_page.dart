@@ -1,6 +1,7 @@
 import 'package:auto_route/annotations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tameer_client/core/routes/reload_on_return.dart';
 import 'package:tameer_client/core/di/injection_container.dart';
 import 'package:tameer_client/features/Roles/client/home/components/add_request_card.dart';
 import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
@@ -12,6 +13,7 @@ import '../../../general_components/overlay_loading.dart';
 import 'components/header_widget.dart';
 import 'components/requests_widget.dart';
 import 'components/stats_widget.dart';
+import 'package:tameer_client/features/general_components/report_incident_card.dart';
 
 @RoutePage()
 class HomePage extends StatefulWidget {
@@ -21,7 +23,7 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with ReloadOnReturn {
   final requestBloc = getIt<RequestBloc>();
   final loading = LoadingOverlay();
   @override
@@ -29,6 +31,9 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     requestBloc.add(const GetRequestStatsEvent());
   }
+
+  @override
+  void reload() => requestBloc.add(const GetRequestStatsEvent());
 
   Future<void> _refresh() async {
     await Future.wait([
@@ -59,6 +64,9 @@ class _HomePageState extends State<HomePage> {
                       HeaderWidget(),
                       SizedBox(height: 24),
                       AddRequestCard(),
+                      ReportIncidentSection(
+                        padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      ),
                       SizedBox(height: 24),
                       StatsWidget(),
                       SizedBox(height: 24),

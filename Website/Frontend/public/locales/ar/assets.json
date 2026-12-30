@@ -172,7 +172,8 @@
     },
     "back_to_asset": "العودة إلى الأصل",
     "click_to_preview": "اضغط للعرض",
-    "related_images": "الصور المرتبطة"
+    "related_images": "الصور المرتبطة",
+    "history_corrective": "تصحيحي"
   },
   "edit_asset": "تعديل الأصل",
   "save_changes": "حفظ التغييرات",
@@ -215,7 +216,7 @@
     "criticality_b": "B (متوسطة)",
     "criticality_c": "C (منخفضة)",
     "choose_site_first": "اختر الموقع أولاً",
-    "all_domains": "كل الأنواع",
+    "all_domains": "كل الأنشطة",
     "all_lines": "كل الخطوط",
     "machine": "الماكينة",
     "parent": "تابع لـ",
@@ -289,12 +290,14 @@
         "reject": "رفض",
         "issue": "صرف",
         "use": "اتركّبت",
-        "cancel": "إلغاء الطلب"
+        "cancel": "إلغاء الطلب",
+        "return": "رجوع للمخزن"
       },
       "ask": {
         "reject": "سبب الرفض",
         "issue": "رقم أمر الشراء (اختياري)",
-        "use": "الكمية المستخدمة"
+        "use": "الكمية المستخدمة",
+        "return": "الكمية اللي رجعت"
       },
       "po_short": "أمر شراء"
     },
@@ -419,7 +422,7 @@
       "saved": "اتحفظت",
       "due_on": "مستحق {{date}}",
       "no_plan": "مفيش خطة بساعات التشغيل",
-      "open_counts": "{{ppm}} PPM · {{corrective}} طلب"
+      "open_counts": "PPM: {{ppm}} · طلبات: {{corrective}}"
     },
     "open_work_warning": "على هذه الماكينة أمر العمل {{number}} وهو {{status}}. يمكنك إرسال هذا الطلب، أو اختيار ماكينة أخرى.",
     "open_work_status": {
@@ -431,6 +434,58 @@
       "machine": "اختر الماكينة التي تتبعها هذه الوحدة",
       "parent": "اختر الماكينة أو الوحدة التي يتبعها هذا المكوّن",
       "position": "الترتيب يجب أن يكون رقمًا صحيحًا يبدأ من 1"
+    }
+  },
+  "warehouse": {
+    "title": "المخزن",
+    "description": "مخزون قطع الغيار في الموقع: صرف القطع، والجرد، والاستلام، والمرتجع.",
+    "tabs": {
+      "to_issue": "المطلوب صرفه",
+      "stock": "المخزون",
+      "reorder": "إعادة الطلب",
+      "to_return": "المرتجع"
+    },
+    "no_sites": "مفيش موقع عندك فيه مخزون قطع غيار.",
+    "nothing_to_issue": "مفيش قطع متوافق عليها مستنية الصرف.",
+    "nothing_to_return": "مفيش قطع مستنية ترجع.",
+    "nothing_to_reorder": "كل القطع اللي اتجردت فوق الحد الأدنى.",
+    "reorder_hint": "القطع اللي وصلت للحد الأدنى أو أقل، والقطع اللي اتوافق على أكتر من الموجود منها.",
+    "available": "المتاح",
+    "missing": "الناقص للحد الأدنى",
+    "export": "تنزيل (Excel)",
+    "on_hand_kept": "الموجود {{onHand}}، ومحجوز {{reserved}} لطلبات متوافق عليها",
+    "no_supplier": "مفيش مورد لسه",
+    "for_work_order": "أمر العمل",
+    "approved": "الموافقة",
+    "issued": "الصرف",
+    "nobody_assigned": "لسه ما اتعيّنش حد",
+    "not_used_yet": "لسه ما اتركّبتش",
+    "may_return": "ممكن يرجع: {{value}}",
+    "count": "جرد",
+    "location": "الرف",
+    "why_changed": "الرقم اتغيّر ليه؟",
+    "receive_history": "استلام / السجل",
+    "receive_title": "وصلت قطع جديدة",
+    "receive": "استلام",
+    "reference": "رقم أمر الشراء أو إذن التسليم",
+    "count_first": "القطعة دي ما اتجردتش في الموقع ده قبل كده. اكتب الموجود على الرف الأول، وبعدها سجّل الاستلام.",
+    "history": "سجل المخزون",
+    "history_empty": "مفيش تغييرات لسه.",
+    "when": "الوقت",
+    "change": "الحركة",
+    "balance": "الرصيد بعدها",
+    "details": "التفاصيل",
+    "available_of": "المتاح {{available}}، ومحجوز {{reserved}} لطلبات متوافق عليها",
+    "on_shelf": "رف {{location}}",
+    "not_counted": "المخزون لسه ما اتجردش",
+    "enough": "متوفرة",
+    "not_enough": "المخزون مش كفاية (الموجود {{count}})",
+    "returned_qty": "المرتجع: {{value}}",
+    "reasons": {
+      "opening_balance": "رصيد افتتاحي",
+      "parts_file": "من ملف القطع",
+      "parts_form": "من قائمة قطع الماكينة",
+      "test_data": "بيانات تجربة"
     }
   },
   "spare_parts": {
@@ -472,7 +527,7 @@
     "site": "الموقع",
     "pick_site": "اختار موقع",
     "only_below_min": "اللي تحت الحد الأدنى بس",
-    "stock_needs_site": "اختار موقع عشان تشوف مخزونه وتعدّله.",
+    "stock_needs_site": "اختار موقع عشان تشوف مخزونه.",
     "catalog_empty": "مفيش قطع.",
     "machines": "الماكينات",
     "supplier_name": "المورد",

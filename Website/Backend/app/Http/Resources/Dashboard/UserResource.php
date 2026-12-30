@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Dashboard;
 
 use App\Models\User;
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -49,6 +50,8 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'phone' => $this->phone,
             'status' => $this->status,
+            'web_access' => $this->web_access,
+            'mobile_access' => $this->mobile_access,
             'role' => $user->getRoleNames()->first(),
             'roles' => $user->getRoleNames()->values()->all(),
             'permissions' => $user->getAllPermissions()->pluck('name')->values()->all(),
@@ -88,10 +91,10 @@ class UserResource extends JsonResource
             ),
             'last_login' => $this->when(
                 isset($this->last_login_at),
-                $this->last_login_at?->toDateTimeString()
+                ApiTime::of($this->last_login_at)
             ),
-            'created_at' => $this->created_at?->toDateTimeString(),
-            'updated_at' => $this->updated_at?->toDateTimeString(),
+            'created_at' => ApiTime::of($this->created_at),
+            'updated_at' => ApiTime::of($this->updated_at),
         ];
     }
 }

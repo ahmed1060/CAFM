@@ -7,6 +7,7 @@ const Assets = lazy(() => import("../pages/Assets"));
 const EditAsset = lazy(() => import("../pages/EditAsset"));
 const LineDashboard = lazy(() => import("../industrial/LineDashboard"));
 const PartsCatalogPage = lazy(() => import("@/dashboard/spareParts/PartsCatalogPage"));
+const WarehousePage = lazy(() => import("@/dashboard/spareParts/WarehousePage"));
 
 export const assetsRoutes = [
   {
@@ -65,5 +66,15 @@ export const assetsRoutes = [
       </Suspense>
     ),
     permission: "spare_parts.manage",
+  },
+  // V7 warehouse: a site's stock, and the parts to hand out or take back
+  {
+    path: "warehouse",
+    element: (
+      <Suspense fallback={<BaseLoader h="100vh" size="lg" />}>
+        <WarehousePage />
+      </Suspense>
+    ),
+    permission: "warehouse.view",
   },
 ];

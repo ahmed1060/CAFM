@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Dashboard;
 
 use App\Enums\WorkOrderTypeEnum;
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -40,7 +41,7 @@ class AssignedWorkOrderResource extends JsonResource
             'schedule_status' => (int) $this->work_order_type === WorkOrderTypeEnum::PPM && $this->ppm_plan_id
                 ? $this->ppmScheduleStatus()
                 : null,
-            'assignment_expires_at' => $this->assignment_expires_at?->toDateTimeString(),
+            'assignment_expires_at' => ApiTime::of($this->assignment_expires_at),
             'site_id' => $this->site_id,
             'building_id' => $this->building_id,
             'floor_id' => $this->floor_id,
@@ -51,8 +52,8 @@ class AssignedWorkOrderResource extends JsonResource
             'building' => BuildingResource::make($this->whenLoaded('building')),
             'asset' => AssetResource::make($this->whenLoaded('asset')),
             'assigned_to_user' => UserResource::make($this->whenLoaded('assignedTo')),
-            'created_at' => $this->created_at?->toDateTimeString(),
-            'updated_at' => $this->updated_at?->toDateTimeString(),
+            'created_at' => ApiTime::of($this->created_at),
+            'updated_at' => ApiTime::of($this->updated_at),
             'system_logs' => SystemLogResource::collection($this->logsForApiResponse()),
         ];
     }

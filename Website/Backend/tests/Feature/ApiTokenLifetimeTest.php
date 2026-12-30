@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\PersonalAccessToken;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -36,6 +37,11 @@ class ApiTokenLifetimeTest extends TestCase
         parent::setUp();
         Mail::fake();
         $this->seed(RolePermissionSeeder::class);
+    }
+
+    public function test_a_signed_out_request_gets_401_also_when_it_does_not_ask_for_json(): void
+    {
+        $this->get('/api/v1/auth/profile')->assertUnauthorized()->assertJsonStructure(['message']);
     }
 
     public function test_password_change_signs_out_other_devices_and_keeps_this_one(): void
@@ -90,9 +96,7 @@ class ApiTokenLifetimeTest extends TestCase
         $this->requestWithToken('GET', '/api/v1/auth/profile', $adminToken)->assertOk();
     }
 
-    /**
-     * @dataProvider inactiveStatuses
-     */
+    #[DataProvider('inactiveStatuses')]
     public function test_suspending_or_deactivating_a_user_revokes_every_token(int $status): void
     {
         $user = $this->makeTechnician();

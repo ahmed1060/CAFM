@@ -113,6 +113,10 @@ class TenantScopingTest extends TestCase
         $this->get($url)->assertForbidden();
 
         $actor->givePermissionTo(PermissionEnum::COMPANIES_VIEW_LIST);
+        // IC-20: seeing the list is not exporting it.
+        $this->get($url)->assertForbidden();
+
+        $actor->givePermissionTo(PermissionEnum::COMPANIES_EXPORT);
         $response = $this->get($url)->assertOk();
         $path = $response->baseResponse->getFile()->getPathname();
 

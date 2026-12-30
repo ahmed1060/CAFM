@@ -3,6 +3,8 @@ import 'package:json_annotation/json_annotation.dart';
 import 'package:tameer_client/core/utils/app_constants.dart';
 import 'package:tameer_client/domain/entities/orders/meter_reading.dart';
 import 'package:tameer_client/domain/entities/orders/order_check_list.dart';
+import 'package:tameer_client/domain/entities/requests/request_order.dart'
+    show RequestMedia;
 import 'package:tameer_client/l10n/app_localizations.dart';
 
 import '../../../core/utils/enums.dart';
@@ -31,6 +33,7 @@ class Order {
   // V7 S4: a PPM's plan, with its running-hours interval when it has one.
   @JsonKey(name: 'ppm_plan', fromJson: OrderPpmPlan.fromJsonOrNull)
   final OrderPpmPlan? ppmPlan;
+  final List<RequestMedia>? media;
 
   const Order({
     this.id,
@@ -47,6 +50,7 @@ class Order {
     this.tasks,
     this.department,
     this.ppmPlan,
+    this.media,
   });
 
   factory Order.fromJson(Map<String, dynamic> json) => _$OrderFromJson(json);

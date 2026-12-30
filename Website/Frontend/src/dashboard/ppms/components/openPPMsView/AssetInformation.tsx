@@ -44,7 +44,7 @@ export default function AssetInformation() {
             <Text fontSize={"xs"} color={"gray.500"} fontWeight={"semibold"}>
               {t("view.serial_number")}
             </Text>
-            <Text fontSize={"sm"}>{asset?.serial_number || "N/A"}</Text>
+            <Text fontSize={"sm"}>{asset?.serial_number || "- - -"}</Text>
           </VStack>
           <VStack alignItems={"start"} w={"full"} gap={0}>
             <Text fontSize={"xs"} color={"gray.500"} fontWeight={"semibold"}>
@@ -52,7 +52,7 @@ export default function AssetInformation() {
             </Text>
             <HStack fontSize={"sm"} gap={1}>
               <Icon as={LuBuilding} color={"gray.500"} />{" "}
-              {asset?.location_details || "N/A"}
+              {asset?.location_details || "- - -"}
             </HStack>
           </VStack>
         </VStack>

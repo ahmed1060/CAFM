@@ -4,7 +4,7 @@ namespace App\Support;
 
 use Illuminate\Http\Request;
 
-/** Owner decision (Dec 22): how the API tells a call from the mobile app (see EnsureMobileAccess). */
+/** Owner decision (Dec 22): how the API tells a call from the mobile app (see PlatformAccess). */
 final class MobileClient
 {
     public const HEADER = 'X-Client';

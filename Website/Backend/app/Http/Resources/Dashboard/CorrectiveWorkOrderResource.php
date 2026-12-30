@@ -5,6 +5,7 @@ namespace App\Http\Resources\Dashboard;
 use App\Enums\SystemLogAction;
 use App\Enums\WorkOrderStatusEnum;
 use App\Services\MediaService;
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -62,17 +63,17 @@ class CorrectiveWorkOrderResource extends JsonResource
             'asset' => AssetResource::make($this->whenLoaded('asset')),
             'external_request_id' => $this->external_request_id,
             'external_source' => $this->external_source,
-            'target_response_at' => $this->target_response_at?->toDateTimeString(),
-            'target_resolution_at' => $this->target_resolution_at?->toDateTimeString(),
-            'responded_at' => $this->responded_at?->toDateTimeString(),
-            'started_at' => $this->started_at?->toDateTimeString(),
-            'completed_at' => $this->completed_at?->toDateTimeString(),
+            'target_response_at' => ApiTime::of($this->target_response_at),
+            'target_resolution_at' => ApiTime::of($this->target_resolution_at),
+            'responded_at' => ApiTime::of($this->responded_at),
+            'started_at' => ApiTime::of($this->started_at),
+            'completed_at' => ApiTime::of($this->completed_at),
             // Track the latest completion/reassignment events from history (important when completed_at gets cleared on reassign).
-            'last_completed_at' => $this->lastCompletedAt()?->toDateTimeString(),
-            'last_reassigned_at' => $this->lastReassignedAt()?->toDateTimeString(),
-            'closed_at' => $this->closed_at?->toDateTimeString(),
+            'last_completed_at' => ApiTime::of($this->lastCompletedAt()),
+            'last_reassigned_at' => ApiTime::of($this->lastReassignedAt()),
+            'closed_at' => ApiTime::of($this->closed_at),
             'on_hold_reason' => $this->on_hold_reason,
-            'on_hold_started_at' => $this->on_hold_started_at?->toDateTimeString(),
+            'on_hold_started_at' => ApiTime::of($this->on_hold_started_at),
             'sla_frozen_minutes' => $this->sla_frozen_minutes,
             'active_sla_minutes' => $timeTracking['active_sla_minutes'],
             'time_tracking' => $timeTracking,
@@ -85,8 +86,8 @@ class CorrectiveWorkOrderResource extends JsonResource
                 'id' => $m->id,
                 'file_url' => MediaService::fileUrl($m->file_url),
             ])),
-            'created_at' => $this->created_at?->toDateTimeString(),
-            'updated_at' => $this->updated_at?->toDateTimeString(),
+            'created_at' => ApiTime::of($this->created_at),
+            'updated_at' => ApiTime::of($this->updated_at),
         ];
     }
 

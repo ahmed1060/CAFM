@@ -279,6 +279,8 @@ export default function CorrectiveRequests() {
                 }}
                 key={btn.value}
                 as="button"
+                flexShrink={{ base: 0, md: 1 }}
+                whiteSpace={{ base: "nowrap", md: "normal" }}
                 onClick={() => handleStatusChange(btn)}
                 px={6}
                 py={3}
@@ -323,7 +325,7 @@ export default function CorrectiveRequests() {
               )}
             </HStack>
           }>
-          <HStack wrap={{ sm: "wrap", md: "nowrap" }}>
+          <HStack wrap={{ base: "wrap", md: "nowrap" }}>
             {/* Date filter */}
 
             <DateRangeFilter

@@ -1,8 +1,11 @@
+import { formatDateTime } from "@/core/utils/dateTime";
 import { Badge, Box, HStack, Text, VStack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import type { StatusHistoryType } from "../../types/requests.types";
-import moment from "moment";
 import { useEnumLabel } from "@/core/hooks/useEnumLabels";
+
+/** The one comment the server writes itself. */
+const CREATED = "Work order created";
 
 interface HistoryItemProps {
   history: StatusHistoryType;
@@ -59,8 +62,8 @@ export const HistoryItem = ({ history, isLast }: HistoryItemProps) => {
           <Badge size="sm" colorPalette={getStatusColor(history.status)}>
             {t(`corrective.statuses.${history.status}`, { defaultValue: enumLabel("work_order_status", history.status) })}
           </Badge>
-          <Text fontSize="xs" color="gray.500">
-            {moment(history.created_at).format("YYYY-MM-DD h:mm a")}
+          <Text fontSize="xs" color="gray.500" dir="ltr">
+            {formatDateTime(history.created_at)}
           </Text>
         </HStack>
         <Text fontSize="sm" fontWeight="semibold">
@@ -70,7 +73,7 @@ export const HistoryItem = ({ history, isLast }: HistoryItemProps) => {
           <Text fontSize="sm" color="gray.600">
             {t("corrective.details.reason_label")}{" "}
             <Text as="span" fontStyle="italic">
-              {history.comments}
+              {history.comments === CREATED ? t("corrective.details.created_note") : history.comments}
             </Text>
           </Text>
         )}

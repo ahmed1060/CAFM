@@ -4,6 +4,7 @@ namespace App\Http\Resources\Dashboard;
 
 use App\Enums\PermissionEnum;
 use App\Enums\ServiceClassEnum;
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -29,9 +30,9 @@ class OpenPpmFromWorkOrderResource extends JsonResource
             'service_class' => $serviceClass,
             'service_class_label' => $serviceClass !== null ? (ServiceClassEnum::labels()[(int) $serviceClass] ?? null) : null,
             'frequency' => $this->relationLoaded('ppmPlan') ? $this->ppmPlan?->frequency : null,
-            'opened_date' => $this->created_at?->toDateTimeString(),
-            'due_by_date' => $this->target_resolution_at?->toDateTimeString(),
-            'assignment_expires_at' => $this->assignment_expires_at?->toDateTimeString(),
+            'opened_date' => ApiTime::of($this->created_at),
+            'due_by_date' => ApiTime::of($this->target_resolution_at),
+            'assignment_expires_at' => ApiTime::of($this->assignment_expires_at),
             'is_overdue' => $this->isPpmScheduleOverdue(),
             'is_assignment_expired' => $this->isPpmAssignmentExpired(),
             'can_assign' => $this->canAssignPpmTechnician(),

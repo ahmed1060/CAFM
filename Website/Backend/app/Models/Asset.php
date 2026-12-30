@@ -78,7 +78,8 @@ class Asset extends Model
     ];
 
     /**
-     * Filterable attributes for BaseQueryBuilder filtering.
+     * Filterable attributes for BaseQueryBuilder filtering. Not category_id: an asset is saved on
+     * its type, so AssetController filters by the category with everything under it.
      *
      * `category_id` is not here: it is an exact match, and AssetController filters by the category
      * with everything under it. Both together left nothing but assets saved on that same level.

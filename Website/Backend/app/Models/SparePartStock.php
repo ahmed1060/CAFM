@@ -6,8 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * V7 parts catalog: a part's stock at one site. Null means unknown, never zero. Nothing deducts it
- * yet; it is kept ready for the client's data and the warehouse module.
+ * V7 parts catalog: a part's stock at one site. Null means unknown, never zero. The number on hand
+ * is written by App\Services\Industrial\StockService only, with a movement for every change.
  */
 class SparePartStock extends Model
 {
@@ -17,6 +17,7 @@ class SparePartStock extends Model
         'site_id',
         'quantity_on_hand',
         'min_stock',
+        'location',
         'updated_by',
     ];
 
@@ -24,6 +25,7 @@ class SparePartStock extends Model
         'is_test_data' => 'boolean',
         'quantity_on_hand' => 'float',
         'min_stock' => 'float',
+        'reorder_notified_at' => 'datetime',
     ];
 
     public function sparePart(): BelongsTo

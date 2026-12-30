@@ -12,6 +12,8 @@ interface CategoryTreeRowProps {
   /** Ids that are open. While searching, every row is open. */
   openIds: Set<number>;
   allOpen: boolean;
+  /** Without it the row is read only (settings.manage_categories). */
+  canManage: boolean;
   onToggle: (id: number) => void;
   onAction: (action: CategoryAction, node: CategoryNode) => void;
 }
@@ -23,7 +25,7 @@ const childrenLabel: Record<CategoryLevel, "hierarchy.subcategories" | "hierarch
 };
 
 /** One row of the tree and, when it is open, the rows under it. */
-export default function CategoryTreeRow({ node, openIds, allOpen, onToggle, onAction }: CategoryTreeRowProps) {
+export default function CategoryTreeRow({ node, openIds, allOpen, canManage, onToggle, onAction }: CategoryTreeRowProps) {
   const { t, i18n } = useTranslation("settings");
   const { item, level, children } = node;
   const name = item.name[i18n.language as "ar" | "en"] || item.name.en;
@@ -71,7 +73,7 @@ export default function CategoryTreeRow({ node, openIds, allOpen, onToggle, onAc
         </HStack>
 
         <HStack gap={1} flexShrink={0}>
-          {level < 3 && (
+          {canManage && level < 3 && (
             <Button
               size="xs"
               variant="ghost"
@@ -86,8 +88,8 @@ export default function CategoryTreeRow({ node, openIds, allOpen, onToggle, onAc
           )}
           <ActionButtons
             name={name}
-            onEdit={{ onClick: () => onAction("edit", node) }}
-            onDelete={{ onClick: () => onAction("delete", node) }}
+            onEdit={canManage ? { onClick: () => onAction("edit", node) } : undefined}
+            onDelete={canManage ? { onClick: () => onAction("delete", node) } : undefined}
           />
         </HStack>
       </HStack>
@@ -100,6 +102,7 @@ export default function CategoryTreeRow({ node, openIds, allOpen, onToggle, onAc
               node={child}
               openIds={openIds}
               allOpen={allOpen}
+              canManage={canManage}
               onToggle={onToggle}
               onAction={onAction}
             />

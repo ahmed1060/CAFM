@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:auto_route/annotations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -17,14 +16,32 @@ import 'package:tameer_client/features/requests/details/request_machine_card.dar
 import 'package:tameer_client/l10n/app_localizations.dart';
 
 import 'package:tameer_client/core/theme/app_colors.dart';
+import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
+import 'package:tameer_client/features/requests/details/request_actions.dart';
+import 'package:tameer_client/features/requests/details/request_photos.dart';
 import '../../general_components/alert_messages.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+/// Where the work is, from the parts that are filled in; a dash when there are none.
+String locationText({String? subLocation, String? building, String? floor}) {
+  final parts = [subLocation, building, floor]
+      .map((part) => part?.trim() ?? '')
+      .where((part) => part.isNotEmpty);
+  return parts.isEmpty ? '-' : parts.join(', ');
+}
 
 @RoutePage()
 class RequestDetailsPage extends StatefulWidget {
   final int requestId;
 
-  const RequestDetailsPage({super.key, required this.requestId});
+  /// The page that opened this one reads its list again after a step taken here.
+  final VoidCallback? onChanged;
+
+  const RequestDetailsPage({
+    super.key,
+    required this.requestId,
+    this.onChanged,
+  });
 
   @override
   State<RequestDetailsPage> createState() => _RequestDetailsPageState();
@@ -127,6 +144,12 @@ class _RequestDetailsPageState extends State<RequestDetailsPage> {
             ),
           ),
 
+          RequestActions(
+            request: request,
+            user: context.read<AuthBloc>().user,
+            onChanged: _requestChanged,
+          ),
+
           // Description
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8.0),
@@ -150,6 +173,11 @@ class _RequestDetailsPageState extends State<RequestDetailsPage> {
                 ],
               ),
             ),
+          ),
+
+          RequestPhotos(
+            media: request.media,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8.0),
           ),
 
           //Location
@@ -282,105 +310,17 @@ class _RequestDetailsPageState extends State<RequestDetailsPage> {
               ),
             ),
 
-          if (_hasMedia(request))
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 8.0,
-              ),
-              child: CardView(
-                elevation: 1,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      AppLocalizations.of(context)!.photos,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _buildMediaGrid(context, request),
-                  ],
-                ),
-              ),
-            ),
           const SizedBox(height: 30),
         ],
       ),
     );
   }
 
-  bool _hasMedia(RequestOrder request) {
-    return request.media?.any((item) => item.fileUrl?.isNotEmpty == true) ==
-        true;
-  }
-
-  Widget _buildMediaGrid(BuildContext context, RequestOrder request) {
-    final mediaItems = request.media!
-        .where((item) => item.fileUrl?.isNotEmpty == true)
-        .toList();
-
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 8,
-        mainAxisSpacing: 8,
-      ),
-      itemCount: mediaItems.length,
-      itemBuilder: (context, index) {
-        final url = mediaItems[index].fileUrl!;
-        return GestureDetector(
-          onTap: () => _showImagePreview(context, url),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: CachedNetworkImage(
-              imageUrl: url,
-              fit: BoxFit.cover,
-              placeholder: (_, __) => Container(
-                color: AppColors.gray100,
-                child: const Center(
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-              errorWidget: (_, __, ___) => Container(
-                color: AppColors.gray100,
-                child: const Icon(
-                  Icons.broken_image_outlined,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  void _showImagePreview(BuildContext context, String url) {
-    showDialog(
-      context: context,
-      builder: (context) => Dialog(
-        insetPadding: const EdgeInsets.all(16),
-        child: InteractiveViewer(
-          child: CachedNetworkImage(
-            imageUrl: url,
-            fit: BoxFit.contain,
-            placeholder: (_, __) => const SizedBox(
-              height: 200,
-              child: Center(child: CircularProgressIndicator()),
-            ),
-            errorWidget: (_, __, ___) => const SizedBox(
-              height: 200,
-              child: Icon(Icons.broken_image_outlined, size: 48),
-            ),
-          ),
-        ),
-      ),
-    );
+  void _requestChanged() {
+    widget.onChanged?.call();
+    if (!requestBloc.isClosed) {
+      requestBloc.add(GetRequestEvent(widget.requestId));
+    }
   }
 
   Widget timelineItem(
@@ -473,21 +413,12 @@ class _RequestDetailsPageState extends State<RequestDetailsPage> {
   }
 
   _buildLocation(BuildContext context, RequestOrder request) {
-    String text = "${request.subLocation}";
-    if (request.building != null) {
-      if (AppLocalizations.of(context)!.localeName == AppConstants.ARABIC) {
-        text = "$text, ${request.building?.name?.ar}";
-      } else {
-        text = "$text, ${request.building?.name?.en}";
-      }
-    }
-    if (request.floor != null) {
-      if (AppLocalizations.of(context)!.localeName == AppConstants.ARABIC) {
-        text = "$text, ${request.floor?.name}";
-      } else {
-        text = "$text, ${request.floor?.name}";
-      }
-    }
+    final isArabic = AppLocalizations.of(context)!.localeName == AppConstants.ARABIC;
+    final text = locationText(
+      subLocation: request.subLocation,
+      building: isArabic ? request.building?.name?.ar : request.building?.name?.en,
+      floor: request.floor?.name,
+    );
     return Expanded(
       child: Text(
         text,

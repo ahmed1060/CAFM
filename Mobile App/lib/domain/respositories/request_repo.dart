@@ -13,6 +13,7 @@ import 'package:tameer_client/domain/entities/orders/meter_reading.dart';
 import 'package:tameer_client/domain/entities/orders/order.dart' show Order;
 import 'package:tameer_client/domain/entities/orders/technician_performance.dart';
 import 'package:tameer_client/domain/entities/orders/technician_stats.dart';
+import 'package:tameer_client/domain/entities/requests/assignable_technician.dart';
 import 'package:tameer_client/domain/entities/requests/building_response.dart';
 import 'package:tameer_client/domain/entities/requests/department_response.dart';
 import 'package:tameer_client/domain/entities/requests/asset_option.dart';
@@ -28,6 +29,7 @@ import '../entities/orders/order_response.dart';
 import '../entities/orders/orders_response.dart';
 import '../entities/orders/scan_qrcode_response.dart';
 import '../entities/requests/upload_response.dart';
+import 'package:tameer_client/domain/entities/requests/site_option.dart';
 import '../gateways/local/local_gateway.dart';
 import '../gateways/remote/location_gateway.dart';
 import '../gateways/remote/remote_gateway.dart';
@@ -96,11 +98,15 @@ abstract class RequestRepository {
 
   Future<CompleteOrderResponse> progressPpmOrder(int id);
 
-  Future<BuildingResponse> getBuildings();
+  /// The buildings of [siteId]; without it, of every site the user may see.
+  Future<BuildingResponse> getBuildings({int? siteId});
+
+  /// The sites an admin can put a request at.
+  Future<SiteOptionsResponse> getSiteOptions();
 
   Future<FloorResponse> getFloors(int buildingId);
 
-  Future<DepartmentResponse> getDepartments();
+  Future<DepartmentResponse> getDepartments({int? siteId});
 
   /// [siteId] is for a request at another site than the user's current one.
   /// [forIncident] lists Industrial machines only, the ones an incident can point at (CLS-05).
@@ -126,6 +132,16 @@ abstract class RequestRepository {
 
   /// V7 S4: the counter reading that goes with finishing the PPM [workOrderId].
   Future<GeneralResponse> recordMeterReading(int workOrderId, MeterReadingDto reading);
+
+  /// Who can take the request: the active technicians of its site and department.
+  Future<AssignableTechniciansResponse> getAssignableTechnicians(int requestId);
+
+  Future<GeneralResponse> assignTechnician(int requestId, int technicianId);
+
+  /// Finished work that isn't right goes back to whoever did it, with the reason.
+  Future<GeneralResponse> sendBackToTechnician(int requestId, String remarks);
+
+  Future<GeneralResponse> closeRequest(int requestId);
 }
 
 @Singleton(as: RequestRepository)
@@ -340,8 +356,13 @@ class RequestRepositoryImpl extends RequestRepository {
   }
 
   @override
-  Future<BuildingResponse> getBuildings() async {
-    return await _remoteGateway.getBuildings().getDateOrThrowException();
+  Future<BuildingResponse> getBuildings({int? siteId}) async {
+    return await _remoteGateway.getBuildings(siteId).getDateOrThrowException();
+  }
+
+  @override
+  Future<SiteOptionsResponse> getSiteOptions() async {
+    return await _remoteGateway.getSiteOptions().getDateOrThrowException();
   }
 
   @override
@@ -350,8 +371,8 @@ class RequestRepositoryImpl extends RequestRepository {
   }
 
   @override
-  Future<DepartmentResponse> getDepartments() async {
-    return await _remoteGateway.getDepartments().getDateOrThrowException();
+  Future<DepartmentResponse> getDepartments({int? siteId}) async {
+    return await _remoteGateway.getDepartments(siteId).getDateOrThrowException();
   }
 
   @override
@@ -396,6 +417,42 @@ class RequestRepositoryImpl extends RequestRepository {
   Future<GeneralResponse> recordMeterReading(int workOrderId, MeterReadingDto reading) async {
     return await _remoteGateway
         .recordMeterReading(reading.assetId, reading.toBody(workOrderId: workOrderId))
+        .getDateOrThrowException();
+  }
+
+  @override
+  Future<AssignableTechniciansResponse> getAssignableTechnicians(
+    int requestId,
+  ) async {
+    return await _remoteGateway
+        .getAssignableTechnicians(requestId)
+        .getDateOrThrowException();
+  }
+
+  @override
+  Future<GeneralResponse> assignTechnician(
+    int requestId,
+    int technicianId,
+  ) async {
+    return await _remoteGateway.assignCorrectiveTask(requestId, {
+      "assigned_to": technicianId,
+    }).getDateOrThrowException();
+  }
+
+  @override
+  Future<GeneralResponse> sendBackToTechnician(
+    int requestId,
+    String remarks,
+  ) async {
+    return await _remoteGateway.reassignSameTechnician(requestId, {
+      "remarks": remarks,
+    }).getDateOrThrowException();
+  }
+
+  @override
+  Future<GeneralResponse> closeRequest(int requestId) async {
+    return await _remoteGateway
+        .closeRequest(requestId)
         .getDateOrThrowException();
   }
 }

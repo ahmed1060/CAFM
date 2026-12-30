@@ -42,6 +42,9 @@ Task _$TaskFromJson(Map<String, dynamic> json) => Task(
   statusLabel: json['status_label'] as String?,
   assignToName: json['assigned_to_name'] as String?,
   department: WorkOrderDepartment.fromJsonOrNull(json['department']),
+  media: (json['media'] as List<dynamic>?)
+      ?.map((e) => RequestMedia.fromJson(e as Map<String, dynamic>))
+      .toList(),
 );
 
 Map<String, dynamic> _$TaskToJson(Task instance) => <String, dynamic>{
@@ -56,6 +59,7 @@ Map<String, dynamic> _$TaskToJson(Task instance) => <String, dynamic>{
   'status_label': instance.statusLabel,
   'assigned_to_name': instance.assignToName,
   'department': instance.department?.toJson(),
+  'media': instance.media,
 };
 
 Site _$SiteFromJson(Map<String, dynamic> json) => Site(

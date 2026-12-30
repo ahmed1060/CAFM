@@ -53,7 +53,8 @@
       "description": "Mandatory safety checklist before starting any maintenance work",
       "badges": {
         "per_work": "per work",
-        "mandatory": "mandatory"
+        "mandatory": "mandatory",
+        "optional": "optional"
       },
       "actions": {
         "edit_checklist": "Edit Checklist",

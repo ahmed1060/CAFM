@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { LuPlus } from "react-icons/lu";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
+import { usePermissions } from "@/core/hooks/usePermissions";
 import { useGetCategories } from "../../hooks/settingsQueries";
 import SettingsSearch from "../SettingsSearch";
 import AddCategoryDialog from "./AddCategoryDialog";
@@ -18,6 +19,7 @@ const kindOf = { 1: "category", 2: "subcategory", 3: "type" } as const;
 export default function CategoryTree() {
   const { t, i18n } = useTranslation("settings");
   const lang = i18n.language as "ar" | "en";
+  const canManage = usePermissions().checkPermission("settings.manage_categories") === true;
   const [search, setSearch] = useState("");
   const [openIds, setOpenIds] = useState<Set<number>>(new Set());
   const [dialog, setDialog] = useState<{ action: CategoryAction; node: CategoryNode | null } | null>(null);
@@ -55,10 +57,12 @@ export default function CategoryTree() {
     <BaseCard>
       <HStack justify="space-between" gap={3} flexWrap="wrap" py={4}>
         <SettingsSearch value={search} onChange={setSearch} label={t("hierarchy.search")} />
-        <Button size="sm" onClick={() => setDialog({ action: "add", node: null })}>
-          <LuPlus />
-          {t("actions.add_category")}
-        </Button>
+        {canManage && (
+          <Button size="sm" onClick={() => setDialog({ action: "add", node: null })}>
+            <LuPlus />
+            {t("actions.add_category")}
+          </Button>
+        )}
       </HStack>
 
       {isLoading ? (
@@ -75,6 +79,7 @@ export default function CategoryTree() {
               node={node}
               openIds={openIds}
               allOpen={searching}
+              canManage={canManage}
               onToggle={toggle}
               onAction={(action, row) => setDialog({ action, node: row })}
             />

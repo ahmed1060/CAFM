@@ -57,7 +57,7 @@ export default function BasicInfoSection() {
           )}
         />
 
-        <Box gridColumn="span 2">
+        <Box gridColumn={{ base: "auto", md: "span 2" }}>
           {/* Description */}
           <Controller
             control={control}

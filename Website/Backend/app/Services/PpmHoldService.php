@@ -382,7 +382,7 @@ class PpmHoldService
 
         $start = $hold->frozen_since->copy();
         $end = $hold->expected_until !== null && $at->gt($hold->expected_until) ? $hold->expected_until->copy() : $at->copy();
-        $minutes = $end->gt($start) ? (int) $start->diffInMinutes($end) : 0;
+        $minutes = $end->gt($start) ? (int) $start->diffInMinutes($end, true) : 0;
 
         $this->shift($workOrder, $minutes, [
             'on_hold_started_at' => null,

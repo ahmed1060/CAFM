@@ -4,6 +4,7 @@ namespace App\Http\Resources\Dashboard;
 
 use App\Enums\SafetyCategoryEnum;
 use App\Enums\WorkPermitWorkTypeEnum;
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -35,7 +36,7 @@ class WorkPermitResource extends JsonResource
             'work_type' => $this->work_type,
             'work_type_label' => WorkPermitWorkTypeEnum::labels()[$this->work_type] ?? null,
             'mandatory' => $this->mandatory,
-            'last_updated' => $this->last_updated?->toDateTimeString(),
+            'last_updated' => ApiTime::of($this->last_updated),
             'created_by_id' => $this->created_by,
             'created_by' => $this->whenLoaded('createdBy', fn () => $this->createdBy?->full_name),
             'site' => SiteResource::make($this->whenLoaded('site')),
@@ -92,8 +93,8 @@ class WorkPermitResource extends JsonResource
             ),
             'tasks' => WorkPermitTaskResource::collection($this->whenLoaded('tasks')),
             'tasks_count' => $this->whenLoaded('tasks', fn () => $this->tasks->count()),
-            'created_at' => $this->created_at?->toDateTimeString(),
-            'updated_at' => $this->updated_at?->toDateTimeString(),
+            'created_at' => ApiTime::of($this->created_at),
+            'updated_at' => ApiTime::of($this->updated_at),
         ];
     }
 }

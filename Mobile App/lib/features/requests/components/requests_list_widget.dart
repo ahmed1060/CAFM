@@ -72,7 +72,10 @@ class _RequestsListWidgetState extends State<RequestsListWidget> {
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
                         if (index < state.items.length) {
-                          return RequestCard(requestOrder: state.items[index]);
+                          return RequestCard(
+                            requestOrder: state.items[index],
+                            onChanged: bloc.refresh,
+                          );
                         }
                         return const Padding(
                           padding: EdgeInsets.all(16),

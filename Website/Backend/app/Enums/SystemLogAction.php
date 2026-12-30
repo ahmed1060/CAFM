@@ -25,6 +25,9 @@ class SystemLogAction
 
     public const SITE_DELETED = 'site_deleted';
 
+    /** CC-37 */
+    public const USER_SIGN_IN_UNLOCKED = 'user_sign_in_unlocked';
+
     public const WORK_ORDER_CREATED = 'work_order_created';
 
     public const WORK_ORDER_UPDATED = 'work_order_updated';
@@ -113,6 +116,7 @@ class SystemLogAction
             self::SITE_ARCHIVED,
             self::SITE_RESTORED,
             self::SITE_DELETED,
+            self::USER_SIGN_IN_UNLOCKED,
             self::WORK_ORDER_CREATED,
             self::WORK_ORDER_UPDATED,
             self::WORK_ORDER_DELETED,

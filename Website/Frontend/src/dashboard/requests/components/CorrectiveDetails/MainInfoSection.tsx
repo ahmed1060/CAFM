@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/core/utils/dateTime";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import {
   Button,
@@ -124,7 +125,7 @@ export const MainInfoSection = ({
                 label={t("corrective.table.time")}
                 value={
                   request?.created_at
-                    ? new Date(request.created_at).toLocaleString()
+                    ? formatDateTime(request.created_at)
                     : undefined
                 }
                 isLoading={isLoading}

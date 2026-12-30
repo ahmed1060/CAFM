@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Dashboard;
 
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -21,7 +22,7 @@ class WorkOrderStatusHistoryResource extends JsonResource
             'changed_by' => $this->changed_by,
             'comments' => $this->comments,
             'changedByUser' => UserResource::make($this->whenLoaded('changedByUser')),
-            'created_at' => $this->created_at?->toDateTimeString(),
+            'created_at' => ApiTime::of($this->created_at),
         ];
     }
 }

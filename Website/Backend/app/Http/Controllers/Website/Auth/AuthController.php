@@ -22,7 +22,8 @@ use App\Services\ApiTokenLifetime;
 use App\Services\AuthService;
 use App\Services\DeviceTokenService;
 use App\Services\TwoFactorAuthentication;
-use App\Support\MobileClient;
+use App\Support\ApiTime;
+use App\Support\PlatformAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -48,13 +49,13 @@ class AuthController extends Controller
     public function login(LoginRequest $request): JsonResponse
     {
         $credentials = $request->validated();
-        $result = $this->authService->login($credentials['email'], $credentials['password'], $request->boolean('remember'), MobileClient::is($request));
+        $result = $this->authService->login($credentials['email'], $credentials['password'], $request->boolean('remember'), PlatformAccess::client($request));
 
         if (($result['token'] ?? null) === null) {
             $reason = $result['login_reason'] ?? null;
 
             return match ($reason) {
-                'mobile_not_allowed' => response()->json(['message' => MobileClient::DENIED_MESSAGE, 'code' => MobileClient::DENIED_CODE], 403),
+                'platform_not_allowed' => response()->json($result['refusal'], 403),
                 'site_inactive' => $this->showMessage('Your assigned site is currently inactive. Please contact your administrator.', 403),
                 'site_not_set' => $this->showMessage('Current site not set. Please select a site.', 422),
                 default => $this->showMessage('Your account is not active. Please contact your administrator.', 403),
@@ -225,13 +226,13 @@ class AuthController extends Controller
                 return [
                     'token_id' => $token->id,
                     'device_name' => $token->name ?: 'Unknown device',
-                    'last_active_at' => ($token->last_used_at ?? $token->created_at)?->toISOString(),
+                    'last_active_at' => ApiTime::utc($token->last_used_at ?? $token->created_at),
                     'is_current' => (int) $token->id === (int) $currentTokenId,
                 ];
             })
             ->values();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'two_factor' => [
                 'enabled' => (bool) ($user->currentSiteById?->company?->two_factor_required ?? false),
                 'verified' => (bool) ($user->two_factor_verified_at !== null),

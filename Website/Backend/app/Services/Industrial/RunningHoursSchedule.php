@@ -445,8 +445,8 @@ class RunningHoursSchedule
             $parts[] = ($currentHours - $schedule->last_done_hours) / (int) $plan->hours_interval;
         }
         if ($schedule->due_date !== null && $schedule->last_done_at !== null) {
-            $span = max(1, Carbon::parse($schedule->last_done_at)->diffInDays(Carbon::parse($schedule->due_date)));
-            $parts[] = Carbon::parse($schedule->last_done_at)->diffInDays($today, false) / $span;
+            $span = max(1, (int) Carbon::parse($schedule->last_done_at)->diffInDays(Carbon::parse($schedule->due_date), true));
+            $parts[] = (int) Carbon::parse($schedule->last_done_at)->diffInDays($today, false) / $span;
         }
 
         return $parts === [] ? null : round(max($parts), 3);
@@ -465,7 +465,7 @@ class RunningHoursSchedule
         if ($rows->count() < 2) {
             return null;
         }
-        $days = $rows->first()->read_at->diffInMinutes($rows->last()->read_at) / 1440;
+        $days = (int) $rows->first()->read_at->diffInMinutes($rows->last()->read_at, true) / 1440;
         $hours = $rows->last()->reading - $rows->first()->reading;
 
         return $days >= 1 && $hours >= 0 ? round($hours / $days, 1) : null;

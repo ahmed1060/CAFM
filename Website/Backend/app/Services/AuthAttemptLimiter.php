@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\User;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
@@ -47,10 +49,29 @@ class AuthAttemptLimiter
         }
     }
 
+    /**
+     * CC-37: forgets every wrong try of this person, so they can sign in at once: passwords from
+     * any address, the sign-in code, reset emails and reset codes.
+     *
+     * Which addresses the wrong passwords came from isn't kept, so those counters can't be found
+     * and cleared. A new marker moves the account to fresh ones; the old ones run out by themselves
+     * within the window, and so does the marker after them.
+     */
+    public function unlock(User $user): void
+    {
+        $account = $this->account($user->email);
+
+        RateLimiter::clear('login:account:'.$account);
+        Cache::put($this->unlockedKey($account), Str::random(), self::WINDOW_SECONDS + 60);
+        RateLimiter::clear(TwoFactorAuthentication::attemptsKey($user));
+        RateLimiter::clear($this->resetEmailKey($user->email));
+        RateLimiter::clear($this->resetCodeKey($user->email));
+    }
+
     /** Counts the email as sent, or refuses it once the address has had its share. */
     public function sendResetEmail(string $email): void
     {
-        $key = 'password-reset:send:'.$this->account($email);
+        $key = $this->resetEmailKey($email);
         $this->ensureAllowed([$key => self::RESET_EMAILS], 'Too many reset requests. Try again later.');
         RateLimiter::hit($key, self::WINDOW_SECONDS);
     }
@@ -79,8 +100,18 @@ class AuthAttemptLimiter
 
         return [
             'login:account:'.$account => self::LOGIN_FAILURES_PER_ACCOUNT,
-            'login:account-ip:'.sha1($account.'|'.request()->ip()) => self::LOGIN_FAILURES_PER_IP,
+            'login:account-ip:'.sha1($account.'|'.request()->ip().Cache::get($this->unlockedKey($account), '')) => self::LOGIN_FAILURES_PER_IP,
         ];
+    }
+
+    private function unlockedKey(string $account): string
+    {
+        return 'login:unlocked:'.$account;
+    }
+
+    private function resetEmailKey(string $email): string
+    {
+        return 'password-reset:send:'.$this->account($email);
     }
 
     private function resetCodeKey(string $email): string

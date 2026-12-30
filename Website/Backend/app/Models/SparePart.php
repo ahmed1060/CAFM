@@ -29,6 +29,9 @@ class SparePart extends Model
         'created_by',
     ];
 
+    /** Reserved at the site its `stocks` were loaded for (StockService::loadReserved); null = not loaded. */
+    public ?float $reservedQuantity = null;
+
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);

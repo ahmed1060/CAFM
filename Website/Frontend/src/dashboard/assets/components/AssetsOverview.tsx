@@ -11,7 +11,7 @@ export default function AssetsOverview({
 }) {
   const { t } = useTranslation("assets");
   const { data, isFetching } = useGetAssetsStats(params);
-  const stats = data?.data;
+  const stats = data?.data?.data;
 
   return (
     <SimpleGrid

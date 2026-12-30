@@ -122,7 +122,7 @@
         "cancel": "إلغاء",
         "asset": "الأصل",
         "maintenance_category": "فئة الصيانة",
-        "all_sites": "جميع المواقع",
+        "site": "الموقع",
         "clear_location": "مسح التحديد",
         "category": "فئة الطلب"
       },
@@ -193,7 +193,7 @@
         "active_sla": "وقت SLA النشط",
         "frozen": "الوقت المجمد"
       },
-      "related_images": "الصور بعد الإصلاح",
+      "related_images": "صور الطلب",
       "spare_parts": {
         "title": "طلبات قطع الغيار",
         "add_button": "طلب قطعة غيار",
@@ -233,7 +233,8 @@
       },
       "click_to_preview": "اضغط للعرض",
       "by": "بواسطة:",
-      "reason_label": "السبب:"
+      "reason_label": "السبب:",
+      "created_note": "تم إنشاء أمر العمل"
     },
     "complete": {
       "photo_required": "أضف صورة واحدة على الأقل",

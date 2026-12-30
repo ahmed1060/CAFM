@@ -35,11 +35,12 @@ class MobileAccessTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
     }
 
-    public function test_every_seeded_role_has_mobile_access_by_default(): void
+    public function test_every_seeded_role_but_the_store_keeper_has_mobile_access_by_default(): void
     {
         foreach (UserRoleEnum::all() as $role) {
             $user = $this->userWithRole($role);
-            $this->assertTrue($user->can(PermissionEnum::MOBILE_ACCESS), "{$role} should have mobile.access");
+            // The store keeper works on the web (warehouse, Q1 of Dec 25).
+            $this->assertSame($role !== UserRoleEnum::STORE_KEEPER, $user->can(PermissionEnum::MOBILE_ACCESS), $role);
         }
     }
 

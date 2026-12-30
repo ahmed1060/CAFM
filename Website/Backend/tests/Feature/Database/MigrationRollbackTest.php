@@ -36,7 +36,7 @@ class MigrationRollbackTest extends TestCase
     /** @return list<string> */
     private function tableNames(): array
     {
-        $names = array_map(fn ($table) => $table['name'], Schema::getTables());
+        $names = array_map(fn ($table) => $table['name'], Schema::getTables(DB::getDatabaseName()));
         sort($names);
 
         return array_values($names);

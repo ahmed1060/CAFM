@@ -1,4 +1,12 @@
 {
+  "platform": {
+    "title": "Platform access",
+    "description": "Where this user can sign in. The mobile app also needs the role's Mobile access permission.",
+    "super_admin": "A super admin can always use both.",
+    "web": "Web",
+    "mobile": "Mobile app",
+    "at_least": "Choose at least one: web or mobile."
+  },
   "header": {
     "title": "User Management",
     "description": "System-wide user accounts and role management"
@@ -88,6 +96,8 @@
       "site_manager_desc": "Oversee site operations and teams",
       "supervisor": "Supervisor",
       "supervisor_desc": "Manage technicians and work orders",
+      "store_keeper": "Store Keeper",
+      "store_keeper_desc": "Keep the spare parts of a site: count, receive and issue",
       "technician": "Technician",
       "technician_desc": "Execute maintenance tasks",
       "client_user": "Client",
@@ -139,7 +149,12 @@
     "actions": {
       "deactivate": "Deactivate",
       "edit_user": "Edit User",
-      "activate": "Activate"
+      "activate": "Activate",
+      "unlock_sign_in": "Unlock sign-in"
+    },
+    "unlock": {
+      "title": "Unlock sign-in?",
+      "description": "Use it when this user sees \"Too many sign-in attempts\". Their wrong tries are forgotten and they can sign in at once. The password does not change."
     },
     "profile": {
       "employee_id": "Employee ID",

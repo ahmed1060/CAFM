@@ -1,5 +1,6 @@
 import axios, { isAxiosError } from "axios";
 import { toaster } from "../components/ui/toaster";
+import { isServerUnavailable } from "../utils/loadError";
 import i18n from "../lib/i18n";
 import { clearPendingToken, getPendingToken } from "@/dashboard/auth/pendingToken";
 
@@ -9,6 +10,8 @@ declare module "axios" {
     quiet?: boolean;
     /** Skip the error toast: the app carries on without the answer, or the page says it itself. */
     quietErrors?: boolean;
+    /** The page itself says when the server is down (ServerUnavailable), so no toast for that. */
+    showsOutage?: boolean;
   }
 }
 
@@ -31,6 +34,8 @@ Axios.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
     // config.headers["X-License-Key"] = licenseKey;
+    // The API standards (D22): the web gets every time as ISO 8601 with its offset.
+    config.headers["X-Client"] = "web";
     if (i18n.language) {
       config.headers["accept-language"] = i18n.language;
     }
@@ -78,11 +83,15 @@ Axios.interceptors.response.use(
         }
       }
       message = response.data?.message ?? response.data?.error_message ?? i18n.t("errors.something_went_wrong");
-
+      // Laravel's own text in maintenance mode, always in English.
+      if (response.status === 503 && message === "Service Unavailable") {
+        message = i18n.t("errors.maintenance_title");
+      }
     }
 
     // One toast per distinct error: a retried query doesn't show it twice.
-    if (!error.config?.quietErrors) {
+    const shownByPage = error.config?.quietErrors || (error.config?.showsOutage && isServerUnavailable(error));
+    if (!shownByPage) {
       toaster.create({
         id: `api-error:${response?.status ?? "network"}:${message}`,
         title: i18n.t("toast.error"),
@@ -98,6 +107,13 @@ Axios.interceptors.response.use(
         localStorage.removeItem("token");
       }
       window.location.href = getPendingToken() ? "/verify-2fa" : "/login";
+    }
+
+    // The user's Web box was closed while signed in (IC-23): end this session and say why.
+    if (response?.status === 403 && response.data?.code === "web_access_denied" && error.config?.headers?.Authorization) {
+      clearPendingToken();
+      localStorage.removeItem("token");
+      window.location.href = "/login?reason=web_access";
     }
 
     if (error.response && error.response.status === 404) {

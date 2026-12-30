@@ -2,6 +2,14 @@
 [dir="rtl"] .rtl-flip {
   transform: scaleX(-1);
 }
+
+/* A table text keeps its own direction in Arabic: an English name is cut at its end, not at
+   its start, and a date and time keep their order. The alignment stays the cell's. */
+[dir="rtl"] td p {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
 svg:focus:not(:focus-visible),
 g:focus:not(:focus-visible),
 path:focus:not(:focus-visible) {
@@ -43,4 +51,10 @@ path:focus:not(:focus-visible) {
   .animate-pulse-soft {
     animation: none;
   }
+}
+
+/* A chart places its texts by "start" and "end" as in English; on the Arabic screens they would
+   land on the bars. The chart is already mirrored where it needs to be. */
+.recharts-surface {
+  direction: ltr;
 }

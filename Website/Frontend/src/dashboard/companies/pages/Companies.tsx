@@ -236,11 +236,13 @@ export default function Companies() {
           }}
           tableHeadingSlot={
             <>
-              <ExportButton
-                loading={isExporting}
-                label={t("actions.export")}
-                onExport={handleExport}
-              />
+              {checkPermission("companies.export") && (
+                <ExportButton
+                  loading={isExporting}
+                  label={t("actions.export")}
+                  onExport={handleExport}
+                />
+              )}
 
               {checkPermission("companies.create") && <AddCompany />}
             </>

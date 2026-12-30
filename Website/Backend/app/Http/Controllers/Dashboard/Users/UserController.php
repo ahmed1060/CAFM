@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard\Users;
 
 use App\Enums\PermissionEnum;
+use App\Enums\SystemLogAction;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Enums\WorkOrderStatusEnum;
@@ -17,6 +18,7 @@ use App\Http\Requests\Dashboard\Users\UpdateUserStatusRequest;
 use App\Http\Resources\Dashboard\UserResource;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Services\AuthAttemptLimiter;
 use App\Services\SystemLogService;
 use App\Services\UserService;
 use App\Support\CorrectiveAssignableTechnicians;
@@ -344,13 +346,13 @@ class UserController extends Controller
         $roleName = $this->normalizeRoleFilterInput($request);
 
         if ($roleName === UserRoleEnum::SUPER_ADMIN) {
-            return $this->responseData($this->emptyUserStatsPayload());
+            return $this->responseWithData($this->emptyUserStatsPayload());
         }
 
         $requestedSiteId = $siteId !== null && $siteId !== '' ? (int) $siteId : null;
         $allowedSiteIds = $authUser->isSuperAdmin() ? null : ($authUser->getAllowedSiteIds() ?? []);
         if (! $authUser->isSuperAdmin() && $allowedSiteIds === []) {
-            return $this->responseData($this->emptyUserStatsPayload());
+            return $this->responseWithData($this->emptyUserStatsPayload());
         }
         if ($requestedSiteId && ! $authUser->isSuperAdmin()) {
             if (! in_array($requestedSiteId, $allowedSiteIds, true)) {
@@ -400,7 +402,7 @@ class UserController extends Controller
             $q->where('name', UserRoleEnum::CLIENT_USER);
         })->count();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total_users' => $totalUsers,
             'active' => $active,
             'site_managers' => $siteManagers,
@@ -639,6 +641,20 @@ class UserController extends Controller
             ['message' => 'User status updated successfully'],
             200
         );
+    }
+
+    /**
+     * CC-37: let someone sign in again after too many wrong tries. Fixed to the super admin, not a permission.
+     */
+    public function unlockSignIn(Request $request, User $user, AuthAttemptLimiter $limiter)
+    {
+        abort_unless($request->user()->isSuperAdmin(), 403);
+        abort_if($user->is_system, 404, 'User not found');
+
+        $limiter->unlock($user);
+        $this->systemLogService->recordForSubject(SystemLogAction::USER_SIGN_IN_UNLOCKED, $user);
+
+        return $this->showMessage(__('messages.user.sign_in_unlocked'));
     }
 
     /**

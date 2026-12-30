@@ -4,13 +4,22 @@ import 'package:flutter/material.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
 import 'package:tameer_client/core/theme/app_colors.dart';
+import 'package:tameer_client/core/utils/enums.dart';
 import '../../../../domain/entities/manager/manager_report_response.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// P1-29: work with no SLA isn't counted as on time, so the SLA card says how much was left out.
-String slaKpiSubtitle(Kpis kpis) {
+String slaKpiSubtitle(AppLocalizations l10n, Kpis kpis) {
   final noSla = kpis.noSlaCount ?? 0;
-  return noSla > 0 ? '$noSla done with no SLA' : 'maintenance only';
+  return noSla > 0 ? l10n.reportDoneWithNoSla('$noSla') : l10n.reportMaintenanceOnly;
+}
+
+/// "1-6h", "1-3d" and "3d+" from the server, written with the user's units.
+String resolutionBucketLabel(AppLocalizations l10n, String? bucket) {
+  final match = RegExp(r'^([\d-]+)([hd])(\+?)$').firstMatch(bucket ?? '');
+  if (match == null) return bucket ?? '';
+  final range = '${match.group(1)}${match.group(3)}';
+  return match.group(2) == 'h' ? l10n.hoursShort(range) : l10n.daysShort(range);
 }
 
 /// P1-31: departments replaced service types, and service_type_performance only counts
@@ -67,19 +76,19 @@ class _ReportWidgetState extends State<ReportWidget>  with SingleTickerProviderS
                   const SizedBox(height: 12),
                   _buildMonthlyTrends(report.monthlyPerformanceTrends ?? []),
                   const SizedBox(height: 24),
-                  _buildSectionTitle('Priority distribution'),
+                  _buildSectionTitle(AppLocalizations.of(context)!.reportPriorityDistribution),
                   const SizedBox(height: 12),
                   _buildPriorityDistribution(report.priorityDistribution ?? []),
                   const SizedBox(height: 24),
-                  _buildSectionTitle('Resolution time'),
+                  _buildSectionTitle(AppLocalizations.of(context)!.reportResolutionTime),
                   const SizedBox(height: 12),
                   _buildResolutionTime(report.resolutionTimeDistribution ?? []),
                   const SizedBox(height: 24),
-                  _buildSectionTitle('Department performance'),
+                  _buildSectionTitle(AppLocalizations.of(context)!.reportDepartmentPerformance),
                   const SizedBox(height: 12),
                   _buildServicePerformance(performanceRows(report)),
                   const SizedBox(height: 24),
-                  _buildSectionTitle('Top technicians'),
+                  _buildSectionTitle(AppLocalizations.of(context)!.reportTopTechnicians),
                   const SizedBox(height: 12),
                   _buildTechnicianList(report.topTechnicianPerformance ?? []),
                 ]),
@@ -116,6 +125,7 @@ class _ReportWidgetState extends State<ReportWidget>  with SingleTickerProviderS
   Widget _buildKpiGrid(Kpis? kpis) {
     if (kpis == null) return const SizedBox.shrink();
 
+    final l10n = AppLocalizations.of(context)!;
     final avgHours = ((kpis.avgResponseTimeMinutes ?? 0) / 60).toStringAsFixed(1);
 
     return GridView.count(
@@ -127,30 +137,30 @@ class _ReportWidgetState extends State<ReportWidget>  with SingleTickerProviderS
       childAspectRatio: 1.3,
       children: [
         _KpiCard(
-          label: 'Total requests',
+          label: l10n.reportTotalRequests,
           value: '${kpis.totalRequests ?? 0}',
-          sub: 'all service types',
+          sub: l10n.reportAllDepartments,
           accent: AppColors.primary,
           icon: Icons.assignment_outlined,
         ),
         _KpiCard(
-          label: 'Completion rate',
+          label: l10n.completion_rate,
           value: '${kpis.completionRate ?? 0}%',
-          sub: 'of all requests',
+          sub: l10n.reportOfAllRequests,
           accent: AppColors.medium,
           icon: Icons.check_circle_outline,
         ),
         _KpiCard(
-          label: 'Avg response',
-          value: '${avgHours}h',
-          sub: '${kpis.avgResponseTimeMinutes} minutes',
+          label: l10n.avg_response,
+          value: l10n.hoursShort(avgHours),
+          sub: l10n.reportMinutes('${kpis.avgResponseTimeMinutes ?? 0}'),
           accent: AppColors.high,
           icon: Icons.timer_outlined,
         ),
         _KpiCard(
-          label: 'SLA compliance',
+          label: l10n.reportSlaCompliance,
           value: '${kpis.slaCompliancePercent ?? 0}%',
-          sub: slaKpiSubtitle(kpis),
+          sub: slaKpiSubtitle(l10n, kpis),
           accent: AppColors.success,
           icon: Icons.verified_outlined,
         ),
@@ -166,12 +176,12 @@ class _ReportWidgetState extends State<ReportWidget>  with SingleTickerProviderS
         children: [
           // Legend
           Row(
-            children: const [
-              _LegendDot(color: AppColors.ppm, label: 'PPM'),
-              SizedBox(width: 16),
-              _LegendDot(color: AppColors.cm, label: 'CM'),
-              SizedBox(width: 16),
-              _LegendDot(color: AppColors.completed, label: 'Completed'),
+            children: [
+              _LegendDot(color: AppColors.ppm, label: AppLocalizations.of(context)!.reportPlanned),
+              const SizedBox(width: 16),
+              _LegendDot(color: AppColors.cm, label: AppLocalizations.of(context)!.reportCorrective),
+              const SizedBox(width: 16),
+              _LegendDot(color: AppColors.completed, label: AppLocalizations.of(context)!.completed),
             ],
           ),
           const SizedBox(height: 20),
@@ -212,7 +222,7 @@ class _ReportWidgetState extends State<ReportWidget>  with SingleTickerProviderS
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        item.label ?? '',
+                        WorkOrderPriorityEnum.fromIdOrNull(item.priority)?.getName(context) ?? item.label ?? '',
                         style: TextStyle(
                           fontSize: 13.sp,
                           color: AppColors.textSecondary,
@@ -289,7 +299,7 @@ class _ReportWidgetState extends State<ReportWidget>  with SingleTickerProviderS
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      item.bucket ?? '',
+                      resolutionBucketLabel(AppLocalizations.of(context)!, item.bucket),
                       style: TextStyle(
                         fontSize: 9.sp,
                         color: AppColors.textTertiary,
@@ -319,13 +329,13 @@ class _ReportWidgetState extends State<ReportWidget>  with SingleTickerProviderS
             children: [
               Expanded(
                 flex: 3,
-                child: Text('Department', style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: AppColors.textTertiary, letterSpacing: 0.4)),
+                child: Text(AppLocalizations.of(context)!.department, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: AppColors.textTertiary, letterSpacing: 0.4)),
               ),
               Expanded(
-                child: Text('Req.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: AppColors.textTertiary, letterSpacing: 0.4)),
+                child: Text(AppLocalizations.of(context)!.reportRequestsShort, textAlign: TextAlign.center, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: AppColors.textTertiary, letterSpacing: 0.4)),
               ),
               Expanded(
-                child: Text('Done', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: AppColors.textTertiary, letterSpacing: 0.4)),
+                child: Text(AppLocalizations.of(context)!.reportDoneShort, textAlign: TextAlign.center, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: AppColors.textTertiary, letterSpacing: 0.4)),
               ),
               Expanded(
                 child: Text('SLA', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: AppColors.textTertiary, letterSpacing: 0.4)),
@@ -892,7 +902,9 @@ class _TechnicianRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  avgMin > 0 ? 'Avg ${avgMin} min' : 'No resolution data',
+                  avgMin > 0
+                      ? AppLocalizations.of(context)!.reportAverageMinutes('$avgMin')
+                      : AppLocalizations.of(context)!.reportNoResolutionTime,
                   style: TextStyle(fontSize: 11.sp, color: AppColors.textTertiary),
                 ),
               ],
@@ -903,7 +915,7 @@ class _TechnicianRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '${tech.completedCount ?? 0} done',
+                AppLocalizations.of(context)!.reportDoneCount('${tech.completedCount ?? 0}'),
                 style: TextStyle(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w600,

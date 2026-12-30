@@ -206,6 +206,23 @@ class SparePartCatalogTest extends TestCase
         $this->assertSame([5.0, 3.0], [$stock->quantity_on_hand, $stock->min_stock]);
     }
 
+    public function test_an_old_file_does_not_put_back_parts_that_were_issued_since(): void
+    {
+        $site = $this->makeSite();
+        $this->machineWithAssetId($site, 'M-1');
+        $file = $this->partsFile([['Asset ID' => 'M-1', 'Part number' => 'P-1', 'Description (EN)' => 'Bearing', 'Stock on hand' => 5, 'Min stock' => 1]]);
+        $this->import($site, $file);
+        $part = SparePart::query()->sole();
+        app(\App\Services\Industrial\StockService::class)->receive($part, $site->id, 2, 'PO-1', null, null);
+
+        $newer = $this->partsFile([['Asset ID' => 'M-1', 'Part number' => 'P-1', 'Description (EN)' => 'Bearing', 'Stock on hand' => 5, 'Min stock' => 3]]);
+        $result = $this->import($site, $newer);
+
+        $stock = SparePartStock::query()->sole();
+        $this->assertSame([7.0, 3.0], [$stock->quantity_on_hand, $stock->min_stock]);
+        $this->assertStringContainsString('stock on hand was not changed', implode(' ', array_column($result['errors'], 'message')));
+    }
+
     public function test_a_file_without_the_two_needed_columns_is_refused(): void
     {
         $site = $this->makeSite();

@@ -91,6 +91,10 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-31](#cc-31) | What "Completed Corrective" counts | 25 Dec 2026 | 🟢 |
 | [CC-32](#cc-32) | A user's departments follow their sites; a supervisor's team follows their departments | 27 Dec 2026 | 🟢 |
 | [CC-33](#cc-33) | One settings tab for each subject; a department's categories are "request categories" | 27 Dec 2026 | 🟢 |
+| [CC-34](#cc-34) | Who can raise a request from the app | 28 Dec 2026 | 🟢 |
+| [CC-35](#cc-35) | Assigning, closing and sending back a request from the app | 28 Dec 2026 | 🟢 |
+| [CC-36](#cc-36) | A request's pictures are shown at every status | 28 Dec 2026 | 🟢 |
+| [CC-37](#cc-37) | The super admin lets a locked user sign in again | 28 Dec 2026 | 🟢 |
 
 ---
 
@@ -748,6 +752,7 @@ A company admin still deletes the departments they don't need (decision D2): clo
 
 **Going back.** Remove the `siteProblem` calls from the three user requests, and use `techniciansOnSiteQuery` again in the controller. Nothing in the database changes.
 
+<a id="cc-33"></a>
 ## CC-33 · One settings tab for each subject; a department's categories are "request categories"
 
 **Changed** 27 Dec 2026, by Arafa's and Moez's decision. 🟢 No rows and no permissions change.
@@ -770,3 +775,91 @@ A company admin still deletes the departments they don't need (decision D2): clo
 **Where.** `dashboard/settings/pages`, `components/AssetCategories`, `components/DepartmentsList`, `components/TaskGroups`. `GET /departments` rows now carry `categories`. Tests: `categoryNodes.test.ts`, `departmentGroups.test.ts`, `DepartmentCompanyTest`.
 
 **Going back.** Revert the pull request. Nothing in the database changes.
+
+<a id="cc-34"></a>
+## CC-34 · Who can raise a request from the app
+
+**Changed** 28 Dec 2026, by Moez's decision. 🟢 No rows and no permissions change.
+
+**Before.** The "New Request" card was on the client's home page only. A supervisor, a site manager and an admin had the permission to create a request but could use it on the web only.
+
+**Now.** The card goes by the permission `corrective_requests.create`, whatever the role.
+
+- **Where:** on the home page of the client, the supervisor and the site manager, and above the requests list for an admin, whose app has no home page.
+- **The technician** doesn't have the permission to begin with, so sees no card. Giving it on the Roles screen shows the card on the technician's home page after the next sign-in.
+- **An admin** isn't bound to one site, so the form asks for the site first; the departments and buildings are then that site's. Everyone else's request goes to their current site, as before, and the building list now holds that site's buildings only.
+- **After the app update** a user who was already signed in signs out and in once: the app keeps the permissions at sign-in.
+
+**Why.** Whoever may raise a request on the web must be able to raise it on the phone too.
+
+**Where.** `NewRequestSection`, `SiteWidget` and `AddRequestPage` in the app. Test: `new_request_card_test.dart`. The same change, with the machine, is IC-22 on `v7-industrial`.
+
+**Going back.** Take `corrective_requests.create` from the role on the Roles screen (this closes the web form for it too).
+
+<a id="cc-35"></a>
+## CC-35 · Assigning, closing and sending back a request from the app
+
+**Changed** 28 Dec 2026, by Moez's decision. 🟢 No rows, no permissions and no server code change.
+
+**Before.** In the app only a supervisor could assign, and only a new request, from their tasks. Everything after that was on the web: closing finished work, sending it back, changing the technician, resuming work on hold. A site manager's app had no list of requests.
+
+**Now.** The request's page in the app has the steps of the web's page, each by its permission, whatever the role.
+
+| Status | Button | Permission |
+|---|---|---|
+| Submitted | Assign technician | `corrective_requests.assign` and `work_orders.assign` |
+| Pending review | Approve and close (asks first) | `corrective_requests.close` |
+| Pending review | Send back to the same technician, with the reason | the two of Assign, and `corrective_requests.change_status` |
+| Pending review | Assign to another technician | as Assign |
+| On hold | Resume work | `work_orders.resume` |
+| On hold | Change technician; "Assign technician" when the last one is no longer available, and then without Resume (CC-28) | as Assign |
+| Assigned to In progress, Reassigned | Do the work, on the technician's behalf | `work_orders.execute` and `work_orders.act_on_behalf` |
+
+- **Who can be picked:** the active technicians of the request's site and department, from the server. Whoever has the work now is shown but can't be picked again.
+- **Where from:** the requests list (admin), the new Requests card on the site manager's home page, the supervisor's tasks (a new one still opens the assign page), and a notification.
+- **A notification** about a request opens the request for everyone but the technician, who still gets the work itself. Before, a supervisor, a site manager and an admin got the technician's page; "Do the work" takes them there.
+- The list is called "My Requests" for a client only, "Requests" for the others.
+- **Not in the app:** moving a new request to another department (CC-25). It stays on the web.
+
+**Why.** Whoever runs the work on the web has to be able to run it from the phone, with the same flow.
+
+**Where.** `RequestAction` (which steps), `RequestActions` and `TechnicianPicker` in the app. Test: `request_actions_test.dart`.
+
+**Going back.** Take the permission from the role on the Roles screen (this closes the web's button too), or revert the pull request.
+
+---
+
+<a id="cc-36"></a>
+## CC-36 · A request's pictures are shown at every status
+
+**Changed** 28 Dec 2026, asked for by Moez. 🟢 No rows and no permissions change.
+
+**Before.** The web's request page showed the pictures only at Submitted, Pending Review and Closed. In the app, the technician's work page and the supervisor's assign page never showed them, and the request's own page had them at the very bottom.
+
+**Now.** Whoever may open a corrective request sees its pictures at every status, on the web and in the app, right under the description. They are the ones it was raised with and, after the work, the ones the technician added. The technician sees them before starting, and also offline once the work has been opened. In Arabic the web's title says "صور الطلب" instead of "الصور بعد الإصلاح" (pictures after the repair).
+
+**Why.** The picture shows what is wrong, so it is needed while the work is being given and done, not only after it.
+
+**Where.** `CorrectiveDetails.tsx`; `RequestPhotos` in the app; `task.media` in the supervisor's task details. Tests: `CorrectiveDetails.test.tsx`, `request_photos_test.dart`, `TechnicianDepartmentsTest`.
+
+**Going back.** Revert the pull request.
+
+---
+
+<a id="cc-37"></a>
+## CC-37 · The super admin lets a locked user sign in again
+
+**Changed** 28 Dec 2026, asked for by Arafa. 🟢 No rows and no permissions change.
+
+**Before.** After 5 wrong passwords from one address, or 20 from all of them, an account waited up to 15 minutes ("Too many sign-in attempts. Try again later."). Nobody could shorten it.
+
+**Now.** The user's page on the web has **Unlock sign-in**, which asks first. It forgets that user's wrong tries: passwords from any address, the sign-in code, reset emails and reset codes. The password doesn't change, and the limits count again from zero.
+
+- **Super admin only**, fixed in the code and not a permission on the Roles screen. The server refuses everyone else.
+- Each use is written in the System Logs, with who did it and for whom.
+- **Not covered:** the limit of 20 sign-in requests a minute from one address, for everyone behind it. It ends by itself within the minute.
+- A super admin who is locked out needs another super admin, or the 15 minutes.
+
+**Where.** `AuthAttemptLimiter::unlock()`, `POST /users/{user}/unlock-sign-in`, `UnlockSignIn.tsx`. Tests: `AuthThrottlingTest`, `UnlockSignIn.test.tsx`.
+
+**Going back.** Revert the pull request.

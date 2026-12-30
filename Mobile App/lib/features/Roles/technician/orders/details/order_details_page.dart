@@ -5,6 +5,7 @@ import 'package:tameer_client/core/di/injection_container.dart';
 import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/domain/entities/orders/complete_order_dto.dart';
 import 'package:tameer_client/domain/entities/orders/meter_reading.dart';
+import 'package:tameer_client/domain/gateways/local/technician_offline_store.dart';
 import 'package:tameer_client/features/Roles/technician/orders/bloc/orders_bloc.dart';
 import 'package:tameer_client/features/Roles/technician/orders/components/check_list_widget.dart';
 import 'package:tameer_client/features/Roles/technician/orders/components/on_hold_notice.dart';
@@ -14,6 +15,7 @@ import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
 import 'package:tameer_client/features/general_components/overlay_loading.dart';
 import 'package:tameer_client/features/requests/add/component/add_photos_widget.dart';
 import 'package:tameer_client/features/requests/bloc/request_bloc.dart';
+import 'package:tameer_client/features/requests/details/request_photos.dart';
 import 'package:tameer_client/features/spare_parts/work_order_parts_section.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
@@ -112,6 +114,13 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
           children: [
             /// Work Type Card
             WorkTypeInfoWidget(order: order),
+
+            /// What the request was raised with, before and after the work
+            if (!_isPpm)
+              RequestPhotos(
+                media: order.media,
+                padding: const EdgeInsets.only(top: 16),
+              ),
 
             /// V7 parts catalog: the machine's parts on an Industrial work order (nothing for Facility)
             if (order.id != null) WorkOrderPartsSection(workOrderId: order.id!),
@@ -279,6 +288,13 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
     );
   }
 
+  /// Offline the work waits on the phone; a finished PPM closes, only a corrective is reviewed.
+  String _completedMessage(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    if (getIt<TechnicianOfflineStore>().hasPendingFor(widget.orderId)) return l10n.orderSavedOffline;
+    return _isPpm ? l10n.ppmDone : l10n.orderSentForReview;
+  }
+
   void _listenToOrdersBloc(BuildContext context, OrdersState state) {
     if (state is OrdersLoadingState) {
       loading.show(context);
@@ -286,7 +302,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
       loading.hide();
       AlertMessages(
         context,
-      ).showAlertSuccess(AppLocalizations.of(context)!.orderSentForReview);
+      ).showAlertSuccess(_completedMessage(context));
     } else if (state is OrderHoldLoaded) {
       loading.hide();
       AlertMessages(
@@ -379,7 +395,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
             }
 
             return AlertDialog(
-              title: Text("Enter Details"),
+              title: Text(l10n.enter_details),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

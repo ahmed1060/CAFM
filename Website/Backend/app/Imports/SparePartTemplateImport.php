@@ -8,6 +8,7 @@ use App\Imports\Concerns\ReadsImportSpreadsheet;
 use App\Imports\Support\XlsxRowStream;
 use App\Models\Asset;
 use App\Services\Industrial\SparePartCatalogService;
+use App\Services\Industrial\StockService;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -104,7 +105,7 @@ class SparePartTemplateImport
     /** Changes when the cache file's format or the way it is read changes, so old files aren't reused. */
     private const CACHE_VERSION = 'stream-1';
 
-    public function __construct(private SparePartCatalogService $catalog)
+    public function __construct(private SparePartCatalogService $catalog, private StockService $stock)
     {
     }
 
@@ -160,7 +161,10 @@ class SparePartTemplateImport
 
             try {
                 [$values, $warnings] = $this->clean($data, $allCritical);
-                [$placeId, $isNew] = $this->saveRow($machine, $siteId, $values, $userId);
+                [$placeId, $isNew, $stockKept] = $this->saveRow($machine, $siteId, $values, $userId);
+                if ($stockKept) {
+                    $warnings[] = 'The stock on hand was not changed: parts of this number were issued or received since, so the warehouse keeps it. Count it there if it is wrong.';
+                }
                 $created[] = ['id' => $placeId, 'row' => $row];
                 if (! $isNew) {
                     $merged[] = $row;
@@ -191,19 +195,25 @@ class SparePartTemplateImport
 
     /**
      * @param  array<string, mixed>  $values
-     * @return array{0: int, 1: bool} the place, and whether it was new
+     * @return array{0: int, 1: bool, 2: bool} the place, whether it was new, and whether the file's
+     *                                         stock on hand was left out
      */
     private function saveRow(Asset $machine, int $siteId, array $values, ?int $userId): array
     {
         return \Illuminate\Support\Facades\DB::transaction(function () use ($machine, $siteId, $values, $userId) {
             [$part] = $this->catalog->savePart($this->catalog->companyIdOf($machine), $values, $userId);
             [$place, $isNew] = $this->catalog->savePlace($machine, $part, $values, $userId);
-            $this->catalog->saveStock($part, $siteId, $values, $userId);
+            // An old file loaded again must not put back parts that were issued since.
+            $stockKept = isset($values['quantity_on_hand']) && $this->stock->isInUse((int) $part->id, $siteId);
+            if ($stockKept) {
+                unset($values['quantity_on_hand']);
+            }
+            $this->catalog->saveStock($part, $siteId, $values, $userId, reason: StockService::REASON_PARTS_FILE);
             if (($values['supplier'] ?? '') !== '') {
                 $this->catalog->saveSupplier($part, (string) $values['supplier'], $values);
             }
 
-            return [(int) $place->id, $isNew];
+            return [(int) $place->id, $isNew, $stockKept];
         });
     }
 

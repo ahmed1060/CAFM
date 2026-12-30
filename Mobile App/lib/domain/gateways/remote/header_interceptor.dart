@@ -8,8 +8,8 @@ import '../local/technician_offline_store.dart';
 class HeaderInterceptor extends Interceptor {
   static const String AUTH_HEADER = "Authorization";
   static const String BEARER = "Bearer ";
-  // Tells the server this call comes from the mobile app, so the role's mobile.access switch
-  // applies (EnsureMobileAccess on the backend). The web app sends no such header.
+  // Tells the server this call comes from the mobile app, so the role's mobile.access switch and
+  // the user's own Mobile box apply (EnsurePlatformAccess on the backend). The web says "web".
   static const String clientHeader = "X-Client";
   static const String clientMobile = "mobile";
   final Dio dio; // main dio

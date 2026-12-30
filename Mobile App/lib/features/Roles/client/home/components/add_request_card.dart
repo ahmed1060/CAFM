@@ -1,10 +1,13 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../core/routes/app_router.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
+import '../../../../auth/bloc/auth_bloc.dart';
 import '../../../../general_components/card_view.dart';
+import '../../../../general_components/new_request_card.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class AddRequestCard extends StatelessWidget {
@@ -12,6 +15,9 @@ class AddRequestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!NewRequestSection.isShown(context.read<AuthBloc>().user)) {
+      return const SizedBox.shrink();
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0,vertical: 5),
       child: CardView(

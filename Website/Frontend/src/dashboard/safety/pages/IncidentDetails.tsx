@@ -39,6 +39,7 @@ import {
 } from "../utils/saftey.constants";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { useEnumLabel } from "@/core/hooks/useEnumLabels";
+import { serverClock } from "@/core/utils/dateTime";
 
 export default function IncidentDetails() {
   const { checkPermission } = usePermissions();
@@ -57,7 +58,7 @@ export default function IncidentDetails() {
   const nameOf = (item?: { name: { en: string; ar?: string } } | null) =>
     item?.name?.[currentLang] || item?.name?.en || "";
   const place = [nameOf(incident.building), nameOf(incident.floor)].filter(Boolean).join(" / ");
-  const [date, time] = incident.occurred_at?.split(" ") || ["", ""];
+  const { date, time } = serverClock(incident.occurred_at);
 
   return (
     <Container fluid pb={10}>
@@ -374,7 +375,7 @@ export default function IncidentDetails() {
                         {t("report_incident.fields.date")}
                       </Text>
                       <Text fontWeight="medium">
-                        {date} | {time.slice(0, 5)}
+                        {date} | {time}
                       </Text>
                     </VStack>
                   </HStack>

@@ -27,6 +27,7 @@ return [
         'not_found' => 'Department not found',
     ],
     'user' => [
+        'sign_in_unlocked' => 'This user can sign in again now',
         'created_successfully' => 'User created successfully',
         'updated_successfully' => 'User updated successfully',
         'deleted_successfully' => 'User deleted successfully',

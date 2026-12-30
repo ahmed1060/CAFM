@@ -55,6 +55,9 @@ class RequestOrder {
   final int? machineSource;
   @JsonKey(name: 'machine_note')
   final String? machineNote;
+  // CC-28: set while the work waits for a new technician; only the details send it.
+  @JsonKey(name: 'technician_unavailable')
+  final Map<String, dynamic>? technicianUnavailable;
 
   const RequestOrder({
     this.id,
@@ -83,6 +86,7 @@ class RequestOrder {
     this.asset,
     this.machineSource,
     this.machineNote,
+    this.technicianUnavailable,
   });
 
   factory RequestOrder.fromJson(Map<String, dynamic> json) =>

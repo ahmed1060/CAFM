@@ -27,6 +27,7 @@ return [
         'not_found' => 'القسم غير موجود',
     ],
     'user' => [
+        'sign_in_unlocked' => 'يمكن للمستخدم تسجيل الدخول الآن',
         'created_successfully' => 'تم إنشاء المستخدم بنجاح',
         'updated_successfully' => 'تم تحديث المستخدم بنجاح',
         'deleted_successfully' => 'تم حذف المستخدم بنجاح',

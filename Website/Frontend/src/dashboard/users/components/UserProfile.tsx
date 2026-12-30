@@ -1,3 +1,4 @@
+import { useRoleLabel } from "@/core/hooks/useRoleLabel";
 import { Avatar, Badge, Box, Flex, Icon, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { LuMail, LuPhone, LuShield } from "react-icons/lu";
@@ -11,6 +12,7 @@ import { useEnumLabel } from "@/core/hooks/useEnumLabels";
 
 export function UserProfile() {
   const { t, i18n } = useTranslation("users");
+  const roleLabel = useRoleLabel();
   const enumLabel = useEnumLabel();
   const lang = i18n.language as "en" | "ar";
   const { id } = useParams<{ id: string }>();
@@ -100,8 +102,18 @@ export function UserProfile() {
                 px={3}
                 py={1}
                 fontSize="sm">
-                {user.role || "- - -"}
+                {roleLabel(user.role)}
               </Badge>
+            </Box>
+            <Box>
+              <Text fontSize="sm" color="gray.500" mb={1}>
+                {t("platform.title")}
+              </Text>
+              <Text fontSize="sm" fontWeight="bold" color="gray.800">
+                {[user.web_access && t("platform.web"), user.mobile_access && t("platform.mobile")]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
             </Box>
             {/* department */}
             {user?.role === "site_manager" ? (

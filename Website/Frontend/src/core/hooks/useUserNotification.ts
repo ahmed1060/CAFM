@@ -30,6 +30,10 @@ export const useUserNotification = () => {
       queryClient.invalidateQueries({
         queryKey: ["notifications"],
       });
+      // The number on the bell is a query of its own.
+      queryClient.invalidateQueries({
+        queryKey: ["unread-notifications-count"],
+      });
     });
 
     // PERF-FE-06: a work order this user can see was created, changed or deleted.

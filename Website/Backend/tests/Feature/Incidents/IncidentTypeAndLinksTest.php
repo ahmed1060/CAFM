@@ -22,6 +22,7 @@ use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Industrial\IndustrialTestHelpers;
 use Tests\TestCase;
 
@@ -142,7 +143,7 @@ class IncidentTypeAndLinksTest extends TestCase
         ];
     }
 
-    /** @dataProvider phoneWordings */
+    #[DataProvider('phoneWordings')]
     public function test_new_and_old_app_builds_both_get_a_type_and_its_classification(string $sent, string $type, int $classification, string $title): void
     {
         $this->postJson('/api/v1/mobile/incidents', [

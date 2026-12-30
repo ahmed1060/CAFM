@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/core/utils/dateTime";
 import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import {
@@ -20,7 +21,6 @@ import { useGetWorkPermitDetails } from "../hooks/safetyQueries";
 import { Heading as ChakraHeading } from "@chakra-ui/react";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { usePermissions } from "@/core/hooks/usePermissions";
-import moment from "moment";
 import { FaRegEdit } from "react-icons/fa";
 import { keyboardClick } from "@/core/utils/a11y";
 
@@ -111,7 +111,7 @@ export default function WorkPermitDetails() {
                       key={task.id}
                       number={index + 1}
                       name={task.name[currentLang]}
-                      status={task.required ? "mandatory" : "optional"}
+                      status={t(`work_permit.details.badges.${task.required ? "mandatory" : "optional"}`)}
                       colorPalette="red"
                     />
                   ))}
@@ -302,11 +302,9 @@ export default function WorkPermitDetails() {
                   </Text>
                   <HStack>
                     <LuCalendar />
-                    <Text fontWeight="medium">
+                    <Text fontWeight="medium" dir="ltr">
                       {workPermit?.updated_at
-                        ? moment(workPermit.updated_at).format(
-                            "YYYY-MM-DD   , hh:mm a ",
-                          )
+                        ? formatDateTime(workPermit.updated_at)
                         : "-"}
                     </Text>
                   </HStack>

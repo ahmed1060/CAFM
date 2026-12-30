@@ -175,7 +175,7 @@ class RequestBloc extends Bloc<RequestEvent, RequestState> {
   ) async {
     try {
       emit(RequestLoadingState());
-      final results = await requestRepo.getBuildings();
+      final results = await requestRepo.getBuildings(siteId: event.siteId);
       emit(BuildingsLoaded(results.data ?? []));
     } on Exception catch (e) {
       emit(RequestFailedWithException(e));
@@ -191,7 +191,7 @@ class RequestBloc extends Bloc<RequestEvent, RequestState> {
   ) async {
     try {
       emit(RequestLoadingState());
-      final results = await requestRepo.getDepartments();
+      final results = await requestRepo.getDepartments(siteId: event.siteId);
       emit(DepartmentsLoaded(results.data ?? []));
     } on Exception catch (e) {
       emit(RequestFailedWithException(e));

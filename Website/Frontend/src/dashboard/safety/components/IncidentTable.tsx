@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/core/utils/dateTime";
 import BaseTable, {
   type ColumnProps,
 } from "@/core/components/ui/tables/BaseTable";
@@ -19,7 +20,6 @@ import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { Tooltip } from "@/core/components/ui/tooltip";
 
-import moment from "moment";
 import { a11yLabel } from "@/core/utils/a11y";
 import { enumLabel } from "@/core/utils/enumLabels";
 
@@ -157,7 +157,7 @@ export default function IncidentTable({
       name: t("incidents.table.date"),
       render: (item) => (
         <Text fontSize="sm">
-          {moment(item.occurred_at ?? item.created_at).format("YYYY-MM-DD , hh:mm A") || "- - - "}
+          {formatDateTime(item.occurred_at ?? item.created_at)}
         </Text>
       ),
     },

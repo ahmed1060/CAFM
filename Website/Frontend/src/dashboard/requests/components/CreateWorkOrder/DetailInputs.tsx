@@ -432,7 +432,7 @@ export default function DetailInputs() {
           rules={{ required: t("corrective.create.validation.site_required") }}
           render={({ field }) => (
             <BaseField
-              label={t("corrective.create.form.all_sites")}
+              label={t("corrective.create.form.site")}
               error={errors.site_id?.message}>
               <BaseSelect
                 autoSelectSingle

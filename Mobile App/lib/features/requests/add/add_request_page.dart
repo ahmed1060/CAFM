@@ -6,6 +6,7 @@ import 'package:tameer_client/core/di/injection_container.dart';
 import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/domain/entities/requests/department_response.dart';
 import 'package:tameer_client/domain/entities/requests/request_dto.dart';
+import 'package:tameer_client/domain/entities/requests/site_option.dart';
 import 'package:tameer_client/domain/respositories/request_repo.dart';
 import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
 import 'package:tameer_client/features/general_components/alert_messages.dart';
@@ -17,6 +18,7 @@ import 'package:tameer_client/features/requests/add/component/department_widget.
 import 'package:tameer_client/features/requests/add/component/machine_picker_widget.dart';
 import 'package:tameer_client/features/requests/add/component/machine_rules.dart';
 import 'package:tameer_client/features/requests/add/component/priority_widget.dart';
+import 'package:tameer_client/features/requests/add/component/site_widget.dart';
 import 'package:tameer_client/features/requests/bloc/request_bloc.dart';
 
 import 'package:tameer_client/core/theme/app_colors.dart';
@@ -53,19 +55,67 @@ class _AddRequestPageState extends State<AddRequestPage> {
   // IC-11: the server lists only Industrial machines for this user (a client).
   bool _industrialOnly = false;
   int? _requestDomain;
+  // IC-22: an admin isn't bound to a site, so the form asks for it first. Everyone else's
+  // request goes to their current site: the server sets it, and [_siteId] stays null.
+  late final bool _choosesSite;
+  List<SiteOption> _sites = const [];
+  int? _siteId;
 
   @override
   void initState() {
     super.initState();
-    requestBloc.add(const GetBuildingsEvent());
-    requestBloc.add(const GetDepartmentsEvent());
+    _choosesSite = MachineRules.choosesSite(context.read<AuthBloc>().user?.role);
+    if (_choosesSite) {
+      _loadSites();
+    } else {
+      _loadSiteLists();
+    }
+  }
+
+  Future<void> _loadSites() async {
+    try {
+      final response = await getIt<RequestRepository>().getSiteOptions();
+      if (!mounted) return;
+      setState(() => _sites = response.data);
+      if (_sites.length == 1) _chooseSite(_sites.single.id);
+    } on Exception catch (e) {
+      if (mounted) AlertMessages(context).showError(e);
+    }
+  }
+
+  /// Everything after the site belongs to it, so a new site clears what was chosen.
+  void _chooseSite(int siteId) {
+    setState(() {
+      _siteId = siteId;
+      selectedBuilding = null;
+      selectedFloor = null;
+      selectedDepartment = null;
+      selectedCategory = null;
+      _machine = const MachineSelection();
+      _machineNoteController.clear();
+      _siteDomain = null;
+      _requestDomain = null;
+    });
+    _loadSiteLists();
+  }
+
+  int? get _requestSiteId => _siteId ?? context.read<AuthBloc>().user?.currentSiteId;
+
+  void _loadSiteLists() {
+    requestBloc.add(GetBuildingsEvent(_requestSiteId));
+    requestBloc.add(GetDepartmentsEvent(_siteId));
     _loadSiteDomain();
   }
 
   Future<void> _loadSiteDomain() async {
+    final siteId = _siteId;
     try {
-      final response = await getIt<RequestRepository>().getAssetOptions(limit: 1);
-      if (mounted) {
+      final response = await getIt<RequestRepository>().getAssetOptions(
+        limit: 1,
+        siteId: siteId,
+      );
+      // Another site may have been chosen meanwhile.
+      if (mounted && siteId == _siteId) {
         setState(() {
           _siteDomain = response.meta?.siteDomain;
           _industrialOnly = response.meta?.industrialOnly ?? false;
@@ -123,6 +173,14 @@ class _AddRequestPageState extends State<AddRequestPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (_choosesSite)
+                      SiteWidget(
+                        // A new list, or its only site, starts the field again.
+                        key: ValueKey('site-${_sites.length}'),
+                        sites: _sites,
+                        selectedId: _siteId,
+                        onSelect: _chooseSite,
+                      ),
 
                     // Issue Description
                     Text(
@@ -334,6 +392,12 @@ class _AddRequestPageState extends State<AddRequestPage> {
           borderRadius: 14,
           text: AppLocalizations.of(context)!.submitRequest,
           press: () {
+            if (_choosesSite && _siteId == null) {
+              AlertMessages(context).showWarningDialog(
+                AppLocalizations.of(context)!.selectSiteMessage,
+              );
+              return;
+            }
             if (_descriptionController.text.isEmpty) {
               AlertMessages(context).showWarningDialog(
                 AppLocalizations.of(context)!.enter_description_message,
@@ -377,7 +441,7 @@ class _AddRequestPageState extends State<AddRequestPage> {
               return;
             }
             RequestDto requestDto = RequestDto(
-              siteId: context.read<AuthBloc>().user?.currentSiteId ?? 0,
+              siteId: _requestSiteId,
               buildingId: selectedBuilding?.id,
               floorId: selectedFloor?.id,
               departmentId: selectedDepartment?.id,
@@ -432,6 +496,7 @@ class _AddRequestPageState extends State<AddRequestPage> {
       builder: (context, state) {
         if (state is BuildingsLoaded) {
           return BuildingFloorsWidget(
+            key: ValueKey('buildings-$_siteId'),
             buildingList: state.list,
             onSelect: (Building building, Floor floor) {
               selectedBuilding = building;
@@ -452,6 +517,7 @@ class _AddRequestPageState extends State<AddRequestPage> {
       builder: (context, state) {
         if (state is DepartmentsLoaded) {
           return DepartmentWidget(
+            key: ValueKey('departments-$_siteId'),
             departmentList: state.list,
             onSelect: (department) {
               setState(() {
@@ -476,8 +542,9 @@ class _AddRequestPageState extends State<AddRequestPage> {
       return const SizedBox.shrink();
     }
     return MachinePickerWidget(
-      key: ValueKey('machine-${department!.id}'),
+      key: ValueKey('machine-$_siteId-${department!.id}'),
       department: department,
+      siteId: _siteId,
       roleId: context.read<AuthBloc>().user?.roleId,
       noteController: _machineNoteController,
       onChanged: (selection) => setState(() => _machine = selection),

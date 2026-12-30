@@ -2,6 +2,7 @@ import 'package:auto_route/annotations.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tameer_client/core/routes/reload_on_return.dart';
 import 'package:tameer_client/core/routes/app_router.dart';
 import 'package:tameer_client/core/theme/app_colors.dart';
 import 'package:tameer_client/domain/entities/tasks/supervisor_home_response.dart';
@@ -18,6 +19,8 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../general_components/alert_messages.dart';
 import '../../../general_components/overlay_loading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:tameer_client/features/general_components/new_request_card.dart';
+import 'package:tameer_client/features/general_components/report_incident_card.dart';
 
 @RoutePage()
 class SupervisorHomePage extends StatefulWidget {
@@ -27,7 +30,7 @@ class SupervisorHomePage extends StatefulWidget {
   State<SupervisorHomePage> createState() => _SupervisorHomePageState();
 }
 
-class _SupervisorHomePageState extends State<SupervisorHomePage> {
+class _SupervisorHomePageState extends State<SupervisorHomePage> with ReloadOnReturn {
   final loading = LoadingOverlay();
   final tasksBloc = getIt<TasksBloc>();
 
@@ -36,6 +39,9 @@ class _SupervisorHomePageState extends State<SupervisorHomePage> {
     super.initState();
     tasksBloc.add(const GetHomeDataEvent());
   }
+
+  @override
+  void reload() => tasksBloc.add(const GetHomeDataEvent());
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +92,8 @@ class _SupervisorHomePageState extends State<SupervisorHomePage> {
                 _PrimaryActions(),
                 const SizedBox(height: 12),
                 _SecondaryActions(),
+                const NewRequestSection(padding: EdgeInsets.only(top: 12)),
+                const ReportIncidentSection(padding: EdgeInsets.only(top: 12)),
                 const SizedBox(height: 24),
                 Text(
                   AppLocalizations.of(context)!.unassigned_tasks,
@@ -630,19 +638,12 @@ class _UnassignedTaskCard extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    task.status ?? '',
+                    AppLocalizations.of(context)!.unassigned,
                     style: TextStyle(
                       fontSize: 11.sp,
                       fontWeight: FontWeight.w500,
                       color: AppColors.priorityHighText,
                     ),
-                  ),
-                ),
-                Text(
-                  AppLocalizations.of(context)!.unassigned,
-                  style: TextStyle(
-                    fontSize: 11.sp,
-                    color: AppColors.textSecondary,
                   ),
                 ),
               ],

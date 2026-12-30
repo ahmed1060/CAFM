@@ -21,7 +21,7 @@ import {
   getPriorityColor,
   getStatusColor,
 } from "../utils/requests.constants";
-import moment from "moment";
+import { formatDateTime } from "@/core/utils/dateTime";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 import {
   useReOpenWorkOrder,
@@ -210,11 +210,7 @@ export default function CorrectiveRequestTable({
       name: t("corrective.table.time"),
       render: (item) => (
         <Text fontSize="sm">
-          {item.created_at
-            ? moment(item.created_at)
-                .locale(i18n.language)
-                .format("YYYY-MM-DD , h:mm A")
-            : "- - -"}
+          {formatDateTime(item.created_at)}
         </Text>
       ),
     },

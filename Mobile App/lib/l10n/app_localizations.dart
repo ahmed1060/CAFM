@@ -296,7 +296,7 @@ abstract class AppLocalizations {
   /// No description provided for @cant_reach_exception.
   ///
   /// In en, this message translates to:
-  /// **'Can not reach exception'**
+  /// **'No internet connection. Check it and try again.'**
   String get cant_reach_exception;
 
   /// No description provided for @conflict_exception.
@@ -1172,7 +1172,7 @@ abstract class AppLocalizations {
   /// No description provided for @enter_details.
   ///
   /// In en, this message translates to:
-  /// **'enter_details'**
+  /// **'Enter details'**
   String get enter_details;
 
   /// No description provided for @submit.
@@ -3131,6 +3131,60 @@ abstract class AppLocalizations {
   /// **'The work is done and sent for review'**
   String get orderSentForReview;
 
+  /// No description provided for @ppmDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The PPM is done and closed'**
+  String get ppmDone;
+
+  /// No description provided for @orderSavedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. It will be sent when you are online.'**
+  String get orderSavedOffline;
+
+  /// No description provided for @offlineOpTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick a task'**
+  String get offlineOpTask;
+
+  /// No description provided for @offlineOpComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the work'**
+  String get offlineOpComplete;
+
+  /// No description provided for @offlineOpHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Put on hold'**
+  String get offlineOpHold;
+
+  /// No description provided for @offlineOpMoreTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for more time'**
+  String get offlineOpMoreTime;
+
+  /// No description provided for @offlineOpStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the work'**
+  String get offlineOpStart;
+
+  /// No description provided for @offlineOpIncident.
+  ///
+  /// In en, this message translates to:
+  /// **'Incident report'**
+  String get offlineOpIncident;
+
+  /// No description provided for @offlineOpScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a QR code'**
+  String get offlineOpScan;
+
   /// No description provided for @completeTasksFirst.
   ///
   /// In en, this message translates to:
@@ -3304,6 +3358,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please select the classification'**
   String get selectIncidentClassification;
+
+  /// No description provided for @reportPriorityDistribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority distribution'**
+  String get reportPriorityDistribution;
+
+  /// No description provided for @reportResolutionTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution time'**
+  String get reportResolutionTime;
+
+  /// No description provided for @reportDepartmentPerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Department performance'**
+  String get reportDepartmentPerformance;
+
+  /// No description provided for @reportTopTechnicians.
+  ///
+  /// In en, this message translates to:
+  /// **'Top technicians'**
+  String get reportTopTechnicians;
+
+  /// No description provided for @reportTotalRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Total requests'**
+  String get reportTotalRequests;
+
+  /// No description provided for @reportAllDepartments.
+  ///
+  /// In en, this message translates to:
+  /// **'all departments'**
+  String get reportAllDepartments;
+
+  /// No description provided for @reportOfAllRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'of all requests'**
+  String get reportOfAllRequests;
+
+  /// No description provided for @reportSlaCompliance.
+  ///
+  /// In en, this message translates to:
+  /// **'SLA compliance'**
+  String get reportSlaCompliance;
+
+  /// No description provided for @reportMaintenanceOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'maintenance only'**
+  String get reportMaintenanceOnly;
+
+  /// No description provided for @reportDoneWithNoSla.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} done with no SLA'**
+  String reportDoneWithNoSla(String count);
+
+  /// No description provided for @reportMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} minutes'**
+  String reportMinutes(String count);
+
+  /// No description provided for @reportAverageMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg {count} min'**
+  String reportAverageMinutes(String count);
+
+  /// No description provided for @reportNoResolutionTime.
+  ///
+  /// In en, this message translates to:
+  /// **'No resolution data'**
+  String get reportNoResolutionTime;
+
+  /// No description provided for @reportDoneCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} done'**
+  String reportDoneCount(String count);
+
+  /// No description provided for @reportRequestsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Req.'**
+  String get reportRequestsShort;
+
+  /// No description provided for @reportDoneShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get reportDoneShort;
+
+  /// No description provided for @reportPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'PPM'**
+  String get reportPlanned;
+
+  /// No description provided for @reportCorrective.
+  ///
+  /// In en, this message translates to:
+  /// **'CM'**
+  String get reportCorrective;
+
+  /// No description provided for @hoursShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h'**
+  String hoursShort(String hours);
+
+  /// No description provided for @daysShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d'**
+  String daysShort(String days);
+
+  /// No description provided for @technicianAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get technicianAvailable;
+
+  /// No description provided for @technicianOffDuty.
+  ///
+  /// In en, this message translates to:
+  /// **'Off duty'**
+  String get technicianOffDuty;
+
+  /// No description provided for @noAssetsInCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No assets in this category'**
+  String get noAssetsInCategory;
+
+  /// No description provided for @selectSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Site'**
+  String get selectSite;
+
+  /// No description provided for @selectSiteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a site'**
+  String get selectSiteMessage;
+
+  /// No description provided for @assignTechnician.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign technician'**
+  String get assignTechnician;
+
+  /// No description provided for @changeTechnician.
+  ///
+  /// In en, this message translates to:
+  /// **'Change technician'**
+  String get changeTechnician;
+
+  /// No description provided for @assignAnotherTechnician.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign to another technician'**
+  String get assignAnotherTechnician;
+
+  /// No description provided for @sendBackSameTechnician.
+  ///
+  /// In en, this message translates to:
+  /// **'Send back to the same technician'**
+  String get sendBackSameTechnician;
+
+  /// No description provided for @sendBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Send back'**
+  String get sendBack;
+
+  /// No description provided for @sendBackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What is left to do'**
+  String get sendBackHint;
+
+  /// No description provided for @approveAndClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve and close'**
+  String get approveAndClose;
+
+  /// No description provided for @approveAndCloseQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'The work is done as it should be? A closed request cannot be opened again.'**
+  String get approveAndCloseQuestion;
+
+  /// No description provided for @resumeWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume work'**
+  String get resumeWork;
+
+  /// No description provided for @workOnRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Do the work'**
+  String get workOnRequest;
+
+  /// No description provided for @technicianAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'The technician was assigned'**
+  String get technicianAssigned;
+
+  /// No description provided for @requestSentBack.
+  ///
+  /// In en, this message translates to:
+  /// **'The request went back to the technician'**
+  String get requestSentBack;
+
+  /// No description provided for @requestClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The request was closed'**
+  String get requestClosed;
+
+  /// No description provided for @workResumed.
+  ///
+  /// In en, this message translates to:
+  /// **'The work was resumed'**
+  String get workResumed;
+
+  /// No description provided for @currentTechnician.
+  ///
+  /// In en, this message translates to:
+  /// **'Has the work now'**
+  String get currentTechnician;
+
+  /// No description provided for @openRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Open requests'**
+  String get openRequests;
+
+  /// No description provided for @noTechniciansForRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'No active technician in this department at this site'**
+  String get noTechniciansForRequest;
+
+  /// No description provided for @staysOnHoldNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The work stays on hold with the new technician until it is resumed.'**
+  String get staysOnHoldNotice;
+
+  /// No description provided for @technicianUnavailableNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The technician is no longer available. Assign another one.'**
+  String get technicianUnavailableNotice;
+
+  /// No description provided for @requestsCardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign, follow up and close'**
+  String get requestsCardHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

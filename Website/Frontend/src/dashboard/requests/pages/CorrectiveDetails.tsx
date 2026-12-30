@@ -35,6 +35,7 @@ import BaseCard from "@/core/components/ui/cards/BaseCard";
 
 export default function CorrectiveDetails() {
   const { checkPermission } = usePermissions();
+  const canExecute = checkPermission("work_orders.execute");
   const { id } = useParams();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation("requests");
@@ -55,7 +56,6 @@ export default function CorrectiveDetails() {
     : false;
 
   const isCompletedOrLater = status ? [6, 8].includes(status) : false;
-  const imagesCorrective = status ? [1, 6, 8].includes(status) : false;
 
   const isOpenOrder = status ? [2].includes(status) : false;
 
@@ -82,9 +82,10 @@ export default function CorrectiveDetails() {
           <Icon as={LuArrowLeft} className="rtl-flip" size="xs" />
           {t("corrective.create.header.back_button")}
         </Button>
-        {isInProgressOrder && <CompeleteCorrective />}
+        {/* starting and finishing the work need work_orders.execute (as the server) */}
+        {isInProgressOrder && canExecute && <CompeleteCorrective />}
 
-        {isOpenOrder && (
+        {isOpenOrder && canExecute && (
           <Button
             mt={3}
             size="sm"
@@ -172,6 +173,9 @@ export default function CorrectiveDetails() {
           </BaseCard>
         }
 
+        {/* at every status (CC-36); shows nothing when the request has no pictures */}
+        <AfterImagesSection request={request} isLoading={isLoading} />
+
         {isCompletedOrLater && (
           <SLAPerformanceSection request={request} isLoading={isLoading} />
         )}
@@ -183,10 +187,6 @@ export default function CorrectiveDetails() {
         {isAssignedOrLater && <StatusHistorySection request={request} />}
 
         {isCompletedOrLater && request && <CompletionNotes request={request} />}
-
-        {imagesCorrective && (
-          <AfterImagesSection request={request} isLoading={isLoading} />
-        )}
 
         {/* V7 S3: one spare-parts panel (was SparePartsSection, requests only) */}
         {hasStartedOrLater && request && <WorkOrderPartsPanel workOrderId={request.id} workOrderStatus={request.status} />}

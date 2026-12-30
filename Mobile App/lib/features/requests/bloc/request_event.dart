@@ -51,10 +51,12 @@ class UploadRequestPhotoEvent extends RequestEvent {
 }
 
 class GetBuildingsEvent extends RequestEvent {
-  const GetBuildingsEvent();
+  final int? siteId;
+
+  const GetBuildingsEvent([this.siteId]);
 
   @override
-  List<Object?> get props => [];
+  List<Object?> get props => [siteId];
 }
 
 class GetFloorsEvent extends RequestEvent {
@@ -67,8 +69,10 @@ class GetFloorsEvent extends RequestEvent {
 }
 
 class GetDepartmentsEvent extends RequestEvent {
-  const GetDepartmentsEvent();
+  final int? siteId;
+
+  const GetDepartmentsEvent([this.siteId]);
 
   @override
-  List<Object?> get props => [];
+  List<Object?> get props => [siteId];
 }

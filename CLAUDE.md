@@ -14,8 +14,9 @@ Instructions for Claude Code sessions in this repository. The full agent rules a
 
 ## Always
 
-- **Who holds the work:** `docs/HANDOVER.md`. While its first table says Arafa with Codex, start nothing without Moez's word; when Moez is back, read section 11 first.
+- **Who holds the work:** `docs/HANDOVER.md`. Its first table says who. Read section 11 first.
 - **Where we are and what comes next:** `docs/STEPS.md`. Read it first; work on nothing that has no step there.
+- **What changed since the delivered code:** `docs/CHANGES-SINCE-HANDOVER.md`. A change people would notice gets its row in the same pull request; the file says how.
 - **Decisions:** `docs/v2/DECISIONS.md` is settled. Don't re-decide anything in it; ask the owner instead.
 - **Branches and merge order:** `docs/v2/BRANCHING.md`.
   - General changes go into `facility-version` first, then into `facility-industrial`. Bring one version at a time into `dev` to test it.

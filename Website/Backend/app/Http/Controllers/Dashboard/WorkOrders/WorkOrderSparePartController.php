@@ -108,6 +108,8 @@ class WorkOrderSparePartController extends Controller
         $this->authorizeSiteAccessFor($workOrder);
         app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
+        app(\App\Services\Industrial\WorkOrderPartService::class)->assertNotFromStock($work_order_spare_part);
+
         $data = $request->validated();
         $changes = ['asset_id' => $workOrder->asset_id];
         if (array_key_exists('part_name', $data)) {
@@ -144,6 +146,8 @@ class WorkOrderSparePartController extends Controller
 
         $this->authorizeSiteAccessFor($workOrder);
         app(WorkOrderExecution::class)->authorize(request(), $workOrder);
+
+        app(\App\Services\Industrial\WorkOrderPartService::class)->assertNotFromStock($work_order_spare_part);
 
         $work_order_spare_part->delete();
 

@@ -108,7 +108,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get not_found_exception => 'Not Found Exception exception';
 
   @override
-  String get cant_reach_exception => 'Can not reach exception';
+  String get cant_reach_exception =>
+      'No internet connection. Check it and try again.';
 
   @override
   String get conflict_exception => 'Conflict exception';
@@ -546,7 +547,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remark => 'Remarks';
 
   @override
-  String get enter_details => 'enter_details';
+  String get enter_details => 'Enter details';
 
   @override
   String get submit => 'Submit';
@@ -1541,6 +1542,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderSentForReview => 'The work is done and sent for review';
 
   @override
+  String get ppmDone => 'The PPM is done and closed';
+
+  @override
+  String get orderSavedOffline =>
+      'Saved on this phone. It will be sent when you are online.';
+
+  @override
+  String get offlineOpTask => 'Tick a task';
+
+  @override
+  String get offlineOpComplete => 'Finish the work';
+
+  @override
+  String get offlineOpHold => 'Put on hold';
+
+  @override
+  String get offlineOpMoreTime => 'Ask for more time';
+
+  @override
+  String get offlineOpStart => 'Start the work';
+
+  @override
+  String get offlineOpIncident => 'Incident report';
+
+  @override
+  String get offlineOpScan => 'Scan a QR code';
+
+  @override
   String get completeTasksFirst => 'Please complete the required tasks first';
 
   @override
@@ -1632,4 +1661,155 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get selectIncidentClassification => 'Please select the classification';
+
+  @override
+  String get reportPriorityDistribution => 'Priority distribution';
+
+  @override
+  String get reportResolutionTime => 'Resolution time';
+
+  @override
+  String get reportDepartmentPerformance => 'Department performance';
+
+  @override
+  String get reportTopTechnicians => 'Top technicians';
+
+  @override
+  String get reportTotalRequests => 'Total requests';
+
+  @override
+  String get reportAllDepartments => 'all departments';
+
+  @override
+  String get reportOfAllRequests => 'of all requests';
+
+  @override
+  String get reportSlaCompliance => 'SLA compliance';
+
+  @override
+  String get reportMaintenanceOnly => 'maintenance only';
+
+  @override
+  String reportDoneWithNoSla(String count) {
+    return '$count done with no SLA';
+  }
+
+  @override
+  String reportMinutes(String count) {
+    return '$count minutes';
+  }
+
+  @override
+  String reportAverageMinutes(String count) {
+    return 'Avg $count min';
+  }
+
+  @override
+  String get reportNoResolutionTime => 'No resolution data';
+
+  @override
+  String reportDoneCount(String count) {
+    return '$count done';
+  }
+
+  @override
+  String get reportRequestsShort => 'Req.';
+
+  @override
+  String get reportDoneShort => 'Done';
+
+  @override
+  String get reportPlanned => 'PPM';
+
+  @override
+  String get reportCorrective => 'CM';
+
+  @override
+  String hoursShort(String hours) {
+    return '${hours}h';
+  }
+
+  @override
+  String daysShort(String days) {
+    return '${days}d';
+  }
+
+  @override
+  String get technicianAvailable => 'Available';
+
+  @override
+  String get technicianOffDuty => 'Off duty';
+
+  @override
+  String get noAssetsInCategory => 'No assets in this category';
+
+  @override
+  String get selectSite => 'Select Site';
+
+  @override
+  String get selectSiteMessage => 'Please select a site';
+
+  @override
+  String get assignTechnician => 'Assign technician';
+
+  @override
+  String get changeTechnician => 'Change technician';
+
+  @override
+  String get assignAnotherTechnician => 'Assign to another technician';
+
+  @override
+  String get sendBackSameTechnician => 'Send back to the same technician';
+
+  @override
+  String get sendBack => 'Send back';
+
+  @override
+  String get sendBackHint => 'What is left to do';
+
+  @override
+  String get approveAndClose => 'Approve and close';
+
+  @override
+  String get approveAndCloseQuestion =>
+      'The work is done as it should be? A closed request cannot be opened again.';
+
+  @override
+  String get resumeWork => 'Resume work';
+
+  @override
+  String get workOnRequest => 'Do the work';
+
+  @override
+  String get technicianAssigned => 'The technician was assigned';
+
+  @override
+  String get requestSentBack => 'The request went back to the technician';
+
+  @override
+  String get requestClosed => 'The request was closed';
+
+  @override
+  String get workResumed => 'The work was resumed';
+
+  @override
+  String get currentTechnician => 'Has the work now';
+
+  @override
+  String get openRequests => 'Open requests';
+
+  @override
+  String get noTechniciansForRequest =>
+      'No active technician in this department at this site';
+
+  @override
+  String get staysOnHoldNotice =>
+      'The work stays on hold with the new technician until it is resumed.';
+
+  @override
+  String get technicianUnavailableNotice =>
+      'The technician is no longer available. Assign another one.';
+
+  @override
+  String get requestsCardHint => 'Assign, follow up and close';
 }

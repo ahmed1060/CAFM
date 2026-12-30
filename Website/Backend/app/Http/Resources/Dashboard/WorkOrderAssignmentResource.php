@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Dashboard;
 
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -21,8 +22,8 @@ class WorkOrderAssignmentResource extends JsonResource
             'on_hold_comments' => $this->on_hold_comments,
             'assignedToUser' => UserResource::make($this->whenLoaded('assignedToUser')),
             'assignedByUser' => UserResource::make($this->whenLoaded('assignedByUser')),
-            'created_at' => $this->created_at?->toDateTimeString(),
-            'updated_at' => $this->updated_at?->toDateTimeString(),
+            'created_at' => ApiTime::of($this->created_at),
+            'updated_at' => ApiTime::of($this->updated_at),
         ];
     }
 }

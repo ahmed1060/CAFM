@@ -1,7 +1,7 @@
 // V7 / CAFM Industrial (S3): spare parts on a work order, corrective or PPM.
 //   GET  /api/v1/work-orders/{id}/parts
 //   POST /api/v1/work-orders/{id}/parts          request a part, or record one already fitted
-//   POST /api/v1/work-order-parts/{id}/{action}  approve | reject | issue | use | cancel
+//   POST /api/v1/work-order-parts/{id}/{action}  approve | reject | issue | use | cancel | return
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Axios from "@/core/api/API";
 
@@ -14,7 +14,7 @@ export const PART_STATUS = {
   CANCELLED: 6,
 } as const;
 
-export type PartAction = "approve" | "reject" | "issue" | "use" | "cancel";
+export type PartAction = "approve" | "reject" | "issue" | "use" | "cancel" | "return";
 
 type Person = { id: number; name: string } | null;
 
@@ -28,6 +28,11 @@ export interface WorkOrderPart {
   quantity: number;
   unit: string;
   quantity_used: number | null;
+  /** What came back to the shelf; null = nobody confirmed yet. */
+  quantity_returned: number | null;
+  returnable: number;
+  /** The warehouse next to a part still waiting; null for a Facility part. `enough` null = never counted. */
+  stock: { quantity_on_hand: number | null; available: number | null; location: string | null; enough: boolean | null } | null;
   status: number;
   status_label: string;
   reason: string | null;
@@ -74,6 +79,10 @@ function useInvalidate(workOrderId: string | number) {
     queryClient.invalidateQueries({ queryKey: key(workOrderId) });
     // The old readers (PPM list filter, corrective details, asset log) show parts too.
     queryClient.invalidateQueries({ queryKey: ["work-order-spare-parts"] });
+    // Approving, issuing and returning change the stock.
+    for (const stock of ["parts-catalog", "machine-spare-parts", "work-order-part-options", "part-movements", "warehouse-requests"]) {
+      queryClient.invalidateQueries({ queryKey: [stock] });
+    }
   };
 }
 

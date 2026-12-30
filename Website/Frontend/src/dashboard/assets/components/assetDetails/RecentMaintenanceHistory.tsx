@@ -1,3 +1,4 @@
+import { useEnumLabel } from "@/core/hooks/useEnumLabels";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import {
   Badge,
@@ -21,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { VirtualizedList } from "@/core/utils/VirtualizedList";
 import { keyboardClick } from "@/core/utils/a11y";
+import { formatDateTime } from "@/core/utils/dateTime";
 
 export default function RecentMaintenanceHistory({
   history,
@@ -28,6 +30,7 @@ export default function RecentMaintenanceHistory({
   history: RecentMaintenanceHistoryType[];
 }) {
   const { t } = useTranslation("assets");
+  const enumLabel = useEnumLabel();
   const navigate = useNavigate();
 
   const handleCardClick = (item: RecentMaintenanceHistoryType) => {
@@ -78,10 +81,10 @@ export default function RecentMaintenanceHistory({
                     <LuCalendar />
                   </Icon>
                   <Text fontSize="sm" fontWeight="medium">
-                    {h.created_at}
+                    <bdi dir="ltr">{formatDateTime(h.created_at)}</bdi>
                   </Text>
-                  <Badge colorPalette="green">{h.status_label}</Badge>
-                  <Badge colorPalette="blue">{h.work_order_type_label}</Badge>
+                  <Badge colorPalette="green">{enumLabel("work_order_status", h.status, h.status_label)}</Badge>
+                  <Badge colorPalette="blue">{h.work_order_type === 1 ? "PPM" : t("details.history_corrective")}</Badge>
                 </HStack>
                 <HStack>
                   <Icon color="gray.500">
@@ -169,7 +172,7 @@ export default function RecentMaintenanceHistory({
                                   <LuClock />
                                 </Icon>
                                 <Text fontSize="xs" color="gray.500">
-                                  {spare.date_added}
+                                  <bdi dir="ltr">{formatDateTime(spare.date_added)}</bdi>
                                 </Text>
                               </HStack>
                             </VStack>

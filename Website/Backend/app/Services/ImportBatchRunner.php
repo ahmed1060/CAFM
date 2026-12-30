@@ -49,7 +49,7 @@ class ImportBatchRunner
             Gate::forUser($actor)->authorize($permission);
         }
         if ($batch->type === ImportBatchType::MAINTENANCE_TASKS) {
-            $options['allow_task_group_creation'] = $actor->isSuperAdmin();
+            $options['allow_task_group_creation'] = $actor->can(PermissionEnum::SETTINGS_MANAGE_TASK_GROUPS);
         }
 
         if (! $actor->isSuperAdmin() && ! isset($options['site_id']) && in_array($batch->type, [

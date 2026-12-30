@@ -18,6 +18,7 @@ import {
   useRemoveMachinePart,
   useUpdateMachinePart,
 } from "./spareParts.hooks";
+import { needsReason } from "./stockChange";
 
 const PER_PAGE = 25;
 
@@ -33,6 +34,7 @@ type Draft = {
   is_critical: boolean;
   quantity_on_hand: string;
   min_stock: string;
+  stock_reason: string;
   note: string;
 };
 
@@ -48,6 +50,7 @@ const emptyDraft: Draft = {
   is_critical: false,
   quantity_on_hand: "",
   min_stock: "",
+  stock_reason: "",
   note: "",
 };
 
@@ -67,6 +70,7 @@ function draftOf(part: MachinePart): Draft {
     is_critical: part.is_critical,
     quantity_on_hand: text(part.stock.quantity_on_hand),
     min_stock: text(part.stock.min_stock),
+    stock_reason: "",
     note: text(part.note),
   };
 }
@@ -77,8 +81,16 @@ export function StockText({ stock }: { stock: MachinePart["stock"] }) {
   return (
     <HStack gap={1} flexWrap="wrap">
       <Text fontSize="sm" whiteSpace="nowrap">
-        {known(stock.quantity_on_hand)} / {known(stock.min_stock)}
+        {stock.quantity_on_hand === null && stock.min_stock === null
+          ? t("spare_parts.unknown")
+          : <>{known(stock.quantity_on_hand)} / {known(stock.min_stock)}</>}
       </Text>
+      {!!stock.reserved && stock.available !== null && (
+        <Text fontSize="xs" color={stock.available < 0 ? "red.600" : "gray.600"} whiteSpace="nowrap">
+          {t("warehouse.available_of", { available: Math.max(0, stock.available), reserved: stock.reserved })}
+        </Text>
+      )}
+      {stock.location && <Text fontSize="xs" color="gray.500">{t("warehouse.on_shelf", { location: stock.location })}</Text>}
       {stock.below_min && <Badge colorPalette="red">{t("spare_parts.below_min")}</Badge>}
       {stock.is_test_data && <Badge colorPalette="gray">{t("spare_parts.test_data")}</Badge>}
     </HStack>
@@ -107,8 +119,11 @@ export default function MachineSparePartsCard({ assetId, isIndustrial }: { asset
 
   const { data, isLoading } = useGetMachineParts(assetId, { search, page, per_page: PER_PAGE }, isIndustrial);
   const parts = useMemo(() => data?.data?.data ?? [], [data]);
-  const total = data?.data?.pagination?.total ?? parts.length;
+  const total = data?.data?.meta?.total ?? parts.length;
   const canManage = !!data?.data?.meta?.can_manage;
+  const canDelete = !!data?.data?.meta?.can_delete;
+  // The number on the shelf is changed only by who counts it (warehouse.count).
+  const canCount = !!data?.data?.meta?.can_count;
 
   const addPart = useAddMachinePart(assetId);
   const updatePart = useUpdateMachinePart();
@@ -116,6 +131,9 @@ export default function MachineSparePartsCard({ assetId, isIndustrial }: { asset
 
   const [editing, setEditing] = useState<number | "new" | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
+  // The stock as it was when the form opened: an unchanged number is not sent, because parts may be
+  // issued while the form is open.
+  const [shown, setShown] = useState<MachinePart["stock"] | null>(null);
 
   if (!isIndustrial) return null;
 
@@ -126,10 +144,12 @@ export default function MachineSparePartsCard({ assetId, isIndustrial }: { asset
   };
   const startNew = () => {
     setDraft(emptyDraft);
+    setShown(null);
     setEditing("new");
   };
   const startEdit = (part: MachinePart) => {
     setDraft(draftOf(part));
+    setShown(part.stock);
     setEditing(part.id);
   };
 
@@ -142,11 +162,14 @@ export default function MachineSparePartsCard({ assetId, isIndustrial }: { asset
     unit: orNull(draft.unit),
     is_critical: draft.is_critical,
     note: orNull(draft.note),
-    quantity_on_hand: numberOrNull(draft.quantity_on_hand),
+    ...(shown && numberOrNull(draft.quantity_on_hand) === shown.quantity_on_hand
+      ? {}
+      : { quantity_on_hand: numberOrNull(draft.quantity_on_hand), stock_reason: orNull(draft.stock_reason) }),
     min_stock: numberOrNull(draft.min_stock),
   });
 
-  const valid = editing !== "new" || draft.part_number.trim() !== "";
+  const reasonNeeded = !!shown && needsReason(shown, draft.quantity_on_hand);
+  const valid = (editing !== "new" || draft.part_number.trim() !== "") && (!reasonNeeded || draft.stock_reason.trim() !== "");
   const save = () => {
     if (!valid || editing === null) return;
     if (editing === "new") {
@@ -179,7 +202,7 @@ export default function MachineSparePartsCard({ assetId, isIndustrial }: { asset
           <Heading size="md">
             <HStack gap={2}><LuWrench /> {t("spare_parts.machine_title", { count: total })}</HStack>
           </Heading>
-          <HStack gap={2}>
+          <HStack gap={2} flexWrap="wrap">
             {(total > 0 || search !== "") && (
               <Input size="sm" w="220px" placeholder={t("spare_parts.search_machine_hint")} value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)} />
@@ -210,8 +233,9 @@ export default function MachineSparePartsCard({ assetId, isIndustrial }: { asset
               {field("unit", t("spare_parts.unit"))}
             </HStack>
             <HStack gap={2} flexWrap="wrap" alignItems="end">
-              {field("quantity_on_hand", t("spare_parts.on_hand"), { type: "number" })}
+              {field("quantity_on_hand", t("spare_parts.on_hand"), { type: "number", disabled: !canCount })}
               {field("min_stock", t("spare_parts.min_stock"), { type: "number" })}
+              {reasonNeeded && field("stock_reason", `${t("warehouse.why_changed")} *`, { box: { minW: "200px" } })}
               {field("note", t("spare_parts.note"), { box: { minW: "240px", flex: "2" } })}
             </HStack>
             <Text fontSize="xs" color="gray.500">{t("spare_parts.empty_is_unknown")}</Text>
@@ -251,11 +275,13 @@ export default function MachineSparePartsCard({ assetId, isIndustrial }: { asset
                       <Button size="xs" variant="ghost" aria-label={t("spare_parts.edit")} onClick={() => startEdit(part)}>
                         <LuPencil />
                       </Button>
-                      <Button size="xs" variant="ghost" colorPalette="red" aria-label={t("spare_parts.remove")}
-                        loading={removePart.isPending && removePart.variables === part.id}
-                        onClick={() => { if (window.confirm(t("spare_parts.remove_confirm"))) removePart.mutate(part.id); }}>
-                        <LuTrash2 />
-                      </Button>
+                      {canDelete && (
+                        <Button size="xs" variant="ghost" colorPalette="red" aria-label={t("spare_parts.remove")}
+                          loading={removePart.isPending && removePart.variables === part.id}
+                          onClick={() => { if (window.confirm(t("spare_parts.remove_confirm"))) removePart.mutate(part.id); }}>
+                          <LuTrash2 />
+                        </Button>
+                      )}
                     </HStack>
                   )}
                 </HStack>

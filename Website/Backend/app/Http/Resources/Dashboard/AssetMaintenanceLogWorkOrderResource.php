@@ -4,6 +4,7 @@ namespace App\Http\Resources\Dashboard;
 
 use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -47,7 +48,7 @@ class AssetMaintenanceLogWorkOrderResource extends JsonResource
                     'quantity' => $row->legacyQuantity(),
                     'po_number' => $row->po_number,
                     'status' => $row->status,
-                    'date_added' => $row->created_at?->toDateTimeString(),
+                    'date_added' => ApiTime::of($row->created_at),
                 ])
             ),
         ];

@@ -44,6 +44,7 @@ class WorkPermitController extends Controller implements WritesListExport
         private QueuedImportService $queuedImportService
     ) {
         $this->middleware('permission:'.PermissionEnum::WORK_PERMITS_VIEW_LIST)->only(['index', 'stats', 'export']);
+        $this->middleware('permission:'.PermissionEnum::WORK_PERMITS_EXPORT)->only('export');
         $this->middleware('permission:'.PermissionEnum::WORK_PERMITS_VIEW_DETAILS)->only(['show']);
         $this->middleware('permission:'.PermissionEnum::WORK_PERMITS_CREATE)->only(['store']);
         $this->middleware('permission:'.PermissionEnum::WORK_PERMITS_EDIT)->only(['update']);
@@ -402,7 +403,7 @@ class WorkPermitController extends Controller implements WritesListExport
             ->pluck('total', 'category')
             ->toArray();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total_checklists' => $totalChecklists,
             'mandatory' => $mandatoryCount,
             'total_tasks' => $totalTasks,

@@ -72,10 +72,10 @@ Route::get('media/file', [MediaFileController::class, 'show'])
 Route::middleware(['auth:sanctum', 'license'])->prefix('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/2fa/send', [AuthController::class, 'sendTwoFactorCode']);
-    Route::post('/2fa/verify', [AuthController::class, 'verifyTwoFactorCode'])->middleware('mobile.access');
+    Route::post('/2fa/verify', [AuthController::class, 'verifyTwoFactorCode'])->middleware('platform.access');
 });
 
-Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'mobile.access'])->group(function () {
+Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'platform.access'])->group(function () {
 
     // Auth routes
     Route::prefix('auth')->group(function () {
@@ -102,7 +102,7 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'mobile.access'])-
 });
 
 // Main dashboard API routes require auth + current site access.
-Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'mobile.access', 'current.site'])->group(function () {
+Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'platform.access', 'current.site'])->group(function () {
 
     Route::get('reports/dashboard', HomeDashboardController::class);
     Route::get('reports/dashboard/cards/{card_key}/details', DashboardCardDetailsController::class);
@@ -190,6 +190,7 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'mobile.access', '
     Route::post('users/{id}/assign-departments', [UserController::class, 'assignDepartments']);
     Route::delete('users/{userId}/sites/{siteId}', [UserController::class, 'removeSite']);
     Route::patch('users/{user}/status', [UserController::class, 'updateStatus']);
+    Route::post('users/{user}/unlock-sign-in', [UserController::class, 'unlockSignIn']);
 
     // Role ↔ permission catalogue (super admin via Gate::before; others need explicit grants)
     Route::get('roles', [RolePermissionController::class, 'roles']);
@@ -346,6 +347,7 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'mobile.access', '
     foreach (['approve', 'reject', 'issue', 'use', 'cancel'] as $partAction) {
         Route::post("work-order-parts/{id}/{$partAction}", [\App\Http\Controllers\Dashboard\WorkOrders\WorkOrderPartController::class, $partAction]);
     }
+    Route::post('work-order-parts/{id}/return', [\App\Http\Controllers\Dashboard\WorkOrders\WorkOrderPartController::class, 'giveBack']);
     // V7 parts catalog (owner, Dec 23): Industrial machines' parts lists, the company catalog, stock and suppliers
     Route::get('work-orders/{id}/part-options', [\App\Http\Controllers\Dashboard\WorkOrders\WorkOrderPartController::class, 'options']);
     Route::get('assets/{id}/spare-parts', [\App\Http\Controllers\Dashboard\SpareParts\MachineSparePartController::class, 'index']);
@@ -357,6 +359,12 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'mobile.access', '
     Route::post('parts-catalog/import', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'import']);
     Route::post('parts-catalog/import/sheets', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'sheets']);
     Route::put('parts-catalog/{id}/stock', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'stock']);
+    Route::post('parts-catalog/{id}/receive', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'receive']);
+    Route::get('parts-catalog/{id}/movements', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'movements']);
+    // Warehouse, part 2 (step 5.1): the page's sites, and what waits to be issued or returned
+    Route::get('warehouse/sites', [\App\Http\Controllers\Dashboard\SpareParts\WarehouseController::class, 'sites']);
+    Route::get('warehouse/requests', [\App\Http\Controllers\Dashboard\SpareParts\WarehouseController::class, 'requests']);
+    Route::get('warehouse/reorder/export', [\App\Http\Controllers\Dashboard\SpareParts\WarehouseController::class, 'exportReorder']);
     Route::post('parts-catalog/{id}/suppliers', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'saveSupplier']);
     Route::delete('parts-catalog/{id}/suppliers/{supplierId}', [\App\Http\Controllers\Dashboard\SpareParts\SparePartCatalogController::class, 'removeSupplier']);
 

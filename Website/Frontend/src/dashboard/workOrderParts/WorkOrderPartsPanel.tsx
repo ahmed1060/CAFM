@@ -6,6 +6,7 @@
 // parts list only (part-options, searched on the server); a Facility work order keeps the
 // free-text form. A picked part brings its own unit, even one that isn't in the list; only a part
 // with no unit lets the user choose one.
+import { formatDateTime } from "@/core/utils/dateTime";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { usePermissions } from "@/core/hooks/usePermissions";
@@ -22,6 +23,7 @@ import {
   useMoveWorkOrderPart,
 } from "./workOrderParts.hooks";
 import { pickerNotice, unitForPickedPart } from "./partsPicker";
+import StockBadge from "@/dashboard/spareParts/StockBadge";
 import { type MachinePart, UNITS, partLabel, useGetWorkOrderPartOptions } from "@/dashboard/spareParts/spareParts.hooks";
 
 const CLOSED = 8; // WorkOrderStatusEnum::CLOSED
@@ -46,7 +48,9 @@ const ASKS: Partial<Record<PartAction, { field: string; required: boolean }>> = 
   reject: { field: "note", required: true },
   issue: { field: "po_number", required: false },
   use: { field: "quantity_used", required: false },
+  return: { field: "quantity", required: true },
 };
+const NUMBERS = ["quantity_used", "quantity"];
 
 interface Props {
   workOrderId: string | number;
@@ -70,11 +74,11 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
     const id = setTimeout(() => setPartSearch(partSearchInput.trim()), 350);
     return () => clearTimeout(id);
   }, [partSearchInput]);
-  const { data: optionsData } = useGetWorkOrderPartOptions(workOrderId, { search: partSearch });
+  const { data: optionsData } = useGetWorkOrderPartOptions(workOrderId, { search: partSearch }, !!canAdd);
   const industrial = !!optionsData?.data?.meta?.industrial;
   const hasMachine = !!optionsData?.data?.meta?.has_machine;
   const matches = optionsData?.data?.data ?? [];
-  const moreMatches = Math.max(0, (optionsData?.data?.pagination?.total ?? matches.length) - matches.length);
+  const moreMatches = Math.max(0, (optionsData?.data?.meta?.total ?? matches.length) - matches.length);
 
   const [mode, setMode] = useState<Mode>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
@@ -115,7 +119,9 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
 
   const press = (part: WorkOrderPart, action: PartAction) => {
     if (ASKS[action]) {
-      const start = action === "use" ? String(part.quantity) : action === "issue" ? part.po_number ?? "" : "";
+      const start = action === "use" ? String(part.quantity)
+        : action === "return" ? String(part.returnable)
+        : action === "issue" ? part.po_number ?? "" : "";
       setPending({ id: part.id, action, value: start });
       return;
     }
@@ -127,7 +133,7 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
     const value = pending.value.trim();
     if (ask.required && value === "") return;
     const payload: Record<string, unknown> = {};
-    if (value !== "") payload[ask.field] = ask.field === "quantity_used" ? Number(value) : value;
+    if (value !== "") payload[ask.field] = NUMBERS.includes(ask.field) ? Number(value) : value;
     movePart.mutate({ id: pending.id, action: pending.action, data: payload }, { onSuccess: () => setPending(null) });
   };
 
@@ -138,10 +144,10 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
       : part.status === PART_STATUS.APPROVED || part.status === PART_STATUS.REJECTED ? [part.approved_by, part.approved_at]
       : [part.requested_by, part.requested_at ?? part.created_at];
     const [person, at] = step as [WorkOrderPart["used_by"], string | null];
-    return [person?.name, at ? new Date(at).toLocaleDateString() : null].filter(Boolean).join(" · ");
+    return [person?.name, at ? formatDateTime(at, "YYYY-MM-DD") : null].filter(Boolean).join(" · ");
   };
 
-  const actions: PartAction[] = ["approve", "reject", "issue", "use", "cancel"];
+  const actions: PartAction[] = ["approve", "reject", "issue", "use", "cancel", "return"];
 
   return (
     <BaseCard w="full">
@@ -149,7 +155,7 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
         <HStack justify="space-between" flexWrap="wrap" gap={2}>
           <Heading size="md">{t("industrial.parts.title", { count: parts.length })}</Heading>
           {canAdd && !mode && (!industrial || machineParts.length > 0) && (
-            <HStack gap={2}>
+            <HStack gap={2} flexWrap="wrap">
               <Button size="sm" colorPalette="brand" onClick={() => setMode("request")}>
                 <LuPackage /> {t("industrial.parts.request")}
               </Button>
@@ -257,6 +263,10 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
                       {part.quantity_used !== null && part.quantity_used !== part.quantity && (
                         <Text fontSize="xs" color="gray.500">{t("industrial.parts.used_qty", { value: part.quantity_used })}</Text>
                       )}
+                      {part.quantity_returned !== null && (
+                        <Text fontSize="xs" color="gray.500">{t("warehouse.returned_qty", { value: part.quantity_returned })}</Text>
+                      )}
+                      <StockBadge stock={part.stock} />
                     </Table.Cell>
                     <Table.Cell>
                       <Badge colorPalette={STATUS_COLOR[part.status] ?? "gray"}>
@@ -268,7 +278,7 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
                       {pending?.id === part.id ? (
                         <HStack gap={1}>
                           <Input size="xs" minW="120px" autoFocus
-                            type={pending.action === "use" ? "number" : "text"}
+                            type={NUMBERS.includes(ASKS[pending.action]!.field) ? "number" : "text"}
                             placeholder={t(`industrial.parts.ask.${pending.action}`)}
                             value={pending.value} onChange={(e) => setPending({ ...pending, value: e.target.value })} />
                           <Button size="xs" colorPalette="brand" loading={movePart.isPending}
@@ -280,7 +290,7 @@ export default function WorkOrderPartsPanel({ workOrderId, workOrderStatus }: Pr
                       ) : (
                         <HStack gap={1} justify="end" flexWrap="wrap">
                           {actions.filter((a) => part.can?.[a]).map((a) => (
-                            <Button key={a} size="xs" variant={a === "reject" || a === "cancel" ? "outline" : "solid"}
+                            <Button key={a} size="xs" variant={a === "reject" || a === "cancel" || a === "return" ? "outline" : "solid"}
                               colorPalette={a === "reject" ? "red" : a === "cancel" ? "gray" : "brand"}
                               loading={movePart.isPending && movePart.variables?.id === part.id && movePart.variables?.action === a}
                               onClick={() => press(part, a)}>

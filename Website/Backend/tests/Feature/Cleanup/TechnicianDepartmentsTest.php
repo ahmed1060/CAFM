@@ -17,6 +17,7 @@ use App\Models\Department;
 use App\Models\Site;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Support\RolePermissions;
 use Carbon\Carbon;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -87,6 +88,21 @@ class TechnicianDepartmentsTest extends TestCase
         $this->assertNotNull($technician);
         $this->assertSame($this->expectedDepartments(), $technician['departments']);
         $this->assertArrayHasKey('specialty', $technician);
+    }
+
+    // CC-36: the pictures a request was raised with are on the app's assign page.
+    public function test_task_details_carry_the_pictures_of_the_request(): void
+    {
+        Sanctum::actingAs($this->supervisor);
+        $order = $this->makeOrder();
+        $this->assertSame([], $this->getJson("/api/v1/supervisor/task-details/{$order->id}")->assertOk()->json('task.media'));
+
+        $picture = $order->media()->create(['file_url' => 'uploads/leak.jpg', 'uploaded_by' => $this->supervisor->id]);
+
+        $media = $this->getJson("/api/v1/supervisor/task-details/{$order->id}")->assertOk()->json('task.media');
+        $this->assertCount(1, $media);
+        $this->assertSame($picture->id, $media[0]['id']);
+        $this->assertStringEndsWith('uploads/leak.jpg', $media[0]['file_url']);
     }
 
     public function test_supervisor_tasks_say_which_department_they_belong_to(): void
@@ -226,12 +242,13 @@ class TechnicianDepartmentsTest extends TestCase
     {
         Sanctum::actingAs($this->technician);
         $this->getJson('/api/v1/work-orders/my-assigned/stats')->assertOk()
-            ->assertJsonPath('can_report_incidents', false);
+            ->assertJsonPath('can_report_incidents', true);
 
-        $this->technician->givePermissionTo(PermissionEnum::INCIDENTS_CREATE);
+        // IC-21: every role can, until the permission is taken from it.
+        RolePermissions::revoke(UserRoleEnum::TECHNICIAN, [PermissionEnum::INCIDENTS_CREATE]);
         Sanctum::actingAs($this->technician->fresh());
         $this->getJson('/api/v1/work-orders/my-assigned/stats')->assertOk()
-            ->assertJsonPath('can_report_incidents', true);
+            ->assertJsonPath('can_report_incidents', false);
     }
 
     private function sortById(array $departments): array

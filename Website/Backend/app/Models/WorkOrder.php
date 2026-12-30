@@ -789,12 +789,12 @@ class WorkOrder extends Model
             ];
         }
 
-        $totalMinutes = (int) $start->diffInMinutes($end);
+        $totalMinutes = (int) $start->diffInMinutes($end, true);
 
         $storedFrozen = (int) ($this->sla_frozen_minutes ?? 0);
         $currentHoldFrozen = 0;
         if ($this->on_hold_started_at) {
-            $currentHoldFrozen = (int) $this->on_hold_started_at->diffInMinutes($end);
+            $currentHoldFrozen = (int) $this->on_hold_started_at->diffInMinutes($end, true);
         }
 
         $frozen = max(0, $storedFrozen + $currentHoldFrozen);
@@ -823,22 +823,22 @@ class WorkOrder extends Model
 
         $responseExpected = null;
         if ($createdAt && $this->target_response_at) {
-            $responseExpected = max(0, (int) $createdAt->diffInMinutes($this->target_response_at) - $frozen);
+            $responseExpected = max(0, (int) $createdAt->diffInMinutes($this->target_response_at, true) - $frozen);
         }
         $responseActual = null;
         if ($createdAt && $this->responded_at) {
-            $responseActual = (int) $createdAt->diffInMinutes($this->responded_at);
+            $responseActual = (int) $createdAt->diffInMinutes($this->responded_at, true);
         }
         $responseVariance = ($responseExpected !== null && $responseActual !== null) ? ($responseActual - $responseExpected) : null;
 
         $resolutionExpected = null;
         if ($createdAt && $this->target_resolution_at) {
-            $resolutionExpected = max(0, (int) $createdAt->diffInMinutes($this->target_resolution_at) - $frozen);
+            $resolutionExpected = max(0, (int) $createdAt->diffInMinutes($this->target_resolution_at, true) - $frozen);
         }
         $resolutionActual = null;
         $resolutionEnd = $this->completed_at ?? $this->closed_at ?? null;
         if ($createdAt && $resolutionEnd) {
-            $resolutionActual = (int) $createdAt->diffInMinutes($resolutionEnd);
+            $resolutionActual = (int) $createdAt->diffInMinutes($resolutionEnd, true);
         }
         $resolutionVariance = ($resolutionExpected !== null && $resolutionActual !== null) ? ($resolutionActual - $resolutionExpected) : null;
 
