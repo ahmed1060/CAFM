@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Badge,
   Box,
@@ -10,6 +11,7 @@ import {
 import LoginForm from "../components/LoginForm";
 
 const LoginPage = () => {
+  const { t } = useTranslation("auth");
   return (
     <Container maxW="100%" minH="100vh" display="flex" px="0" bg="gray.50">
       {/* login form part */}
@@ -17,10 +19,10 @@ const LoginPage = () => {
         <Stack h="full" justify="center" maxW="md" mx="auto" gap={6}>
           <Stack gap={1}>
             <Heading size="xl" color="gray.800">
-              Welcome back
+              {t("login.title")}
             </Heading>
             <Text color="gray.600" fontSize="sm">
-              Please enter your credentials to access FacilityOS.
+              {t("login.description")}
             </Text>
           </Stack>
           <LoginForm />
@@ -57,15 +59,13 @@ const LoginPage = () => {
             py={1}
             bg="whiteAlpha.250"
           >
-            System Operational
+            {t("login.hero_badge")}
           </Badge>
           <Heading size="2xl" lineHeight="1.1">
-            Optimize Your Operations
+            {t("login.hero_title")}
           </Heading>
           <Text maxW="2xl" color="gray.200">
-            Smart facilities, managed better. Access your enterprise dashboard
-            to monitor energy efficiency, schedule maintenance, and oversee
-            asset health in real-time.
+            {t("login.hero_text")}
           </Text>
           <HStack pt={4} gap={{ md: 8, lg: 12 }}>
             <Box>
@@ -73,7 +73,7 @@ const LoginPage = () => {
                 99.9%
               </Text>
               <Text fontSize="xs" color="whiteAlpha.800">
-                Uptime
+                {t("login.uptime")}
               </Text>
             </Box>
             <Box>
@@ -81,7 +81,7 @@ const LoginPage = () => {
                 2.4k
               </Text>
               <Text fontSize="xs" color="whiteAlpha.800">
-                Assets
+                {t("login.assets")}
               </Text>
             </Box>
             <Box>
@@ -89,7 +89,7 @@ const LoginPage = () => {
                 15+
               </Text>
               <Text fontSize="xs" color="whiteAlpha.800">
-                Locations
+                {t("login.locations")}
               </Text>
             </Box>
           </HStack>

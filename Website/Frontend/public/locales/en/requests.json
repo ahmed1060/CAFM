@@ -82,7 +82,11 @@
       "empty_state": {
         "title": "No Technicians Found",
         "description": "Try adjusting your search or filters to find a technician."
-      }
+      },
+      "selected": "Selected For Assignment",
+      "active_work_orders": "Active Work Orders",
+      "completion_rate": "Completion Rate",
+      "available": "Available"
     },
     "create": {
       "header": {
@@ -225,7 +229,25 @@
         "change_technician": "Change Technician",
         "start_implement": "Start Implement",
         "complete_order": "Complete Order"
-      }
+      },
+      "click_to_preview": "Click to preview",
+      "by": "By:",
+      "reason_label": "Reason:"
+    },
+    "complete": {
+      "photo_required": "Please add at least one photo",
+      "note_placeholder": "Add your note here...",
+      "uploading": "Photos uploading...",
+      "note_required": "Note is required",
+      "photos": "Add Photos",
+      "note": "Add Note"
+    },
+    "reassign_same": {
+      "placeholder": "e.g., Please also check and fix adjacent toilet flush mechanism",
+      "title": "Re-assign to Same Technician",
+      "confirm": "Confirm Re-Assignment",
+      "reason": "Reason / Remark",
+      "description": "Work order: {{number}}"
     }
   }
 }

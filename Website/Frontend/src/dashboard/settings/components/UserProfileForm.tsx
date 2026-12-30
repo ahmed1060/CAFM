@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseField from "@/core/components/ui/form/BaseField";
 import { Button, HStack, Input, VStack } from "@chakra-ui/react";
@@ -7,6 +8,7 @@ import { useEffect, useRef } from "react";
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
 import { useUpdateProfileMutation } from "@/dashboard/auth/hooks/auth.hooks";
 export default function UserProfileForm() {
+  const { t } = useTranslation("settings");
   interface UserProfileFormInputs {
     userName: string;
     userEmail: string;
@@ -53,7 +55,7 @@ export default function UserProfileForm() {
       title={
         <HStack>
           <LuUser />
-          User Profile
+          {t("profile.title")}
         </HStack>
       }
       borderRadius="xl"
@@ -62,7 +64,7 @@ export default function UserProfileForm() {
         <VStack pt="4">
           <HStack w="100%" gap="5">
             <BaseField
-              label="Name"
+              label={t("profile.name")}
               error={errors.userName?.message}
               invalid={!!errors.userName?.message}
             >
@@ -70,7 +72,7 @@ export default function UserProfileForm() {
                 name="userName"
                 control={control}
                 rules={{
-                  required: "Name is required",
+                  required: t("translation:form.required"),
                 }}
                 render={({ field }) => (
                   <Input
@@ -83,7 +85,7 @@ export default function UserProfileForm() {
               />
             </BaseField>
             <BaseField
-              label="Email"
+              label={t("profile.email")}
               error={errors.userEmail?.message}
               invalid={!!errors.userEmail?.message}
             >
@@ -91,7 +93,7 @@ export default function UserProfileForm() {
                 name="userEmail"
                 control={control}
                 rules={{
-                  required: "Email is required",
+                  required: t("translation:form.required"),
                 }}
                 render={({ field }) => (
                   <Input
@@ -107,7 +109,7 @@ export default function UserProfileForm() {
 
           <HStack w="100%" gap="5" justifyContent="end">
             <BaseField
-              label="Phone"
+              label={t("profile.phone")}
               error={errors.userPhone?.message}
               invalid={!!errors.userPhone?.message}
             >
@@ -115,7 +117,7 @@ export default function UserProfileForm() {
                 name="userPhone"
                 control={control}
                 rules={{
-                  required: "Phone is required",
+                  required: t("translation:form.required"),
                 }}
                 render={({ field }) => (
                   <Input
@@ -136,7 +138,7 @@ export default function UserProfileForm() {
               mt="2"
               loading={isUpdating}
             >
-              Save Profile
+              {t("profile.save")}
             </Button>
           </HStack>
         </VStack>

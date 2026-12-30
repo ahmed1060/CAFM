@@ -92,7 +92,7 @@ export default function NotFound() {
               transition="all 0.2s"
             >
               <HStack gap={2}>
-                <LuArrowLeft />
+                <LuArrowLeft className="rtl-flip" />
                 <Text>{t("notfound.go_home")}</Text>
               </HStack>
             </Button>

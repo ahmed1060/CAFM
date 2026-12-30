@@ -144,7 +144,7 @@ export default function BaseSelector({
                     {item}
                   </Text>
                   <IconButton
-                    aria-label="Remove item"
+                    aria-label={t("form.remove_item")}
                     variant="ghost"
                     size="xs"
                     colorPalette={colorPalette}

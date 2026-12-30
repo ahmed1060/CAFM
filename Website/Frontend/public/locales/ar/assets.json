@@ -17,7 +17,10 @@
   },
   "actions": {
     "import": "استيراد الأصول",
-    "export": "تصدير CSV"
+    "export": "تصدير CSV",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "uploading": "جاري رفع الملفات..."
   },
   "overview": {
     "total_assets": "إجمالي الأصول",
@@ -111,7 +114,8 @@
       "error_count": "فشل في الإنشاء",
       "error_details": "تفاصيل الأخطاء",
       "done_button": "تم"
-    }
+    },
+    "edit_asset": "تعديل الأصل"
   },
   "details": {
     "back_to_assets": "العودة إلى الأصول",
@@ -166,7 +170,9 @@
       "instr2": "امسح رمز QR باستخدام كاميرا الهاتف المحمول",
       "instr3": "عرض تفاصيل الأصل على الهاتف المحمول"
     },
-    "back_to_asset": "العودة إلى الأصل"
+    "back_to_asset": "العودة إلى الأصل",
+    "click_to_preview": "اضغط للعرض",
+    "related_images": "الصور المرتبطة"
   },
   "edit_asset": "تعديل الأصل",
   "save_changes": "حفظ التغييرات",

@@ -38,7 +38,11 @@
     "import_checklists": "استيراد قوائم المراجعة",
     "import_plans": "استيراد الخطط",
     "import_permits": "استيراد التصاريح",
-    "import_users": "استيراد المستخدمين"
+    "import_users": "استيراد المستخدمين",
+    "delete": "حذف",
+    "edit_checklist": "تعديل قائمة الفحص",
+    "edit_plan": "تعديل الخطة",
+    "edit_permit": "تعديل التصريح"
   },
   "lists": {
     "assets_list": "قائمة الأصول",
@@ -59,5 +63,15 @@
     "delete_user": "حذف المستخدم",
     "delete_user_desc": "لا يمكن التراجع عن هذا الإجراء.",
     "confirm_delete_msg": "هل أنت متأكد أنك تريد حذف"
+  },
+  "add_user": {
+    "actions": {
+      "create": "إنشاء المستخدم"
+    }
+  },
+  "edit_user": {
+    "actions": {
+      "update": "تحديث المستخدم"
+    }
   }
 }

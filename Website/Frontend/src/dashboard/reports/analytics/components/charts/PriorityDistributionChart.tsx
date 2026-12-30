@@ -11,9 +11,9 @@ interface PriorityDistributionChartProps {
 }
 
 const PRIORITY_COLORS: Record<number, string> = {
-  1: "yellow.solid",
+  1: "red.solid",
   2: "orange.solid",
-  3: "red.solid",
+  3: "yellow.solid",
   4: "green.solid",
 };
 
@@ -24,11 +24,11 @@ export default function PriorityDistributionChart({
   const chartData = useMemo(
     () =>
       priorityDistribution?.map((item) => ({
-        name: item.label,
+        name: t(`enums.sla_priority.${item.priority}`, { defaultValue: item.label }),
         value: item.percent,
         color: PRIORITY_COLORS[item.priority] ?? "gray.solid",
       })) ?? [],
-    [priorityDistribution],
+    [priorityDistribution, t],
   );
   const chart = useChart({ data: chartData });
 

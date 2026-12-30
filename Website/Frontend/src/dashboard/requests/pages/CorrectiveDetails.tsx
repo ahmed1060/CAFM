@@ -78,7 +78,7 @@ export default function CorrectiveDetails() {
           mt={3}
           onClick={() => navigate("/corrective-requests")}
           variant="plain">
-          <Icon as={LuArrowLeft} size="xs" />
+          <Icon as={LuArrowLeft} className="rtl-flip" size="xs" />
           {t("corrective.create.header.back_button")}
         </Button>
         {isInProgressOrder && <CompeleteCorrective />}
@@ -129,7 +129,7 @@ export default function CorrectiveDetails() {
                   flex="1 0 auto"
                   variant="outline"
                   onClick={() => navigate("re-assign")}>
-                  <Icon as={LuArrowRight} size="xs" />
+                  <Icon as={LuArrowRight} className="rtl-flip" size="xs" />
                   {t("corrective.details.actions.reassign")}
                 </Button>
                 <Button
@@ -137,7 +137,7 @@ export default function CorrectiveDetails() {
                   flex="1 0 auto"
                   variant="outline"
                   onClick={() => navigate("assign")}>
-                  <Icon as={LuArrowRight} size="xs" />
+                  <Icon as={LuArrowRight} className="rtl-flip" size="xs" />
                   {t("corrective.details.actions.reassign_different")}
                 </Button>
               </>
@@ -151,7 +151,7 @@ export default function CorrectiveDetails() {
             {request.technician_unavailable
               ? t("corrective.assign.assign_button")
               : t("corrective.details.actions.change_technician")}
-            <Icon as={LuArrowRight} size="xs" />
+            <Icon as={LuArrowRight} className="rtl-flip" size="xs" />
           </Button>
         )}
         {/* corrective description */}

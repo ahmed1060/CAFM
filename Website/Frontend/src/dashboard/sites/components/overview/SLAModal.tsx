@@ -1,3 +1,4 @@
+import { message } from "@/core/lib/zodMessage";
 import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import BaseField from "@/core/components/ui/form/BaseField";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
@@ -20,20 +21,20 @@ import type { BaseSelectOptionsType } from "@/core/components/ui/form/BaseSelect
 import { slaPriorityOptions } from "../../utils/sites.constants";
 
 const slaSchema = z.object({
-  department_id: z.coerce.number().min(1, "Department is required"),
-  priority: z.coerce.number().min(1, "Priority is required"),
+  department_id: z.coerce.number().min(1, message("form.required")),
+  priority: z.coerce.number().min(1, message("form.required")),
   response_time_during_minutes: z.coerce
     .number()
-    .min(0, "Time must be positive"),
+    .min(0, message("form.not_negative")),
   resolution_time_during_minutes: z.coerce
     .number()
-    .min(0, "Time must be positive"),
+    .min(0, message("form.not_negative")),
   response_time_after_minutes: z.coerce
     .number()
-    .min(0, "Time must be positive"),
+    .min(0, message("form.not_negative")),
   resolution_time_after_minutes: z.coerce
     .number()
-    .min(0, "Time must be positive"),
+    .min(0, message("form.not_negative")),
 });
 
 type SLAFormValues = z.infer<typeof slaSchema>;

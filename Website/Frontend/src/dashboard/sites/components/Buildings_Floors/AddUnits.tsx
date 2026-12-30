@@ -68,7 +68,7 @@ export default function AddUnits() {
 
   const floorOptions = [
     {
-      label: "No Floor",
+      label: t("forms.unit.no_floor"),
       value: "",
     },
     ...((floorsResponse?.data?.data as any[])?.map((f) => ({

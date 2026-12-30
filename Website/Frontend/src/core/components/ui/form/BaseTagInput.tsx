@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   VStack,
   Input,
@@ -28,6 +29,7 @@ export default function BaseTagInput({
   error,
   colorPalette = "brand",
 }: BaseTagInputProps) {
+  const { t } = useTranslation();
   const [inputValue, setInputValue] = useState("");
 
   const addItem = () => {
@@ -81,7 +83,7 @@ export default function BaseTagInput({
                 {item}
               </Text>
               <IconButton
-                aria-label="Remove item"
+                aria-label={t("form.remove_item")}
                 variant="ghost"
                 size="xs"
                 colorPalette={colorPalette}

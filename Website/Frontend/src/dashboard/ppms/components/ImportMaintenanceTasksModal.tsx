@@ -128,10 +128,7 @@ export default function ImportMaintenanceTasksModal({
           onClick={handleDownloadTemplate}
           loading={isDownloading}>
           <Icon as={LuDownload} />
-          {/* {t("tasks.import_tasks.download_template", {
-            defaultValue: "Export Template",
-          })} */}
-          Tasks Template
+          {t("tasks.import_tasks.template_button")}
         </Button>
       )}
     </HStack>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Badge, Button, HStack, Text, VStack } from "@chakra-ui/react";
 import { LuPencil, LuTrash2 } from "react-icons/lu";
 
@@ -20,6 +21,7 @@ export default function TaskItem({
   onRemove,
   onEdit,
 }: TaskItemProps) {
+  const { t } = useTranslation("ppms");
   return (
     <HStack
       w="full"
@@ -41,7 +43,7 @@ export default function TaskItem({
               {groupName}
             </Badge>
           )}
-          {required && <Badge colorPalette="red">Required</Badge>}
+          {required && <Badge colorPalette="red">{t("tasks.required")}</Badge>}
         </HStack>
         {description && (
           <Text fontSize="sm" color="fg.muted">
@@ -54,7 +56,7 @@ export default function TaskItem({
         colorPalette="blue"
         variant="subtle"
         type="button"
-        aria-label="Edit task"
+        aria-label={t("tasks.edit_task")}
         onClick={onEdit}
       >
         <LuPencil />
@@ -65,7 +67,7 @@ export default function TaskItem({
         variant="subtle"
         type="button"
         onClick={onRemove}
-        aria-label="Remove task"
+        aria-label={t("tasks.remove_task")}
       >
         <LuTrash2 />
       </Button>
