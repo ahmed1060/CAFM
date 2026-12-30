@@ -53,6 +53,7 @@ called() { grep -qx -- "$1" "$calls"; }
 make_release() {
     mkdir -p "$CAFM_ROOT/releases/$1/Website/Backend/public" "$CAFM_ROOT/releases/$1/Website/Backend/storage"
     cp -r "$repo/deploy" "$CAFM_ROOT/releases/$1/deploy"
+    echo "${2:-facility}" > "$CAFM_ROOT/releases/$1/deploy/version"  # whichever version this repository is
     sleep 1  # distinct modification times for pruning
 }
 
@@ -135,7 +136,6 @@ rm -f "$work/no-sudo"
 #    change of version enters maintenance mode by itself, and the last live release of the other
 #    version is never pruned.
 shared="$CAFM_ROOT/shared"
-make_version() { make_release "$1"; echo "$2" > "$CAFM_ROOT/releases/$1/deploy/version"; }
 release_of() { bash "$CAFM_ROOT/releases/$1/deploy/release.sh" "$1"; }
 
 if compgen -G "$repo/Website/Backend/database/migrations/*production_lines*" > /dev/null; then
@@ -146,13 +146,13 @@ fi
 
 mv "$CAFM_ROOT/releases/r5/deploy/version" "$work/unused"    # a release older than the file: Facility
 : > "$calls"
-make_version i1 industrial
+make_release i1 industrial
 if release_of i1 > /dev/null 2>&1; then fail "an Industrial release went to a Facility server"; fi
 [ "$(live)" = r5 ] || fail "a refused release changed the live one"
 [ ! -s "$calls" ] || fail "a refused release ran something: $(cat "$calls")"
 
 echo industrial > "$shared/version"
-make_version f1 facility
+make_release f1 facility
 if release_of f1 > /dev/null 2>&1; then fail "a Facility release went to an Industrial server"; fi
 touch "$work/pending"
 : > "$calls"
@@ -161,11 +161,11 @@ release_of i1 > /dev/null
 order="$(grep -nE 'backup-taken|down --retry=60|migrate --force --isolated| up$' "$calls" | cut -d: -f2- | tr '\n' '|')"
 [ "$order" = "backup-taken|i1 down --retry=60|i1 migrate --force --isolated|i1 up|" ] || fail "first Industrial release without maintenance mode: $order"
 : > "$calls"
-make_version i2 industrial
+make_release i2 industrial
 release_of i2 > /dev/null
 ! called "i2 down --retry=60" || fail "maintenance mode between two releases of one version"
 rm -f "${work:?}/pending"
-make_version i3 industrial
+make_release i3 industrial
 release_of i3 > /dev/null
 [ -d "$CAFM_ROOT/releases/r5" ] || fail "the last live Facility release was pruned: $(ls -1 "$CAFM_ROOT/releases" | tr '\n' ' ')"
 [ ! -d "$CAFM_ROOT/releases/i1" ] || fail "i1 should have been pruned"
