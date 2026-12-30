@@ -168,7 +168,7 @@ export default function ChecklistView() {
                 colSpan={{ base: 1, md: 2 }}
               />
               <DetailItem
-                label={t("form.frequency")}
+                label={t("checklist_table.frequency")}
                 value={
                   <Badge variant="outline">
                     {t(`frequencies.${checklist.frequency}`)}

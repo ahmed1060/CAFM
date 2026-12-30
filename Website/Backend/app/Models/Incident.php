@@ -25,6 +25,8 @@ class Incident extends Model
      */
     protected $fillable = [
         'site_id',
+        'building_id',
+        'floor_id',
         'incident_number',
         'title',
         'type',
@@ -74,6 +76,8 @@ class Incident extends Model
      */
     protected $casts = [
         'occurred_at' => 'datetime',
+        'building_id' => 'integer',
+        'floor_id' => 'integer',
         'classification' => 'integer',
         'severity' => 'integer',
         'status' => 'integer',
@@ -88,6 +92,17 @@ class Incident extends Model
     {
         // P1-27: history keeps pointing at its site after the site is archived.
         return $this->belongsTo(Site::class)->withoutGlobalScope(HideArchivedSites::class);
+    }
+
+    /** Where it happened (CLS-05). A deleted building or floor stays readable, as history. */
+    public function building(): BelongsTo
+    {
+        return $this->belongsTo(Building::class)->withTrashed();
+    }
+
+    public function floor(): BelongsTo
+    {
+        return $this->belongsTo(Floor::class)->withTrashed();
     }
 
     public function reportedBy(): BelongsTo
