@@ -109,13 +109,10 @@ void main() {
     });
   });
 
-  test('incident types are sent as the labels the backend reads (API-04)', () {
-    // The backend stores incident_type as the title and reads the classification from
-    // these words; a numeric id matched none of them.
-    expect(IncidentClassificationEnum.nearMiss.name.toLowerCase(), contains('near miss'));
-    expect(IncidentClassificationEnum.environment.name.toLowerCase(), contains('environment'));
-    expect(IncidentClassificationEnum.propertyDamage.name.toLowerCase(), contains('property'));
-    expect(IncidentClassificationEnum.equipmentAsset.name.toLowerCase(), contains('equipment'));
+  test('incident types are sent as the names the backend stores (API-04, CLS-05)', () {
+    // The backend matches the English type name; a numeric id matched none of them.
+    expect(IncidentTypeEnum.nearMiss.name, 'Near Miss');
+    expect(IncidentTypeEnum.equipmentFailure.name, 'Equipment Failure');
   });
 
   group('language (MOB-11)', () {

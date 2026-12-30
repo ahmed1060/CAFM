@@ -45,7 +45,7 @@ class IncidentTemplateExport
         $headers = [
             'A1' => 'Title *',
             'B1' => 'Type *',
-            'C1' => 'Classification *',
+            'C1' => 'Classification (only for type Other)',
             'D1' => 'Severity *',
             'E1' => 'Status (optional, defaults to Reported)',
             'F1' => 'Description',
@@ -88,7 +88,7 @@ class IncidentTemplateExport
     {
         $validation = $this->createListValidation(
             $this->enumLabelsList(IncidentClassificationEnum::labels()),
-            'Select classification label (see Options sheet)'
+            'Only for type Other. Every other type sets its own classification (see Options sheet)'
         );
         $sheet->setDataValidation('C' . self::DATA_ROW_START . ':C' . self::DATA_ROW_END, $validation);
     }
@@ -158,10 +158,13 @@ class IncidentTemplateExport
         $sheet = $spreadsheet->addSheet(new \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet($spreadsheet, 'Options'));
 
         $sheet->setCellValue('A1', 'Type (use label in template)');
-        $sheet->getStyle('A1')->getFont()->setBold(true);
+        $sheet->setCellValue('B1', 'Classification it sets');
+        $sheet->getStyle('A1:B1')->getFont()->setBold(true);
         $row = 2;
-        foreach (IncidentTypeEnum::all() as $type) {
+        $classificationLabels = IncidentClassificationEnum::labels();
+        foreach (IncidentTypeEnum::classificationMap() as $type => $classification) {
             $sheet->setCellValue('A' . $row, $type);
+            $sheet->setCellValue('B' . $row, $classificationLabels[$classification] ?? 'Fill in the Classification column');
             $row++;
         }
 

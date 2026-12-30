@@ -19,6 +19,16 @@ class IncidentResource extends JsonResource
             'incident_number' => $this->incident_number,
             'site_id' => $this->site_id,
             'site' => SiteResource::make($this->whenLoaded('site')),
+            'building_id' => $this->building_id,
+            'building' => $this->whenLoaded('building', fn () => $this->building ? [
+                'id' => $this->building->id,
+                'name' => $this->building->getTranslations('name'),
+            ] : null),
+            'floor_id' => $this->floor_id,
+            'floor' => $this->whenLoaded('floor', fn () => $this->floor ? [
+                'id' => $this->floor->id,
+                'name' => $this->floor->getTranslations('name'),
+            ] : null),
             'title' => $this->title,
             'type' => $this->type,
             'classification' => $this->classification,

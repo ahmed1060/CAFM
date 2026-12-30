@@ -33,3 +33,38 @@ export const safetyCategoryOptions = [
   { value: 5, label: "safety_isolation", color: "purple" },
   { value: 6, label: "emergency", color: "yellow" },
 ];
+
+/**
+ * The incident types and the classification each one carries (CLS-05, IC-12), as on the server's
+ * IncidentTypeEnum. "Other" carries none, so whoever reports it chooses one.
+ */
+export const incidentTypeClassification: Record<string, number | null> = {
+  Slip: 1,
+  Injury: 1,
+  Accident: 1,
+  Hazard: 1,
+  "Safety Incident": 1,
+  Leak: 2,
+  "Equipment Failure": 2,
+  Environmental: 3,
+  Alarm: 4,
+  "Process Deviation": 4,
+  Fire: 5,
+  "Property Damage": 5,
+  Theft: 6,
+  Security: 6,
+  "Near Miss": 7,
+  Other: null,
+};
+
+/** The translation key of a type from the list; an old free-text type has none. */
+export const incidentTypeKey = (type?: string | null) =>
+  type && type in incidentTypeClassification
+    ? `incidents.types.${type.toLowerCase().replace(/\s+/g, "_")}`
+    : null;
+
+/** The types as options, in the order of the form. */
+export const incidentTypeOptions = Object.keys(incidentTypeClassification).map((value) => ({
+  value,
+  label: value,
+}));

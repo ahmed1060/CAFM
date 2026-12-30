@@ -28,11 +28,13 @@ import {
   LuUsers,
   LuCheck,
   LuPencil,
+  LuBuilding2,
 } from "react-icons/lu";
 import {
   severityMap,
   statusMap,
   classificationMap,
+  incidentTypeKey,
 } from "../utils/saftey.constants";
 import { usePermissions } from "@/core/hooks/usePermissions";
 
@@ -48,6 +50,10 @@ export default function IncidentDetails() {
   if (isLoading) return <BaseLoader />;
   if (!incident) return <Text>{t("incidents.not_found")}</Text>;
 
+  const typeKey = incidentTypeKey(incident.type);
+  const nameOf = (item?: { name: { en: string; ar?: string } } | null) =>
+    item?.name?.[currentLang] || item?.name?.en || "";
+  const place = [nameOf(incident.building), nameOf(incident.floor)].filter(Boolean).join(" / ");
   const [date, time] = incident.occurred_at?.split(" ") || ["", ""];
 
   return (
@@ -262,6 +268,17 @@ export default function IncidentDetails() {
                       fontWeight="bold"
                       textTransform="capitalize"
                       mb={1}>
+                      {t("report_incident.fields.type")}
+                    </Text>
+                    <Text fontWeight="medium">{typeKey ? t(typeKey) : incident.type}</Text>
+                  </Box>
+                  <Box>
+                    <Text
+                      fontSize="sm"
+                      color="gray.500"
+                      fontWeight="bold"
+                      textTransform="capitalize"
+                      mb={1}>
                       {t("incidents.table.classification")}
                     </Text>
                     <HStack>
@@ -318,6 +335,22 @@ export default function IncidentDetails() {
                       </Text>
                     </VStack>
                   </HStack>
+
+                  {place && (
+                    <HStack gap={3}>
+                      <Icon as={LuBuilding2} color="brand.500" />
+                      <VStack align="start" gap={0}>
+                        <Text fontSize="sm" color="gray.500">
+                          {t(
+                            incident.floor
+                              ? "report_incident.fields.building_floor"
+                              : "report_incident.fields.building",
+                          )}
+                        </Text>
+                        <Text fontWeight="medium">{place}</Text>
+                      </VStack>
+                    </HStack>
+                  )}
 
                   <HStack gap={3}>
                     <Icon as={LuClock} color="brand.700" />

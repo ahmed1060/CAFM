@@ -534,6 +534,8 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_EDIT,
             self::WORK_ORDERS_EXECUTE,
+            // IC-21: every role can report an incident.
+            self::INCIDENTS_CREATE,
             self::WORK_PERMITS_VIEW_LIST,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMIT_TASKS_VIEW_LIST,
