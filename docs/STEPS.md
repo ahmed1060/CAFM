@@ -32,7 +32,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 3.3 | The development server switches to `facility-industrial`, after 3.1 is done (`deploy/DEVELOPMENT-DATABASES.md`) | Deploy workflow | The machines, spare parts and running-hours screens open there | To do |
 | **4** | **The rest of Phase 2** | One pull request each | Each one tried on the development server | To do |
 | 4.1 | Shared tables, as decided in 1.5 | | INT-20 ticked | To do |
-| 4.2 | Imports: read the file once, safe to repeat, text cells | | Importing the same file twice adds nothing | To do |
+| 4.2 | Imports: read the file once, safe to repeat, text cells | | Importing the same file twice adds nothing | In `facility-version` 30 Dec 2026; to be tried on the development server |
 | 4.3 | API standards: one reply shape, times with a time zone, versions | | Old app builds still work | To do |
 | 4.4 | Mobile foundations, translation, accessibility | | As in the plan | To do |
 | 4.5 | Laravel 13 and dependency clean-up | | CI green, no open High advisory | Done on both versions; Facility tried on the development server on 30 Dec (log). The app on a phone is left |

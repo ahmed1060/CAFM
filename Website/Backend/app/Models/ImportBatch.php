@@ -62,6 +62,10 @@ class ImportBatch extends Model
             $payload['message'] = 'Import completed.';
         } elseif ($this->status === ImportBatchStatus::FAILED) {
             $payload['import_batch']['error_message'] = $this->error_message;
+            // BE-14: what was saved before it stopped.
+            if (is_array($this->result)) {
+                $payload['import_batch']['result'] = $this->result;
+            }
             $payload['message'] = 'Import failed.';
         } elseif ($this->status === ImportBatchStatus::PENDING || $this->status === ImportBatchStatus::PROCESSING) {
             $payload['message'] = 'Import is still processing.';

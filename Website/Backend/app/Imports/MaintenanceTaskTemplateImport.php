@@ -4,6 +4,7 @@ namespace App\Imports;
 
 use App\Imports\Concerns\ImportsRowRange;
 use App\Imports\Concerns\ReadsImportSpreadsheet;
+use App\Models\MaintenanceTask;
 use App\Services\ChecklistTaskGroupService;
 use App\Services\MaintenanceTaskService;
 use App\Support\ActiveExists;
@@ -53,6 +54,9 @@ class MaintenanceTaskTemplateImport
             if ($this->isEmptyRow($rowData)) {
                 continue;
             }
+            if ($this->rowAlreadyImported($options, $row, MaintenanceTask::class, $created)) {
+                continue;
+            }
 
             $data = $this->mapRowToTaskData($rowData);
 
@@ -84,11 +88,14 @@ class MaintenanceTaskTemplateImport
                     $validated['task_group_id'] = $group->id;
                 }
 
-                $task = $this->maintenanceTaskService->create($validated);
-                $created[] = [
-                    'id' => $task->id,
-                    'row' => $row,
-                ];
+                array_push($created, ...$this->importRowOnce($options, $row, MaintenanceTask::class, function () use ($validated, $row) {
+                    $task = $this->maintenanceTaskService->create($validated);
+
+                    return [
+                        'id' => $task->id,
+                        'row' => $row,
+                    ];
+                }));
             } catch (\Throwable $e) {
                 $errors[] = [
                     'row' => $row,
@@ -100,7 +107,7 @@ class MaintenanceTaskTemplateImport
         $spreadsheet->disconnectWorksheets();
         unset($spreadsheet, $sheet);
 
-        return ['created' => $created, 'errors' => $errors];
+        return ['created' => $created, 'errors' => [...$errors, ...$this->alreadyImportedNote()]];
     }
 
     private function readRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row): array

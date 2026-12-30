@@ -3,15 +3,13 @@
 namespace App\Imports\Support;
 
 use InvalidArgumentException;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class ImportChunkPlanner
 {
     /**
      * Build inclusive row ranges for chunked import jobs.
      *
-     * Uses listWorksheetInfo() so large XLSX files are not fully loaded into memory
-     * just to discover the row count (full IOFactory::load OOMs at ~128MB).
+     * The workbook is read here once, row by row (SheetRows); the chunks read their rows from that.
      *
      * @return list<array{start: int, end: int}>
      */
@@ -27,7 +25,7 @@ class ImportChunkPlanner
         $startRow = (int) ($sheetConfig['start_row'] ?? 2);
         $chunkSize = max(1, (int) (config("imports.chunk_sizes.{$type}") ?? config('imports.chunk_size', 25)));
 
-        $highestRow = $this->resolveHighestDataRow($absolutePath, $sheetName);
+        $highestRow = SheetRows::highestRow($absolutePath, $sheetName);
 
         if ($highestRow < $startRow) {
             return [];
@@ -43,23 +41,5 @@ class ImportChunkPlanner
         }
 
         return $chunks;
-    }
-
-    private function resolveHighestDataRow(string $absolutePath, string $preferredSheetName): int
-    {
-        $reader = IOFactory::createReaderForFile($absolutePath);
-        $worksheets = $reader->listWorksheetInfo($absolutePath);
-
-        if ($worksheets === []) {
-            return 0;
-        }
-
-        foreach ($worksheets as $worksheet) {
-            if (($worksheet['worksheetName'] ?? '') === $preferredSheetName) {
-                return (int) ($worksheet['totalRows'] ?? 0);
-            }
-        }
-
-        return (int) ($worksheets[0]['totalRows'] ?? 0);
     }
 }
