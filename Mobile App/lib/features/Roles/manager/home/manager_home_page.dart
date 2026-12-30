@@ -2,6 +2,7 @@ import 'package:auto_route/annotations.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tameer_client/core/routes/reload_on_return.dart';
 import 'package:tameer_client/core/routes/app_router.dart';
 import 'package:tameer_client/domain/entities/manager/manager_home_data.dart';
 import 'package:tameer_client/features/Roles/manager/bloc/manager_bloc.dart';
@@ -28,7 +29,7 @@ class ManagerHomePage extends StatefulWidget {
   State<ManagerHomePage> createState() => _ManagerHomePageState();
 }
 
-class _ManagerHomePageState extends State<ManagerHomePage> {
+class _ManagerHomePageState extends State<ManagerHomePage> with ReloadOnReturn {
   final loading = LoadingOverlay();
   final managerBloc = getIt<ManagerBloc>();
 
@@ -37,6 +38,9 @@ class _ManagerHomePageState extends State<ManagerHomePage> {
     super.initState();
     managerBloc.add(const GetHomeDataEvent());
   }
+
+  @override
+  void reload() => managerBloc.add(const GetHomeDataEvent());
   static const cardColor = AppColors.gray100;
   static const borderColor = AppColors.border;
 

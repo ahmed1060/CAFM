@@ -108,7 +108,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get not_found_exception => 'Not Found Exception exception';
 
   @override
-  String get cant_reach_exception => 'Can not reach exception';
+  String get cant_reach_exception =>
+      'No internet connection. Check it and try again.';
 
   @override
   String get conflict_exception => 'Conflict exception';
@@ -546,7 +547,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remark => 'Remarks';
 
   @override
-  String get enter_details => 'enter_details';
+  String get enter_details => 'Enter details';
 
   @override
   String get submit => 'Submit';
@@ -1327,12 +1328,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ppmHoldMoreTimeSent => 'Your request for more time was sent to the supervisor';
 
   @override
-  String get orderSentForReview =>
-      'The work is done and sent for review';
+  String get orderSentForReview => 'The work is done and sent for review';
 
   @override
-  String get completeTasksFirst =>
-      'Please complete the required tasks first';
+  String get completeTasksFirst => 'Please complete the required tasks first';
 
   @override
   String get selectSite => 'Select Site';
@@ -1475,4 +1474,113 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enumFrequencyYearly => 'Yearly';
+
+  @override
+  String get ppmDone => 'The PPM is done and closed';
+
+  @override
+  String get orderSavedOffline =>
+      'Saved on this phone. It will be sent when you are online.';
+
+  @override
+  String get offlineOpTask => 'Tick a task';
+
+  @override
+  String get offlineOpComplete => 'Finish the work';
+
+  @override
+  String get offlineOpHold => 'Put on hold';
+
+  @override
+  String get offlineOpMoreTime => 'Ask for more time';
+
+  @override
+  String get offlineOpStart => 'Start the work';
+
+  @override
+  String get offlineOpIncident => 'Incident report';
+
+  @override
+  String get offlineOpScan => 'Scan a QR code';
+
+  @override
+  String get reportPriorityDistribution => 'Priority distribution';
+
+  @override
+  String get reportResolutionTime => 'Resolution time';
+
+  @override
+  String get reportDepartmentPerformance => 'Department performance';
+
+  @override
+  String get reportTopTechnicians => 'Top technicians';
+
+  @override
+  String get reportTotalRequests => 'Total requests';
+
+  @override
+  String get reportAllDepartments => 'all departments';
+
+  @override
+  String get reportOfAllRequests => 'of all requests';
+
+  @override
+  String get reportSlaCompliance => 'SLA compliance';
+
+  @override
+  String get reportMaintenanceOnly => 'maintenance only';
+
+  @override
+  String reportDoneWithNoSla(String count) {
+    return '$count done with no SLA';
+  }
+
+  @override
+  String reportMinutes(String count) {
+    return '$count minutes';
+  }
+
+  @override
+  String reportAverageMinutes(String count) {
+    return 'Avg $count min';
+  }
+
+  @override
+  String get reportNoResolutionTime => 'No resolution data';
+
+  @override
+  String reportDoneCount(String count) {
+    return '$count done';
+  }
+
+  @override
+  String get reportRequestsShort => 'Req.';
+
+  @override
+  String get reportDoneShort => 'Done';
+
+  @override
+  String get reportPlanned => 'PPM';
+
+  @override
+  String get reportCorrective => 'CM';
+
+  @override
+  String hoursShort(String hours) {
+    return '${hours}h';
+  }
+
+  @override
+  String daysShort(String days) {
+    return '${days}d';
+  }
+
+  @override
+  String get technicianAvailable => 'Available';
+
+  @override
+  String get technicianOffDuty => 'Off duty';
+
+  @override
+  String get noAssetsInCategory => 'No assets in this category';
 }

@@ -32,7 +32,7 @@
   "limit_exception": "Limit exception",
   "record_exception": "Record Expired exception",
   "not_found_exception": "Not Found Exception exception",
-  "cant_reach_exception": "Can not reach exception",
+  "cant_reach_exception": "No internet connection. Check it and try again.",
   "conflict_exception": "Conflict exception",
   "dialog_msg_some_thing_went_wrong": "Something wrong happened!",
   "dialog_msg_sorry": "Sorry",
@@ -178,7 +178,7 @@
   "report_issue_message": "The issue has been reported",
   "reason": "Reason",
   "remark": "Remarks",
-  "enter_details": "enter_details",
+  "enter_details": "Enter details",
   "submit": "Submit",
   "severity": "Severity",
   "incident_type": "Incident Type",
@@ -497,5 +497,79 @@
   "enumFrequencyWeekly": "Weekly",
   "enumFrequencyMonthly": "Monthly",
   "enumFrequencyQuarterly": "Quarterly",
-  "enumFrequencyYearly": "Yearly"
+  "enumFrequencyYearly": "Yearly",
+  "ppmDone": "The PPM is done and closed",
+  "orderSavedOffline": "Saved on this phone. It will be sent when you are online.",
+  "offlineOpTask": "Tick a task",
+  "offlineOpComplete": "Finish the work",
+  "offlineOpHold": "Put on hold",
+  "offlineOpMoreTime": "Ask for more time",
+  "offlineOpStart": "Start the work",
+  "offlineOpIncident": "Incident report",
+  "offlineOpScan": "Scan a QR code",
+  "reportPriorityDistribution": "Priority distribution",
+  "reportResolutionTime": "Resolution time",
+  "reportDepartmentPerformance": "Department performance",
+  "reportTopTechnicians": "Top technicians",
+  "reportTotalRequests": "Total requests",
+  "reportAllDepartments": "all departments",
+  "reportOfAllRequests": "of all requests",
+  "reportSlaCompliance": "SLA compliance",
+  "reportMaintenanceOnly": "maintenance only",
+  "reportDoneWithNoSla": "{count} done with no SLA",
+  "@reportDoneWithNoSla": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "reportMinutes": "{count} minutes",
+  "@reportMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "reportAverageMinutes": "Avg {count} min",
+  "@reportAverageMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "reportNoResolutionTime": "No resolution data",
+  "reportDoneCount": "{count} done",
+  "@reportDoneCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "reportRequestsShort": "Req.",
+  "reportDoneShort": "Done",
+  "reportPlanned": "PPM",
+  "reportCorrective": "CM",
+  "hoursShort": "{hours}h",
+  "@hoursShort": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "daysShort": "{days}d",
+  "@daysShort": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "technicianAvailable": "Available",
+  "technicianOffDuty": "Off duty",
+  "noAssetsInCategory": "No assets in this category"
 }

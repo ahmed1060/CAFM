@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\ErrorTranslations;
 use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,6 +26,16 @@ class ApiLanguage
 
         App::setLocale(in_array($language, $supported, true) ? $language : 'en');
 
-        return $next($request);
+        $response = $next($request);
+
+        // The reason for a refusal, in the user's language: one place for every way it is thrown.
+        if (App::getLocale() !== 'en' && $response instanceof JsonResponse && $response->getStatusCode() >= 400) {
+            $body = $response->getData(true);
+            if (is_array($body)) {
+                $response->setData(ErrorTranslations::reply($body, App::getLocale()));
+            }
+        }
+
+        return $response;
     }
 }

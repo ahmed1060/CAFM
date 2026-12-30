@@ -132,7 +132,7 @@ class MonthlyStatsCard extends StatelessWidget {
                 ),
                 StatItem(
                   title: AppLocalizations.of(context)!.avg_time,
-                  value: '${thisMonth.avgTimeHours}h',
+                  value: AppLocalizations.of(context)!.hoursShort('${thisMonth.avgTimeHours ?? 0}'),
                 ),
               ],
             ),

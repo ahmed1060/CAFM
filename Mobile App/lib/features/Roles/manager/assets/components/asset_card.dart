@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tameer_client/core/routes/app_router.dart';
 import 'package:tameer_client/core/utils/enum_catalog.dart';
+import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/domain/entities/manager/assets_response.dart';
 import 'package:tameer_client/features/general_components/card_view.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
@@ -42,7 +43,10 @@ class AsssetCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${asset.categoryHierarchy?.category?.name?.getName(context)} - ${asset.categoryHierarchy?.subCategory?.name?.getName(context)}',
+              [
+                asset.categoryHierarchy?.category?.name?.getName(context),
+                asset.categoryHierarchy?.subCategory?.name?.getName(context),
+              ].where((name) => name != null && name.isNotEmpty).join(' - '),
               style: TextStyle(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 8),
@@ -71,17 +75,29 @@ class AsssetCard extends StatelessWidget {
     );
   }
 
+  /// Green for a working asset, orange under maintenance, red out of service or critical.
   Widget _buildStatus(int? status) {
+    final (background, text) = switch (AssetStatusEnum.fromIdOrNull(status)) {
+      AssetStatusEnum.operational => (
+        AppColors.successLight,
+        AppColors.statusCompletedText,
+      ),
+      AssetStatusEnum.offline || AssetStatusEnum.critical => (
+        AppColors.priorityEmergencyBg,
+        AppColors.priorityEmergencyText,
+      ),
+      _ => (AppColors.priorityHighBg, AppColors.priorityHighText),
+    };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.priorityHighBg,
+        color: background,
         borderRadius: BorderRadius.circular(8),
       ),
       child: EnumLabel(
         EnumGroup.assetStatus,
         status,
-        style: TextStyle(color: AppColors.error),
+        style: TextStyle(color: text),
       ),
     );
   }

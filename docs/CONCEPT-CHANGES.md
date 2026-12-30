@@ -1036,7 +1036,7 @@ A company admin still deletes the departments they don't need (decision D2): clo
 
 - **The web** opens if the user's Web box is ticked.
 - **The app** opens if the Mobile app box is ticked **and** the role has `mobile.access`. The role says who can have the app at all, and the box says which of them.
-- **Closing a box works on the next call.** The user is signed out there and told why. The web's sign-in page says it in their language; the server's own sentence is in English until row 17. Their session on the other one stays.
+- **Closing a box works on the next call.** The user is signed out there and told why, in their language. Their session on the other one stays.
 - **At least one stays open.** A role without the app cannot be left without the web. A super admin always has both.
 - **What a user may do is still the permissions**, one list for the web and the app. The boxes only say where, and are not a security barrier.
 

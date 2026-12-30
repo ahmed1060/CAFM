@@ -43,17 +43,20 @@ class WorkTypeInfoWidget extends StatelessWidget {
           ])
             if (value != null && value.isNotEmpty) _row(label, value),
 
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                AppLocalizations.of(context)!.priority,
-                style:  TextStyle(color: AppColors.textGrey),
-              ),
-              PriorityShip(priority: order.priority ?? 0),
-            ],
-          ),
-          const SizedBox(height: 10,),
+          // A PPM's details carry no priority.
+          if (order.priority != null) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  AppLocalizations.of(context)!.priority,
+                  style:  TextStyle(color: AppColors.textGrey),
+                ),
+                PriorityShip(priority: order.priority!),
+              ],
+            ),
+            const SizedBox(height: 10,),
+          ],
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
