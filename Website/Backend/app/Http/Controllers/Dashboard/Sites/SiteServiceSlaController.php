@@ -22,7 +22,7 @@ class SiteServiceSlaController extends Controller
         private SiteServiceSlaService $siteServiceSlaService
     ) {
         $this->middleware('permission:'.PermissionEnum::SITES_VIEW_LIST.'|'.PermissionEnum::COMPANIES_VIEW_LIST)->only(['index', 'show']);
-        $this->middleware('permission:'.PermissionEnum::SITES_EDIT)->except(['index', 'show']);
+        $this->middleware('permission:'.PermissionEnum::SITES_EDIT_SLA)->except(['index', 'show']);
         $this->middleware('current.site')->only(['index', 'store']);
     }
 

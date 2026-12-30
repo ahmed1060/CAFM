@@ -1,3 +1,4 @@
+import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseCheckbox from "@/core/components/ui/form/BaseCheckbox";
 import BaseField from "@/core/components/ui/form/BaseField";
@@ -215,7 +216,9 @@ export default function MaintenanceTasksSection() {
                     "No task groups found. Please create at least one task group to add tasks.",
                 })}
               </Text>
-              <AddTaskGroup />
+              <PermissionGuard permission="settings.manage_task_groups">
+                <AddTaskGroup />
+              </PermissionGuard>
             </HStack>
           )}
 
