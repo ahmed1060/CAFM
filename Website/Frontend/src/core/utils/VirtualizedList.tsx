@@ -1,3 +1,4 @@
+import i18n from "@/core/lib/i18n";
 import React, { useRef, useEffect } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 
@@ -95,7 +96,7 @@ export function VirtualizedList<T>({
       {/* Loading Indicator at Bottom */}
       {isFetchingNextPage && (
         <div style={{ padding: "16px", textAlign: "center", color: "#64748b" }}>
-          Loading more items...
+          {i18n.t("form.loading_more")}
         </div>
       )}
     </div>

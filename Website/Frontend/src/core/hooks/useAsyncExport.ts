@@ -1,3 +1,4 @@
+import i18n from "@/core/lib/i18n";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AxiosResponse } from "axios";
@@ -213,7 +214,7 @@ export function useAsyncExport<TParams = any>({
         window.URL.revokeObjectURL(blobUrl);
 
         toaster.create({
-          title: "Success",
+          title: i18n.t("toast.success"),
           description: successMessage,
           type: "success",
         });
@@ -221,10 +222,10 @@ export function useAsyncExport<TParams = any>({
         onSuccess?.(filename);
       } catch (err: any) {
         toaster.create({
-          title: "Error",
+          title: i18n.t("toast.error"),
           description:
             err?.response?.data?.message ||
-            "Failed to download the exported file. Please try again.",
+            i18n.t("list_export.download_failed"),
           type: "error",
         });
         onError?.(err);
@@ -238,8 +239,8 @@ export function useAsyncExport<TParams = any>({
   // Timeout handler (triggered after maxPollDurationMs, e.g. 30 minutes)
   const handleTimeout = useCallback(() => {
     toaster.create({
-      title: "Error",
-      description: `Export processing timed out after ${estimatedTime}. Please try again later.`,
+      title: i18n.t("toast.error"),
+      description: i18n.t("list_export.timeout"),
       type: "error",
     });
     onError?.(new Error("Export processing timed out"));
@@ -254,8 +255,8 @@ export function useAsyncExport<TParams = any>({
 
       if (!batch?.uuid) {
         toaster.create({
-          title: "Error",
-          description: "Invalid export batch response received from server.",
+          title: i18n.t("toast.error"),
+          description: i18n.t("list_export.failed"),
           type: "error",
         });
         resetState();
@@ -287,9 +288,9 @@ export function useAsyncExport<TParams = any>({
       if (initialStatus === "failed") {
         setExportStatus("failed");
         toaster.create({
-          title: "Error",
+          title: i18n.t("toast.error"),
           description:
-            batch.error || batch.message || "Export processing failed.",
+            batch.error || batch.message || i18n.t("list_export.failed"),
           type: "error",
         });
         onError?.(new Error(batch.error || "Export failed"));
@@ -312,8 +313,8 @@ export function useAsyncExport<TParams = any>({
     onError: (err: any) => {
       if (!err?.response?.data?.message) {
         toaster.create({
-          title: "Error",
-          description: "Failed to request export. Please try again.",
+          title: i18n.t("toast.error"),
+          description: i18n.t("list_export.failed"),
           type: "error",
         });
       }
@@ -404,10 +405,10 @@ export function useAsyncExport<TParams = any>({
     if (statusQuery.isError) {
       const err = statusQuery.error as any;
       toaster.create({
-        title: "Error",
+        title: i18n.t("toast.error"),
         description:
           err?.response?.data?.message ||
-          "Failed to verify export status. Please check your connection.",
+          i18n.t("list_export.status_failed"),
         type: "error",
       });
       onError?.(statusQuery.error);
@@ -449,12 +450,12 @@ export function useAsyncExport<TParams = any>({
       setExportStatus("failed");
       clearTimer();
       toaster.create({
-        title: "Error",
+        title: i18n.t("toast.error"),
         description:
           batch.error ||
           batch.error_message ||
           batch.message ||
-          "Export failed during processing. Please try again.",
+          i18n.t("list_export.failed"),
         type: "error",
       });
       onError?.(new Error(batch.error || "Export failed"));
@@ -488,7 +489,7 @@ export function useAsyncExport<TParams = any>({
       if (isExporting) return;
 
       toaster.create({
-        title: "Info",
+        title: i18n.t("toast.info"),
         description: preparingMessage,
         type: "info",
       });

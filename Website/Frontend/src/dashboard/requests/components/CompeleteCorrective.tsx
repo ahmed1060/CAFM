@@ -66,13 +66,13 @@ export default function CompeleteCorrective() {
           <Controller
             name="photos"
             control={control}
-            rules={{ required: "Please add at least one photo" }}
+            rules={{ required: t("corrective.complete.photo_required") }}
             render={({ field }) => (
               <BaseMultipleImageUpload
                 value={field.value}
                 onChange={field.onChange}
-                label="Add Photos"
-                uploadingText="photos uploading..."></BaseMultipleImageUpload>
+                label={t("corrective.complete.photos")}
+                uploadingText={t("corrective.complete.uploading")}></BaseMultipleImageUpload>
             )}
           />
 
@@ -83,12 +83,12 @@ export default function CompeleteCorrective() {
           )}
 
           {/* Attach note */}
-          <BaseField label="Add Note" error={errors.notes?.message} pt="6">
+          <BaseField label={t("corrective.complete.note")} error={errors.notes?.message} pt="6">
             <Textarea
-              {...register("notes", { required: "Note is required" })}
+              {...register("notes", { required: t("corrective.complete.note_required") })}
               rows={4}
               bg={errors.notes ? "red.50" : "green.50"}
-              placeholder="Add your note here..."
+              placeholder={t("corrective.complete.note_placeholder")}
             />
           </BaseField>
           {/* Form Actions */}
@@ -97,10 +97,10 @@ export default function CompeleteCorrective() {
               variant="outline"
               colorPalette="gray"
               onClick={() => setOpen(false)}>
-              Cancel
+              {t("translation:actions.cancel")}
             </Button>
             <Button type="submit" loading={isCompleting}>
-              Submit
+              {t("translation:actions.submit")}
             </Button>
           </HStack>
         </form>

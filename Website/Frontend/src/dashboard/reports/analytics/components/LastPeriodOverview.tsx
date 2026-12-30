@@ -15,30 +15,27 @@ export default function LastperiodOverview({ kpis }: LastPeriodOverviewProps) {
       ...analyticsStats[0],
       value: kpis?.total_requests ?? 0,
       description: t("reports_analytics.overview.total_requests.title"),
-      period: t("reports_analytics.overview.period"),
     },
     {
       ...analyticsStats[1],
       value: kpis?.completion_rate ?? 0,
       description: t("reports_analytics.overview.completion_rate.title"),
-      period: t("reports_analytics.overview.period"),
     },
     {
       ...analyticsStats[2],
       value: kpis?.avg_response_time_minutes ?? 0,
       description: t("reports_analytics.overview.avg_response_time.title"),
-      period: t("reports_analytics.overview.period"),
     },
     {
       ...analyticsStats[3],
       value: kpis?.sla_compliance_percent ?? 0,
       description: t("reports_analytics.overview.sla_compliance.title"),
       // P1-29: work with no SLA is not counted as on time; say how much was left out.
-      period: kpis?.no_sla_count
+      note: kpis?.no_sla_count
         ? t("reports_analytics.overview.sla_compliance.no_sla", {
             count: kpis.no_sla_count,
           })
-        : t("reports_analytics.overview.period"),
+        : undefined,
     },
   ];
 
@@ -56,10 +53,7 @@ export default function LastperiodOverview({ kpis }: LastPeriodOverviewProps) {
             value={e.value}
             valueSign={e.valueSign}
             description={e.description}
-            period={e.period}
-            trendIcon={e.trendIcon}
-            trendValue={e.trendValue}
-            trendSign={e.trendSign}
+            note={"note" in e ? e.note : undefined}
           />
         </GridItem>
       ))}

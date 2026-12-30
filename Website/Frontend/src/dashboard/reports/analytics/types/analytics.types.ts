@@ -6,10 +6,7 @@ export interface CardItems {
   icon: IconType;
   value: number;
   description: string;
-  period: string;
-  trendIcon: IconType;
-  trendValue: number | string;
-  trendSign: string;
+  note?: string;
 }
 
 export interface PriorityTypes {

@@ -36,7 +36,8 @@
     "filters": "Filters",
     "search": "Search",
     "company_type": "Client Type",
-    "industry": "Industry"
+    "industry": "Industry",
+    "search_placeholder": "Search By Client Name"
   },
   "table": {
     "company_name": "Client Name",
@@ -55,7 +56,9 @@
   "form": {
     "enable_multi_site_management": "Enable Multi-Site Management",
     "require_sla_configuration": "Require SLA Configuration",
-    "enable_procurement_integration": "Enable Procurement Integration"
+    "enable_procurement_integration": "Enable Procurement Integration",
+    "admin_placeholder": "Select Admin (optional)",
+    "admin": "Admin"
   },
   "delete": {
     "title": "Delete Client",

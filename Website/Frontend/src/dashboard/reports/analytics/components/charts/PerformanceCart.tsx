@@ -30,9 +30,9 @@ export default function PerformanceChart({ trends }: PerformanceChartProps) {
   const chart = useChart({
     data: chartData,
     series: [
-      { name: "PPM", color: "#0f9bb1ff" },
-      { name: "CM", color: "#34d18dff" },
-      { name: "Completed", color: "#52e287ff" },
+      { name: "PPM", label: "PPM", color: "#0f9bb1ff" },
+      { name: "CM", label: t("reports_analytics.charts.corrective"), color: "#34d18dff" },
+      { name: "Completed", label: t("reports_analytics.charts.completed"), color: "#52e287ff" },
     ],
   });
 
@@ -108,6 +108,7 @@ export default function PerformanceChart({ trends }: PerformanceChartProps) {
             {chart.series.map((item) => (
               <Area
                 key={item.name}
+                name={String(item.label)}
                 type="monotone"
                 dataKey={chart.key(item.name)}
                 stackId="0"

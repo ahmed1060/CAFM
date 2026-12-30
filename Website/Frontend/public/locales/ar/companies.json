@@ -35,7 +35,9 @@
   "filters": {
     "search": "بحث",
     "company_type": "نوع العميل",
-    "industry": "الصناعات"
+    "industry": "الصناعات",
+    "filters": "فلاتر",
+    "search_placeholder": "بحث باسم العميل"
   },
   "table": {
     "company_name": "اسم العميل",
@@ -54,7 +56,9 @@
   "form": {
     "enable_multi_site_management": "تفعيل إدارة المواقع المتعددة",
     "require_sla_configuration": "تطلب إعدادات SLA",
-    "enable_procurement_integration": "تفعيل تكامل المشتريات"
+    "enable_procurement_integration": "تفعيل تكامل المشتريات",
+    "admin_placeholder": "اختر المدير (اختياري)",
+    "admin": "المدير"
   },
   "delete": {
     "title": "حذف العميل",

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
 import { Box, Button, HStack, Input, Stack, Text } from "@chakra-ui/react";
 import { useState, useRef, useEffect } from "react";
@@ -5,11 +6,13 @@ import BaseField from "@/core/components/ui/form/BaseField";
 import { useSendOtp, useVerifyOtp } from "../hooks/otp";
 import { useNavigate } from "react-router";
 import { keyboardClick } from "@/core/utils/a11y";
+import { toLatinDigits } from "@/core/utils/digits";
 
 const OTP_LENGTH = 6;
 const RESEND_COOLDOWN = 60;
 
 const OTPForm = () => {
+  const { t } = useTranslation("auth");
   const { isLoading: isAuthLoading } = useAuth();
 
   const [otpValues, setOtpValues] = useState<string[]>(
@@ -46,7 +49,8 @@ const OTPForm = () => {
     };
   }, [cooldown]);
 
-  const handleChange = (index: number, value: string) => {
+  const handleChange = (index: number, typed: string) => {
+    const value = toLatinDigits(typed);
     if (/\D/.test(value)) return;
 
     const newOtp = [...otpValues];
@@ -75,8 +79,7 @@ const OTPForm = () => {
 
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     e.preventDefault();
-    const pasted = e.clipboardData
-      .getData("text")
+    const pasted = toLatinDigits(e.clipboardData.getData("text"))
       .replace(/\D/g, "")
       .slice(0, OTP_LENGTH);
 
@@ -132,9 +135,9 @@ const OTPForm = () => {
     >
       <form onSubmit={handleSubmit}>
         <Stack gap={6}>
-          <BaseField label="Verification Code" overflow="hidden">
-            <HStack gap={2} justifyContent="center" alignItems="center" flexWrap="wrap">
-            
+          <BaseField label={t("otp.code")} overflow="hidden">
+            {/* A code reads left to right in Arabic too, as it does in the email. */}
+            <HStack dir="ltr" gap={2} justifyContent="center" alignItems="center" w="full">
               {otpValues.map((value, index) => (
                 <Input
                   key={index}
@@ -145,7 +148,11 @@ const OTPForm = () => {
                   onChange={(e) => handleChange(index, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(index, e)}
                   onPaste={handlePaste} // ✅ paste support
-                  w="45px"
+                  aria-label={t("otp.digit", { number: index + 1, count: otpValues.length })}
+                  flex="1"
+                  minW="0"
+                  maxW="45px"
+                  px="0"
                   h="56px"
                   textAlign="center"
                   fontSize="xl"
@@ -173,15 +180,15 @@ const OTPForm = () => {
             disabled={!isComplete || isVerifying || isAuthLoading}
             loading={isVerifying}
           >
-            Verify Account
+            {t("otp.verify")}
           </Button>
 
           {/* ✅ Resend with cooldown timer */}
           <Text fontSize="sm" textAlign="center" color="gray.600">
-            Didn't receive the code?{" "}
+            {t("otp.not_received")}{" "}
             {cooldown > 0 ? (
               <Text as="span" color="gray.400" fontWeight="medium">
-                Resend in {cooldown}s
+                {t("otp.resend_in", { seconds: cooldown })}
               </Text>
             ) : (
               <Text
@@ -192,7 +199,7 @@ const OTPForm = () => {
                 {...keyboardClick} onClick={handleResend}
                 _hover={{ textDecoration: "underline" }}
               >
-                Resend Code
+                {t("otp.resend")}
               </Text>
             )}
           </Text>

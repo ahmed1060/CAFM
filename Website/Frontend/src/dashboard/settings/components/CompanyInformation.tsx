@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseField from "@/core/components/ui/form/BaseField";
 import { useAuth } from "@/dashboard/auth/context/AuthProvider";
@@ -9,6 +10,7 @@ import { useForm, type SubmitHandler } from "react-hook-form";
 import { LuBuilding2 } from "react-icons/lu";
 
 export default function CompanyInformation() {
+  const { t } = useTranslation("settings");
   interface CompanyInformationInputs {
     name: string;
     contact_email: string;
@@ -65,7 +67,7 @@ export default function CompanyInformation() {
       title={
         <HStack>
           <LuBuilding2 />
-          Client Information
+          {t("company_info.title")}
         </HStack>
       }
       borderRadius="xl"
@@ -83,28 +85,28 @@ export default function CompanyInformation() {
               <BaseField
                 error={errors.name?.message} 
                 invalid={!!errors.name?.message}
-                label="Company Name"
+                label={t("company_info.name")}
               >
                 <Input
                   borderRadius="lg"
                   variant="subtle"
                   type="text"
                   {...register("name", {
-                    required: "Company name is required",
+                    required: t("translation:form.required"),
                   })}
                 />
               </BaseField>
               <BaseField
                 error={errors.contact_email?.message} 
                 invalid={!!errors.contact_email?.message}
-                label="Company Email"
+                label={t("company_info.email")}
               >
                 <Input
                   borderRadius="lg"
                   type="email"
                   variant="subtle"
                   {...register("contact_email", {
-                    required: "Email is required",
+                    required: t("translation:form.required"),
                   })}
                 />
               </BaseField>
@@ -114,28 +116,28 @@ export default function CompanyInformation() {
               <BaseField
                 error={errors.procurement_email?.message} 
                 invalid={!!errors.procurement_email?.message}
-                label="Procurement Email"
+                label={t("company_info.procurement_email")}
               >
                 <Input
                   borderRadius="lg"
                   variant="subtle"
                   type="email"
                   {...register("procurement_email", {
-                    required: "Procurement Email is required",
+                    required: t("translation:form.required"),
                   })}
                 />
               </BaseField>
               <BaseField
                 error={errors.backoffice_email?.message} 
                 invalid={!!errors.backoffice_email?.message}
-                label="Back Office Email"
+                label={t("company_info.backoffice_email")}
               >
                 <Input
                   borderRadius="lg"
                   variant="subtle"
                   type="email"
                   {...register("backoffice_email", {
-                    required: "Back Office Email is required",
+                    required: t("translation:form.required"),
                   })}
                 />
               </BaseField>
@@ -145,14 +147,14 @@ export default function CompanyInformation() {
               <BaseField
                 error={errors.contact_phone?.message}
                 invalid={!!errors.contact_phone?.message}
-                label="Company Phone"
+                label={t("company_info.phone")}
               >
                 <Input
                   borderRadius="lg"
                   variant="subtle"
                   type="tel"
                   {...register("contact_phone", {
-                    required: "Phone is required",
+                    required: t("translation:form.required"),
                   })}
                 />
               </BaseField>
@@ -165,7 +167,7 @@ export default function CompanyInformation() {
                 loading={isUpdating}
                 disabled={!companyId}
               >
-                Save Client Info
+                {t("company_info.save")}
               </Button>
             </HStack>
           </VStack>
