@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Dashboard;
 
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -22,8 +23,8 @@ class AssetCategoryResource extends JsonResource
             'code' => $this->code,
             'sub_categories_count' => $this->when(isset($this->sub_categories_count), fn () => $this->sub_categories_count),
             'types_count' => $this->when(isset($this->types_count), fn () => $this->types_count),
-            'created_at' => $this->created_at?->toDateTimeString(),
-            'updated_at' => $this->updated_at?->toDateTimeString(),
+            'created_at' => ApiTime::of($this->created_at),
+            'updated_at' => ApiTime::of($this->updated_at),
         ];
     }
 }

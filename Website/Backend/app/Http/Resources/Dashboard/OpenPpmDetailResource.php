@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Dashboard;
 
 use App\Enums\PermissionEnum;
+use App\Support\ApiTime;
 use App\Support\AssetCategoryHierarchy;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -49,13 +50,13 @@ class OpenPpmDetailResource extends JsonResource
             'ppm_due_date' => $this->ppm_due_date?->toDateString(),
             'status' => $this->status,
             'description' => $this->description,
-            'target_resolution_at' => $this->target_resolution_at?->toDateTimeString(),
-            'assignment_expires_at' => $this->assignment_expires_at?->toDateTimeString(),
+            'target_resolution_at' => ApiTime::of($this->target_resolution_at),
+            'assignment_expires_at' => ApiTime::of($this->assignment_expires_at),
             'is_overdue' => $this->isPpmScheduleOverdue(),
             'is_assignment_expired' => $this->isPpmAssignmentExpired(),
             'can_assign' => $this->canAssignPpmTechnician(),
             'schedule_status' => $this->ppmScheduleStatus(),
-            'completed_at' => $this->completed_at?->toDateTimeString(),
+            'completed_at' => ApiTime::of($this->completed_at),
 
             'ppm_plan' => PpmPlanResource::make($ppmPlan),
 
@@ -96,9 +97,9 @@ class OpenPpmDetailResource extends JsonResource
             'ppm_due_shift_minutes' => (int) ($this->ppm_due_shift_minutes ?? 0),
 
             'schedule' => [
-                'opened_date' => $this->created_at?->toDateTimeString(),
-                'due_by_date' => $this->target_resolution_at?->toDateTimeString(),
-                'assignment_expires_at' => $this->assignment_expires_at?->toDateTimeString(),
+                'opened_date' => ApiTime::of($this->created_at),
+                'due_by_date' => ApiTime::of($this->target_resolution_at),
+                'assignment_expires_at' => ApiTime::of($this->assignment_expires_at),
                 'is_overdue' => $this->isPpmScheduleOverdue(),
                 'is_assignment_expired' => $this->isPpmAssignmentExpired(),
                 'can_assign' => $this->canAssignPpmTechnician(),
@@ -139,8 +140,8 @@ class OpenPpmDetailResource extends JsonResource
                 'order' => $first->onWorkOrder('group_order'),
                 'maintenance_tasks' => WorkOrderMaintenanceTaskResource::collection($tasks->values()),
                 'maintenance_tasks_count' => $tasks->count(),
-                'created_at' => $group?->created_at?->toDateTimeString(),
-                'updated_at' => $group?->updated_at?->toDateTimeString(),
+                'created_at' => ApiTime::of($group?->created_at),
+                'updated_at' => ApiTime::of($group?->updated_at),
             ];
         })
             ->filter()

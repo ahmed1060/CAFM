@@ -17,7 +17,7 @@
 | 9 | Every role can report an incident | PR 150 | 2 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
 | 10 | The type of a work permit; the checklist shows the plan's frequency | PR 114 | 6 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
 | 11 | One list of statuses and types from the server | PR 115 | 18 | Yes, before 12 | Yes, 28 Dec. In `facility-version`, not on the development server yet |
-| 12 | One shape for the server's replies, times with their zone | PR 136 | 17 | Yes | Yes, 28 Dec |
+| 12 | One shape for the server's replies, times with their zone | PR 136 | 17 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
 | 13 | What each permission does, beside its name; the wide permissions split | PR 141, 142 | 24 | Yes | Yes, 28 Dec |
 | 14 | Who may use the app, by role, and tabs by permission | 22 Dec, IC-10 | — | Yes: 15 needs it | Yes, 28 Dec |
 | 15 | Web, Mobile or both, on each user | PR 171 | 11 | Yes | Yes, 28 Dec |

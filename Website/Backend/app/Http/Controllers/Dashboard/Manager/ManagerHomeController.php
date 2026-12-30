@@ -43,7 +43,7 @@ class ManagerHomeController extends Controller
         }
 
         if (! $siteId) {
-            return $this->responseData([
+            return $this->responseWithData([
                 'total_assets' => 0,
                 'active_ppms' => 0,
                 'this_month' => 0,
@@ -81,7 +81,7 @@ class ManagerHomeController extends Controller
             ->limit(5)
             ->get();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total_assets' => $totalAssets,
             'active_ppms' => $activePpms,
             'this_month' => $thisMonth,
@@ -101,7 +101,7 @@ class ManagerHomeController extends Controller
         }
 
         if (! $siteId) {
-            return $this->responseData([
+            return $this->responseWithData([
                 'total_tasks' => 0,
                 'completion_rate' => 0,
                 'avg_response' => '0h',
@@ -140,7 +140,7 @@ class ManagerHomeController extends Controller
             ->where('work_order_type', WorkOrderTypeEnum::CORRECTIVE)
             ->count();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total_tasks' => $totalTasks,
             'completion_rate' => $completionRate,
             'avg_response' => rtrim(rtrim(number_format($avgResponseHours, 1, '.', ''), '0'), '.') . 'h',

@@ -11,7 +11,7 @@ import { fetchAllPages, type PageResponse } from "@/core/api/allPages";
 import { useTranslation } from "react-i18next";
 
 export function useGetUsersStats(params: UsersFiltersTypes) {
-  return useQuery<GeneralResponseType<UsersStatsType>>({
+  return useQuery<GeneralResponseType<{ data: UsersStatsType }>>({
     queryKey: ["users-stats", params],
     queryFn: () => usersApi.get("/stats", params),
   });

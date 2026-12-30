@@ -4,6 +4,7 @@ namespace App\Http\Resources\Dashboard;
 
 use App\Models\Asset;
 use App\Models\WorkOrder;
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -24,7 +25,7 @@ class UserRecentActivityResource extends JsonResource
             'action' => $action,
             'title' => __('system_logs.actions.'.$action),
             'detail' => $this->resolveActivityDetail(),
-            'created_at' => $this->created_at?->diffForHumans(),
+            'created_at' => ApiTime::ago($this->created_at),
         ];
     }
 

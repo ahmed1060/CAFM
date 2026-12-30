@@ -79,7 +79,7 @@ class NotificationController extends Controller
         $user = $request->user();
         $unreadCount = $this->notificationService->getUnreadCountForUser($user);
 
-        return $this->responseData([
+        return $this->responseWithData([
             'unread_notifications_count' => $unreadCount,
         ]);
     }

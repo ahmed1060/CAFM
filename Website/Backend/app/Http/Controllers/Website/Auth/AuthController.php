@@ -22,6 +22,7 @@ use App\Services\ApiTokenLifetime;
 use App\Services\AuthService;
 use App\Services\DeviceTokenService;
 use App\Services\TwoFactorAuthentication;
+use App\Support\ApiTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -223,13 +224,13 @@ class AuthController extends Controller
                 return [
                     'token_id' => $token->id,
                     'device_name' => $token->name ?: 'Unknown device',
-                    'last_active_at' => ($token->last_used_at ?? $token->created_at)?->toISOString(),
+                    'last_active_at' => ApiTime::utc($token->last_used_at ?? $token->created_at),
                     'is_current' => (int) $token->id === (int) $currentTokenId,
                 ];
             })
             ->values();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'two_factor' => [
                 'enabled' => (bool) ($user->currentSiteById?->company?->two_factor_required ?? false),
                 'verified' => (bool) ($user->two_factor_verified_at !== null),

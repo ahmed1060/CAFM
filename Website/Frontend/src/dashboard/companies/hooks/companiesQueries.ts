@@ -34,7 +34,7 @@ export function useGetCompaniesStats(
   params: AxiosRequestConfig["params"],
   options = {},
 ) {
-  return useQuery<GeneralResponseType<CompanyStatsType>>({
+  return useQuery<GeneralResponseType<{ data: CompanyStatsType }>>({
     queryKey: ["companies-stats", params],
     queryFn: () => companiesApi.get("/stats", params),
     ...options,
