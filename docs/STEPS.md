@@ -19,14 +19,14 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 1.2 | Incident types and links (PR 113), checklists and permits (PR 114) | Laptop, GitHub | Upgrade tried on copies of real data, rolled back and run again; CI green; merged into `v7-industrial` | Done 25 Dec 2026 (PR 113, PR 114) |
 | 1.3 | The upgrade on the live data | Laptop | Every migration runs on a copy of the live database; record counts compared | Done 25 Dec 2026 on the laptop; PR 117 merged 27 Dec |
 | 1.4 | Web checks of `v2` on the laptop | Laptop | Each screen tried; problems fixed in a pull request | Done 25 Dec 2026; the fixes were merged 27 Dec (PR 121) |
-| 1.5 | Shared tables: who owns each one (INT-20) | GitHub | Table and recommendation written; Moez decides | Done 25 Dec 2026: Moez accepted the recommendations (`docs/v7/SHARED-TABLES.md` on `v7-industrial`) |
+| 1.5 | Shared tables: who owns each one (INT-20) | GitHub | Table and recommendation written; Moez decides | Done 25 Dec 2026: Moez accepted the recommendations (`docs/v7/SHARED-TABLES.md`) |
 | **2** | **Close Phase 1 on the development server** | Company network, phone | Rows 2.1 to 2.4 are done | **In progress** |
 | 2.1 | Web, mobile and SLA checks, on the newest app build | Development server | Every line of "Full Phase 1 regression" passes or is accepted in writing | Run 27 and 28 Dec 2026, the last fixes rechecked; the results are in `docs/v2/PHASE-1-LOG.md`. The deploy with maintenance mode passed on 28 Dec. A client reporting an incident from the app moved to step 4.6 (Moez, 28 Dec) |
 | 2.2 | Full upgrade rehearsal on the Stage 0 backup | Development server | Record counts match, as in `DEV-SERVER-TEST.md` | Rehearsed 27 Dec 2026; see `docs/v2/PHASE-1-LOG.md` |
-| 2.3 | Sign-off of stages 0 to 7, then "Phase 1 passed" | `PHASE-1-LOG.md` | Each stage has a name and a date | To do |
+| 2.3 | Sign-off of stages 0 to 7, then "Phase 1 passed" | `PHASE-1-LOG.md` | Each stage has a name and a date | Done. Stages 0 to 7 signed by Moez on 28 Dec 2026. "Phase 1 passed" signed by Arafa on 29 Dec 2026 ([PR 195](https://github.com/ahmed1060/CAFM/pull/195)) |
 | 2.4 | The five branches (decision P11) | GitHub | The change-over in `docs/v2/BRANCHING.md` is done | To do |
 | **3** | **Two versions, each complete** | GitHub, development server | Both versions were tried on the development server | To do |
-| 3.1 | The general features into `facility-version` | One pull request each | The list in `docs/v2/GENERAL-FEATURES.md` is chosen and done | To do |
+| 3.1 | The general features into `facility-version`, and nothing industrial (P13) | One pull request each | The list in `docs/v2/GENERAL-FEATURES.md` is done | To do |
 | 3.2 | `facility-version` into `facility-industrial` | GitHub | CI green | To do |
 | 3.3 | The development server runs `facility-industrial` | Deploy workflow | The machines, spare parts and running-hours screens open there | To do |
 | **4** | **The rest of Phase 2** | One pull request each | Each one tried on the development server | To do |
@@ -49,7 +49,7 @@ The Laravel upgrade (4.5) comes before the warehouse because it touches the whol
 ## How every change is made
 
 1. **Take the latest code first:** `git fetch`, and check that the folder has nothing unsaved.
-2. **A branch of its own** from the latest `v2` (Phase 1 fixes) or `v7-industrial` (Phase 2 and 3), until the five branches of decision P11 replace them (`docs/v2/BRANCHING.md`).
+2. **A branch of its own** from the latest `facility-version` or `facility-industrial`, following decision P11 (`docs/v2/BRANCHING.md`).
 3. **Change only what the step needs.** Every fix has a test. New migrations only; never edit one that has run.
 4. **Try it on the laptop:** the tests and, when rows change, the upgrade on a copy of real data: up, back, and up again.
 5. **Pull request, and CI green.**
@@ -57,11 +57,10 @@ The Laravel upgrade (4.5) comes before the warehouse because it touches the whol
 
 | Into | What happens | Who says yes |
 |---|---|---|
-| `v7-industrial` | Nothing deploys | Claude may merge what it checked while Moez is away (25 Dec 2026); tell him after |
-| `v2`, documents only | Nothing deploys | The same, except a sign-off pull request |
-| `v2`, a sign-off pull request (P10) | Nothing deploys | Only the signer named in it, who presses Merge themselves. An agent never merges it, not even on a yes in chat |
-| `v2`, code | **The development server updates itself** | Moez |
-| `main` | The base of the release | `v2`: Moez reviews. `v7-industrial`: Arafa reviews |
+| `facility-version`, `facility-industrial` | Nothing deploys | Arafa after green CI during the handover |
+| `dev` | **The development server updates itself** when deployable files change | Arafa after green CI during the handover |
+| A sign-off pull request (P10) | Documentation only | The named signer presses Merge themselves |
+| `production` | The live release, starting at T3 | Arafa and Moez |
 
 7. **Check it on the development server** when it reaches it, and write the result in the log.
 8. **Update the log** and the table above, in the same pull request. If a user, an admin or the company would notice the change, add its row to `docs/CHANGES-SINCE-HANDOVER.md` too.
@@ -81,4 +80,4 @@ The Laravel upgrade (4.5) comes before the warehouse because it touches the whol
 |---|---|
 | The company network | Steps 2, 3.2 and 6: the development server is reachable only from there |
 | A phone with the newest build | The mobile checks in 2.1 and 6 |
-| Moez or Arafa | Signing, merging code into `v2`, merging into `main`, clearing old rows on the live database (PR 117) |
+| Moez or Arafa | Signing and version-branch approvals. Anything on the live system needs both Arafa and Moez. |
