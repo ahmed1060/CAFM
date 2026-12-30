@@ -100,6 +100,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-40](#cc-40) | Where the names of statuses and types come from | 30 Dec 2026 | 🟢 |
 | [CC-41](#cc-41) | How often a checklist runs | 30 Dec 2026 | 🟢 |
 | [CC-42](#cc-42) | The type of a work permit | 30 Dec 2026 | 🟢 |
+| [CC-43](#cc-43) | Permissions that opened more than their name says | 30 Dec 2026 | 🟢 |
 
 ---
 
@@ -970,3 +971,33 @@ A company admin still deletes the departments they don't need (decision D2): clo
 **Where.** `work_permits.work_type` (`WorkPermitWorkTypeEnum`); the permit requests, resource, counts, template, import and exports; the names come from the `work_permit_work_type` list (CC-40); the web `WorkPermitForm.tsx`, `PermitTypeBadge.tsx`, `WorkPermitFilters.tsx`; migration `2026_12_25_120000_add_work_type_to_work_permits`.
 
 **Going back.** Revert the change and roll the migration back: the column goes, with the types chosen since.
+
+## CC-43 · Permissions that opened more than their name says
+
+**Changed** 30 Dec 2026 (row 13 of `docs/v2/GENERAL-FEATURES.md`). It is IC-20 on `facility-industrial`, less production lines and spare parts, which are not in this version.
+
+**Before.** Seeing a list also meant exporting it. Editing a site also meant deleting its buildings and changing its SLA. The names on the Roles screen did not say what a permission opens, and some opened nothing.
+
+**Now.** Each of these is a permission of its own:
+
+| New | Came out of | Needs the old one too |
+|---|---|---|
+| Export PPM, clients, incidents, work permits | View list | Yes |
+| Delete buildings, floors, units and zones | Edit a site | Yes |
+| The site's SLA | Edit a site | No |
+
+- **No role lost or gained a right by the split.** Every role that had the old one was given the new one. Taking it away is a choice on the Roles screen.
+- **The technician has no exports** (Moez): the app has none, and one of them was the list of clients. The client keeps theirs.
+- **Asset categories and task groups** were the super admin's by role. They are now two permissions, which only the super admin has until someone gives them. Both are one list for every client and site, and their "?" says so.
+- **Eleven permissions that change nothing** are no longer on the Roles screen. The roles keep them. The list is `PermissionEnum::withoutEffect()`: a name leaves it when the code starts to ask for it.
+- **A "?" beside every permission** says what it opens and what it needs with it, in Arabic and English.
+
+**What a user notices.** The export buttons follow the export permission. Before, some of them followed "import" or "manage plans", so a role that could export did not always see the button. It does now. `ppm.create_plan` was left as it is: it also edits and deletes plans, and its name says so.
+
+**Why.** Moez asked for permissions with more detail, 26 Dec 2026.
+
+**Data.** Six permissions (`2026_12_26_130000_split_wide_permissions`), two more and the technician's exports (`2026_12_26_140000_open_categories_and_task_groups_and_take_exports_from_technicians`).
+
+**Going back.** Roll both migrations back with the code: the wide permissions open everything again.
+
+**Where.** `PermissionEnum`, the `__construct` of each controller, `RolePermissionController`; the texts in `public/locales/*/roles.json`. Tests: `SplitPermissionsTest`, `RolesScreenTest`, `permissionHelp.test.tsx`.

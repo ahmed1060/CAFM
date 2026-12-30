@@ -44,6 +44,7 @@ class ChecklistController extends Controller
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_LIST.'|'.PermissionEnum::PPM_CREATE_PLAN)->only(['index', 'stats']);
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_DETAILS.'|'.PermissionEnum::PPM_CREATE_PLAN)->only('show');
         $this->middleware('permission:'.PermissionEnum::PPM_CREATE_PLAN)->except(['index', 'stats', 'show']);
+        $this->middleware('permission:'.PermissionEnum::PPM_EXPORT)->only('export');
     }
 
     /**

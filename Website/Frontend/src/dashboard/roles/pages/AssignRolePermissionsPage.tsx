@@ -9,6 +9,9 @@ import {
   Checkbox,
   Container,
   HStack,
+  IconButton,
+  Popover,
+  Portal,
   SimpleGrid,
   Text,
   VStack,
@@ -16,7 +19,7 @@ import {
 import { memo, useCallback, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { LuArrowLeft } from "react-icons/lu";
+import { LuArrowLeft, LuCircleHelp } from "react-icons/lu";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import {
   useGetPermissions,
@@ -186,6 +189,7 @@ const PermissionGroupSection = memo(function PermissionGroupSection({
               key={p.name}
               permissionName={p.name}
               label={rowLabels.get(p.name) ?? p.name}
+              groupHeading={groupHeading}
               checked={selectedInGroup.has(p.name)}
               disabled={!canSync}
               onToggle={onTogglePermission}
@@ -197,21 +201,61 @@ const PermissionGroupSection = memo(function PermissionGroupSection({
   );
 });
 
+/** The "?" beside a permission: what it opens, and what it needs with it. A click, so it works on a phone too. */
+function PermissionHelp({ permissionName, label, groupHeading }: { permissionName: string; label: string; groupHeading: string }) {
+  const { t } = useTranslation("roles");
+  const help = t(`permission_help.${permissionName.trim()}`, { defaultValue: "" });
+  // A permission that is not in roles.json yet has no "?" rather than an empty one.
+  if (!help) return null;
+  return (
+    <Popover.Root lazyMount unmountOnExit positioning={{ placement: "top" }}>
+      <Popover.Trigger asChild>
+        <IconButton
+          aria-label={t("assign.help_label", { name: `${groupHeading}: ${label}` })}
+          variant="ghost"
+          size="xs"
+          color="fg.muted"
+          flexShrink={0}
+          my={-1}>
+          <LuCircleHelp />
+        </IconButton>
+      </Popover.Trigger>
+      <Portal>
+        <Popover.Positioner>
+          <Popover.Content maxW="xs">
+            <Popover.Arrow />
+            <Popover.Body p={3}>
+              <Popover.Title fontWeight="semibold" fontSize="sm" mb={1}>
+                {label}
+              </Popover.Title>
+              <Text fontSize="sm">{help}</Text>
+            </Popover.Body>
+          </Popover.Content>
+        </Popover.Positioner>
+      </Portal>
+    </Popover.Root>
+  );
+}
+
 const PermissionRow = memo(function PermissionRow({
   permissionName,
   label,
+  groupHeading,
   checked,
   disabled,
   onToggle,
 }: {
   permissionName: string;
   label: string;
+  groupHeading: string;
   checked: boolean;
   disabled: boolean;
   onToggle: (permissionName: string, checked: boolean) => void;
 }) {
   return (
-    <Box
+    <HStack
+      align="flex-start"
+      gap={1}
       borderWidth="1px"
       borderRadius="lg"
       borderColor={checked ? "blue.400" : "border"}
@@ -224,6 +268,8 @@ const PermissionRow = memo(function PermissionRow({
         onCheckedChange={(e) => onToggle(permissionName, !!e.checked)}
         disabled={disabled}
         alignItems="flex-start"
+        flex="1"
+        minW={0}
         gap={3}>
         <Checkbox.HiddenInput />
         <Checkbox.Control mt={0.5} flexShrink={0} />
@@ -238,7 +284,8 @@ const PermissionRow = memo(function PermissionRow({
           </Text>
         </Checkbox.Label>
       </Checkbox.Root>
-    </Box>
+      <PermissionHelp permissionName={permissionName} label={label} groupHeading={groupHeading} />
+    </HStack>
   );
 });
 
