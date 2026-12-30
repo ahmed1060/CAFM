@@ -183,7 +183,7 @@ Code only: if the newer release changed the schema in a way the older code can't
 
 ### Automatic deploys (development)
 
-Use [the development database runbook](DEVELOPMENT-DATABASES.md) to prepare and switch the separate Facility and Industrial profiles.
+The server holds a database for each version, one selected at a time: [DEVELOPMENT-DATABASES.md](DEVELOPMENT-DATABASES.md). A release of the version that isn't selected is refused.
 
 A push to `dev` that changes deployable files runs the Deploy workflow into the `development` environment by itself (owner and Arafa, 20 Dec 2026). The development server is on the company network, out of reach of GitHub's runners, so that job runs on a **self-hosted runner installed on the server as the `deploy` user**, with the labels `self-hosted` and `cafm-dev`. It builds the release with the server's PHP 8.3, Composer and the deploy user's Node (`~/.local/node24`), unpacks it into `releases/` and runs `release.sh` locally: no SSH, no inbound port. Rollback for `development` runs there too. Production stays manual, over SSH, with required reviewers.
 

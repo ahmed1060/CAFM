@@ -38,6 +38,15 @@ esac
 [ -d "$CAFM_ROOT/releases/$target/Website/Backend" ] || { echo "Release $target is no longer on the server." >&2; exit 1; }
 [ "$target" != "$live" ] || { echo "Release $target is already live." >&2; exit 1; }
 
+# As in release.sh: a release runs only on its own version's database.
+version_of() { if [ -e "$1" ] || [ -L "$1" ]; then cat "$1"; else echo facility; fi; }
+version="$(version_of "$CAFM_ROOT/releases/$target/deploy/version")"
+server_version="$(version_of "$CAFM_ROOT/shared/version")"
+if [ "$version" != "$server_version" ]; then
+    echo "::error title=Wrong version for this server::Release $target is the $version version, and this server is set to the $server_version database. Nothing was changed. See deploy/DEVELOPMENT-DATABASES.md." >&2
+    exit 1
+fi
+
 backend="$CAFM_ROOT/releases/$target/Website/Backend"
 artisan() { (cd "$backend" && "$PHP" artisan "$@"); }
 log() { echo "[rollback] $*"; }

@@ -1,12 +1,15 @@
 # Handover: Arafa with Codex carries on from here (29 Dec 2026)
 
-**Moez is off, and Arafa with Codex goes on with all the work that is left.** The two lists in `docs/WORK-SPLIT.md` ("Moez with Claude" and "Arafa with Codex") are one list until Moez is back. Claude starts nothing in the meantime, so nobody does the same work twice.
+**30 Dec 2026: the order from step 6 on changed (decision P15).** The complete version goes into `facility-industrial` and is tested on the laptop, the general features are finished on `facility-version` and the development server, and only then the server gets its second database and switches to Industrial. Steps 6 and 7 below are read with that.
+
+**29 Dec: Moez is off, and Arafa with Codex goes on with all the work that is left.** The two lists in `docs/WORK-SPLIT.md` ("Moez with Claude" and "Arafa with Codex") are one list until Moez is back. Claude starts nothing in the meantime, so nobody does the same work twice.
 
 This file says where we stopped, what is left, in which order, and what is easy to miss. Where it differs from `AGENTS.md` or `docs/WORK-SPLIT.md` on **who** does something, this file wins. The decisions in `docs/v2/DECISIONS.md` stay as they are.
 
 | Who holds the work | Since | Until |
 |---|---|---|
-| Arafa with Codex | 29 Dec 2026 | Moez writes here that they are back |
+| Arafa with Codex | 29 Dec 2026 | 29 Dec 2026 |
+| **Moez with Claude** (Arafa is on leave; Codex starts nothing) | 30 Dec 2026 | Moez says where the work got to |
 
 ## 1. Where we stopped
 
