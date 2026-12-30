@@ -14,8 +14,6 @@ use Carbon\CarbonInterface;
  */
 final class ApiTime
 {
-    public const HEADER = 'X-Client';
-
     public const WEB_CLIENT = 'web';
 
     public static function of(?CarbonInterface $time): ?string
@@ -43,6 +41,6 @@ final class ApiTime
 
     private static function standard(): bool
     {
-        return strtolower(trim((string) request()->header(self::HEADER))) === self::WEB_CLIENT;
+        return strtolower(trim((string) request()->header(MobileClient::HEADER))) === self::WEB_CLIENT;
     }
 }

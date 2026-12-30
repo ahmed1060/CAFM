@@ -197,5 +197,13 @@
     "description": "This action cannot be undone.",
     "confirmation_prefix": "Are you sure you want to delete",
     "confirmation_suffix": "This will remove it from the system."
+  },
+  "platform": {
+    "title": "Platform access",
+    "description": "Where this user can sign in. The mobile app also needs the role's \"Sign in to the app\" permission.",
+    "super_admin": "A super admin can always use both.",
+    "web": "Web",
+    "mobile": "Mobile app",
+    "at_least": "Choose at least one: web or mobile."
   }
 }

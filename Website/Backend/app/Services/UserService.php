@@ -89,14 +89,17 @@ class UserService extends BaseService
         });
 
         if ($user->email && auth()->check()) {
-            $loginUrl = $this->frontendLoginUrl();
+            // IC-23: someone who works on the app only is not sent to the web.
+            $where = $user->web_access
+                ? ['en' => 'Sign in to get started: '.$this->frontendLoginUrl(), 'ar' => 'سجّل الدخول للبدء: '.$this->frontendLoginUrl()]
+                : ['en' => 'Sign in from the mobile app to get started.', 'ar' => 'سجّل الدخول من تطبيق الموبايل للبدء.'];
             event(new NotificationEvent(
                 receiver: $user,
                 sender: auth()->user(),
                 title: ['en' => 'Welcome to '.config('app.name'), 'ar' => 'مرحبًا بك في '.config('app.name')],
                 content: [
-                    'en' => 'Your account has been created. Sign in to get started: '.$loginUrl,
-                    'ar' => 'تم إنشاء حسابك. سجّل الدخول للبدء: '.$loginUrl,
+                    'en' => 'Your account has been created. '.$where['en'],
+                    'ar' => 'تم إنشاء حسابك. '.$where['ar'],
                 ],
                 reference: $user,
                 sendEmail: true

@@ -11,6 +11,7 @@ use App\Mail\ForgotPasswordResetLinkMail;
 use App\Models\Site;
 use App\Models\User;
 use App\Repositories\UserRepository;
+use App\Support\PlatformAccess;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -39,7 +40,7 @@ class AuthService extends BaseService
      * @return array
      * @throws ValidationException
      */
-    public function login(string $email, string $password, bool $remember = false): array
+    public function login(string $email, string $password, bool $remember = false, string $client = ''): array
     {
         $this->attempts->ensureLoginAllowed($email);
 
@@ -64,6 +65,17 @@ class AuthService extends BaseService
                 'user' => $user,
                 'token' => null,
                 'login_reason' => 'account_inactive',
+            ];
+        }
+
+        // Owner decisions (Dec 22 and 28): the role and the user's own boxes say where they may work.
+        $refusal = PlatformAccess::refusal($user, $client);
+        if ($refusal !== null) {
+            return [
+                'user' => $user,
+                'token' => null,
+                'login_reason' => 'platform_not_allowed',
+                'refusal' => $refusal,
             ];
         }
 

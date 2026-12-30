@@ -114,6 +114,13 @@ Axios.interceptors.response.use(
       window.location.href = getPendingToken() ? "/verify-2fa" : "/login";
     }
 
+    // The user's Web box was closed while signed in (IC-23): end this session and say why.
+    if (response?.status === 403 && response.data?.code === "web_access_denied" && error.config?.headers?.Authorization) {
+      clearPendingToken();
+      localStorage.removeItem("token");
+      window.location.href = "/login?reason=web_access";
+    }
+
     if (error.response && error.response.status === 404) {
       // window.location.href = "/notfound";
     }
