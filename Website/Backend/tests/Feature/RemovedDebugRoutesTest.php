@@ -3,11 +3,12 @@
 namespace Tests\Feature;
 
 use Illuminate\Routing\Route;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class RemovedDebugRoutesTest extends TestCase
 {
-    /** @dataProvider debugPaths */
+    #[DataProvider('debugPaths')]
     public function test_removed_debug_route_returns_not_found(string $path): void
     {
         $routes = $this->app['router']->getRoutes()->getRoutes();

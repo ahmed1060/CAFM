@@ -35,7 +35,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 4.2 | Imports: read the file once, safe to repeat, text cells | | Importing the same file twice adds nothing | To do |
 | 4.3 | API standards: one reply shape, times with a time zone, versions | | Old app builds still work | To do |
 | 4.4 | Mobile foundations, translation, accessibility | | As in the plan | To do |
-| 4.5 | Laravel 12 and dependency clean-up | | CI green, no open High advisory | To do |
+| 4.5 | Laravel 13 and dependency clean-up | | CI green, no open High advisory | Built on both versions; to be tried on the development server with `facility-version` (3.1, row 2 of `GENERAL-FEATURES.md`) |
 | 4.6 | A client reports an incident from the app (PR 150), moved here from Phase 1 | Development server, phone | The incident arrives with its type and one of the four severities | To do |
 | **5** | **The rest of Phase 3** | One pull request each | | To do |
 | 5.1 | Warehouse: stock, issue and receive, reorder, the keeper's role | | Design approved, then built | To do; needs the keeper's role decided |
@@ -44,7 +44,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | **6** | **The full test** | Development server, phones | Every role, web and mobile, and the upgrade on a fresh copy of the live data; signed by name and date | To do |
 | **7** | **Production** | Owner | `RELEASE-MANUAL.md`, step by step. Before go-live, the five "Checks that need the real server" in `docs/v2/PHASE-1-LOG.md` pass on it | To do |
 
-Laravel 12 comes before the warehouse because it touches the whole backend: the warehouse is then built once.
+The Laravel upgrade (4.5) comes before the warehouse because it touches the whole backend: the warehouse is then built once.
 
 ## How every change is made
 

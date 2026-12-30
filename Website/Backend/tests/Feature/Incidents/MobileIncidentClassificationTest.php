@@ -11,6 +11,7 @@ use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -51,7 +52,7 @@ class MobileIncidentClassificationTest extends TestCase
         ];
     }
 
-    /** @dataProvider appLabels */
+    #[DataProvider('appLabels')]
     public function test_the_mobile_label_sets_the_classification(string $label, int $expected): void
     {
         $id = $this->postJson('/api/v1/mobile/incidents', [

@@ -217,7 +217,7 @@ class SiteArchiveService
         $updates = ['frozen_by_site_archive' => false, 'on_hold_started_at' => null];
 
         if ($workOrder->on_hold_started_at) {
-            $frozenMinutes = (int) $workOrder->on_hold_started_at->diffInMinutes(now());
+            $frozenMinutes = (int) $workOrder->on_hold_started_at->diffInMinutes(now(), true);
             $updates['sla_frozen_minutes'] = (int) ($workOrder->sla_frozen_minutes ?? 0) + $frozenMinutes;
 
             if ($workOrder->target_response_at) {
