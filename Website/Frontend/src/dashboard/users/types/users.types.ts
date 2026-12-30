@@ -18,6 +18,9 @@ export interface UsersType {
   email: string;
   phone: string | null;
   status: number;
+  /** Where the user may work (IC-23). */
+  web_access: boolean;
+  mobile_access: boolean;
   role: string;
   permissions: string[];
   site: SiteType | null;
@@ -132,6 +135,8 @@ export interface CreateUserPayload {
   password: string;
   role: string;
   active: boolean;
+  web_access?: boolean;
+  mobile_access?: boolean;
 }
 
 export interface UpdateUserPayload {
@@ -151,6 +156,8 @@ export interface UpdateUserPayload {
   role?: string;
   active?: boolean;
   status?: number;
+  web_access?: boolean;
+  mobile_access?: boolean;
 }
 
 export interface UpdateUserStatusPayload {

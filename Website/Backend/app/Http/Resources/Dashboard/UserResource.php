@@ -50,6 +50,8 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'phone' => $this->phone,
             'status' => $this->status,
+            'web_access' => $this->web_access,
+            'mobile_access' => $this->mobile_access,
             'role' => $user->getRoleNames()->first(),
             'roles' => $user->getRoleNames()->values()->all(),
             'permissions' => $user->getAllPermissions()->pluck('name')->values()->all(),

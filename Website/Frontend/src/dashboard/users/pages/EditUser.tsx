@@ -3,6 +3,7 @@ import { Box, Button, HStack, VStack } from "@chakra-ui/react";
 import SolidTopBar from "../../../core/components/layout/pages/SolidTopBar";
 import PersonalInformation from "../components/PersonalInformation";
 import RoleSelection from "../components/RoleSelection";
+import PlatformAccess from "../components/PlatformAccess";
 import AccountSettings from "../components/AccountSettings";
 import CompanyAndSiteAssignment from "../components/CompanyAndSiteAssignment";
 import UserStatusSection from "../components/UserStatusSection";
@@ -36,6 +37,8 @@ export default function EditUser() {
     values: {
       active: userData?.data?.status === 1,
       status: userData?.data?.status,
+      web_access: userData?.data?.web_access,
+      mobile_access: userData?.data?.mobile_access,
       role: userData?.data?.role,
       current_site_id: userData?.data?.current_site_id,
       site_ids: userData?.data?.sites?.map((s) => s.id) || [],
@@ -112,6 +115,9 @@ export default function EditUser() {
           isEditMode={true}
           isDisabled={!checkPermission("users.change_role")}
         />
+
+        {/* web, mobile or both */}
+        <PlatformAccess control={control} errors={errors} />
 
         {/* user current status */}
         <UserStatusSection

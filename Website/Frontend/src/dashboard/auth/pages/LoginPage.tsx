@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router";
 import {
+  Alert,
   Badge,
   Box,
   Container,
@@ -11,6 +13,7 @@ import LoginForm from "../components/LoginForm";
 
 const LoginPage = () => {
   const { t } = useTranslation("auth");
+  const [params] = useSearchParams();
   return (
     <Container maxW="100%" minH="100vh" display="flex" px="0" bg="gray.50">
       {/* login form part */}
@@ -24,6 +27,12 @@ const LoginPage = () => {
               {t("login.description")}
             </Text>
           </Stack>
+          {params.get("reason") === "web_access" && (
+            <Alert.Root status="warning">
+              <Alert.Indicator />
+              <Alert.Title>{t("login.web_closed")}</Alert.Title>
+            </Alert.Root>
+          )}
           <LoginForm />
         </Stack>
       </Box>

@@ -101,6 +101,8 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-41](#cc-41) | How often a checklist runs | 30 Dec 2026 | 🟢 |
 | [CC-42](#cc-42) | The type of a work permit | 30 Dec 2026 | 🟢 |
 | [CC-43](#cc-43) | Permissions that opened more than their name says | 30 Dec 2026 | 🟢 |
+| [CC-44](#cc-44) | Who may use the mobile app, and its tabs | 30 Dec 2026 | 🟢 |
+| [CC-45](#cc-45) | Where a user may work: web, mobile or both | 30 Dec 2026 | 🟢 |
 
 ---
 
@@ -972,6 +974,7 @@ A company admin still deletes the departments they don't need (decision D2): clo
 
 **Going back.** Revert the change and roll the migration back: the column goes, with the types chosen since.
 
+<a id="cc-43"></a>
 ## CC-43 · Permissions that opened more than their name says
 
 **Changed** 30 Dec 2026 (row 13 of `docs/v2/GENERAL-FEATURES.md`). It is IC-20 on `facility-industrial`, less production lines and spare parts, which are not in this version.
@@ -1001,3 +1004,48 @@ A company admin still deletes the departments they don't need (decision D2): clo
 **Going back.** Roll both migrations back with the code: the wide permissions open everything again.
 
 **Where.** `PermissionEnum`, the `__construct` of each controller, `RolePermissionController`; the texts in `public/locales/*/roles.json`. Tests: `SplitPermissionsTest`, `RolesScreenTest`, `permissionHelp.test.tsx`.
+
+<a id="cc-44"></a>
+## CC-44 · Who may use the mobile app, and its tabs
+
+**Changed** 30 Dec 2026 (row 14 of `docs/v2/GENERAL-FEATURES.md`). It is IC-10 on `facility-industrial`.
+
+**Before.** Any active user could sign in to the app, and the app chose its tabs by the role's name.
+
+**Now.**
+
+- **Signing in on the app** needs the role's `mobile.access`. Every role starts with it. Taking it away works on the user's next call: the app signs them out and says why.
+- **The tabs** follow the user's permissions, so a new role gets the pages its permissions open.
+- **The supervisor's home** and **the site manager's home** each have a permission (`mobile.supervisor_home`, `mobile.site_manager_home`). Each role starts with its own home only.
+- **The numbers on the home page** need `dashboard.home.view`, on the web and the app.
+
+**Data.** Two migrations, permissions only: `2026_12_22_100000_grant_mobile_access_permission` and `2026_12_22_110000_grant_mobile_home_permissions`.
+
+**Going back.** Tick the permissions on the Roles screen, or roll both migrations back with the code.
+
+**Where.** `MobileClient`, `EnsurePlatformAccess`, `SupervisorHomeController`, `ManagerHomeController`; `main_page.dart` and `header_interceptor.dart` in the app. Tests: `MobileAccessTest`, `HomeByPermissionTest`, and two of the app's.
+
+<a id="cc-45"></a>
+## CC-45 · Where a user may work: web, mobile or both
+
+**Changed** 30 Dec 2026 (row 15 of `docs/v2/GENERAL-FEATURES.md`). It is IC-23 on `facility-industrial`, less the store keeper, who comes with the warehouse (row 19).
+
+**Before.** Everyone with an active account could use the web. The app went by the role only (CC-44).
+
+**Now.** Two boxes on the user, **Web** and **Mobile app**, when a user is made and when they are edited.
+
+- **The web** opens if the user's Web box is ticked.
+- **The app** opens if the Mobile app box is ticked **and** the role has `mobile.access`. The role says who can have the app at all, and the box says which of them.
+- **Closing a box works on the next call.** The user is signed out there and told why. The web's sign-in page says it in their language; the server's own sentence is in English until row 17. Their session on the other one stays.
+- **At least one stays open.** A role without the app cannot be left without the web. A super admin always has both.
+- **What a user may do is still the permissions**, one list for the web and the app. The boxes only say where, and are not a security barrier.
+
+Every existing user keeps both. A new **technician** or **client** starts with the app only (Moez, 28 Dec 2026), and the form can change it. Every other new user starts with both.
+
+**App builds from before this change** do not say they are the app, so neither the role nor the boxes stop them. They have to be updated first.
+
+**Data.** `users.web_access` and `users.mobile_access`, both on by default (`2026_12_28_100000_add_platform_access_to_users_table`).
+
+**Going back.** Tick both boxes for everyone, or roll the migration back with the code.
+
+**Where.** `PlatformAccess`, `EnsurePlatformAccess`, `AuthService::login()`; `PlatformAccess.tsx` on the web. Tests: `PlatformAccessTest`, `PlatformAccess.test.tsx`, `AddUser.test.tsx`.

@@ -377,7 +377,12 @@
       "view_list": "Shows the list of work permits and their totals."
     },
     "view system logs": "Reads the record of everything done in the system, for every client and site. Give it only to those who may see everyone's data.",
-    "onboarding": "Opens the steps that set up a new site: users, assets and PPM plans."
+    "onboarding": "Opens the steps that set up a new site: users, assets and PPM plans.",
+    "mobile": {
+      "access": "Signs in to the mobile app. Without it the user works on the web only.",
+      "site_manager_home": "Opens the site manager's home page in the mobile app. Needs the dashboard, the assets list and the PPM list too.",
+      "supervisor_home": "Opens the supervisor's home page in the mobile app. Needs \"Work orders: Assign a technician\" too."
+    }
   },
   "names": {
     "super_admin": "Super Admin",

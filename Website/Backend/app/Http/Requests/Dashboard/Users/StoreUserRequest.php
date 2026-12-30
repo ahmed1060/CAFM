@@ -5,6 +5,7 @@ namespace App\Http\Requests\Dashboard\Users;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Support\ActiveExists;
+use App\Support\PlatformAccess;
 use App\Support\StaffDepartments;
 use App\Support\UserCompanies;
 use Illuminate\Foundation\Http\FormRequest;
@@ -20,6 +21,14 @@ class StoreUserRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    /** IC-23: a request that says nothing about the boxes gets the ones a new user of this role starts with. */
+    protected function prepareForValidation(): void
+    {
+        if (! $this->hasAny(['web_access', 'mobile_access']) && is_string($this->input('role'))) {
+            $this->merge(['web_access' => PlatformAccess::startsOnWeb($this->input('role')), 'mobile_access' => true]);
+        }
     }
 
     /**
@@ -49,6 +58,8 @@ class StoreUserRequest extends FormRequest
             'password' => ['required', 'string', Password::defaults()],
             'role' => ['required', 'string', 'in:' . implode(',', UserRoleEnum::all())],
             'status' => ['sometimes', 'integer', 'in:' . implode(',', UserStatusEnum::all())],
+            'web_access' => ['sometimes', 'required', 'boolean'],
+            'mobile_access' => ['sometimes', 'required', 'boolean'],
         ];
     }
 
@@ -82,6 +93,11 @@ class StoreUserRequest extends FormRequest
             );
             if ($siteProblem !== null) {
                 $validator->errors()->add('department_ids', $siteProblem);
+            }
+
+            $platform = PlatformAccess::problem($this->boolean('web_access', true), $this->boolean('mobile_access', true), $this->input('role'));
+            if ($platform !== null) {
+                $validator->errors()->add('web_access', $platform);
             }
 
             // P1-28 (DB-05): a deleted user's employee ID can be used again.
