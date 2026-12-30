@@ -38,4 +38,16 @@ final class PpmHoldReasonEnum
     {
         return self::LABELS[$reason] ?? self::LABELS[self::OTHER];
     }
+
+    /** @return array<string, string> */
+    public static function labels(): array
+    {
+        return array_map(fn (array $label): string => $label['en'], self::LABELS);
+    }
+
+    /** @return array<string, string> */
+    public static function labelsAr(): array
+    {
+        return array_map(fn (array $label): string => $label['ar'], self::LABELS);
+    }
 }

@@ -1454,4 +1454,22 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get selectIncidentClassification => 'يرجى اختيار التصنيف';
+
+  @override
+  String get frequency => 'التكرار';
+
+  @override
+  String get enumFrequencyDaily => 'يومي';
+
+  @override
+  String get enumFrequencyWeekly => 'أسبوعي';
+
+  @override
+  String get enumFrequencyMonthly => 'شهري';
+
+  @override
+  String get enumFrequencyQuarterly => 'ربع سنوي';
+
+  @override
+  String get enumFrequencyYearly => 'سنوي';
 }

@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 interface UsersFiltersProps {
   count: number;
@@ -31,6 +32,7 @@ export default function UsersFilters({
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const { t, i18n } = useTranslation("users");
+  const userStatuses = useEnumOptions(usersStatusesOptions);
   const { checkPermission } = usePermissions();
 
   const { data } = useGetAllSites(
@@ -145,7 +147,7 @@ export default function UsersFilters({
               placeholder={t("filters.status")}
               options={[
                 { label: t("filters.all_statuses"), value: "" },
-                ...usersStatusesOptions,
+                ...userStatuses,
               ]}
               onValueChange={(e) =>
                 handleSelectChange("status", e.value[0] ?? "")

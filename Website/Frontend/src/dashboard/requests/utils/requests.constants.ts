@@ -1,39 +1,12 @@
 import type { PriorityOption } from "../types/requests.types";
+import { labelled } from "@/core/utils/enumLabels";
 
-export const priorityOptions: PriorityOption[] = [
-  {
-    id: 1,
-    value: 1,
-    title: "Emergency",
-    color: "red",
-  },
-  {
-    id: 2,
-    value: 2,
-    title: "High",
-    color: "orange",
-  },
-  {
-    id: 3,
-    value: 3,
-    title: "Medium",
-    color: "yellow",
-  },
-  {
-    id: 4,
-    value: 4,
-    title: "Low",
-    color: "green",
-  },
-];
-export const workOrderTypes = [
-  { label: "Maintenance", value: "1" },
-  { label: "Cleaning", value: "2" },
-  { label: "Pest Control", value: "3" },
-  { label: "Landscape", value: "4" },
-  { label: "Security", value: "5" },
-  { label: "Transportation", value: "6" },
-];
+export const priorityOptions: PriorityOption[] = labelled("work_order_priority", [
+  { value: 1, title: "Emergency", color: "red" },
+  { value: 2, title: "High", color: "orange" },
+  { value: 3, title: "Medium", color: "yellow" },
+  { value: 4, title: "Low", color: "green" },
+], "title");
 
 export const getPriorityColor: Record<number, string> = {
   1: "red",
@@ -51,15 +24,6 @@ export const getStatusColor: Record<number, string> = {
   6: "purple",
   7: "pink",
   8: "red",
-};
-
-export const workOrderTypesMap: Record<number, string> = {
-  1: "Maintenance",
-  2: "Cleaning",
-  3: "Pest Control",
-  4: "Landscape",
-  5: "Security",
-  6: "Transportation",
 };
 
 export const filterButtons = [

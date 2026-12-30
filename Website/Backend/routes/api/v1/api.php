@@ -23,6 +23,7 @@ use App\Http\Controllers\Dashboard\Notifications\NotificationController as Dashb
 use App\Http\Controllers\Dashboard\OpenPpms\OpenPpmController;
 use App\Http\Controllers\Dashboard\PpmPlans\PpmPlanController;
 use App\Http\Controllers\Dashboard\ReferenceData\CompanyIndustryController;
+use App\Http\Controllers\Dashboard\ReferenceData\EnumCatalogController;
 use App\Http\Controllers\Dashboard\ReferenceData\ServiceTypeController;
 use App\Http\Controllers\Dashboard\Reports\AnalyticsController;
 use App\Http\Controllers\Dashboard\Roles\RolePermissionController;
@@ -87,6 +88,10 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified'])->group(function (
         Route::delete('/device-tokens', [AuthController::class, 'removeDeviceToken']);
     });
     Route::patch('me', [AuthController::class, 'updateCurrentSite']);
+
+    // Fixed lists for the web and the app (CLS-12). The same for every user and site.
+    Route::get('meta/enums', [EnumCatalogController::class, 'index'])
+        ->middleware('cache.headers:private;max_age=300;etag');
 
     // Media upload (temporary + chunked)
     Route::prefix('media')->group(function () {

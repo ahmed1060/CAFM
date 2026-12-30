@@ -5,6 +5,7 @@ import type { Control } from "react-hook-form";
 import type { UpdateUserPayload } from "../types/users.types";
 import { StatusOptions } from "../utils/user.constants";
 import { useTranslation } from "react-i18next";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 interface UserStatusSectionProps {
   control: Control<UpdateUserPayload>;
@@ -16,6 +17,7 @@ export default function UserStatusSection({
   isDisabled = false,
 }: UserStatusSectionProps) {
   const { t } = useTranslation("users");
+  const statuses = useEnumOptions(StatusOptions);
   return (
     <BaseCard title={t("edit_user.status.title")} rounded="xl">
       <Controller
@@ -23,7 +25,7 @@ export default function UserStatusSection({
         control={control}
         render={({ field }) => (
           <HStack gap="3" flexWrap="wrap" pt="1">
-            {StatusOptions.map((opt) => {
+            {statuses.map((opt) => {
               const isSelected = field.value === opt.value;
               return (
                 <Box key={opt.value} flex="1" minW="150px">
@@ -61,13 +63,11 @@ export default function UserStatusSection({
                       <VStack align="start" gap="1">
                         <HStack gap="2">
                           <Box fontSize="sm" fontWeight="bold">
-                            {t(`status.${opt.label.toLowerCase()}`, {
-                              defaultValue: opt.label,
-                            })}
+                            {opt.label}
                           </Box>
                         </HStack>
                         <Box fontSize="xs" color="fg.muted">
-                          {t(`edit_user.status.${opt.label.toLowerCase()}_desc`, {
+                          {t(`edit_user.status.${opt.key}_desc`, {
                             defaultValue: opt.description,
                           })}
                         </Box>

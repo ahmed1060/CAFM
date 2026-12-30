@@ -27,4 +27,21 @@ class CompanyTypeEnum
     {
         return self::all();
     }
+
+    /**
+     * Labels for API / UI (value => label).
+     *
+     * @return array<int, string>
+     */
+    public static function labels(): array
+    {
+        return [
+            self::CORPORATION => 'Corporation',
+            self::LLC => 'LLC',
+            self::PARTNERSHIP => 'Partnership',
+            self::SOLE_PROPRIETORSHIP => 'Sole Proprietorship',
+            self::NON_PROFIT => 'Non-Profit',
+            self::GOVERNMENT => 'Government',
+        ];
+    }
 }

@@ -490,5 +490,11 @@
   "enumIncidentTypeSecurity": "Security",
   "enumIncidentTypeOther": "Other",
   "incidentClassification": "Classification",
-  "selectIncidentClassification": "Please select the classification"
+  "selectIncidentClassification": "Please select the classification",
+  "frequency": "Frequency",
+  "enumFrequencyDaily": "Daily",
+  "enumFrequencyWeekly": "Weekly",
+  "enumFrequencyMonthly": "Monthly",
+  "enumFrequencyQuarterly": "Quarterly",
+  "enumFrequencyYearly": "Yearly"
 }

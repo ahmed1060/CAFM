@@ -1454,4 +1454,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get selectIncidentClassification => 'Please select the classification';
+
+  @override
+  String get frequency => 'Frequency';
+
+  @override
+  String get enumFrequencyDaily => 'Daily';
+
+  @override
+  String get enumFrequencyWeekly => 'Weekly';
+
+  @override
+  String get enumFrequencyMonthly => 'Monthly';
+
+  @override
+  String get enumFrequencyQuarterly => 'Quarterly';
+
+  @override
+  String get enumFrequencyYearly => 'Yearly';
 }

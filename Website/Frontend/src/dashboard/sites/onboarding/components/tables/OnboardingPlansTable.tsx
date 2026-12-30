@@ -8,6 +8,7 @@ import type { PPMPlanType } from "@/dashboard/ppms/types/ppms.types";
 import { ppmsStatusOptions } from "@/dashboard/ppms/utils/ppms.constants";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { a11yLabel } from "@/core/utils/a11y";
+import { enumLabel } from "@/core/utils/enumLabels";
 
 interface OnboardingPlansTableProps {
   items: PPMPlanType[];
@@ -63,7 +64,7 @@ export default function OnboardingPlansTable({
       id: "frequency",
       name: t("table.frequency"),
       render: (item) => (
-        <Badge variant="outline">{t(`frequencies.${item.frequency}`)}</Badge>
+        <Badge variant="outline">{t(`frequencies.${item.frequency}`, { defaultValue: enumLabel("frequency", item.frequency) })}</Badge>
       ),
     },
     {
@@ -75,7 +76,7 @@ export default function OnboardingPlansTable({
         );
         return (
           <Badge colorPalette={option?.color || "gray"}>
-            {option ? tCore(`status.${option.label.toLowerCase()}`) : "-"}
+            {option?.label ?? "-"}
           </Badge>
         );
       },
