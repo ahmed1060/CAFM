@@ -8,9 +8,9 @@ interface TopBarProps {
 
 function TopBar({ props, title, description, children }: TopBarProps) {
   return (
-    <HStack w="full" justify="space-between" p={4} {...props}>
+    <HStack w="full" justify="space-between" flexWrap="wrap" p={4} {...props}>
       <VStack align="start" gap={0}>
-        <Text as="h1" fontSize="3xl" fontWeight="bold">
+        <Text as="h1" fontSize={{ base: "2xl", md: "3xl" }} fontWeight="bold">
           {title}
         </Text>
         <Text fontSize="sm" fontWeight="medium" color="fg.muted">

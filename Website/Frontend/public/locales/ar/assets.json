@@ -172,7 +172,8 @@
     },
     "back_to_asset": "العودة إلى الأصل",
     "click_to_preview": "اضغط للعرض",
-    "related_images": "الصور المرتبطة"
+    "related_images": "الصور المرتبطة",
+    "history_corrective": "تصحيحي"
   },
   "edit_asset": "تعديل الأصل",
   "save_changes": "حفظ التغييرات",

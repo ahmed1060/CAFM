@@ -22,7 +22,7 @@ export default function PersonalInformation({
   return (
     <BaseCard title={t("add_user.personal_information.title")} rounded="xl">
       <Box spaceY="4" pt="4">
-        <HStack gap="10" align="start">
+        <HStack gap={{ base: "4", md: "10" }} align="start" flexDirection={{ base: "column", md: "row" }}>
           <BaseField
             label={
               isEditMode
@@ -84,7 +84,7 @@ export default function PersonalInformation({
             />
           </BaseField>
         </HStack>
-        <HStack gap="10" align="start">
+        <HStack gap={{ base: "4", md: "10" }} align="start" flexDirection={{ base: "column", md: "row" }}>
           <BaseField
             label={
               isEditMode

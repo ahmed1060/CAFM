@@ -1,3 +1,4 @@
+import { useRoleLabel } from "@/core/hooks/useRoleLabel";
 import { Avatar, Badge, Box, Flex, Icon, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { LuMail, LuPhone, LuShield } from "react-icons/lu";
@@ -10,6 +11,7 @@ import type { DepartmentsTypes, UsersType } from "../types/users.types";
 
 export function UserProfile() {
   const { t, i18n } = useTranslation("users");
+  const roleLabel = useRoleLabel();
   const lang = i18n.language as "en" | "ar";
   const { id } = useParams<{ id: string }>();
   const { data, isLoading } = useGetUser(Number(id));
@@ -98,7 +100,7 @@ export function UserProfile() {
                 px={3}
                 py={1}
                 fontSize="sm">
-                {user.role || "- - -"}
+                {roleLabel(user.role)}
               </Badge>
             </Box>
             {/* department */}

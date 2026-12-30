@@ -124,7 +124,8 @@
         "maintenance_category": "Maintenance Category",
         "all_sites": "All Sites",
         "clear_location": "Clear Selection",
-        "category": "Request Category"
+        "category": "Request Category",
+        "site": "Site"
       },
       "validation": {
         "priority_required": "Priority is required",
@@ -233,7 +234,8 @@
       "click_to_preview": "Click to preview",
       "by": "By:",
       "reason_label": "Reason:",
-      "request_details": "Request details"
+      "request_details": "Request details",
+      "created_note": "Work order created"
     },
     "complete": {
       "photo_required": "Please add at least one photo",

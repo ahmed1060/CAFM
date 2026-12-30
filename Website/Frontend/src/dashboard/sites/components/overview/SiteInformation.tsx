@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/core/utils/dateTime";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import { Box, HStack, Icon, Text, VStack } from "@chakra-ui/react";
 import { LuCalendar } from "react-icons/lu";
@@ -19,7 +20,7 @@ export default function SiteInformation({ site }: { site?: SiteType }) {
             </Text>
             <Text fontWeight="medium">
               {site?.created_at
-                ? new Date(site.created_at).toLocaleDateString()
+                ? formatDateTime(site.created_at, "YYYY-MM-DD")
                 : t("overview.not_available")}
             </Text>
           </VStack>
