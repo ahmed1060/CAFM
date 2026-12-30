@@ -1,3 +1,4 @@
+import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import { Box, Button, VStack } from "@chakra-ui/react";
 import SolidTopBar from "../../../core/components/layout/pages/SolidTopBar";
 import { UserProfile } from "../components/UserProfile";
@@ -19,7 +20,7 @@ export default function ViewUser() {
   const { t } = useTranslation("users");
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { data: userData , isLoading } = useGetUser(Number(id));
+  const { data: userData, isLoading, error } = useGetUser(Number(id));
   const { mutate: updateUser, isPending } = useUpdateUserStatus(Number(id));
 
   const user =
@@ -38,6 +39,7 @@ export default function ViewUser() {
     updateUser(1);
   };
 
+  if (error && !userData) return <LoadErrorState error={error} onBack={() => navigate("/users")} />;
 
   return (
     <VStack>
