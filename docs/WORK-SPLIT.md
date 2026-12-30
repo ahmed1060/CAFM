@@ -9,7 +9,7 @@ Moez asked for this on 28 Dec 2026, so that Moez (with Claude) and Arafa (with C
 | Part | State |
 |---|---|
 | **Phase 1** | Done: stages 0 to 7 signed by Moez on 28 Dec, "Phase 1 passed" by Arafa on 29 Dec |
-| **Phases 2 and 3**: industrial module, spare parts, warehouse parts 1 to 3, Arabic, Laravel 13, API standards | Built and tested on the laptop, put together in [PR 182](https://github.com/ahmed1060/CAFM/pull/182) with a green CI. **Not tried on the development server yet** |
+| **Phases 2 and 3**: industrial module, spare parts, warehouse parts 1 to 3, Arabic, Laravel 13, API standards | Built and tested on the laptop, put together in [PR 182](https://github.com/ahmed1060/CAFM/pull/182) and merged into `facility-industrial` on 30 Dec. **Not tried on the development server yet** |
 | **The new live server and the release** | To do, after everything else is finished |
 
 ## The rules
@@ -29,7 +29,7 @@ Moez asked for this on 28 Dec 2026, so that Moez (with Claude) and Arafa (with C
 | **M1** | The app: assign, close and send back a request ([PR 186](https://github.com/ahmed1060/CAFM/pull/186)) | — | **Done 28 Dec 2026**: tried on a phone as supervisor, site manager and admin |
 | **M2** | Sign "Phase 1 passed" | M1 is on the development server | Moez merged its pull request |
 | **M3** | The five branches: make them, then the workflows, `AGENTS.md`, `CLAUDE.md` and `STEPS.md` with the new names (`docs/v2/BRANCHING.md`) | M2 | A merge into `dev` deploys itself |
-| **M4** | The complete version (PR 182) into `facility-industrial`, with what `v2` got since | M3 | CI green; the machines, spare parts and running-hours screens open on the laptop. On the development server after M5 (P15) |
+| **M4** | The complete version (PR 182) into `facility-industrial`, with what `v2` got since | M3 | CI green; the machines, spare parts and running-hours screens open on the laptop. **Done on 30 Dec.** On the development server after M5 (P15) |
 | **M5** | `facility-version` gets the general features Moez chose (`docs/v2/GENERAL-FEATURES.md`), one pull request each, in the order written there. It begins as `v2` and never holds anything industrial (**decided by Moez, 28 Dec 2026**, P13) | M3 | Every row there is done and tried on the development server; there is no industrial screen, table or code in the branch |
 | **M6** | Warehouse, part 4: the app's "available" mark, and the machine form no longer sends an old stock number (`docs/v7/WAREHOUSE-DESIGN.md`, in PR 182). Part 5, transfer between sites, waits for a second site with stock | M4 | Tried on a phone |
 | **M7** | Step 5.4: extra permissions for one user, on top of the role | M4 and A6, which records them | Works on the web and in the app |

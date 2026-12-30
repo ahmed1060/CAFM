@@ -6,9 +6,9 @@
 
 | # | Feature | From | Clashes | Recommended | Choice |
 |---|---|---|---:|---|---|
-| 1 | A corrective request from the app, by permission | PR 170 | — | Yes | Asked for on 28 Dec: PR 180 |
-| 2 | Laravel 13 instead of 10, which has had no security support since February 2025 | PR 134 | 3 | Yes, first: rows 5, 12, 13 and 15 to 17 were built on it | Yes, 28 Dec |
-| 3 | Arabic on every web screen, codes in Arabic digits | PR 122, 128, 132 | 25 | Yes | Yes, 28 Dec |
+| 1 | A corrective request from the app, by permission | PR 170 | — | Yes | Asked for on 28 Dec: PR 180. **Done** |
+| 2 | Laravel 13 instead of 10, which has had no security support since February 2025 | PR 134 | 3 | Yes, first: rows 5, 12, 13 and 15 to 17 were built on it | Yes, 28 Dec. **Done, tried on the development server on 30 Dec** (PR 204) |
+| 3 | Arabic on every web screen, codes in Arabic digits | PR 122, 128, 132 | 25 | Yes | Yes, 28 Dec. In `facility-version` (PR 206), not on the development server yet |
 | 4 | Use by keyboard and screen reader, and the rest of right-to-left | PR 123 | 16 | Yes | Yes, 28 Dec |
 | 5 | The look of every screen, and buttons only for who may use them | PR 140 | 28 | Yes | Yes, 28 Dec |
 | 6 | A page whose record is missing says so | PR 167 | 4 | Yes | Yes, 28 Dec |
