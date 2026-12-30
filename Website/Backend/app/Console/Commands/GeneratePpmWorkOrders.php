@@ -441,7 +441,7 @@ class GeneratePpmWorkOrders extends Command
             return 0;
         }
 
-        return (int) $due->diffInDays($asOf);
+        return (int) $due->diffInDays($asOf, true);
     }
 
     /**

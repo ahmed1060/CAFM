@@ -1,12 +1,15 @@
 # Handover: Arafa with Codex carries on from here (29 Dec 2026)
 
-**Moez is off, and Arafa with Codex goes on with all the work that is left.** The two lists in `docs/WORK-SPLIT.md` ("Moez with Claude" and "Arafa with Codex") are one list until Moez is back. Claude starts nothing in the meantime, so nobody does the same work twice.
+**30 Dec 2026: the order from step 6 on changed (decision P15).** The complete version goes into `facility-industrial` and is tested on the laptop, the general features are finished on `facility-version` and the development server, and only then the server gets its second database and switches to Industrial. Steps 6 and 7 below are read with that.
+
+**29 Dec: Moez is off, and Arafa with Codex goes on with all the work that is left.** The two lists in `docs/WORK-SPLIT.md` ("Moez with Claude" and "Arafa with Codex") are one list until Moez is back. Claude starts nothing in the meantime, so nobody does the same work twice.
 
 This file says where we stopped, what is left, in which order, and what is easy to miss. Where it differs from `AGENTS.md` or `docs/WORK-SPLIT.md` on **who** does something, this file wins. The decisions in `docs/v2/DECISIONS.md` stay as they are.
 
 | Who holds the work | Since | Until |
 |---|---|---|
-| Arafa with Codex | 29 Dec 2026 | Moez writes here that they are back |
+| Arafa with Codex | 29 Dec 2026 | 29 Dec 2026 |
+| **Moez with Claude** (Arafa is on leave; Codex starts nothing) | 30 Dec 2026 | Moez says where the work got to |
 
 ## 1. Where we stopped
 
@@ -44,6 +47,8 @@ This file says where we stopped, what is left, in which order, and what is easy 
 | **10** | **A6** audit log, then **M6** warehouse part 4, **A7** app versions, **A8** import for one site, **A9** delete a request, **A10** small fixes | As in `WORK-SPLIT.md` |
 | **11** | **M7** extra permissions for one user (needs A6). **M8** the pilot machine (needs the plant's answers) | As in `WORK-SPLIT.md` |
 | **12** | **T1 to T5**: the full test, the live server, its deploy, the checks on it, the release | As in `WORK-SPLIT.md`. T2 to T5 need both Arafa and Moez |
+
+Arafa deferred the production branch and reviewer setup on 29 Dec. Development work continues with A5. The production setup resumes with Arafa and Moez when it is ready.
 
 **A3** (stores, Firebase keys, iPhone) runs beside all of this. It needs accounts, so Arafa does it by hand.
 
@@ -159,6 +164,7 @@ Before the end of each day, Codex adds one line here, newest on top, so that Cla
 
 | Date | Steps finished | In progress, and on which branch | Next | Questions for Moez |
 |---|---|---|---|---|
+| 29 Dec 2026 | PRs 193 and 192 merged in order. Arafa verified Unlock sign-in on development and logged it in PR 194. Phase 1 signed by Arafa in PR 195 and closed in PR 196. The Facility and Industrial workflows landed in PRs 197 and 201. The first automatic deployment from `dev` and Arafa’s `/health`, sign-in and dashboard checks passed (PRs 198 and 199). `dev` is the default and the only development deployment branch. The version and archive rulesets are active, automatic deletion of merged PR branches is on, and 15 component drafts now target `facility-industrial`. | A5 on `codex/a5-development-databases` ([PR 202](https://github.com/ahmed1060/CAFM/pull/202)) is open with green CI. Development database setup and the switch rehearsal are pending. PR 182 remains a draft on `claude/v7-complete`. | Arafa merges PR 202, then applies and tests the two development database profiles. After that passes, proceed to M4 and PR 182. The production branch and reviewers are deferred until the production setup is ready. | Coordinate the production branch and reviewers with Arafa when the setup is ready. |
 | 29 Dec 2026 (start) | — | — | Step 1: merge PR 193 | — |
 
 When Moez is back, the table at the top is closed, and `docs/WORK-SPLIT.md` says again who does what.
