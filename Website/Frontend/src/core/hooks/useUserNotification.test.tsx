@@ -66,6 +66,17 @@ describe("useUserNotification work order updates", () => {
     expect(socket.echo.leave).toHaveBeenCalledWith("App.Models.User.7");
   });
 
+  it("reloads the list and the number on the bell when a notification arrives", () => {
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+
+    renderHook(() => useUserNotification(), { wrapper: wrapper(client) });
+    socket.handlers[".UserNotificationCreated"]?.({ notification: { id: 1, title: "New request" } });
+
+    const keys = invalidate.mock.calls.map(([filters]) => filters?.queryKey?.[0]);
+    expect(keys).toEqual(["notifications", "unread-notifications-count"]);
+  });
+
   it("drops a pending reload when the page closes", () => {
     const client = new QueryClient();
     const invalidate = vi.spyOn(client, "invalidateQueries");

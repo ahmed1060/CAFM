@@ -28,14 +28,14 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 2.4 | The five branches (decision P11) | GitHub | The change-over in `docs/v2/BRANCHING.md` is done | Done 29 Dec 2026, by Arafa with Codex. `production` is made later |
 | **3** | **Two versions, each complete.** Facility first, then one switch to Industrial (P15) | GitHub, development server | Both versions were tried on the development server | **In progress** |
 | 3.1 | The general features into `facility-version`, and nothing industrial (P13) | One pull request each | The list in `docs/v2/GENERAL-FEATURES.md` is done | To do |
-| 3.2 | `facility-version` into `facility-industrial`: with the complete version now (PR 182), then after each feature of 3.1 | GitHub, laptop | CI green, and the upgrade tried on a copy of real data | To do |
+| 3.2 | `facility-version` into `facility-industrial`: with the complete version now (PR 182), then after each feature of 3.1 | GitHub, laptop | CI green, and the upgrade tried on a copy of real data | PR 182 done on 30 Dec; the features as they come |
 | 3.3 | The development server switches to `facility-industrial`, after 3.1 is done (`deploy/DEVELOPMENT-DATABASES.md`) | Deploy workflow | The machines, spare parts and running-hours screens open there | To do |
 | **4** | **The rest of Phase 2** | One pull request each | Each one tried on the development server | To do |
 | 4.1 | Shared tables, as decided in 1.5 | | INT-20 ticked | To do |
 | 4.2 | Imports: read the file once, safe to repeat, text cells | | Importing the same file twice adds nothing | To do |
 | 4.3 | API standards: one reply shape, times with a time zone, versions | | Old app builds still work | To do |
 | 4.4 | Mobile foundations, translation, accessibility | | As in the plan | To do |
-| 4.5 | Laravel 13 and dependency clean-up | | CI green, no open High advisory | Built on both versions; to be tried on the development server with `facility-version` (3.1, row 2 of `GENERAL-FEATURES.md`) |
+| 4.5 | Laravel 13 and dependency clean-up | | CI green, no open High advisory | Done on both versions; Facility tried on the development server on 30 Dec (log). The app on a phone is left |
 | 4.6 | A client reports an incident from the app (PR 150), moved here from Phase 1 | Development server, phone | The incident arrives with its type and one of the four severities | To do |
 | **5** | **The rest of Phase 3** | One pull request each | | To do |
 | 5.1 | Warehouse: stock, issue and receive, reorder, the keeper's role | | Design approved, then built | To do; needs the keeper's role decided |
