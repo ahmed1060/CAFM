@@ -160,7 +160,7 @@ export default function OpenPPMsTable({
       name: t("table.opened_date"),
       render: (item) => (
         <HStack>
-          <Icon as={LuCalendar} color="gray.400" />
+          <Icon as={LuCalendar} color="gray.500" />
           <Text>
             {moment(item.opened_date).format("DD/MM/YYYY, h:mm A") || "- - -"}
           </Text>
@@ -172,7 +172,7 @@ export default function OpenPPMsTable({
       name: t("table.due_by_date"),
       render: (item) => (
         <HStack>
-          <Icon as={LuClock} color="gray.400" />
+          <Icon as={LuClock} color="gray.500" />
           <Text>{lastDueDay(item.due_by_date)}</Text>
         </HStack>
       ),
@@ -265,7 +265,7 @@ export default function OpenPPMsTable({
           placeholder: t("filters.search_open_ppms"),
         }}
         tableHeadingSlot={
-          <Box mr={5}>
+          <Box me={5}>
             <ExportButton
               loading={isExporting}
               onExport={handleExport}

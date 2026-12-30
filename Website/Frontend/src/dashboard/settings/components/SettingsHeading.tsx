@@ -15,7 +15,7 @@ export default function SettingsHeading({
     <VStack align="start" gap={1} mb={4}>
       <Heading size="lg">
         <HStack>
-          <Icon as={icon} color="brand.500" />
+          <Icon as={icon} color="brand.700" />
           {title}
         </HStack>
       </Heading>

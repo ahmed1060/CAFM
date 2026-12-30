@@ -356,7 +356,7 @@ export default function MaintenanceTasksSection() {
                               h="7"
                               align="center"
                               justify="center">
-                              <Icon as={LuLayers} size="xs" color="brand.600" />
+                              <Icon as={LuLayers} size="xs" color="brand.700" />
                             </Flex>
                             <Text
                               fontWeight="semibold"
@@ -422,7 +422,7 @@ export default function MaintenanceTasksSection() {
                           <Box
                             p={3}
                             textAlign="center"
-                            color="gray.400"
+                            color="gray.500"
                             fontSize="xs">
                             {t("tasks.no_tasks_in_group", {
                               defaultValue: "No tasks in this group yet.",

@@ -13,7 +13,7 @@ export const UserInfo = ({ name, email, avatar, role }: UserInfoProps) => {
       <HStack key={email} gap='4'>
         <Avatar.Root bg={"blue.500"}>
           <Avatar.Fallback name={name} color={"white"} />
-          <Avatar.Image src={avatar} />
+          <Avatar.Image src={avatar} alt="" />
         </Avatar.Root>
         <Stack gap='0'>
           <Text fontWeight='medium' fontSize='sm' textTransform={"capitalize"}>

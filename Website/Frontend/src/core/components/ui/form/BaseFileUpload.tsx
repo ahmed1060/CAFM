@@ -20,7 +20,7 @@ export default function BaseFileUpload({
     <FileUpload.Root alignItems="stretch" {...props}>
       <FileUpload.HiddenInput />
       <FileUpload.Dropzone minH="150px">
-        <Icon size="2xl" color="gray.400">
+        <Icon size="2xl" color="gray.500">
           <LuUpload />
         </Icon>
         <FileUpload.DropzoneContent>

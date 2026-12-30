@@ -179,14 +179,14 @@ export default function CompanyDetails() {
                   </DetailRow>
                   <DetailRow label={t("table.headquarters") || "Headquarters"}>
                     <HStack gap={1}>
-                      <Icon as={LuMapPin} color="gray.400" size="sm" />
+                      <Icon as={LuMapPin} color="gray.500" size="sm" />
                       <Text>{company?.headquarters || "—"}</Text>
                     </HStack>
                   </DetailRow>
                   <DetailRow
                     label={t("table.contact_email") || "Contact Email"}>
                     <HStack gap={1}>
-                      <Icon as={LuMail} color="gray.400" size="sm" />
+                      <Icon as={LuMail} color="gray.500" size="sm" />
                       <Text>{company?.contact_email || "—"}</Text>
                     </HStack>
                   </DetailRow>
@@ -196,7 +196,7 @@ export default function CompanyDetails() {
                         t("details.procurement_email") || "Procurement Email"
                       }>
                       <HStack gap={1}>
-                        <Icon as={LuMail} color="gray.400" size="sm" />
+                        <Icon as={LuMail} color="gray.500" size="sm" />
                         <Text>{company.procurement_email}</Text>
                       </HStack>
                     </DetailRow>
@@ -207,20 +207,20 @@ export default function CompanyDetails() {
                         t("details.backoffice_email") || "Backoffice Email"
                       }>
                       <HStack gap={1}>
-                        <Icon as={LuMail} color="gray.400" size="sm" />
+                        <Icon as={LuMail} color="gray.500" size="sm" />
                         <Text>{company.backoffice_email}</Text>
                       </HStack>
                     </DetailRow>
                   )}
                   <DetailRow label={t("table.contact_phone") || "Phone"}>
                     <HStack gap={1}>
-                      <Icon as={LuPhone} color="gray.400" size="sm" />
-                      <Text>{company?.contact_phone || "—"}</Text>
+                      <Icon as={LuPhone} color="gray.500" size="sm" />
+                      <Text><bdi>{company?.contact_phone || "—"}</bdi></Text>
                     </HStack>
                   </DetailRow>
                   <DetailRow label={t("details.created_at") || "Created At"}>
                     <HStack gap={1}>
-                      <Icon as={LuCalendar} color="gray.400" size="sm" />
+                      <Icon as={LuCalendar} color="gray.500" size="sm" />
                       <Text>
                         {company?.created_at
                           ? moment(company.created_at).format("DD MMM YYYY")
@@ -230,7 +230,7 @@ export default function CompanyDetails() {
                   </DetailRow>
                   <DetailRow label={t("details.updated_at") || "Last Updated"}>
                     <HStack gap={1}>
-                      <Icon as={LuClock} color="gray.400" size="sm" />
+                      <Icon as={LuClock} color="gray.500" size="sm" />
                       <Text>
                         {company?.updated_at
                           ? moment(company.updated_at).fromNow()
@@ -258,7 +258,7 @@ export default function CompanyDetails() {
                 }>
                 {!company?.sites || company.sites.length === 0 ? (
                   <Text
-                    color="gray.400"
+                    color="gray.500"
                     fontSize="sm"
                     py={4}
                     textAlign="center">
@@ -291,7 +291,7 @@ export default function CompanyDetails() {
                               <Text fontWeight="semibold">
                                 {site.name?.[lang] || site.name?.en || "—"}
                               </Text>
-                              <Text fontSize="xs" color="gray.400">
+                              <Text fontSize="xs" color="gray.500">
                                 #{site.site_code}
                               </Text>
                             </VStack>
