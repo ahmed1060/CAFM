@@ -9,7 +9,13 @@
 #   $CAFM_ROOT/releases/<id>/   one directory per release, never changed after it is live
 #   $CAFM_ROOT/shared/.env      the app's settings, kept across releases
 #   $CAFM_ROOT/shared/storage/  uploads, logs, cache, sessions, kept across releases
+#   $CAFM_ROOT/shared/version   the version this server's database is for: facility or industrial
+#                               (no file: facility)
 #   $CAFM_ROOT/current          symlink to the live release, switched in one step
+#
+# Two versions of the system share this script (docs/v2/BRANCHING.md); deploy/version in the release
+# says which one it is. A release of the other version is refused before anything changes, and the
+# first release after a change of version always enters maintenance mode.
 #
 # Steps: link shared files -> build caches -> if migrations are pending, back up the database
 # (and, with --maintenance, put the app in maintenance mode) -> migrate -> switch the symlink ->
@@ -40,6 +46,19 @@ log() { echo "[release $id] $*"; }
 [ -d "$backend" ] || { echo "No release at $release" >&2; exit 1; }
 [ -f "$shared/.env" ] || { echo "Missing $shared/.env (see deploy/README.md, first deploy)" >&2; exit 1; }
 [ -d "$shared/storage" ] || { echo "Missing $shared/storage (see deploy/README.md, first deploy)" >&2; exit 1; }
+
+# A version file that is there but can't be read is an error, not "facility".
+version_of() { if [ -e "$1" ] || [ -L "$1" ]; then cat "$1"; else echo facility; fi; }
+version="$(version_of "$release/deploy/version")"
+server_version="$(version_of "$shared/version")"
+if [ "$version" != "$server_version" ]; then
+    echo "::error title=Wrong version for this server::This release is the $version version, and this server is set to the $server_version database. Nothing was changed. See deploy/DEVELOPMENT-DATABASES.md." >&2
+    exit 1
+fi
+if [ -d "$CAFM_ROOT/current" ] && [ "$(version_of "$CAFM_ROOT/current/deploy/version")" != "$version" ]; then
+    log "the live release is another version: this one goes in with maintenance mode"
+    maintenance=true
+fi
 
 log "linking shared .env and storage"
 rm -rf "$backend/storage"
@@ -130,8 +149,16 @@ live="$(readlink "$CAFM_ROOT/current")"
 # Newest first, by modification time of the release directory.
 mapfile -t all < <(ls -1t "$CAFM_ROOT/releases")
 kept=0
+# The last live release of the other version stays too, so that the server can go back to it with
+# its own database (deploy/DEVELOPMENT-DATABASES.md).
+other=''
+while read -r _ name _; do
+    if [ -d "$CAFM_ROOT/releases/$name" ] && [ "$(version_of "$CAFM_ROOT/releases/$name/deploy/version")" != "$version" ]; then
+        other="$name"
+    fi
+done < "$CAFM_ROOT/releases.log"
 for name in "${all[@]}"; do
-    if [ "releases/$name" = "$live" ] || [ "$kept" -lt "$CAFM_KEEP_RELEASES" ]; then
+    if [ "releases/$name" = "$live" ] || [ "$name" = "$other" ] || [ "$kept" -lt "$CAFM_KEEP_RELEASES" ]; then
         kept=$((kept + 1))
         continue
     fi

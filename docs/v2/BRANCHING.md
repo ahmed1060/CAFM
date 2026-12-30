@@ -2,7 +2,7 @@
 
 ## From the day Phase 1 is signed: five branches (decision P11, 28 Dec 2026)
 
-**Not in force yet.** Everything under "Until then" below holds until "Phase 1 passed" is signed.
+**In force since 29 Dec 2026:** "Phase 1 passed" is signed, the branches are made and the workflows use the new names. `production` is the one branch not made yet: Arafa put it off on 29 Dec, until it is needed. Everything under "Until then" below is history.
 
 | Branch | What it is | Who puts code in it |
 |---|---|---|
@@ -19,7 +19,7 @@
 1. **Features go into two versions only.** Nothing goes into `myclicx-version`.
 2. **A general change goes into `facility-version` first,** and reaches `facility-industrial` by merging the one into the other. So it is made once. An Industrial change goes into `facility-industrial` only, and `facility-industrial` is never merged into `facility-version`.
 3. **A check point is a tag, made after the test on `dev` passed:** `facility-1.0`, `industrial-1.0` and so on. The live server gets exactly that tag, so what goes live is what was tried.
-4. **`dev` carries one version at a time.** Before a release, the version that will go live is the one tried there. Each version has its own database on the development server.
+4. **`dev` carries one version at a time.** Before a release, the version that will go live is the one tried there. Each version gets its own database on the development server, and a release is refused on the other one's (`deploy/DEVELOPMENT-DATABASES.md`). **Until the general features are finished, `dev` carries Facility** (P15).
 5. **The live deploy starts by itself but waits for a press of approval,** and takes a backup first.
 
 Going from Facility to Facility/Industrial on the live server adds tables and is easy. Going back after people have worked on it means restoring a backup.
@@ -28,12 +28,12 @@ Going from Facility to Facility/Industrial on the live server adds tables and is
 
 | # | What | Who |
 |---|---|---|
-| 1 | "Phase 1 passed" is signed; tag `facility-1.0` | Moez signs |
-| 2 | Make the five branches. `main` stays, closed, until step 5 | Agent |
-| 3 | The workflows, `AGENTS.md`, `CLAUDE.md`, `STEPS.md` and the open pull requests use the new names | Agent, by pull request |
-| 4 | Let `dev` deploy to the `development` environment; `production` with required reviewers | Arafa (needs admin) |
-| 5 | `dev` becomes the default branch, so that "Run workflow" keeps working; protect the other four | Arafa (needs admin) |
-| 6 | Bring the general features into `facility-version`: `docs/v2/GENERAL-FEATURES.md` | Agent, after the choice |
+| 1 | "Phase 1 passed" is signed; tag `facility-1.0`. **Done 29 Dec** | Arafa signed |
+| 2 | Make the five branches. `main` stays, closed. **Done 29 Dec**, `production` later | Agent |
+| 3 | The workflows, `AGENTS.md`, `CLAUDE.md`, `STEPS.md` and the open pull requests use the new names. **Done 29 Dec** | Agent, by pull request |
+| 4 | Let `dev` deploy to the `development` environment; `production` with required reviewers. **`dev` done 29 Dec**, `production` later | Arafa (needs admin) |
+| 5 | `dev` becomes the default branch, so that "Run workflow" keeps working; protect the other four. **Done 29 Dec** for the default branch, `myclicx-version`, `facility-version` and `facility-industrial`. Left: protect `dev` and `main`, and require the four CI checks | Arafa (needs admin) |
+| 6 | **Now:** bring the general features into `facility-version`: `docs/v2/GENERAL-FEATURES.md` | Agent, after the choice |
 
 ## Until then
 

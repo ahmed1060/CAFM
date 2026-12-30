@@ -2,13 +2,13 @@
 
 Moez asked for this on 28 Dec 2026, so that Moez (with Claude) and Arafa (with Codex) each know their part and nobody waits for the other. **`docs/STEPS.md` has the order of the project; this file has the owner of each piece of work that is left.** It holds from the day its pull request is merged.
 
-**Since 29 Dec 2026 Moez is off, and Arafa with Codex carries on with both lists.** The order, the details and the rules for this time are in `docs/HANDOVER.md`. The owners below hold again when Moez is back.
+**29 Dec 2026:** Moez was off, and Arafa with Codex did steps 1 to 5 of `docs/HANDOVER.md`. **30 Dec 2026:** Arafa is on leave, and Moez with Claude carries on with both lists. Codex starts nothing until Moez writes where the work got to.
 
 ## Where we are (28 Dec 2026)
 
 | Part | State |
 |---|---|
-| **Phase 1** | Built, tried on the development server; stages 0 to 7 signed by Moez on 28 Dec. "Phase 1 passed" is left |
+| **Phase 1** | Done: stages 0 to 7 signed by Moez on 28 Dec, "Phase 1 passed" by Arafa on 29 Dec |
 | **Phases 2 and 3**: industrial module, spare parts, warehouse parts 1 to 3, Arabic, Laravel 13, API standards | Built and tested on the laptop, put together in [PR 182](https://github.com/ahmed1060/CAFM/pull/182) with a green CI. **Not tried on the development server yet** |
 | **The new live server and the release** | To do, after everything else is finished |
 
@@ -29,11 +29,11 @@ Moez asked for this on 28 Dec 2026, so that Moez (with Claude) and Arafa (with C
 | **M1** | The app: assign, close and send back a request ([PR 186](https://github.com/ahmed1060/CAFM/pull/186)) | — | **Done 28 Dec 2026**: tried on a phone as supervisor, site manager and admin |
 | **M2** | Sign "Phase 1 passed" | M1 is on the development server | Moez merged its pull request |
 | **M3** | The five branches: make them, then the workflows, `AGENTS.md`, `CLAUDE.md` and `STEPS.md` with the new names (`docs/v2/BRANCHING.md`) | M2 | A merge into `dev` deploys itself |
-| **M4** | The complete version (PR 182) into `facility-industrial`, with what `v2` got since | M3 | CI green; the machines, spare parts and running-hours screens open on the development server |
+| **M4** | The complete version (PR 182) into `facility-industrial`, with what `v2` got since | M3 | CI green; the machines, spare parts and running-hours screens open on the laptop. On the development server after M5 (P15) |
 | **M5** | `facility-version` gets the general features Moez chose (`docs/v2/GENERAL-FEATURES.md`), one pull request each, in the order written there. It begins as `v2` and never holds anything industrial (**decided by Moez, 28 Dec 2026**, P13) | M3 | Every row there is done and tried on the development server; there is no industrial screen, table or code in the branch |
 | **M6** | Warehouse, part 4: the app's "available" mark, and the machine form no longer sends an old stock number (`docs/v7/WAREHOUSE-DESIGN.md`, in PR 182). Part 5, transfer between sites, waits for a second site with stock | M4 | Tried on a phone |
 | **M7** | Step 5.4: extra permissions for one user, on top of the role | M4 and A6, which records them | Works on the web and in the app |
-| **M8** | The pilot machine: the plant's answers, its data, the rehearsal again on the development server (step 5.2) | M4, and the plant's answers | The machine runs the whole cycle there |
+| **M8** | The pilot machine: the plant's answers, its data, the rehearsal again on the development server (step 5.2) | A5's switch, and the plant's answers | The machine runs the whole cycle there |
 
 ## Arafa with Codex
 
@@ -43,7 +43,7 @@ Moez asked for this on 28 Dec 2026, so that Moez (with Claude) and Arafa (with C
 | **A2** | No "Delete account" in the app: the button goes from every profile page, and the server refuses `DELETE /auth/delete-account`, because apps already installed still show the button. The web has no such button. Accounts are deleted from the Users page only, by whoever has that permission (Arafa, 28 Dec) | Now | No role sees the button, and an old build is refused |
 | **A3** | The stores: new Firebase keys (SEC-20), the store accounts, signing, the iPhone build | Now | Both apps install from a test track, and a notification arrives |
 | **A4** | GitHub settings, which need an admin: `dev` may deploy to the `development` environment, `production` with required reviewers, `dev` as default branch, the others protected, head branches deleted automatically after a merge, the repository private | The repository: at the start of January. The rest: with M3 | Each setting is tried once |
-| **A5** | A database for each version on the development server, and the way to change between them | M3 | Going to the other version and back loses nothing |
+| **A5** | A database for each version on the development server, and the way to change between them. **The files and the command are ready (PR 202)**; the server is prepared after M5, just before the one switch (P15) | M5 | Going to the other version and back loses nothing |
 | **A6** | Step 5.3: the audit log (`docs/v7/AUDIT-LOG-SCOPE.md`, in PR 182; its decisions are taken, don't reopen them) | M4 | Its own checks pass on the development server |
 | **A7** | The app and its versions (`docs/v2/API-STANDARDS.md`, in PR 182): C, the app sends its version and shows "Please update"; then E, it reads the new fields; F last, the old fields go | M4 | An old build is asked to update, and a new one works |
 | **A8** | Importing for one site: choosing one site comes first, and the template downloaded holds that site's lists only. Today the templates differ: some hold every site the user has, some the current site, some none. Importing sites themselves stays as it is (Arafa, 28 Dec) | M4 | Every import page asks for the site; a file made for another site is refused with a clear message |

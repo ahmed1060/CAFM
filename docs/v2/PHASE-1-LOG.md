@@ -26,7 +26,8 @@ Shared log for Phase 1 on branch `v2-phase1`. Arafa (Ahmed Hossam) works on it w
 
 | Task | Who | Since |
 |---|---|---|
-| M3/A4: five-branch changeover | Arafa with Codex | 29 Dec 2026 |
+| A5: separate development databases, files only (the server is prepared after M5, P15) | Moez with Claude, taken over from Arafa with Codex | 30 Dec 2026 |
+| M4: the complete version into `facility-industrial` (PR 182) | Moez with Claude | 30 Dec 2026 |
 
 ## Questions for the owner
 
@@ -115,6 +116,7 @@ Moez has finished his Track B part. No more notes go to him. The web, mobile and
 
 | Date | Who | Task | What | Files | Tests | Suite vs baseline | V7 overlap | Left |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-30 | Claude (Moez), on Codex's PR 202 | A5: a database for each version, files only | Moez's order (P15): Facility is finished on the development server first, then one switch. Industrial starts from a **copy** of Facility: an empty database's dump is about 14 KB and the backup before a migration refuses less than 100 KB, so the first release would have stopped. `deploy/version` says which version the code is; `release.sh` and `rollback.sh` refuse the other version's database before changing anything; the first release after a change of version enters maintenance mode by itself, which an automatic deploy couldn't ask for; the last live release of the other version isn't pruned. The switch is now one command that pauses, backs up, selects, rebuilds, checks and starts, and goes back if a step fails. | `deploy/version`, `release.sh`, `rollback.sh`, `switch-development-profile.sh`, `DEVELOPMENT-DATABASES.md`, `DECISIONS.md`, `STEPS.md`, `WORK-SPLIT.md`, `BRANCHING.md`, `HANDOVER.md` | `release-test.sh` sections 8 and 9: wrong version refused both ways and for a rollback, maintenance mode, pruning, the switch in order, six refusals, two failures. They fail with the old scripts | Application code untouched | `facility-industrial` must say `industrial` in `deploy/version`; CI checks it | Preparing the server, by Moez or Arafa, after M5 |
 | 2026-12-29 | Claude (Moez) | Handover to Arafa with Codex | Moez is off; Arafa with Codex carries on with every piece that is left. Where we stopped, the order, the clashes to expect and what is easy to miss are in one file. | `docs/HANDOVER.md`, `AGENTS.md`, `CLAUDE.md`, `WORK-SPLIT.md`, `STEPS.md` | Docs only, no test | Code untouched | None | Step 1 of the handover: merge PR 193 |
 | 2026-12-28 | Claude (Moez) | Closing Phase 1; what `facility-version` holds | Moez decided: Phase 1 is signed now and the live server's points stay a condition of go-live (P14); `facility-version` gets the chosen general features and nothing industrial (P13). The exit gate is ticked with its evidence, and "Phase 1 passed" has a row to sign. | `DECISIONS.md`, `PHASE-1.md`, `WORK-SPLIT.md`, `GENERAL-FEATURES.md`, `STEPS.md`, this log | Docs only, no test | Code untouched | None | Moez merges the sign-off pull request |
 | 2026-12-28 | Claude (Moez) | A package with two High advisories | CI stopped the deploy of PR 191: two High advisories on `egulias/email-validator` up to 4.0.5 were published while it ran. Updated to 4.0.7, the fixed release; nothing else in the lock changed. | `composer.lock` | `composer audit` finds no High or Critical; CI runs the suite | CI | The V7 line needs the same update when it takes `v2` in | — |
