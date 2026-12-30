@@ -6,6 +6,7 @@
 
 - What each step contains: `docs/v2/PHASE-1.md`, `docs/review/12-fix-plan-addendum.md`, `docs/v7/WORKLOG.md` (on `v7-industrial`).
 - What was decided: `docs/v2/DECISIONS.md`. What changed in a concept: `docs/CONCEPT-CHANGES.md`.
+- **Who does what is left: `docs/WORK-SPLIT.md`** (28 Dec 2026). **Since 29 Dec Arafa with Codex carries on with all of it: `docs/HANDOVER.md`.**
 - This file says only **the order, and where we are**.
 
 ## Where we are
@@ -19,16 +20,16 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 1.2 | Incident types and links (PR 113), checklists and permits (PR 114) | Laptop, GitHub | Upgrade tried on copies of real data, rolled back and run again; CI green; merged into `v7-industrial` | Done 25 Dec 2026 (PR 113, PR 114) |
 | 1.3 | The upgrade on the live data | Laptop | Every migration runs on a copy of the live database; record counts compared | Done 25 Dec 2026 on the laptop; PR 117 merged 27 Dec |
 | 1.4 | Web checks of `v2` on the laptop | Laptop | Each screen tried; problems fixed in a pull request | Done 25 Dec 2026; the fixes were merged 27 Dec (PR 121) |
-| 1.5 | Shared tables: who owns each one (INT-20) | GitHub | Table and recommendation written; Moez decides | Done 25 Dec 2026: Moez accepted the recommendations (`docs/v7/SHARED-TABLES.md`) |
-| **2** | **Close Phase 1 on the development server** | Company network, phone | Rows 2.1 to 2.4 are done | **In progress** |
+| 1.5 | Shared tables: who owns each one (INT-20) | GitHub | Table and recommendation written; Moez decides | Done 25 Dec 2026: Moez accepted the recommendations (`docs/v7/SHARED-TABLES.md` on `v7-industrial`) |
+| **2** | **Close Phase 1 on the development server** | Company network, phone | Rows 2.1 to 2.4 are done | **Done 29 Dec 2026** |
 | 2.1 | Web, mobile and SLA checks, on the newest app build | Development server | Every line of "Full Phase 1 regression" passes or is accepted in writing | Run 27 and 28 Dec 2026, the last fixes rechecked; the results are in `docs/v2/PHASE-1-LOG.md`. The deploy with maintenance mode passed on 28 Dec. A client reporting an incident from the app moved to step 4.6 (Moez, 28 Dec) |
 | 2.2 | Full upgrade rehearsal on the Stage 0 backup | Development server | Record counts match, as in `DEV-SERVER-TEST.md` | Rehearsed 27 Dec 2026; see `docs/v2/PHASE-1-LOG.md` |
 | 2.3 | Sign-off of stages 0 to 7, then "Phase 1 passed" | `PHASE-1-LOG.md` | Each stage has a name and a date | Done. Stages 0 to 7 signed by Moez on 28 Dec 2026. "Phase 1 passed" signed by Arafa on 29 Dec 2026 ([PR 195](https://github.com/ahmed1060/CAFM/pull/195)) |
-| 2.4 | The five branches (decision P11) | GitHub | The change-over in `docs/v2/BRANCHING.md` is done | To do |
-| **3** | **Two versions, each complete** | GitHub, development server | Both versions were tried on the development server | To do |
+| 2.4 | The five branches (decision P11) | GitHub | The change-over in `docs/v2/BRANCHING.md` is done | Done 29 Dec 2026, by Arafa with Codex. `production` is made later |
+| **3** | **Two versions, each complete.** Facility first, then one switch to Industrial (P15) | GitHub, development server | Both versions were tried on the development server | **In progress** |
 | 3.1 | The general features into `facility-version`, and nothing industrial (P13) | One pull request each | The list in `docs/v2/GENERAL-FEATURES.md` is done | To do |
-| 3.2 | `facility-version` into `facility-industrial` | GitHub | CI green | To do |
-| 3.3 | The development server runs `facility-industrial` | Deploy workflow | The machines, spare parts and running-hours screens open there | To do |
+| 3.2 | `facility-version` into `facility-industrial`: with the complete version now (PR 182), then after each feature of 3.1 | GitHub, laptop | CI green, and the upgrade tried on a copy of real data | To do |
+| 3.3 | The development server switches to `facility-industrial`, after 3.1 is done (`deploy/DEVELOPMENT-DATABASES.md`) | Deploy workflow | The machines, spare parts and running-hours screens open there | To do |
 | **4** | **The rest of Phase 2** | One pull request each | Each one tried on the development server | To do |
 | 4.1 | Shared tables, as decided in 1.5 | | INT-20 ticked | Nothing left to build, INT-20 ticked 25 Dec 2026; to be tried on the development server |
 | 4.2 | Imports: read the file once, safe to repeat, text cells | | Importing the same file twice adds nothing | Built 25 Dec 2026; to be tried on the development server |
@@ -81,3 +82,4 @@ The Laravel upgrade (4.5) comes before the warehouse because it touches the whol
 | The company network | Steps 2, 3.2 and 6: the development server is reachable only from there |
 | A phone with the newest build | The mobile checks in 2.1 and 6 |
 | Moez or Arafa | Signing and version-branch approvals. Anything on the live system needs both Arafa and Moez. |
+| A decision | Shared tables (1.5), the warehouse keeper (5.1), the pilot machine (5.2) |

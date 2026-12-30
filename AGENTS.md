@@ -26,8 +26,9 @@ The live system (**V1**) is run by an outside vendor from their own repository a
 
 ## Read first (in this order)
 
-00. During the changeover, read the current `docs/HANDOVER.md` and `docs/WORK-SPLIT.md` on `facility-version` first.
 0. `docs/STEPS.md`: the steps to the live release in order, where we are, and how every change is made.
+00. **`docs/HANDOVER.md`: where we stopped on 29 Dec 2026 and what comes next, in order. Read it before anything else.** While its first table says Arafa with Codex holds the work, Codex takes **every** piece that is left, the ones under "Moez with Claude" too, and may work on the industrial line as that file says. Add its closing line at the end of each day.
+0a. `docs/WORK-SPLIT.md`: the full description of every piece that is left (M, A and T), and when each one may start.
 1. `docs/v2/DECISIONS.md`: every product and technical decision already taken. **Do not re-decide any of them.**
 2. `docs/v2/PHASE-1.md`: the ordered Phase 1 task list (P1-00 … P1-43) with what each task closes, how to do it and when it is done.
 3. `docs/v2/PHASE-1-LOG.md`: who is on what, and what has been done. Pick the next task from here.
@@ -57,7 +58,7 @@ The live system (**V1**) is run by an outside vendor from their own repository a
 
 ## Working loop for every task
 
-Use the handover for the current piece and the version branches above for its pull request. The numbered Phase 1 steps below describe the completed Phase 1 track.
+Use `docs/HANDOVER.md` for the current piece and the version branches above for its pull request. The numbered Phase 1 steps below describe the completed Phase 1 track.
 
 1. Read `PHASE-1-LOG.md`. Take the **lowest-numbered open task** whose dependencies are done, unless the owner named another one.
 2. Put your name and date in "Who is on what" and commit that line first: `P1-xx: start`.

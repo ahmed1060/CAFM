@@ -190,6 +190,7 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'platform.access',
     Route::post('users/{id}/assign-departments', [UserController::class, 'assignDepartments']);
     Route::delete('users/{userId}/sites/{siteId}', [UserController::class, 'removeSite']);
     Route::patch('users/{user}/status', [UserController::class, 'updateStatus']);
+    Route::post('users/{user}/unlock-sign-in', [UserController::class, 'unlockSignIn']);
 
     // Role ↔ permission catalogue (super admin via Gate::before; others need explicit grants)
     Route::get('roles', [RolePermissionController::class, 'roles']);

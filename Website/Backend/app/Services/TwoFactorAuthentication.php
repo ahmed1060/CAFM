@@ -89,7 +89,7 @@ class TwoFactorAuthentication
     {
         return DB::transaction(function () use ($user, $code) {
             $locked = $this->lockPendingUser($user);
-            $attempts = 'two-factor:verify:'.$locked->id;
+            $attempts = self::attemptsKey($locked);
             if (RateLimiter::tooManyAttempts($attempts, 5)) {
                 throw new ThrottleRequestsException('Too many verification attempts.', null, ['Retry-After' => (string) RateLimiter::availableIn($attempts)]);
             }
@@ -112,6 +112,12 @@ class TwoFactorAuthentication
 
             return $token;
         });
+    }
+
+    /** The counter of wrong sign-in codes. */
+    public static function attemptsKey(User $user): string
+    {
+        return 'two-factor:verify:'.$user->id;
     }
 
     private function lockPendingUser(User $user): User

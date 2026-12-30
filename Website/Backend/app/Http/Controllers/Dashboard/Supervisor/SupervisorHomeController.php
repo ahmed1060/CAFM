@@ -300,7 +300,7 @@ class SupervisorHomeController extends Controller
         }
 
         $workOrder = WorkOrder::query()->departmentVisibleTo()
-            ->with(['site', 'department', 'assignedTo'])
+            ->with(['site', 'department', 'assignedTo', 'media'])
             ->find($id);
 
         if (! $workOrder) {

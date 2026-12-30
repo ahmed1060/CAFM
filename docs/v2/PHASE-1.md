@@ -73,7 +73,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Stage 0 status:** the seeder and helper are covered on MySQL. The first migration that uses the helper remains part of P1-18.
 - **Effort:** S–M.
 
-### [ ] Stage 0 gate: dev-server test
+### [x] Stage 0 gate: dev-server test
 - **Agent, after the stage's last task:**
   - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 0" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
   - write "Stage 0 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 1 until Arafa or Moez signs this stage off
@@ -267,7 +267,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Test:** a client_user loads options and submits a request without a department; it lands in Maintenance.
 - **Effort:** S.
 
-### [ ] Stage 1 gate: dev-server test
+### [x] Stage 1 gate: dev-server test
 - **Agent, after the stage's last task:**
   - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 1" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
   - write "Stage 1 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 2 until Arafa or Moez signs this stage off
@@ -342,7 +342,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Test:** an Arabic request gets Arabic messages, `en-US` gets English, and the English-text baseline failures pass.
 - **Effort:** S.
 
-### [ ] Stage 2 gate: dev-server test
+### [x] Stage 2 gate: dev-server test
 - **Agent, after the stage's last task:**
   - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 2" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
   - write "Stage 2 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 3 until Arafa or Moez signs this stage off
@@ -395,7 +395,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Effort:** S–M each.
 - **Status (15 Dec 2026):** done in the P1-28 PR. **DB-05** (owner decision D6): a deleted user's email and employee ID and a deleted asset's serial number can be used again; live rows stay unique through unique indexes on generated columns that are empty once a row is deleted. Site codes and asset category codes get a real unique index and new codes skip deleted and archived rows. **DB-07:** a work order's task list is fixed when the order is made; the task's name, description, required flag, order and group are copied onto the order, so renaming or deleting checklist tasks or groups changes nothing on existing orders. **DB-08:** PPM dates are counted from the start date without month overflow (31 Jan, 28 Feb, 31 Mar); renew moves one period without overflow. **DB-09:** `checklist_ids: []` or `asset_ids: []` on a plan update really clears the list. **DB-11:** four broken `down()` methods fixed; a test runs every migration from empty, rolls all of them back and runs them again with the same schema. No schema dump: it would hide the migration path the test checks.
 
-### [ ] Stage 3 gate: dev-server test
+### [x] Stage 3 gate: dev-server test
 - **Agent, after the stage's last task:**
   - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 3" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
   - write "Stage 3 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 4 until Arafa or Moez signs this stage off
@@ -484,7 +484,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Effort:** L.
 - **Status (17 Dec 2026):** done in the P1-32 PR. Migration `2026_12_17_120000_add_department_to_ppm_plans` adds `ppm_plans.department_id` and `department_category_id`, gives every plan with a site its company's Maintenance (D5) and copies the plan's department onto its open PPM work orders (closed ones only where empty). The department is then required on the plan form and the import (new column K, name or code); it must be an active department the plan's site offers, and a company admin or supervisor can only pick one of their own. The generator copies the plan's department and category onto every order it makes (`WorkOrder` and `PpmPlan` also fill them on create as a safety net). Moving a plan to another department moves its open orders and unassigns technicians who aren't in the new department. One rule, `App\Support\WorkOrderVisibility` (site, then department for company admins and supervisors, D4), now covers lists, counts, dashboards, analytics, exports, show and actions for both work-order types and PPM plans. `App\Rules\AssignableTechnicianRule` (active technician at the site, in the order's department) is used for single, bulk and corrective assignment. The generator sends one notice per site and department to the people who can assign there, in place of one notice per order; corrective notices go to the request's department. `php artisan ppm:departments` reports what is missing and `--fix` fills it. Screens are on the after-Moez list.
 
-### [ ] Stage 4 gate: dev-server test
+### [x] Stage 4 gate: dev-server test
 - **Agent, after the stage's last task:**
   - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 4" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
   - write "Stage 4 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 5 until Arafa or Moez signs this stage off
@@ -530,7 +530,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Effort:** M.
 - **Status (17 Dec 2026):** done in the P1-35 PR (server side). A site's manager must be a site manager of its company and becomes a member of the site (store, update, assign-manager, import). Site notifications and the daily and weekly summaries go only to people with the site, and company admins and supervisors get their own departments' figures (D13). Work orders now notify on review, technician change, send-back, hold, close and spare-parts requests (procurement gets an email). SLA breach alerts run every 5 minutes (`sla:alert-breaches`) once per breach, so the setting stays. Incident imports send one summary per site, and incident notifications have the kind `incident`. FRM-18 needed nothing: sign-up and its pending-approval alerts were removed in P1-17. Steps 6 and 7 on web and mobile (incident, PPM and user taps) are on the after-Moez list. Migrations `2026_12_17_150000_add_sla_breach_notified_to_work_orders` and `2026_12_17_150100_mark_incident_notifications_kind`.
 
-### [ ] Stage 5 gate: dev-server test
+### [x] Stage 5 gate: dev-server test
 - **Agent, after the stage's last task:**
   - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 5" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
   - write "Stage 5 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 6 until Arafa or Moez signs this stage off
@@ -593,7 +593,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Effort:** S–M.
 - **Status (17 Dec 2026):** done in Track B on `phase1-moez` (f2696bc); it lands with that branch's merge. Track A has no part. The Stage 6 deploy notes and checks are in `DEV-SERVER-TEST.md`.
 
-### [ ] Stage 6 gate: dev-server test
+### [x] Stage 6 gate: dev-server test
 - **Agent, after the stage's last task:**
   - in `docs/v2/DEV-SERVER-TEST.md`, complete the "Stage 6" section: the **deploy notes** (what's new since the last deploy) and the **checks** the stage's tasks added
   - write "Stage 6 ready for the dev-server test" in `PHASE-1-LOG.md`, then **stop**; don't start Stage 7 until Arafa or Moez signs this stage off
@@ -657,7 +657,7 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 - **Effort:** S–M.
 - **Status (17 Dec 2026):** the client half is done on `phase1-moez` (5d22262, Track B PR #45): enum labels come by id, the dead web maps and mobile enums are gone, and `npm run lint` blocks in CI. Track A's half: **WO-10:** the supervisor screens (`task-details` available technicians, `members`, the `analytics` team and the dashboard's top performers) send `departments: [{id, name}]` with every department of the technician (the `department_user` rows, then the old `users.department_id` if it is not among them); `specialty` and `title` stay for older apps. The web technician lists already get `departments` from `UserResource`. **HYG-02:** the unused `OpenPpmStatusEnum`, `SiteSlaConfig` model and `SiteSlaConfigSeeder` are removed (the `site_sla_configs` table stays: dropping it is a separate, owner-approved step), and the backend passes `pint --test` (36 files reformatted, none of them Track B's or V7's). Making `pint --test` blocking is a CI change, so it waits for the phase1-moez merge (after-merge list in PHASE-1-LOG).
 
-### [ ] P1-43 Stage 7 gate and final dev-server test of Phase 1
+### [x] P1-43 Stage 7 gate and final dev-server test of Phase 1
 - **Closes:** decision P7. This is Stage 7's gate and the last test before merging into `main`.
 - **Do (agent):**
   - Complete the "Stage 7" section of `docs/v2/DEV-SERVER-TEST.md` (performance: large lists load in pages, exports and dashboards stay fast).
@@ -674,9 +674,9 @@ Tasks marked **[Owner]** need something only the owner can do (an account, a ser
 
 ## Phase 1 exit gate
 
-- [ ] All tasks ticked, or moved to a later phase with the owner's written agreement in the log.
-- [ ] No open Critical or High security finding (`01-security.md`, `09`, `11`, `15`).
-- [ ] CI green on MySQL 8 on every pull request; `test-baseline.md` empty or every row justified.
-- [ ] **Every stage signed off** (Stages 0–7 "passed" in `PHASE-1-LOG.md`), and **P1-43 passed**: the full regression and the full upgrade rehearsal on the development server, including the server checks from `docs/review/14-production-checks.md` (A1, B1–B4, C2). **[Owner]**
-- [ ] `PROJECT_REVIEW.md` and `docs/review/12-fix-plan-addendum.md` section 6 show the closed findings ticked.
-- [ ] **Merge ① (`docs/v2/BRANCHING.md`):** `main` merged into `v2` once more, CI green, then a pull request `v2` → `main` **reviewed by Moez**. After it is merged, tell Moez so the Phase 2 branch can bring `main` in.
+- [x] All tasks ticked, or moved to a later phase with the owner's written agreement in the log. *(P1-43 is ticked by the signature itself. A client reporting an incident from the app moved to the V7 line, 28 Dec.)*
+- [x] No open Critical or High security finding in the system (`01-security.md`, `09`, `11`, `15`). *(What is open in `15` is about the live server and is under "Before go-live" in the log: decision P14.)*
+- [x] CI green on MySQL 8 on every pull request; `test-baseline.md` empty or every row justified.
+- [x] **Every stage signed off** (Stages 0–7 "passed" in `PHASE-1-LOG.md`), and **P1-43 passed**: the full regression and the full upgrade rehearsal on the development server, including the server checks from `docs/review/14-production-checks.md` (A1, B1–B4, C2). **[Owner]**
+- [x] `PROJECT_REVIEW.md` and `docs/review/12-fix-plan-addendum.md` section 6 show the closed findings ticked.
+- **Merge ① into `main` is no longer part of this gate:** decision P11 replaced it with the five branches (`docs/v2/BRANCHING.md`).

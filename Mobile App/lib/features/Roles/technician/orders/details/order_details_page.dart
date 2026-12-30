@@ -15,6 +15,7 @@ import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
 import 'package:tameer_client/features/general_components/overlay_loading.dart';
 import 'package:tameer_client/features/requests/add/component/add_photos_widget.dart';
 import 'package:tameer_client/features/requests/bloc/request_bloc.dart';
+import 'package:tameer_client/features/requests/details/request_photos.dart';
 import 'package:tameer_client/features/spare_parts/work_order_parts_section.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
@@ -113,6 +114,13 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
           children: [
             /// Work Type Card
             WorkTypeInfoWidget(order: order),
+
+            /// What the request was raised with, before and after the work
+            if (!_isPpm)
+              RequestPhotos(
+                media: order.media,
+                padding: const EdgeInsets.only(top: 16),
+              ),
 
             /// V7 parts catalog: the machine's parts on an Industrial work order (nothing for Facility)
             if (order.id != null) WorkOrderPartsSection(workOrderId: order.id!),

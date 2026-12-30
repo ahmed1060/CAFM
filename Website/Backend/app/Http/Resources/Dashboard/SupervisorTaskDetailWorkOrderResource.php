@@ -4,6 +4,7 @@ namespace App\Http\Resources\Dashboard;
 
 use App\Enums\WorkOrderPriorityEnum;
 use App\Enums\WorkOrderStatusEnum;
+use App\Services\MediaService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -40,6 +41,10 @@ class SupervisorTaskDetailWorkOrderResource extends JsonResource
             'status_label' => WorkOrderStatusEnum::labels()[$this->status] ?? null,
             'assigned_to' => $this->assigned_to,
             'assigned_to_name' => $this->whenLoaded('assignedTo', fn () => $this->assignedTo?->full_name),
+            'media' => $this->whenLoaded('media', fn () => $this->media->map(fn ($m) => [
+                'id' => $m->id,
+                'file_url' => MediaService::fileUrl($m->file_url),
+            ])),
         ];
     }
 }

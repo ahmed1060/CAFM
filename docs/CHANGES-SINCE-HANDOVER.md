@@ -5,12 +5,12 @@
 - How each concept worked, in detail, and how to go back: `docs/CONCEPT-CHANGES.md` (CC) and `docs/v7/CONCEPT-CHANGES.md` (IC).
 - What is left: `docs/STEPS.md`. The work day by day: `docs/v2/PHASE-1-LOG.md`, `docs/v7/WORKLOG.md`.
 
-**Where the changes are today (27 Dec 2026).** Nothing below is on the live system. The live system still runs the vendor's code, and nothing goes live before the whole project is finished and tested (decision P9).
+**Where the changes are today (30 Dec 2026).** Nothing below is on the live system. The live system still runs the vendor's code, and nothing goes live before the whole project is finished and tested (decision P9).
 
 | Mark | Meaning |
 |---|---|
-| **Dev** | On `v2`, running on the development server, and in `v7-industrial` too. Not signed off yet: see "Stage sign-off" in `PHASE-1-LOG.md` |
-| **V7** | On `v7-industrial` only. Tested on a laptop and in CI, not yet on the development server |
+| **Dev** | On `facility-version`, running on the development server, and in `facility-industrial` too. Phase 1 was signed on 29 Dec: "Stage sign-off" in `PHASE-1-LOG.md` |
+| **V7** | On `facility-industrial` only. Tested on a laptop and in CI, not yet on the development server |
 | **Open** | In a pull request that is not merged |
 
 ## The starting point
@@ -75,7 +75,7 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | The mobile app wrote sign-in keys and replies to the phone's log | Release builds write none | 15 Dec | PR 33 | Dev |
 | The emails that let a user set a new password opened a page the web app did not have | A page of its own, and "Forgot your password?" on the sign-in page | 27 Dec | PR 155 | Dev |
 | Company settings, exports and import results had rules of their own | The same permissions as the company form, and a file opens only for the person who made it | 27 Dec | PR 143, 154 | Dev |
-| Laravel 10, out of security support since February 2025 | Laravel 13, supported until March 2028 | 26 Dec | PR 134 | Open |
+| Laravel 10, out of security support since February 2025 | Laravel 13, supported until March 2028 | 26 Dec | PR 134 | V7 |
 
 ### Corrective requests and work orders
 
@@ -114,9 +114,9 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | A client's list of machines was empty | The machine is picked or scanned; a site can require the scan (IC-6, IC-11) | 13–24 Dec | S2, PR 105, 112 | V7 |
 | Parts asked for and parts used were two lists that never met | One list: requested, approved, issued, used (IC-7) | 13–22 Dec | S3 | V7 |
 | No list of a machine's parts | A parts catalog for each machine, with stock and suppliers, filled from a file, on the web and the app (IC-8) | 23 Dec | Rows of 23 Dec in `WORKLOG.md` | V7 |
-| No stock of spare parts | Each part's stock at each site, with a history of every change: counted, received, issued to a work order, returned. The last piece can't be promised or issued twice (IC-17) | 26 Dec | PR 137 | Open |
-| Six roles; whoever approved a part also handed it out | A seventh role, Store Keeper, tied to its site, with its own Warehouse page. Where there is one, the approver no longer issues (IC-18) | 26 Dec | PR 138 | Open |
-| Nobody was told that a spare part ran low | A reorder list for each site, with suppliers and an Excel file; the store keeper and the site manager are told once (IC-19) | 26 Dec | PR 139 | Open |
+| No stock of spare parts | Each part's stock at each site, with a history of every change: counted, received, issued to a work order, returned. The last piece can't be promised or issued twice (IC-17) | 26 Dec | PR 137 | V7 |
+| Six roles; whoever approved a part also handed it out | A seventh role, Store Keeper, tied to its site, with its own Warehouse page. Where there is one, the approver no longer issues (IC-18) | 26 Dec | PR 138 | V7 |
+| Nobody was told that a spare part ran low | A reorder list for each site, with suppliers and an Excel file; the store keeper and the site manager are told once (IC-19) | 26 Dec | PR 139 | V7 |
 | Our number for a machine was written in the serial number | An Asset ID of its own, unique in its site (IC-9) | 23 Dec | Rows of 23 Dec in `WORKLOG.md` | V7 |
 
 ### Sites, data and imports
@@ -126,7 +126,7 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | Deleting a site hid it, and PPMs were still made for it | Archive first, with restore; deleting for good keeps the history (CC-14) | 15 Dec | PR 30 | Dev |
 | Every site saw the whole category tree | Each site ticks the categories it uses (CC-27) | 24 Dec | PR 99 | Dev |
 | One long "System Configuration" page, and "category" meant two things | A tab for each subject, with a search; a department's categories are "request categories" (CC-33) | 27 Dec | PR 162 | Dev |
-| A link to a deleted user, client, site or work permit opened an empty page | The page says the record is gone, or that the user has no access to it, with a way back | 27 Dec | PR 167 | Open |
+| A link to a deleted user, client, site or work permit opened an empty page | The page says the record is gone, or that the user has no access to it, with a way back | 27 Dec | PR 167 | V7 |
 | An incident's type and classification were picked separately and could disagree | One list of 16 types that sets the classification, with links to the machine, building and floor (IC-12) | 25 Dec | PR 113 | V7 |
 | A work permit did not say what kind of work it covers | One of eight types on the permit (IC-14) | 25 Dec | PR 114 | V7 |
 | The server, web and app each had their own copy of every list of statuses and types | One list from the server (IC-15) | 24 Dec | PR 115 | V7 |
@@ -137,24 +137,26 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | Was | Now | Date | Change | Where |
 |---|---|---|---|---|
 | Much of the web was in English for an Arabic user | Every screen in Arabic, in the right direction; codes accept Arabic digits | 25 Dec | PR 122, 123, 128, 132 | V7 |
-| The server gave the reason for a refusal in English only, in the app and on the web | In the user's language, Arabic or English | 27 Dec | PR 166 | Open |
+| The server gave the reason for a refusal in English only, in the app and on the web | In the user's language, Arabic or English | 27 Dec | PR 166 | V7 |
 | Buttons and menus that the keyboard or a screen reader could not use; pale text | Usable by keyboard, named, and dark enough to read | 16–25 Dec | PR 44, 123 | Dev, the rest V7 |
-| Dates written in three ways, and several pages wider than a phone's screen | One way for every date and time; the pages fit a phone, in Arabic and English | 26 Dec | PR 140 | Open |
-| Some buttons shown to roles that may not use them (a client saw "Complete" on a request), and a permission error on opening it | Each role sees only what it may do | 26 Dec | PR 140 | Open |
-| Permissions with short names and no explanation, some of them misleading | A "?" beside each says what it opens, in Arabic and English, and the names say what they do | 26 Dec | (this PR) | Open |
-| Seeing a list also allowed exporting it; editing a site also allowed deleting its buildings and changing its SLA | Export, delete, site SLA and production lines each have their own permission; only the technician's exports were taken away | 26 Dec | (this PR) | Open |
-| Ten permissions on the role's page changed nothing; only the super admin could change asset categories and task groups | The ten are off the page; categories and task groups are two permissions that can be given | 26 Dec | (this PR) | Open |
-| A technician could not report an incident, and in the app nobody else had the form | Every role can report one, in the app and on the web (IC-21) | 27 Dec | (this PR) | Open |
+| Dates written in three ways, and several pages wider than a phone's screen | One way for every date and time; the pages fit a phone, in Arabic and English | 26 Dec | PR 140 | V7 |
+| Some buttons shown to roles that may not use them (a client saw "Complete" on a request), and a permission error on opening it | Each role sees only what it may do | 26 Dec | PR 140 | V7 |
+| Permissions with short names and no explanation, some of them misleading | A "?" beside each says what it opens, in Arabic and English, and the names say what they do | 26 Dec | (this PR) | V7 |
+| Seeing a list also allowed exporting it; editing a site also allowed deleting its buildings and changing its SLA | Export, delete, site SLA and production lines each have their own permission; only the technician's exports were taken away | 26 Dec | (this PR) | V7 |
+| Ten permissions on the role's page changed nothing; only the super admin could change asset categories and task groups | The ten are off the page; categories and task groups are two permissions that can be given | 26 Dec | (this PR) | V7 |
+| A technician could not report an incident, and in the app nobody else had the form | Every role can report one, in the app and on the web (IC-21) | 27 Dec | (this PR) | V7 |
 | 1,690 KB of code loaded before the first web page | 1,281 KB, measured 16 Dec | 16 Dec | PR 43 | Dev |
 | Many lists loaded every row | 100 rows a page at most; large exports run in the background | 17–18 Dec | PR 60, 79, 80 | Dev |
 | Invented figures, users and switches on the mobile pages | Real data only, and tabs by what the user may do (CC-29) | 24 Dec | PR 102, 104 | Dev |
 | Mobile: a wrong field signed the user out, and deleting the account failed | Both work | 15 Dec | PR 35 | Dev |
 | Notifications went to people who could not open the record; no SLA breach alerts | They go to those who can act, in Arabic and English, with breach alerts (CC-20) | 17–24 Dec | PR 56, 101 | Dev |
-| The server answered in several shapes, and wrote most times with no time zone | One shape for every read, and times with their zone for the web (D22). The app's old fields stay until its next build | 26 Dec | PR 136 | Open |
-| In the app only a client could raise a request; the other roles had to use the web | Every role that has the permission can raise one from the app; an admin picks the site first (IC-22) | 28 Dec | PR 180 (`v2`), 170 | Open |
-| In the app a request could only be assigned, by a supervisor and while new; closing it, sending it back or changing its technician was on the web, and a site manager had no list of requests | Supervisor, site manager and admin run a request from the phone with the web's steps, each by its permission (CC-35) | 28 Dec | PR 186 (`v2`), 182 | Open |
-| Every active account could sign in to the web, and nothing on the user said where they work | Two boxes on the user, Web and Mobile app; closing one signs the user out there on the next call (IC-23) | 28 Dec | PR 171 | Open |
+| The server answered in several shapes, and wrote most times with no time zone | One shape for every read, and times with their zone for the web (D22). The app's old fields stay until its next build | 26 Dec | PR 136 | V7 |
+| In the app only a client could raise a request; the other roles had to use the web | Every role that has the permission can raise one from the app; an admin picks the site first (IC-22) | 28 Dec | PR 180 (`v2`), 170 | Dev |
+| In the app a request could only be assigned, by a supervisor and while new; closing it, sending it back or changing its technician was on the web, and a site manager had no list of requests | Supervisor, site manager and admin run a request from the phone with the web's steps, each by its permission (CC-35) | 28 Dec | PR 186 (`v2`), 182 | Dev |
+| Every active account could sign in to the web, and nothing on the user said where they work | Two boxes on the user, Web and Mobile app; closing one signs the user out there on the next call (IC-23) | 28 Dec | PR 171 | V7 |
 | Opening a page while the server was being updated showed the sign-in page, as if signed out | The page says the system is being updated, keeps the user signed in and opens by itself | 28 Dec | PR 169 | Dev |
+| A request's pictures were on its web page at three statuses only, and the technician's and supervisor's pages in the app did not show them | They are shown at every status, on the web and in the app, to everyone who may open the request (CC-36) | 28 Dec | PR 190 | Dev |
+| After several wrong passwords a user had to wait, and nobody could let them in sooner | The super admin has "Unlock sign-in" on the user's page (CC-37) | 28 Dec | PR 191 | Dev |
 
 ### How the system is built, tested and run
 

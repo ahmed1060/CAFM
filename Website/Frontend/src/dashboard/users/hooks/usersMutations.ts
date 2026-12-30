@@ -47,6 +47,10 @@ export function useUpdateUserStatus(id: string | number) {
   });
 }
 
+export function useUnlockSignIn(id: string | number) {
+  return useMutation({ mutationFn: () => usersApi.unlockSignIn(id) });
+}
+
 export function useDeleteUser() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -56,7 +56,6 @@ export default function CorrectiveDetails() {
     : false;
 
   const isCompletedOrLater = status ? [6, 8].includes(status) : false;
-  const imagesCorrective = status ? [1, 6, 8].includes(status) : false;
 
   const isOpenOrder = status ? [2].includes(status) : false;
 
@@ -174,6 +173,9 @@ export default function CorrectiveDetails() {
           </BaseCard>
         }
 
+        {/* at every status (CC-36); shows nothing when the request has no pictures */}
+        <AfterImagesSection request={request} isLoading={isLoading} />
+
         {isCompletedOrLater && (
           <SLAPerformanceSection request={request} isLoading={isLoading} />
         )}
@@ -185,10 +187,6 @@ export default function CorrectiveDetails() {
         {isAssignedOrLater && <StatusHistorySection request={request} />}
 
         {isCompletedOrLater && request && <CompletionNotes request={request} />}
-
-        {imagesCorrective && (
-          <AfterImagesSection request={request} isLoading={isLoading} />
-        )}
 
         {/* V7 S3: one spare-parts panel (was SparePartsSection, requests only) */}
         {hasStartedOrLater && request && <WorkOrderPartsPanel workOrderId={request.id} workOrderStatus={request.status} />}

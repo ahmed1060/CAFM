@@ -29,6 +29,9 @@ Order _$OrderFromJson(Map<String, dynamic> json) => Order(
       .toList(),
   department: WorkOrderDepartment.fromJsonOrNull(json['department']),
   ppmPlan: OrderPpmPlan.fromJsonOrNull(json['ppm_plan']),
+  media: (json['media'] as List<dynamic>?)
+      ?.map((e) => RequestMedia.fromJson(e as Map<String, dynamic>))
+      .toList(),
 );
 
 Map<String, dynamic> _$OrderToJson(Order instance) => <String, dynamic>{
@@ -46,6 +49,7 @@ Map<String, dynamic> _$OrderToJson(Order instance) => <String, dynamic>{
   'tasks': instance.tasks?.map((e) => e.toJson()).toList(),
   'department': instance.department?.toJson(),
   'ppm_plan': instance.ppmPlan?.toJson(),
+  'media': instance.media?.map((e) => e.toJson()).toList(),
 };
 
 Site _$SiteFromJson(Map<String, dynamic> json) => Site(
