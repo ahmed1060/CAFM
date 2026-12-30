@@ -1,3 +1,4 @@
+import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import TopBar from "@/core/components/layout/pages/Topbar";
 import {
   Badge,
@@ -14,7 +15,7 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { useGetCompanyById } from "../hooks/companiesQueries";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BasicCard from "@/core/components/ui/cards/BasicCard";
@@ -89,7 +90,8 @@ export default function CompanyDetails() {
   const { i18n } = useTranslation();
   const lang = i18n.language as "en" | "ar";
 
-  const { data, isLoading } = useGetCompanyById(id!);
+  const navigate = useNavigate();
+  const { data, isLoading, error } = useGetCompanyById(id!);
   const company = data?.data?.data;
 
   const typeLabelKey = companyTypeOptions.find(
@@ -98,6 +100,8 @@ export default function CompanyDetails() {
   const industryLabelKey = companyIndustryOptions.find(
     (o) => String(o.value) === String(company?.industry),
   )?.label;
+
+  if (error && !data) return <LoadErrorState error={error} onBack={() => navigate("/clients")} />;
 
   return (
     <Container fluid pb={10}>
