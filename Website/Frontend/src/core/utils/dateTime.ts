@@ -3,9 +3,8 @@ import moment from "moment";
 const EMPTY = "- - -";
 
 /**
- * A day with its hour, as the server sends it: "2026-12-30 12:44:38", or ISO 8601 with its offset.
- * Some replies are already words for people ("3 days ago", "20 Dec 2026"): those stay as they are,
- * until the server sends every time one way (row 12 of docs/v2/GENERAL-FEATURES.md).
+ * The API sends a time as ISO 8601 with its offset (docs/v2/API-STANDARDS.md); a notification sent
+ * live is still "2026-12-30 12:44:38". Anything else (a day, words) stays as it is.
  */
 const A_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
 
@@ -15,6 +14,15 @@ export function formatDateTime(value: string | null | undefined, format = "YYYY-
   if (!A_TIME.test(value)) return value;
   const at = moment(value);
   return at.isValid() ? at.format(format) : value;
+}
+
+/**
+ * The day and hour as the server's clock had them. For a time that people type and the form sends
+ * back as they typed it (an incident): it must not move with the browser's time zone.
+ */
+export function serverClock(value: string | null | undefined): { date: string; time: string } {
+  const at = moment.parseZone(value ?? null);
+  return at.isValid() ? { date: at.format("YYYY-MM-DD"), time: at.format("HH:mm") } : { date: "", time: "" };
 }
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [

@@ -6,7 +6,7 @@ import { useGetCompaniesStats } from "../hooks/companiesQueries";
 export default function CompaniesOverview() {
   const { t } = useTranslation("companies");
   const { data, isFetching } = useGetCompaniesStats({});
-  const stats = data?.data;
+  const stats = data?.data?.data;
 
   return (
     <SimpleGrid

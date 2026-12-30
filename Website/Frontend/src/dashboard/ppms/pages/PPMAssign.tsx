@@ -73,7 +73,7 @@ export default function PPMAssign() {
   const { mutate: assign, isPending: isAssigning } = useAssignPPMTechnician();
 
   const request = requestResponse?.data?.data;
-  const technicians = techniciansResponse?.data?.technicians || [];
+  const technicians = techniciansResponse?.data?.data || [];
   const meta = techniciansResponse?.data?.meta;
 
   useEffect(() => {

@@ -402,7 +402,7 @@ class WorkPermitController extends Controller implements WritesListExport
             ->pluck('total', 'category')
             ->toArray();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total_checklists' => $totalChecklists,
             'mandatory' => $mandatoryCount,
             'total_tasks' => $totalTasks,

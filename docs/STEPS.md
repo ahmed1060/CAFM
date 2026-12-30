@@ -33,7 +33,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | **4** | **The rest of Phase 2** | One pull request each | Each one tried on the development server | To do |
 | 4.1 | Shared tables, as decided in 1.5 | | INT-20 ticked | To do |
 | 4.2 | Imports: read the file once, safe to repeat, text cells | | Importing the same file twice adds nothing | In `facility-version` 30 Dec 2026; to be tried on the development server |
-| 4.3 | API standards: one reply shape, times with a time zone, versions | | Old app builds still work | To do |
+| 4.3 | API standards: one reply shape, times with a time zone, versions | | Old app builds still work | Approved by Moez, 26 Dec 2026 (`docs/v2/API-STANDARDS.md`, D22). Server and web built: in `facility-industrial`, and in `facility-version` since 30 Dec 2026. The app's part (its version, the update screen, the new fields) is A7 |
 | 4.4 | Mobile foundations, translation, accessibility | | As in the plan | To do |
 | 4.5 | Laravel 13 and dependency clean-up | | CI green, no open High advisory | Done on both versions; Facility tried on the development server on 30 Dec (log). The app on a phone is left |
 | 4.6 | A client reports an incident from the app (PR 150), moved here from Phase 1 | Development server, phone | The incident arrives with its type and one of the four severities | To do |

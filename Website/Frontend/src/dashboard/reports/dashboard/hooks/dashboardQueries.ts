@@ -5,15 +5,12 @@ import type {
   DashboardResponse,
 } from "../types/dashboard.types";
 
-type DashboardApiResponse = DashboardResponse | { data: DashboardResponse };
+type DashboardApiResponse = { data: { data: DashboardResponse } };
 
 export function useGetDashboard(params: DashboardFiltersParams) {
   return useQuery<DashboardApiResponse, Error, DashboardResponse>({
     queryKey: ["reports-dashboard", params],
     queryFn: () => dashboardApi.get("", params),
-    select: (response) =>
-      "data" in response && response.data?.permissions
-        ? response.data
-        : (response as DashboardResponse),
+    select: (response) => response.data.data,
   });
 }

@@ -6,7 +6,7 @@ import { useGetWorkPermitsStats } from "../hooks/safetyQueries";
 export default function WorkPermitOverview() {
   const { t } = useTranslation("safety");
   const { data: statsData, isLoading } = useGetWorkPermitsStats();
-  const stats = statsData?.data;
+  const stats = statsData?.data?.data;
 
   return (
     <SimpleGrid

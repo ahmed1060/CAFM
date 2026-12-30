@@ -14,7 +14,7 @@ interface OpenPPMsOverviewProps {
 export default function OpenPPMsOverview({ params }: OpenPPMsOverviewProps) {
   const { t } = useTranslation("ppms");
   const { data, isFetching } = useGetOpenPpmsStats(params);
-  const stats = data?.data;
+  const stats = data?.data?.data;
 
   return (
     <SimpleGrid

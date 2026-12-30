@@ -275,7 +275,7 @@ class AssetController extends Controller implements WritesListExport
             'media.uploader',
             'ppmPlans',
             'ppmPlans.checklists',
-            'ppmPlans.checklists.category',
+            'ppmPlans.checklists.category.parent.parent',
             'ppmPlans.checklists.maintenanceTasks',
             'workPermits',
             'workPermits.tasks',
@@ -540,7 +540,7 @@ class AssetController extends Controller implements WritesListExport
         $critical = (clone $baseQuery)->where('status', AssetStatusEnum::CRITICAL)->count();
         $offline = (clone $baseQuery)->where('status', AssetStatusEnum::OFFLINE)->count();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total' => $total,
             'operational' => $operational,
             'under_maintenance' => $underMaintenance,
