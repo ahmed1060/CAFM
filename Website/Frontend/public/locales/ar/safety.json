@@ -105,6 +105,13 @@
       "error_count": "فشل في الإنشاء",
       "error_details": "تفاصيل الأخطاء",
       "done_button": "تم"
+    },
+    "permit_type": {
+      "label": "نوع التصريح",
+      "select": "اختر نوع التصريح",
+      "filter": "تصفية حسب نوع التصريح",
+      "all": "كل أنواع التصاريح",
+      "not_set": "غير محدد"
     }
   },
   "incidents": {
@@ -303,7 +310,8 @@
         "custom_ppe": "اكتب اسم المعدات واضغط enter"
       }
     },
-    "remove_task": "إزالة المهمة"
+    "remove_task": "إزالة المهمة",
+    "asset_category": "فئة الأصل"
   },
   "report_incident": {
     "title": "الإبلاغ عن حادث",

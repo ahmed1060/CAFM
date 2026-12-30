@@ -105,6 +105,13 @@
       "error_count": "Failed to Create",
       "error_details": "Error Details",
       "done_button": "Done"
+    },
+    "permit_type": {
+      "label": "Permit Type",
+      "select": "Select permit type",
+      "filter": "Filter by Permit Type",
+      "all": "All Permit Types",
+      "not_set": "Not set"
     }
   },
   "incidents": {
@@ -303,7 +310,8 @@
         "custom_ppe": "Type PPE name and press enter"
       }
     },
-    "remove_task": "Remove Task"
+    "remove_task": "Remove Task",
+    "asset_category": "Asset Category"
   },
   "report_incident": {
     "title": "Report Incident",

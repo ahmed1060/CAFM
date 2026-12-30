@@ -32,6 +32,7 @@ class WorkPermit extends Model
         'name',
         'description',
         'category',
+        'work_type',
         'mandatory',
         'last_updated',
         'created_by',
@@ -46,6 +47,7 @@ class WorkPermit extends Model
         'site_id',
         'asset_category_id',
         'category',
+        'work_type',
         'mandatory',
     ];
 
@@ -69,6 +71,7 @@ class WorkPermit extends Model
         'mandatory' => 'boolean',
         'last_updated' => 'datetime',
         'category' => 'integer',
+        'work_type' => 'integer',
     ];
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Enums\SafetyCategoryEnum;
+use App\Enums\WorkPermitWorkTypeEnum;
 use App\Models\WorkPermit;
 
 class WorkPermitDataExport
@@ -38,6 +39,8 @@ class WorkPermitDataExport
             'Created By Name',
             'Created At',
             'Updated At',
+            'Permit Type (ID)',
+            'Permit Type',
         ];
 
         $writer->addRow($headers);
@@ -98,6 +101,8 @@ class WorkPermitDataExport
             $createdByName,
             $workPermit->created_at?->format('Y-m-d H:i:s'),
             $workPermit->updated_at?->format('Y-m-d H:i:s'),
+            $workPermit->work_type,
+            WorkPermitWorkTypeEnum::labels()[$workPermit->work_type] ?? '',
         ];
     }
 }

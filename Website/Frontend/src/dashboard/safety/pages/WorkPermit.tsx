@@ -32,6 +32,7 @@ export default function WorkPermit() {
   const [filters, setFilters] = useState<WorkPermitFiltersType>({
     search_key: "",
     category: "",
+    work_type: "",
     site_id: "",
   });
 
