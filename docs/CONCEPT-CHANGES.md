@@ -103,6 +103,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-43](#cc-43) | Permissions that opened more than their name says | 30 Dec 2026 | 🟢 |
 | [CC-44](#cc-44) | Who may use the mobile app, and its tabs | 30 Dec 2026 | 🟢 |
 | [CC-45](#cc-45) | Where a user may work: web, mobile or both | 30 Dec 2026 | 🟢 |
+| [CC-46](#cc-46) | One list of spare parts on a work order | 30 Dec 2026 | 🟢 |
 
 ---
 
@@ -1049,3 +1050,27 @@ Every existing user keeps both. A new **technician** or **client** starts with t
 **Going back.** Tick both boxes for everyone, or roll the migration back with the code.
 
 **Where.** `PlatformAccess`, `EnsurePlatformAccess`, `AuthService::login()`; `PlatformAccess.tsx` on the web. Tests: `PlatformAccessTest`, `PlatformAccess.test.tsx`, `AddUser.test.tsx`.
+
+<a id="cc-46"></a>
+## CC-46 · One list of spare parts on a work order
+
+**Changed** 30 Dec 2026 (row 18 of `docs/v2/GENERAL-FEATURES.md`). It is S3 on `facility-industrial`, less the machine's parts list and the stock (row 19).
+
+**Before.** Two lists that did not know each other. A PPM had the parts already fitted, typed on its page. A corrective had the parts asked for, shown on its page with no way to add one there and nothing after the request: nobody could accept, refuse or hand out a part.
+
+**Now.** One list on both kinds of work order. Each part goes **requested → approved → issued → used**, or ends **rejected** or **cancelled**.
+
+- **Asking, recording as fitted and cancelling** follow the rule of the work order itself: the technician it is assigned to, or someone who may act on their behalf (`work_orders.execute`). Only the person who asked can cancel, and only before the approval.
+- **Approving, rejecting and issuing** need the new permission `work_order_parts.approve`: super admin, admin, site manager and supervisor start with it. A rejection needs a reason.
+- **A part fitted without a request** is recorded straight as used, as on a PPM before. It can be removed if it was a mistake. A part that was asked for keeps its history.
+- **The department's supervisors are told** of a request, and the company's procurement address if it has one.
+- **A closed work order's parts can no longer change** through the steps.
+- **"With spare parts"** on the PPM list, its export and the asset's history count every part that is not rejected or cancelled. The export says the status.
+
+The part is written in words, with an optional number. Picking it from a list comes with row 19. The app has no page for parts yet.
+
+**Data.** A new table `work_order_parts` (`2026_12_13_110000`), the rows of the two old tables copied into it once (`_110100`), and the permission (`_110200`). The old tables stay as they were and are no longer written to. The old addresses (`work-orders/{id}/spare-parts`, `spare-parts/{id}`, `corrective-work-orders/{id}/spare-parts-requests`) answer as before from the new table.
+
+**Going back.** Roll the three migrations back with the code. The old rows are still in their tables; parts added since are not in them and are lost.
+
+**Where.** `App\Services\Industrial\WorkOrderPartService` (every rule; the name is the one it has on `facility-industrial`), `WorkOrderPartController`, `WorkOrderPartResource` (`can`: the buttons), `WorkOrderPartStatusEnum`; the web `dashboard/workOrderParts`. Tests: `WorkOrderPartsTest`, `WorkOrderPartsPanel.test.tsx`.

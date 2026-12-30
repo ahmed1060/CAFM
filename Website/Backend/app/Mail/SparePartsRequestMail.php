@@ -3,7 +3,7 @@
 namespace App\Mail;
 
 use App\Models\WorkOrder;
-use App\Models\WorkOrderSparePartsRequest;
+use App\Models\WorkOrderPart;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
@@ -16,7 +16,7 @@ class SparePartsRequestMail extends Mailable
     use Queueable;
     use SerializesModels;
 
-    public function __construct(public WorkOrder $workOrder, public WorkOrderSparePartsRequest $partsRequest)
+    public function __construct(public WorkOrder $workOrder, public WorkOrderPart $partsRequest)
     {
         $this->afterCommit();
     }

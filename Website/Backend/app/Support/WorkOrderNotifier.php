@@ -8,7 +8,7 @@ use App\Events\NotificationEvent;
 use App\Mail\SparePartsRequestMail;
 use App\Models\User;
 use App\Models\WorkOrder;
-use App\Models\WorkOrderSparePartsRequest;
+use App\Models\WorkOrderPart;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
@@ -294,7 +294,7 @@ final class WorkOrderNotifier
         );
     }
 
-    public static function sparePartsRequested(WorkOrder $workOrder, WorkOrderSparePartsRequest $request, ?int $actorId = null): void
+    public static function sparePartsRequested(WorkOrder $workOrder, WorkOrderPart $request, ?int $actorId = null): void
     {
         self::send(
             self::departmentSupervisors($workOrder),

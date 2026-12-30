@@ -13,7 +13,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAssignment;
 use App\Models\WorkOrderMedia;
-use App\Models\WorkOrderSparePartsRequest;
+use App\Models\WorkOrderPart;
 use App\Models\WorkOrderStatusHistory;
 use App\Repositories\WorkOrderRepository;
 use App\Support\MaintenanceDepartment;
@@ -876,9 +876,11 @@ class CorrectiveWorkOrderService extends BaseService
      *
      * @param  \App\Models\WorkOrder $workOrder
      * @param  array $data
-     * @return \App\Models\WorkOrderSparePartsRequest
+     * Kept as a "requested" part of the one list (CC-46); the endpoint and its answer are unchanged.
+     *
+     * @return \App\Models\WorkOrderPart
      */
-    public function createSparePartsRequest(WorkOrder $workOrder, array $data): WorkOrderSparePartsRequest
+    public function createSparePartsRequest(WorkOrder $workOrder, array $data): WorkOrderPart
     {
         // Set work_order_id directly
         $data['work_order_id'] = $workOrder->id;
@@ -893,7 +895,11 @@ class CorrectiveWorkOrderService extends BaseService
             $data['requested_at'] = now();
         }
 
-        $request = WorkOrderSparePartsRequest::create($data);
+        $data['description'] = $data['part_name'];
+        $data['asset_id'] = $workOrder->asset_id;
+        $data['status'] = \App\Enums\WorkOrderPartStatusEnum::REQUESTED;
+        unset($data['part_name']);
+        $request = WorkOrderPart::create($data);
 
         $this->systemLogService->recordForSubject(
             SystemLogAction::WORK_ORDER_SPARE_PARTS_REQUESTED,
@@ -991,7 +997,8 @@ class CorrectiveWorkOrderService extends BaseService
      */
     public function getSparePartsRequests(WorkOrder $workOrder)
     {
-        return WorkOrderSparePartsRequest::where('work_order_id', $workOrder->id)
+        return WorkOrderPart::where('work_order_id', $workOrder->id)
+            ->whereNotNull('requested_at')
             ->with('requestedByUser')
             ->orderBy('created_at', 'desc')
             ->get();

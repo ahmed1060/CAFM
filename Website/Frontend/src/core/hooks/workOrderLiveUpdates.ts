@@ -12,7 +12,7 @@ export const WORK_ORDER_QUERY_KEYS = [
   ["open-ppm"],
   ["open-ppms-stats"],
   ["work-orders"],
-  ["work-order-spare-parts"],
+  ["work-order-parts"],
   ["available-technicians"],
   ["reports-dashboard"],
 ] as const;

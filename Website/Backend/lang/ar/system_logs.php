@@ -36,6 +36,8 @@ return [
         'work_order_ppm_hold_extension_approved' => 'تمت الموافقة على وقت إيقاف إضافي',
         'work_order_ppm_hold_extension_rejected' => 'تم رفض وقت إيقاف إضافي',
         'work_order_spare_parts_requested' => 'طلب قطع غيار',
+        'work_order_part_added' => 'إضافة قطعة غيار إلى أمر العمل',
+        'work_order_part_status_changed' => 'تغيير حالة قطعة غيار',
         'work_order_sla_frozen' => 'تجميد مؤقت SLA',
         'work_order_sla_resumed' => 'استئناف مؤقت SLA',
         'work_order_procurement_notification_sent' => 'تم إرسال إشعار للمشتريات',
