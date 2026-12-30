@@ -4,7 +4,6 @@ import {
   Box,
   Container,
   Heading,
-  HStack,
   Stack,
   Text,
 } from "@chakra-ui/react";
@@ -67,32 +66,6 @@ const LoginPage = () => {
           <Text maxW="2xl" color="gray.200">
             {t("login.hero_text")}
           </Text>
-          <HStack pt={4} gap={{ md: 8, lg: 12 }}>
-            <Box>
-              <Text fontWeight="bold" fontSize="2xl">
-                99.9%
-              </Text>
-              <Text fontSize="xs" color="whiteAlpha.800">
-                {t("login.uptime")}
-              </Text>
-            </Box>
-            <Box>
-              <Text fontWeight="bold" fontSize="2xl">
-                2.4k
-              </Text>
-              <Text fontSize="xs" color="whiteAlpha.800">
-                {t("login.assets")}
-              </Text>
-            </Box>
-            <Box>
-              <Text fontWeight="bold" fontSize="2xl">
-                15+
-              </Text>
-              <Text fontSize="xs" color="whiteAlpha.800">
-                {t("login.locations")}
-              </Text>
-            </Box>
-          </HStack>
         </Stack>
       </Box>
     </Container>

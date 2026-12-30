@@ -124,7 +124,12 @@
     "completed_with_errors": "اكتمل الاستيراد مع وجود أخطاء",
     "total_errors": "إجمالي الأخطاء: {{count}}",
     "row": "الصف {{count}}",
-    "download_template": "تحميل النموذج"
+    "download_template": "تحميل النموذج",
+    "done_with_skipped": "تمت إضافة {{created}}. و{{skipped}} تم استيرادها من قبل، فلم تُضف مرة أخرى.",
+    "failed_partly": "توقف الاستيراد بعد إضافة {{created}}. ارفع نفس الملف مرة أخرى لإضافة الباقي.",
+    "processing": "جارٍ استيراد الملف.",
+    "completed": "اكتمل الاستيراد.",
+    "failed": "فشل الاستيراد. راجع الملف وحاول مرة أخرى."
   },
   "notifications": {
     "title": "الإشعارات",

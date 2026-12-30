@@ -5,16 +5,18 @@ namespace App\Imports;
 use App\Enums\AssetStatusEnum;
 use App\Enums\ServiceClassEnum;
 use App\Imports\Concerns\ImportsRowRange;
+use App\Imports\Concerns\ReadsImportSpreadsheet;
+use App\Models\Asset;
 use App\Services\AssetService;
 use App\Support\ActiveExists;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
 class AssetTemplateImport
 {
     use ImportsRowRange;
+    use ReadsImportSpreadsheet;
 
     /** Template columns: A=Serial, B=Name EN, C=Name AR, D=Category (EN|AR), E=Manufacturer, F=Model, G=Location, H=Install Date, I=Warranty, J=Last Maint, K=Next Maint, L=Status, M=Service Class. Site ID from form data only. */
     private const SHEET_NAME = 'Assets';
@@ -48,18 +50,20 @@ class AssetTemplateImport
      */
     public function import(string $filePath, array $options = [], ?int $chunkStartRow = null, ?int $chunkEndRow = null): array
     {
-        $spreadsheet = IOFactory::load($filePath);
+        $spreadsheet = $this->loadSpreadsheetRows($filePath, self::SHEET_NAME);
         $sheet = $spreadsheet->getSheetByName(self::SHEET_NAME) ?? $spreadsheet->getActiveSheet();
 
         $created = [];
         $errors = [];
-        $rowNumber = 2;
         $highestRow = $sheet->getHighestDataRow();
         [$fromRow, $toRow] = $this->rowLoopBounds($highestRow, 2, $chunkStartRow, $chunkEndRow);
 
         for ($row = $fromRow; $row <= $toRow; $row++) {
             $rowData = $this->readRow($sheet, $row);
             if ($this->isEmptyRow($rowData)) {
+                continue;
+            }
+            if ($this->rowAlreadyImported($options, $row, Asset::class, $created)) {
                 continue;
             }
 
@@ -71,32 +75,33 @@ class AssetTemplateImport
             $validator = Validator::make($data, $this->validationRules());
             if ($validator->fails()) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => implode(' ', $validator->errors()->all()),
                 ];
-                $rowNumber++;
 
                 continue;
             }
 
             try {
-                $asset = $this->assetService->create($validator->validated(), false);
-                $created[] = [
-                    'id' => $asset->id,
-                    'serial_number' => $asset->serial_number,
-                    'row' => $rowNumber,
-                ];
+                array_push($created, ...$this->importRowOnce($options, $row, Asset::class, function () use ($validator, $row) {
+                    $asset = $this->assetService->create($validator->validated(), false);
+
+                    return [
+                        'id' => $asset->id,
+                        'serial_number' => $asset->serial_number,
+                        'row' => $row,
+                    ];
+                }));
             } catch (\Throwable $e) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => $e->getMessage(),
                 ];
             }
 
-            $rowNumber++;
         }
 
-        return ['created' => $created, 'errors' => $errors];
+        return ['created' => $created, 'errors' => [...$errors, ...$this->alreadyImportedNote()]];
     }
 
     private function readRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row): array
@@ -114,17 +119,6 @@ class AssetTemplateImport
         }
 
         return $values;
-    }
-
-    private function getCellValue(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, string $coordinate): mixed
-    {
-        $cell = $sheet->getCell($coordinate);
-        $value = $cell->getValue();
-        if ($value instanceof \PhpOffice\PhpSpreadsheet\RichText\RichText) {
-            return $value->getPlainText();
-        }
-
-        return $value;
     }
 
     private function getCellFormattedValue(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, string $coordinate): string
@@ -150,15 +144,6 @@ class AssetTemplateImport
         }
 
         return trim((string) $value);
-    }
-
-    private function isEmptyRow(array $rowData): bool
-    {
-        $trimmed = array_map(function ($v) {
-            return is_scalar($v) ? trim((string) $v) : $v;
-        }, $rowData);
-
-        return implode('', $trimmed) === '';
     }
 
     private function mapRowToAssetData(array $row, ?int $siteId): array
@@ -252,18 +237,6 @@ class AssetTemplateImport
     private function trim(mixed $v): string
     {
         return is_scalar($v) ? trim((string) $v) : '';
-    }
-
-    private function toInt(mixed $v): ?int
-    {
-        if ($v === null || $v === '') {
-            return null;
-        }
-        if (is_numeric($v)) {
-            return (int) $v;
-        }
-
-        return null;
     }
 
     private function parseDate(string $s): ?string
