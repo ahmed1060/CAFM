@@ -13,6 +13,7 @@ import 'package:tameer_client/l10n/app_localizations.dart';
 
 import 'package:tameer_client/core/theme/app_colors.dart';
 import 'package:tameer_client/features/general_components/new_request_card.dart';
+import 'package:tameer_client/features/general_components/report_incident_card.dart';
 
 @RoutePage()
 class RequestsPage extends StatefulWidget {
@@ -52,6 +53,10 @@ class _RequestsPageState extends State<RequestsPage> {
             NewRequestSection(
               onlyWithoutHome: true,
               padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+            ),
+            ReportIncidentSection(
+              onlyWithoutHome: true,
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
             ),
             SearchBarWidget(),
             Expanded(child: RequestsListWidget()),

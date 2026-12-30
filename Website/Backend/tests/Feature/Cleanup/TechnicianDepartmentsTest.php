@@ -17,6 +17,7 @@ use App\Models\Department;
 use App\Models\Site;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Support\RolePermissions;
 use Carbon\Carbon;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -241,12 +242,13 @@ class TechnicianDepartmentsTest extends TestCase
     {
         Sanctum::actingAs($this->technician);
         $this->getJson('/api/v1/work-orders/my-assigned/stats')->assertOk()
-            ->assertJsonPath('can_report_incidents', false);
+            ->assertJsonPath('can_report_incidents', true);
 
-        $this->technician->givePermissionTo(PermissionEnum::INCIDENTS_CREATE);
+        // IC-21: every role can, until the permission is taken from it.
+        RolePermissions::revoke(UserRoleEnum::TECHNICIAN, [PermissionEnum::INCIDENTS_CREATE]);
         Sanctum::actingAs($this->technician->fresh());
         $this->getJson('/api/v1/work-orders/my-assigned/stats')->assertOk()
-            ->assertJsonPath('can_report_incidents', true);
+            ->assertJsonPath('can_report_incidents', false);
     }
 
     private function sortById(array $departments): array

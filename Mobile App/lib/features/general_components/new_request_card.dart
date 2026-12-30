@@ -23,7 +23,8 @@ class NewRequestSection extends StatelessWidget {
     this.onlyWithoutHome = false,
   });
 
-  static const _rolesWithHome = {
+  /// The other roles' apps open on the requests page.
+  static const rolesWithHome = {
     UserRoleEnum.clientUser,
     UserRoleEnum.technician,
     UserRoleEnum.supervisor,
@@ -34,7 +35,7 @@ class NewRequestSection extends StatelessWidget {
   /// was the client's only.
   static bool isShown(User? user, {bool onlyWithoutHome = false}) {
     if (user == null) return false;
-    if (onlyWithoutHome && _rolesWithHome.contains(user.role)) return false;
+    if (onlyWithoutHome && rolesWithHome.contains(user.role)) return false;
     return user.permissions?.contains('corrective_requests.create') ??
         user.role == UserRoleEnum.clientUser;
   }

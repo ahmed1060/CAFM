@@ -12,6 +12,7 @@ import '../../../general_components/overlay_loading.dart';
 import 'components/header_widget.dart';
 import 'components/requests_widget.dart';
 import 'components/stats_widget.dart';
+import 'package:tameer_client/features/general_components/report_incident_card.dart';
 
 @RoutePage()
 class HomePage extends StatefulWidget {
@@ -59,6 +60,9 @@ class _HomePageState extends State<HomePage> {
                       HeaderWidget(),
                       SizedBox(height: 24),
                       AddRequestCard(),
+                      ReportIncidentSection(
+                        padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      ),
                       SizedBox(height: 24),
                       StatsWidget(),
                       SizedBox(height: 24),

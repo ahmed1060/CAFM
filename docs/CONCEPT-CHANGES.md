@@ -95,6 +95,8 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-35](#cc-35) | Assigning, closing and sending back a request from the app | 28 Dec 2026 | 🟢 |
 | [CC-36](#cc-36) | A request's pictures are shown at every status | 28 Dec 2026 | 🟢 |
 | [CC-37](#cc-37) | The super admin lets a locked user sign in again | 28 Dec 2026 | 🟢 |
+| [CC-38](#cc-38) | An incident has one type, which sets its classification | 30 Dec 2026 | 🟢 |
+| [CC-39](#cc-39) | Every role can report an incident | 30 Dec 2026 | 🟢 |
 
 ---
 
@@ -863,3 +865,48 @@ A company admin still deletes the departments they don't need (decision D2): clo
 **Where.** `AuthAttemptLimiter::unlock()`, `POST /users/{user}/unlock-sign-in`, `UnlockSignIn.tsx`. Tests: `AuthThrottlingTest`, `UnlockSignIn.test.tsx`.
 
 **Going back.** Revert the pull request.
+
+<a id="cc-38"></a>
+## CC-38 · An incident has one type, which sets its classification
+
+**Changed** 30 Dec 2026 (row 8 of `docs/v2/GENERAL-FEATURES.md`; owner, Moez, 28 Dec). The same change, with a link to a machine, is IC-12 on `facility-industrial`.
+
+**Before.** An incident had a type (11 words such as Slip or Leak) and a classification (7, such as Personnel or Security), picked separately, so the two could disagree. The phone had no types: it sent a classification's name and the server guessed. An incident could not say which building or floor it happened at, except in free text.
+
+**Now.**
+- **One list of 16 types** on the web, the phone, the Excel template and the server: the 11 old ones plus Equipment Failure, Process Deviation, Property Damage, Security and Other.
+- **The type sets the classification.** Only **Other** asks for one.
+
+| Type | Classification |
+|---|---|
+| Slip, Injury, Accident, Hazard, Safety Incident | Personnel |
+| Leak, Equipment Failure | Equipment Asset |
+| Environmental | Environment |
+| Alarm, Process Deviation | Process Deviation |
+| Fire, Property Damage | Property Damage |
+| Theft, Security | Security |
+| Near Miss | Near Miss |
+| Other | chosen by the reporter |
+
+- **An incident may point at a building and a floor** of its site, on the web form. Both are optional.
+
+**Data.** Nothing old is rewritten. An incident saved before keeps its type, even a free-text one, and its classification; the web form shows the difference with a **Correct it** button. Phones with an older build keep working: the server turns the classification they send into its type. The migration also adds an `asset_id` column, which stays empty in this version: it is the same migration as on `facility-industrial`, so a database copied from here to there needs nothing more.
+
+**Where.** `IncidentTypeEnum::classificationMap()`, `IncidentService`, `IncidentLinks`, `IncidentController::storeMobile`, `IncidentTemplateImport`; the web `IncidentForm.tsx`, `IncidentClassificationField.tsx`, `IncidentLinkFields.tsx`; the app's `IncidentTypeEnum` and `create_incident_page.dart`; migration `2026_12_25_100000_add_asset_and_location_to_incidents`.
+
+**Going back.** Revert the change. Rolling the migration back drops the building and floor, so any chosen since are lost; types and classifications stay.
+
+<a id="cc-39"></a>
+## CC-39 · Every role can report an incident
+
+**Changed** 30 Dec 2026 (row 9 of `docs/v2/GENERAL-FEATURES.md`; decision R12, Moez, 27 Dec). It is IC-21 on `facility-industrial`.
+
+**Before.** A technician could not report an incident. In the app the form was on the technician's page only, so nobody else could open it there either.
+
+**Now.** Every role can report one. In the app, an "Incident report" card is on the home page of the technician, the client, the supervisor and the site manager, and above the requests for the admin, whose app has no home page. On the web, as before, from the incident list.
+
+**Data.** `incidents.create` is added to the roles that miss it. Nothing is taken away, and the Roles screen can still take it from a role.
+
+**Where.** `PermissionEnum::forTechnicianRole()`, migration `2026_12_27_100000_let_every_role_report_an_incident`; `ReportIncidentSection` in the app. Tests: `EveryRoleReportsIncidentsTest`, `report_incident_section_test.dart`.
+
+**Going back.** Roll the migration back: it takes the permission from the technician only.
