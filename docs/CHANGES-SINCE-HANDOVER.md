@@ -40,12 +40,12 @@ Measured from Git on 27 Dec 2026 at `85c5d72` with `python scripts/changes-since
 
 276 commits (merges not counted) on 20 different days, 23 Nov to 27 Dec 2026. Files changed: server 700, web 472, mobile 210.
 
-**Known security advisories in the packages we use**, both columns checked on 26 Dec 2026:
+**Known security advisories in the packages we use**, the first column checked on 26 Dec 2026, the second on 30 Dec for the server and 26 Dec for the web:
 
-| Packages | Received | Now | With Laravel 13 (PR 134, open) |
-|---|---:|---:|---:|
-| Server (Composer) | 171, of them 3 critical and 45 high | 49, none critical: 10 medium or low, and 39 (5 of them high) listed as exceptions, because only the Laravel upgrade closes them | 0 |
-| Web (npm) | 35, of them 4 critical and 19 high | 12, none critical; the 2 high are in test tools that users never receive | the same |
+| Packages | Received | Now |
+|---|---:|---:|
+| Server (Composer) | 171, of them 3 critical and 45 high | 4, medium or low, after Laravel 13 |
+| Web (npm) | 35, of them 4 critical and 19 high | 12, none critical; the 2 high are in test tools that users never receive |
 
 ## How it was when we received it
 
@@ -75,7 +75,7 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 | The mobile app wrote sign-in keys and replies to the phone's log | Release builds write none | 15 Dec | PR 33 | Dev |
 | The emails that let a user set a new password opened a page the web app did not have | A page of its own, and "Forgot your password?" on the sign-in page | 27 Dec | PR 155 | Dev |
 | Company settings, exports and import results had rules of their own | The same permissions as the company form, and a file opens only for the person who made it | 27 Dec | PR 143, 154 | Dev |
-| Laravel 10, out of security support since February 2025 | Laravel 13, supported until March 2028 | 26 Dec | PR 134 | V7 |
+| Laravel 10, out of security support since February 2025 | Laravel 13, supported until March 2028 | 26–30 Dec | PR 134, 204 | Dev |
 
 ### Corrective requests and work orders
 
@@ -171,7 +171,6 @@ Also at that time: none of the server's tests could run from a fresh copy of the
 
 | What | State | Change |
 |---|---|---|
-| Laravel 13 (by way of 12) | Tested on a laptop; merged after Phase 1 is in `main` | PR 134 |
 | One shape for the server's replies: the mobile app's part | After the phone tests; the server and the web are built (Open) | `docs/v2/API-STANDARDS.md` |
 | Warehouse: the keeper's role, its own page, reorder, transfer between sites | Design approved by Moez, 25 Dec; part 1 of 5 is built (Open) | `docs/v7/WAREHOUSE-DESIGN.md` |
 
