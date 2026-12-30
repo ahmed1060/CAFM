@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
 import 'package:tameer_client/core/theme/app_colors.dart';
+import '../../../core/utils/enum_catalog.dart';
 import '../../../core/utils/enums.dart';
 import '../bloc/list/request_list_bloc.dart';
 
@@ -66,12 +67,11 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
 
   void _showFilterDialog(BuildContext context) {
     final bloc = context.read<RequestListBloc>();
-    final currentStatus = bloc.state.status;
-
-    WorkOrderStatusEnum? selected = WorkOrderStatusEnum.values
-        .where((e) => e.id == currentStatus)
-        .cast<WorkOrderStatusEnum?>()
-        .firstOrNull;
+    int? selected = bloc.state.status;
+    final statuses = enumIds(
+      EnumGroup.workOrderStatus,
+      WorkOrderStatusEnum.values.map((status) => status.id),
+    );
 
     showDialog(
       context: context,
@@ -85,9 +85,9 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
                 child: ListView(
                   shrinkWrap: true,
                   padding: EdgeInsets.zero,
-                  children: WorkOrderStatusEnum.values.map((status) {
-                    return RadioListTile<WorkOrderStatusEnum>(
-                      title: Text(status.getName(context)),
+                  children: statuses.map((status) {
+                    return RadioListTile<int>(
+                      title: EnumLabel(EnumGroup.workOrderStatus, status),
                       value: status,
                       groupValue: selected,
                       onChanged: (value) {
@@ -116,7 +116,7 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
             ElevatedButton(
               onPressed: () {
                 if (selected != null) {
-                  bloc.add(FilterItems(selected!.id));
+                  bloc.add(FilterItems(selected!));
                 }
                 Navigator.pop(context);
               },

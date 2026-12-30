@@ -17440,6 +17440,78 @@
                 }
             }
         },
+        "/v1/meta/enums": {
+            "get": {
+                "tags": [
+                    "Reference data"
+                ],
+                "summary": "List every fixed list the apps show (statuses, types, priorities), in English and Arabic.",
+                "operationId": "get_v1_meta_enums",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
+                "description": "The same for every user and site; no current site is needed. `data` maps each group (`work_order_status`, `site_type`, …) to its values, in display order. Clients key labels by `id` and use `name` for a value they do not know. May be cached for five minutes; send the `ETag` back in `If-None-Match` to get a 304.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "oneOf": [
+                                                                {
+                                                                    "type": "integer"
+                                                                },
+                                                                {
+                                                                    "type": "string"
+                                                                }
+                                                            ]
+                                                        },
+                                                        "name": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "en": {
+                                                                    "type": "string"
+                                                                },
+                                                                "ar": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
         "/v1/mobile/dashboard/stats": {
             "get": {
                 "tags": [

@@ -24,7 +24,7 @@ export interface WorkPermitType {
   checklist_number: string;
   name: string;
   description?: string;
-  category: number;
+  category: string;
   category_id: number;
   tasks: TaskType[];
   mandatory: boolean;

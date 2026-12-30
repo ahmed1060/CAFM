@@ -5,11 +5,12 @@ import { Badge, Button, Flex, Icon } from "@chakra-ui/react";
 import { LuPencil, LuTrash2 } from "react-icons/lu";
 import type { UsersType } from "@/dashboard/users/types/users.types";
 import { UserInfo } from "@/core/components/layout/UserInfo/userInfo";
-import { statusColorMap, statusMap, UserRole } from "@/dashboard/users/utils/user.constants";
+import { statusColorMap, UserRole } from "@/dashboard/users/utils/user.constants";
 import type { MetaType } from "@/core/types/types";
 import { useTranslation } from "react-i18next";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { a11yLabel } from "@/core/utils/a11y";
+import { enumLabel } from "@/core/utils/enumLabels";
 
 interface OnboardingUsersTableProps {
   users: UsersType[];
@@ -76,7 +77,7 @@ export default function OnboardingUsersTable({
           px={3}
           py={0.5}
         >
-          {statusMap[user.status] || "A/N"}
+          {enumLabel("user_status", user.status, "A/N")}
         </Badge>
       ),
     },

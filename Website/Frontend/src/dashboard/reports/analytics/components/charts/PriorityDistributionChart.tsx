@@ -3,6 +3,7 @@ import { Chart, useChart } from "@chakra-ui/charts";
 import { Box, HStack, Text, VStack } from "@chakra-ui/react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useEnumLabel } from "@/core/hooks/useEnumLabels";
 import { Pie, PieChart, Sector, Tooltip } from "recharts";
 import type { PriorityDistributionItem } from "../../types/analytics.types";
 
@@ -21,14 +22,15 @@ export default function PriorityDistributionChart({
   priorityDistribution,
 }: PriorityDistributionChartProps) {
   const { t } = useTranslation();
+  const enumLabel = useEnumLabel();
   const chartData = useMemo(
     () =>
       priorityDistribution?.map((item) => ({
-        name: t(`enums.sla_priority.${item.priority}`, { defaultValue: item.label }),
+        name: enumLabel("work_order_priority", item.priority, item.label),
         value: item.percent,
         color: PRIORITY_COLORS[item.priority] ?? "gray.solid",
       })) ?? [],
-    [priorityDistribution, t],
+    [priorityDistribution, enumLabel],
   );
   const chart = useChart({ data: chartData });
 

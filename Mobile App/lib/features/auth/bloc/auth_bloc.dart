@@ -105,6 +105,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       await _authRepository.registerDeviceToken();
     } catch (_) {}
+    unawaited(_authRepository.loadEnumCatalog());
     emit(LoginSuccessState(user));
   }
 

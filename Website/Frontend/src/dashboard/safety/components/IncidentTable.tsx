@@ -9,6 +9,7 @@ import { Link } from "react-router";
 import type { IncidentTableProps, IncidentType } from "../types/safety.types";
 import {
   severityMap,
+  incidentTypeKey,
   statusMap,
   classificationMap,
 } from "../utils/saftey.constants";
@@ -21,6 +22,7 @@ import { usePermissions } from "@/core/hooks/usePermissions";
 import { Tooltip } from "@/core/components/ui/tooltip";
 
 import { a11yLabel } from "@/core/utils/a11y";
+import { enumLabel } from "@/core/utils/enumLabels";
 
 export default function IncidentTable({
   items,
@@ -107,7 +109,10 @@ export default function IncidentTable({
     {
       id: "type",
       name: t("incidents.table.type"),
-      render: (item) => <Text>{String(item.type || " - - -")}</Text>,
+      render: (item) => {
+        const typeKey = incidentTypeKey(item.type);
+        return <Text>{typeKey ? t(typeKey) : String(item.type || " - - -")}</Text>;
+      },
     },
     {
       id: "classification",
@@ -117,8 +122,7 @@ export default function IncidentTable({
           colorPalette={
             classificationMap[Number(item.classification)]?.color || "gray"
           }>
-          {t(`incidents.classifications.${Number(item.classification)}`) ||
-            "- - -"}
+          {enumLabel("incident_classification", item.classification, "- - -")}
         </Badge>
       ),
     },
@@ -127,7 +131,7 @@ export default function IncidentTable({
       name: t("incidents.table.severity"),
       render: (item) => (
         <Badge colorPalette={severityMap[item.severity]?.color || "gray"}>
-          {t(`incidents.severities.${Number(item.severity)}`) || "- - -"}
+          {enumLabel("incident_severity", item.severity, "- - -")}
         </Badge>
       ),
     },
@@ -136,7 +140,7 @@ export default function IncidentTable({
       name: t("incidents.table.status"),
       render: (item) => (
         <Badge colorPalette={statusMap[Number(item.status)]?.color || "gray"}>
-          {t(`incidents.statuses.${Number(item.status)}`) || "- - -"}
+          {enumLabel("incident_status", item.status, "- - -")}
         </Badge>
       ),
     },

@@ -490,5 +490,11 @@
   "enumIncidentTypeSecurity": "أمن",
   "enumIncidentTypeOther": "أخرى",
   "incidentClassification": "التصنيف",
-  "selectIncidentClassification": "يرجى اختيار التصنيف"
+  "selectIncidentClassification": "يرجى اختيار التصنيف",
+  "frequency": "التكرار",
+  "enumFrequencyDaily": "يومي",
+  "enumFrequencyWeekly": "أسبوعي",
+  "enumFrequencyMonthly": "شهري",
+  "enumFrequencyQuarterly": "ربع سنوي",
+  "enumFrequencyYearly": "سنوي"
 }

@@ -4,6 +4,7 @@ import MainContent from "../components/layout/MainContent";
 import Sidebar from "../components/layout/Sidebar/Sidebar";
 import { useEffect } from "react";
 import { useLocation } from "react-router";
+import { useEnumCatalog } from "../hooks/useEnumCatalog";
 
 /** The names are in translation.json, under "page_titles". */
 const titles: Record<string, string> = {
@@ -37,6 +38,7 @@ const titles: Record<string, string> = {
 export default function MainLayout() {
   const { t } = useTranslation();
   const location = useLocation();
+  useEnumCatalog();
 
   const matchedRoute = Object.keys(titles).find(
     (path) =>

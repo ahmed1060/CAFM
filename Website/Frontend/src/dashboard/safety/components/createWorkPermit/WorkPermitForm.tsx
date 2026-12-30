@@ -36,6 +36,7 @@ import type {
 import { safetyCategoryOptions } from "../../utils/saftey.constants";
 import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 export default function WorkPermitForm({
   id,
@@ -43,6 +44,7 @@ export default function WorkPermitForm({
   formId,
 }: WorkPermitFormProps) {
   const { t, i18n } = useTranslation("safety");
+  const categories = useEnumOptions(safetyCategoryOptions);
   const currentLang = i18n.language as "en" | "ar";
   const { checkPermission } = usePermissions();
 
@@ -276,12 +278,7 @@ export default function WorkPermitForm({
                     error={errors.category?.message}>
                     <BaseSelect
                       placeholder={t("work_permit.filters.category")}
-                      options={safetyCategoryOptions.map((option) => ({
-                        ...option,
-                        label: t(
-                          `work_permit.filters.categories.${option.label}`,
-                        ),
-                      }))}
+                      options={categories}
                       value={[field.value as string]}
                       onValueChange={(e) => field.onChange(e.value[0])}
                     />

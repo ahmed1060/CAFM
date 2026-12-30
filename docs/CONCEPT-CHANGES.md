@@ -97,6 +97,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-37](#cc-37) | The super admin lets a locked user sign in again | 28 Dec 2026 | 🟢 |
 | [CC-38](#cc-38) | An incident has one type, which sets its classification | 30 Dec 2026 | 🟢 |
 | [CC-39](#cc-39) | Every role can report an incident | 30 Dec 2026 | 🟢 |
+| [CC-40](#cc-40) | Where the names of statuses and types come from | 30 Dec 2026 | 🟢 |
 
 ---
 
@@ -910,3 +911,22 @@ A company admin still deletes the departments they don't need (decision D2): clo
 **Where.** `PermissionEnum::forTechnicianRole()`, migration `2026_12_27_100000_let_every_role_report_an_incident`; `ReportIncidentSection` in the app. Tests: `EveryRoleReportsIncidentsTest`, `report_incident_section_test.dart`.
 
 **Going back.** Roll the migration back: it takes the permission from the technician only.
+
+<a id="cc-40"></a>
+## CC-40 · Where the names of statuses and types come from
+
+**Changed** 30 Dec 2026 (row 11 of `docs/v2/GENERAL-FEATURES.md`; CLS-12). It is IC-15 on `facility-industrial`.
+
+**Before.** The server, the web and the app each had their own copy of every fixed list (statuses, priorities, types, frequencies). A value added on the server showed on the web as a raw key, and in the app as another value's name: an unknown status read "Submitted", an unknown priority "Low". Several web copies had drifted from the server.
+
+**Now.** The server gives every list in one answer, `GET /api/v1/meta/enums`: each value's id with its English and Arabic name. The web and the app find a name by the **id**: their own translation first, then the server's name for a value they don't know, then "—". They never show another value's name. The lists are read after sign-in; the app keeps the last copy for a start without a connection.
+
+**Why.** Adding a value is now one change on the server, and an app already on a phone shows it with no new release.
+
+**What a user notices.** No name or rule changed, but wrong ones now read right. Web: site contract and working hours, user, asset and PPM statuses read in Arabic too; the contract type on a client's page is the saved one; a site's third and fourth status no longer read "Inactive"; an overdue PPM shows its status. App: a PPM plan's frequency is a word, not "frequency: 4"; the request filter offers Overdue; work with no priority shows "—" where it used to say "Low".
+
+**Data.** None. No migration. The lists that belong to Industrial (asset domain, level, criticality, site domain, meter readings, spare parts on a work order) are not in this version.
+
+**Where.** Server: `app/Support/EnumCatalog.php`, `EnumCatalogController`; a new enum is added to that one list. Web: `core/hooks/useEnumLabels.ts`, `core/utils/enumLabels.ts` and `enumCatalog.ts`. App: `core/utils/enum_catalog.dart`, `AuthRepository.loadEnumCatalog`. `/service-types` and `/company-industries` stay for app builds from before this.
+
+**Going back.** Remove the call to `/meta/enums` in the web and the app: every value they know today keeps its name.

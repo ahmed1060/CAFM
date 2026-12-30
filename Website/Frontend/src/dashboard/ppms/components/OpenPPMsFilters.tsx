@@ -18,6 +18,7 @@ import {
   localizedName,
   useGetDepartmentOptions,
 } from "@/dashboard/requests/hooks/departmentOptionsQuery";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 interface OpenPPMsFiltersProps {
   count: number;
@@ -36,6 +37,8 @@ export default function OpenPPMsFilters({
 }: OpenPPMsFiltersProps) {
   const { id } = useParams();
   const { t, i18n } = useTranslation("ppms");
+  const ppmStatuses = useEnumOptions(ppmsOverviewStatusOptions);
+  const frequencies = useEnumOptions(ppmsFrequencyOptions);
   const [searchParams] = useSearchParams();
   const currentLang = i18n.language as "en" | "ar";
   const { checkPermission } = usePermissions();
@@ -155,8 +158,8 @@ export default function OpenPPMsFilters({
             loading={isLoading}
             options={[
               { label: t("filters.all_status"), value: "" },
-              ...ppmsOverviewStatusOptions.map((opt) => ({
-                label: t(`overview.${opt.value}`),
+              ...ppmStatuses.map((opt) => ({
+                label: t(`overview.${opt.value}`, { defaultValue: opt.label }),
                 value: opt?.value?.toString(),
               })),
             ]}
@@ -172,8 +175,8 @@ export default function OpenPPMsFilters({
             loading={isLoading}
             options={[
               { label: t("filters.all_frequencies"), value: "" },
-              ...ppmsFrequencyOptions.map((opt) => ({
-                label: t(`frequencies.${opt.value}`),
+              ...frequencies.map((opt) => ({
+                label: t(`frequencies.${opt.value}`, { defaultValue: opt.label }),
                 value: opt?.value?.toString(),
               })),
             ]}

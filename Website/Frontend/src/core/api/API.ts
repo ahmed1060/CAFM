@@ -12,6 +12,8 @@ declare module "axios" {
     showsErrors?: boolean;
     /** The page itself says when the server is down (ServerUnavailable), so no toast for that. */
     showsOutage?: boolean;
+    /** Skip the error toast: the app carries on without the answer. */
+    quietErrors?: boolean;
   }
 }
 
@@ -88,7 +90,10 @@ Axios.interceptors.response.use(
     }
 
     // One toast per distinct error: a retried query doesn't show it twice.
-    const shownByPage = error?.config?.showsErrors || (error?.config?.showsOutage && isServerUnavailable(error));
+    const shownByPage =
+      error?.config?.quietErrors ||
+      error?.config?.showsErrors ||
+      (error?.config?.showsOutage && isServerUnavailable(error));
     if (!shownByPage) {
       toaster.create({
         id: `api-error:${response?.status ?? "network"}:${message}`,

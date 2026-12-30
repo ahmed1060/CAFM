@@ -3,9 +3,12 @@ import { useTranslation } from "react-i18next";
 import { ppmFrequency, ppmStatus } from "../../utils/ppms.constants";
 import { useGetOpenPPM } from "../../hooks/ppmsQueries";
 import { useParams } from "react-router";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 export default function PPMTopbar() {
   const { i18n } = useTranslation();
+  const statuses = useEnumOptions(ppmStatus);
+  const frequencies = useEnumOptions(ppmFrequency);
   const lang = i18n.language as "en" | "ar";
   const { id } = useParams();
 
@@ -28,22 +31,22 @@ export default function PPMTopbar() {
           <Badge
             px={2}
             colorPalette={
-              ppmStatus.find((s) => s.value === ppmDetails?.status)?.color ||
+              statuses.find((s) => s.value === ppmDetails?.status)?.color ||
               "gray"
             }
           >
-            {ppmStatus.find((s) => s.value === ppmDetails?.status)?.status ||
+            {statuses.find((s) => s.value === ppmDetails?.status)?.status ||
               "N/A"}
           </Badge>
           <Badge
             px={2}
             colorPalette={
-              ppmFrequency.find(
+              frequencies.find(
                 (f) => f.value === ppmDetails?.ppm_plan?.frequency,
               )?.color || "gray"
             }
           >
-            {ppmFrequency.find(
+            {frequencies.find(
               (f) => f.value === ppmDetails?.ppm_plan?.frequency,
             )?.label || "N/A"}
           </Badge>

@@ -21,10 +21,6 @@ import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BasicCard from "@/core/components/ui/cards/BasicCard";
 import { formatDateTime, timeAgo } from "@/core/utils/dateTime";
 import {
-  companyIndustryOptions,
-  companyTypeOptions,
-} from "../utils/company.constants";
-import {
   siteStatusOptions,
   siteTypeOptions,
   contractTypeOptions,
@@ -45,6 +41,7 @@ import {
 } from "react-icons/lu";
 import { GoGear } from "react-icons/go";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
+import { useEnumLabel, useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 /* ─────────────── helpers ─────────────── */
 
@@ -87,19 +84,16 @@ function DetailRow({
 export default function CompanyDetails() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation("companies");
+  const enumLabel = useEnumLabel();
+  const siteStatuses = useEnumOptions(siteStatusOptions);
+  const siteTypes = useEnumOptions(siteTypeOptions);
+  const contractTypes = useEnumOptions(contractTypeOptions);
   const { i18n } = useTranslation();
   const lang = i18n.language as "en" | "ar";
 
   const navigate = useNavigate();
   const { data, isLoading, error } = useGetCompanyById(id!);
   const company = data?.data?.data;
-
-  const typeLabelKey = companyTypeOptions.find(
-    (o) => String(o.value) === String(company?.type),
-  )?.label;
-  const industryLabelKey = companyIndustryOptions.find(
-    (o) => String(o.value) === String(company?.industry),
-  )?.label;
 
   if (error && !data) return <LoadErrorState error={error} onBack={() => navigate("/clients")} />;
 
@@ -171,14 +165,12 @@ export default function CompanyDetails() {
                   </DetailRow>
                   <DetailRow label={t("table.type") || "Type"}>
                     <Badge colorPalette="blue">
-                      {typeLabelKey ? t(`types.${company?.type}`, { defaultValue: typeLabelKey }) : "—"}
+                      {enumLabel("company_type", company?.type, "—")}
                     </Badge>
                   </DetailRow>
                   <DetailRow label={t("table.industry") || "Industry"}>
                     <Badge colorPalette="gray">
-                      {industryLabelKey
-                        ? t(`industries.${company?.industry}`, { defaultValue: industryLabelKey })
-                        : "—"}
+                      {enumLabel("company_industry", company?.industry, "—")}
                     </Badge>
                   </DetailRow>
                   <DetailRow label={t("table.headquarters") || "Headquarters"}>
@@ -271,13 +263,13 @@ export default function CompanyDetails() {
                 ) : (
                   <VStack align="stretch" gap={3} mt={2}>
                     {company.sites.map((site) => {
-                      const siteStatus = siteStatusOptions.find(
+                      const siteStatus = siteStatuses.find(
                         (s) => String(s.value) === String(site.status),
                       );
-                      const siteType = siteTypeOptions.find(
+                      const siteType = siteTypes.find(
                         (s) => String(s.value) === String(site.site_type),
                       );
-                      const contract = contractTypeOptions.find(
+                      const contract = contractTypes.find(
                         (c) => String(c.value) === String(site.contract_type),
                       );
 

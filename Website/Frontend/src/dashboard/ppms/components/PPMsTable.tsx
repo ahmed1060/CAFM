@@ -41,6 +41,7 @@ interface PPMsTableProps {
 
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { a11yLabel } from "@/core/utils/a11y";
+import { enumLabel } from "@/core/utils/enumLabels";
 
 export default function PPMsTable({
   items,
@@ -105,7 +106,7 @@ export default function PPMsTable({
       name: t("table.frequency"),
       render: (item) => (
         <Badge variant="outline">
-          {t(`frequencies.${item.frequency}`) || "- - -"}
+          {t(`frequencies.${item.frequency}`, { defaultValue: enumLabel("frequency", item.frequency) }) || "- - -"}
         </Badge>
       ),
     },
@@ -118,7 +119,7 @@ export default function PPMsTable({
         );
         return (
           <Badge colorPalette={option?.color || "gray"}>
-            {option ? tCore(`status.${option.label.toLowerCase()}`) : "- - -"}
+            {option?.label ?? "- - -"}
           </Badge>
         );
       },

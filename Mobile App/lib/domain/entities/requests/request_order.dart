@@ -3,7 +3,7 @@ import 'dart:developer';
 import 'package:flutter/widgets.dart';
 import 'package:json_annotation/json_annotation.dart';
 
-import '../../../core/utils/enums.dart';
+import '../../../core/utils/enum_catalog.dart';
 import '../orders/order.dart';
 import 'department_response.dart';
 
@@ -83,9 +83,6 @@ class RequestOrder {
 
   Map<String, dynamic> toJson() => _$RequestOrderToJson(this);
 
-  MaintenanceCategoryEnum? get maintenanceCategory => MaintenanceCategoryEnum.fromIdOrNull(maintenanceCategoryId);
-  ServiceTypeEnum? get serviceType => ServiceTypeEnum.fromIdOrNull(serviceTypeId);
-
   /// Department and category; requests made before departments show their old type.
   String categoryText(BuildContext context) {
     final names = [
@@ -94,8 +91,8 @@ class RequestOrder {
     ].where((name) => name != null && name.isNotEmpty);
     if (names.isNotEmpty) return names.join(' • ');
     return [
-      serviceType?.getName(context),
-      maintenanceCategory?.getName(context),
+      enumLabelById(context, EnumGroup.serviceType, serviceTypeId),
+      enumLabelById(context, EnumGroup.maintenanceCategory, maintenanceCategoryId),
     ].whereType<String>().join(' • ');
   }
 }
