@@ -3,18 +3,21 @@
 namespace App\Imports;
 
 use App\Enums\SafetyCategoryEnum;
+use App\Enums\WorkPermitWorkTypeEnum;
 use App\Imports\Concerns\ImportsRowRange;
+use App\Imports\Concerns\ReadsImportSpreadsheet;
 use App\Models\AssetCategory;
+use App\Models\WorkPermit;
 use App\Services\WorkPermitService;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
 class WorkPermitTemplateImport
 {
     use ImportsRowRange;
+    use ReadsImportSpreadsheet;
 
     private const SHEET_NAME = 'Work Permits';
 
@@ -34,7 +37,7 @@ class WorkPermitTemplateImport
      */
     public function import(string $filePath, array $options = [], ?int $chunkStartRow = null, ?int $chunkEndRow = null): array
     {
-        $spreadsheet = IOFactory::load($filePath);
+        $spreadsheet = $this->loadSpreadsheetRows($filePath, self::SHEET_NAME, $chunkStartRow, $chunkEndRow);
         $sheet = $spreadsheet->getSheetByName(self::SHEET_NAME) ?? $spreadsheet->getActiveSheet();
 
         $created = [];
@@ -47,6 +50,9 @@ class WorkPermitTemplateImport
         for ($row = $fromRow; $row <= $toRow; $row++) {
             $rowData = $this->readRow($sheet, $row, $maxIndex, $columns['last_updated']);
             if ($this->isEmptyRow($rowData)) {
+                continue;
+            }
+            if ($this->rowAlreadyImported($options, $row, WorkPermit::class, $created)) {
                 continue;
             }
 
@@ -77,13 +83,15 @@ class WorkPermitTemplateImport
                     }
                 }
 
-                $workPermit = $this->workPermitService->create($payload);
+                array_push($created, ...$this->importRowOnce($options, $row, WorkPermit::class, function () use ($payload, $row) {
+                    $workPermit = $this->workPermitService->create($payload);
 
-                $created[] = [
-                    'id' => $workPermit->id,
-                    'name' => $workPermit->name,
-                    'row' => $row,
-                ];
+                    return [
+                        'id' => $workPermit->id,
+                        'name' => $workPermit->name,
+                        'row' => $row,
+                    ];
+                }));
             } catch (\Throwable $e) {
                 $errors[] = [
                     'row' => $row,
@@ -92,11 +100,11 @@ class WorkPermitTemplateImport
             }
         }
 
-        return ['created' => $created, 'errors' => $errors];
+        return ['created' => $created, 'errors' => [...$errors, ...$this->alreadyImportedNote()]];
     }
 
     /**
-     * @return array{checklist_number: int, name: int, description: int, category: int, mandatory: int, last_updated: int, asset_category_id: int}
+     * @return array{checklist_number: int, name: int, description: int, category: int, mandatory: int, last_updated: int, asset_category_id: int, work_type: int|null}
      */
     private function columnMap(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet): array
     {
@@ -108,6 +116,8 @@ class WorkPermitTemplateImport
             'mandatory' => 4,
             'last_updated' => self::DATE_COLUMN_INDEX,
             'asset_category_id' => 6,
+            // CLS-07: a file made before the permit type has no such column.
+            'work_type' => null,
         ];
 
         $highestColumn = Coordinate::columnIndexFromString($sheet->getHighestDataColumn(1));
@@ -120,6 +130,8 @@ class WorkPermitTemplateImport
             $column = $index - 1;
             if (str_contains($header, 'safety category')) {
                 $map['category'] = $column;
+            } elseif (str_contains($header, 'permit type')) {
+                $map['work_type'] = $column;
             } elseif (str_contains($header, 'asset category')) {
                 $map['asset_category_id'] = $column;
             } elseif (str_contains($header, 'checklist')) {
@@ -139,7 +151,7 @@ class WorkPermitTemplateImport
     }
 
     /**
-     * @param  array{checklist_number: int, name: int, description: int, category: int, mandatory: int, last_updated: int, asset_category_id: int}  $columns
+     * @param  array{checklist_number: int, name: int, description: int, category: int, mandatory: int, last_updated: int, asset_category_id: int, work_type: int|null}  $columns
      * @return array<int, mixed>
      */
     private function readRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row, int $maxIndex, int $dateColumn): array
@@ -213,25 +225,19 @@ class WorkPermitTemplateImport
         return trim((string) $value);
     }
 
-    private function isEmptyRow(array $rowData): bool
-    {
-        $trimmed = array_map(function ($v) {
-            return is_scalar($v) ? trim((string) $v) : $v;
-        }, $rowData);
-
-        return implode('', $trimmed) === '';
-    }
-
     /**
      * @param  array<int, mixed>  $row
-     * @param  array{checklist_number: int, name: int, description: int, category: int, mandatory: int, last_updated: int, asset_category_id: int}  $columns
+     * @param  array{checklist_number: int, name: int, description: int, category: int, mandatory: int, last_updated: int, asset_category_id: int, work_type: int|null}  $columns
      */
     private function mapRowToData(array $row, array $columns): array
     {
         $checklistNumber = $this->trim($row[$columns['checklist_number']] ?? null);
         $name = $this->trim($row[$columns['name']] ?? null);
         $description = $this->trim($row[$columns['description']] ?? null);
-        $category = $this->mapSafetyCategory($row[$columns['category']] ?? null);
+        $category = $this->mapLabel($row[$columns['category']] ?? null, SafetyCategoryEnum::labels());
+        $rawWorkType = $columns['work_type'] === null ? null : ($row[$columns['work_type']] ?? null);
+        // 0 is no type: a text that is not in the list is reported, not dropped.
+        $workType = $this->isBlank($rawWorkType) ? null : ($this->mapLabel($rawWorkType, WorkPermitWorkTypeEnum::labels()) ?? 0);
         $mandatory = $this->toMandatory($row[$columns['mandatory']] ?? null);
         $lastUpdated = $this->parseDate($this->trim($row[$columns['last_updated']] ?? null));
         $assetCategoryId = $this->parseAssetCategoryId($row[$columns['asset_category_id']] ?? null);
@@ -241,6 +247,7 @@ class WorkPermitTemplateImport
             'name' => $name,
             'description' => $description ?: null,
             'category' => $category,
+            'work_type' => $workType,
             'mandatory' => $mandatory,
             'last_updated' => $lastUpdated,
             'asset_category_id' => $assetCategoryId,
@@ -272,7 +279,12 @@ class WorkPermitTemplateImport
         return in_array($value, ['1', 'yes', 'true'], true);
     }
 
-    private function mapSafetyCategory(mixed $raw): ?int
+    /**
+     * The id behind a dropdown label, or behind the id itself.
+     *
+     * @param  array<int, string>  $labels
+     */
+    private function mapLabel(mixed $raw, array $labels): ?int
     {
         if (is_object($raw) && method_exists($raw, '__toString')) {
             $raw = (string) $raw;
@@ -285,7 +297,7 @@ class WorkPermitTemplateImport
         if (is_numeric($raw)) {
             $int = (int) $raw;
 
-            return in_array($int, SafetyCategoryEnum::all(), true) ? $int : null;
+            return isset($labels[$int]) ? $int : null;
         }
 
         $key = $this->normalizeLabel((string) $raw);
@@ -295,12 +307,12 @@ class WorkPermitTemplateImport
 
         if (preg_match('/^(\d+)\b/u', $key, $matches) === 1) {
             $int = (int) $matches[1];
-            if (in_array($int, SafetyCategoryEnum::all(), true)) {
+            if (isset($labels[$int])) {
                 return $int;
             }
         }
 
-        foreach (SafetyCategoryEnum::labels() as $value => $label) {
+        foreach ($labels as $value => $label) {
             if ($key === $this->normalizeLabel($label)) {
                 return (int) $value;
             }
@@ -333,18 +345,6 @@ class WorkPermitTemplateImport
     private function trim(mixed $v): string
     {
         return is_scalar($v) ? trim((string) $v) : '';
-    }
-
-    private function toInt(mixed $v): ?int
-    {
-        if ($v === null || $v === '') {
-            return null;
-        }
-        if (is_numeric($v)) {
-            return (int) $v;
-        }
-
-        return null;
     }
 
     /**
@@ -385,6 +385,7 @@ class WorkPermitTemplateImport
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'category' => ['required', 'integer', Rule::in(SafetyCategoryEnum::all())],
+            'work_type' => ['nullable', 'integer', Rule::in(WorkPermitWorkTypeEnum::all())],
             'mandatory' => ['sometimes', 'boolean'],
             'last_updated' => ['nullable', 'date'],
         ];

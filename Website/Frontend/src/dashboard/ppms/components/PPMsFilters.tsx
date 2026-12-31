@@ -17,6 +17,7 @@ import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { useParams } from "react-router";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 interface PPMsFiltersProps {
   count: number;
@@ -33,7 +34,8 @@ export default function PPMsFilters({
 }: PPMsFiltersProps) {
   const { id } = useParams();
   const { t, i18n } = useTranslation("ppms");
-  const { t: tCore } = useTranslation();
+  const planStatuses = useEnumOptions(ppmsStatusOptions);
+  const frequencies = useEnumOptions(ppmsFrequencyOptions);
   const { checkPermission } = usePermissions();
 
   const { data: sites, isFetching: isFetchingSites } = useGetAllSites(
@@ -107,8 +109,8 @@ export default function PPMsFilters({
             value={[filters.status]}
             options={[
               { label: t("filters.all_status"), value: "" },
-              ...ppmsStatusOptions.map((opt) => ({
-                label: tCore(`status.${opt.label.toLowerCase()}`),
+              ...planStatuses.map((opt) => ({
+                label: opt.label,
                 value: opt?.value?.toString(),
               })),
             ]}
@@ -122,8 +124,8 @@ export default function PPMsFilters({
           <BaseSelect
             options={[
               { label: t("filters.all_frequencies"), value: "" },
-              ...ppmsFrequencyOptions.map((opt) => ({
-                label: t(`frequencies.${opt.value}`),
+              ...frequencies.map((opt) => ({
+                label: t(`frequencies.${opt.value}`, { defaultValue: opt.label }),
                 value: opt?.value?.toString(),
               })),
             ]}

@@ -12,13 +12,13 @@
 | 4 | Use by keyboard and screen reader, and the rest of right-to-left | PR 123 | 16 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
 | 5 | The look of every screen, and buttons only for who may use them | PR 140 | 28 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
 | 6 | A page whose record is missing says so | PR 167 | 4 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
-| 7 | Importing the same file twice adds nothing | PR 120, 125 | 16 | Yes | Yes, 28 Dec |
-| 8 | An incident has one type, which sets its classification (the link to a machine stays Industrial) | PR 113 | 14 | Yes, with 9 | Yes, 28 Dec |
-| 9 | Every role can report an incident | PR 150 | 2 | Yes | Yes, 28 Dec |
-| 10 | The type of a work permit; the checklist shows the plan's frequency | PR 114 | 6 | Yes | Yes, 28 Dec |
-| 11 | One list of statuses and types from the server | PR 115 | 18 | Yes, before 12 | Yes, 28 Dec |
-| 12 | One shape for the server's replies, times with their zone | PR 136 | 17 | Yes | Yes, 28 Dec |
-| 13 | What each permission does, beside its name; the wide permissions split | PR 141, 142 | 24 | Yes | Yes, 28 Dec |
+| 7 | Importing the same file twice adds nothing | PR 120, 125 | 16 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
+| 8 | An incident has one type, which sets its classification (the link to a machine stays Industrial) | PR 113 | 14 | Yes, with 9 | Yes, 28 Dec. In `facility-version`, not on the development server yet |
+| 9 | Every role can report an incident | PR 150 | 2 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
+| 10 | The type of a work permit; the checklist shows the plan's frequency | PR 114 | 6 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
+| 11 | One list of statuses and types from the server | PR 115 | 18 | Yes, before 12 | Yes, 28 Dec. In `facility-version`, not on the development server yet |
+| 12 | One shape for the server's replies, times with their zone | PR 136 | 17 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
+| 13 | What each permission does, beside its name; the wide permissions split | PR 141, 142 | 24 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
 | 14 | Who may use the app, by role, and tabs by permission | 22 Dec, IC-10 | — | Yes: 15 needs it | Yes, 28 Dec |
 | 15 | Web, Mobile or both, on each user | PR 171 | 11 | Yes | Yes, 28 Dec |
 | 16 | App: refusals while offline, clearer messages, the last English texts | PR 144, 165 | 11 | Yes | Yes, 28 Dec |

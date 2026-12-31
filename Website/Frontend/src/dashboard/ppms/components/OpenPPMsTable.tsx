@@ -216,7 +216,7 @@ export default function OpenPPMsTable({
           <HStack wrap="wrap" gap={1}>
             <Badge colorPalette={status?.color}>
               <Icon as={status?.icon} />
-              <Text>{t(`overview.${item.status}`)}</Text>
+              <Text>{t(`overview.${item.status}`, { defaultValue: status?.status ?? "" })}</Text>
             </Badge>
             {(scheduleStatus === "overdue" || scheduleStatus === "expired") && (
               <Badge colorPalette="danger">
@@ -265,13 +265,15 @@ export default function OpenPPMsTable({
           placeholder: t("filters.search_open_ppms"),
         }}
         tableHeadingSlot={
-          <Box me={5}>
-            <ExportButton
-              loading={isExporting}
-              onExport={handleExport}
-              label={t("actions.export")}
-            />
-          </Box>
+          checkPermission("ppm.export") && (
+            <Box me={5}>
+              <ExportButton
+                loading={isExporting}
+                onExport={handleExport}
+                label={t("actions.export")}
+              />
+            </Box>
+          )
         }
         // Enable Multi-Select:
         selectable={true}

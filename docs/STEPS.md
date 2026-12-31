@@ -32,8 +32,8 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 3.3 | The development server switches to `facility-industrial`, after 3.1 is done (`deploy/DEVELOPMENT-DATABASES.md`) | Deploy workflow | The machines, spare parts and running-hours screens open there | To do |
 | **4** | **The rest of Phase 2** | One pull request each | Each one tried on the development server | To do |
 | 4.1 | Shared tables, as decided in 1.5 | | INT-20 ticked | To do |
-| 4.2 | Imports: read the file once, safe to repeat, text cells | | Importing the same file twice adds nothing | To do |
-| 4.3 | API standards: one reply shape, times with a time zone, versions | | Old app builds still work | To do |
+| 4.2 | Imports: read the file once, safe to repeat, text cells | | Importing the same file twice adds nothing | In `facility-version` 30 Dec 2026; to be tried on the development server |
+| 4.3 | API standards: one reply shape, times with a time zone, versions | | Old app builds still work | Approved by Moez, 26 Dec 2026 (`docs/v2/API-STANDARDS.md`, D22). Server and web built: in `facility-industrial`, and in `facility-version` since 30 Dec 2026. The app's part (its version, the update screen, the new fields) is A7 |
 | 4.4 | Mobile foundations, translation, accessibility | | As in the plan | To do |
 | 4.5 | Laravel 13 and dependency clean-up | | CI green, no open High advisory | Done on both versions; Facility tried on the development server on 30 Dec (log). The app on a phone is left |
 | 4.6 | A client reports an incident from the app (PR 150), moved here from Phase 1 | Development server, phone | The incident arrives with its type and one of the four severities | To do |
@@ -41,6 +41,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | 5.1 | Warehouse: stock, issue and receive, reorder, the keeper's role | | Design approved, then built | To do; needs the keeper's role decided |
 | 5.2 | Pilot machine set up | | The pilot decisions in `DECISIONS.md` ("Deferred") are taken | To do |
 | 5.3 | Audit log (P8) | | Scope written, then built | To do |
+| 5.4 | Extra permissions for one user, on top of the role | | The extras work on web and app, and the audit log records them | Decided by Moez, 26 Dec 2026: only adds, never takes away; it holds on every site the user has; the super admin alone gives it, with a reason; it goes when the role changes. Before it: the places that ask for a role's name instead of a permission |
 | **6** | **The full test** | Development server, phones | Every role, web and mobile, and the upgrade on a fresh copy of the live data; signed by name and date | To do |
 | **7** | **Production** | Owner | `RELEASE-MANUAL.md`, step by step. Before go-live, the five "Checks that need the real server" in `docs/v2/PHASE-1-LOG.md` pass on it | To do |
 

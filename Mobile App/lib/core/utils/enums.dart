@@ -140,6 +140,100 @@ enum IncidentClassificationEnum with LocalizedEnumMixin {
   }
 }
 
+/// The server's one list of incident types (CLS-05, IC-12). Each carries its classification;
+/// only [other] says nothing by itself, so its classification is chosen by the reporter.
+enum IncidentTypeEnum with LocalizedEnumMixin {
+  slip(
+    name: 'Slip',
+    nameAr: 'انزلاق',
+    classification: IncidentClassificationEnum.personnel,
+  ),
+  leak(
+    name: 'Leak',
+    nameAr: 'تسرب',
+    classification: IncidentClassificationEnum.equipmentAsset,
+  ),
+  fire(
+    name: 'Fire',
+    nameAr: 'حريق',
+    classification: IncidentClassificationEnum.propertyDamage,
+  ),
+  theft(
+    name: 'Theft',
+    nameAr: 'سرقة',
+    classification: IncidentClassificationEnum.security,
+  ),
+  injury(
+    name: 'Injury',
+    nameAr: 'إصابة',
+    classification: IncidentClassificationEnum.personnel,
+  ),
+  accident(
+    name: 'Accident',
+    nameAr: 'حادث',
+    classification: IncidentClassificationEnum.personnel,
+  ),
+  nearMiss(
+    name: 'Near Miss',
+    nameAr: 'وشيك الوقوع',
+    classification: IncidentClassificationEnum.nearMiss,
+  ),
+  hazard(
+    name: 'Hazard',
+    nameAr: 'خطر',
+    classification: IncidentClassificationEnum.personnel,
+  ),
+  alarm(
+    name: 'Alarm',
+    nameAr: 'إنذار',
+    classification: IncidentClassificationEnum.processDeviation,
+  ),
+  safetyIncident(
+    name: 'Safety Incident',
+    nameAr: 'حادث سلامة',
+    classification: IncidentClassificationEnum.personnel,
+  ),
+  environmental(
+    name: 'Environmental',
+    nameAr: 'بيئي',
+    classification: IncidentClassificationEnum.environment,
+  ),
+  equipmentFailure(
+    name: 'Equipment Failure',
+    nameAr: 'عطل معدات',
+    classification: IncidentClassificationEnum.equipmentAsset,
+  ),
+  processDeviation(
+    name: 'Process Deviation',
+    nameAr: 'انحراف العملية',
+    classification: IncidentClassificationEnum.processDeviation,
+  ),
+  propertyDamage(
+    name: 'Property Damage',
+    nameAr: 'أضرار بالممتلكات',
+    classification: IncidentClassificationEnum.propertyDamage,
+  ),
+  security(
+    name: 'Security',
+    nameAr: 'أمن',
+    classification: IncidentClassificationEnum.security,
+  ),
+  other(
+    name: 'Other',
+    nameAr: 'أخرى',
+    classification: null,
+  );
+
+  /// The English name, which is what the server stores and reads.
+  @override
+  final String name;
+  @override
+  final String nameAr;
+  final IncidentClassificationEnum? classification;
+
+  const IncidentTypeEnum({required this.name, required this.nameAr, required this.classification});
+}
+
 mixin LocalizedEnumMixin {
   String get name;
 
@@ -278,6 +372,10 @@ enum WorkOrderStatusEnum with LocalizedEnumMixin {
 
   static WorkOrderStatusEnum fromId(int id) =>
       values.firstWhere((e) => e.id == id, orElse: () => submitted);
+
+  /// Null for a status this build doesn't know.
+  static WorkOrderStatusEnum? fromIdOrNull(int? id) =>
+      values.where((e) => e.id == id).firstOrNull;
 }
 
 enum WorkOrderPriorityEnum with LocalizedEnumMixin {
@@ -297,6 +395,33 @@ enum WorkOrderPriorityEnum with LocalizedEnumMixin {
     required this.name,
     required this.nameAr,
   });
+
+  static WorkOrderPriorityEnum? fromIdOrNull(int? id) =>
+      values.where((e) => e.id == id).firstOrNull;
+}
+
+/// How often a PPM plan runs.
+enum FrequencyEnum with LocalizedEnumMixin {
+  daily(id: 1, name: 'DAILY', nameAr: 'يومي'),
+  weekly(id: 2, name: 'WEEKLY', nameAr: 'أسبوعي'),
+  monthly(id: 3, name: 'MONTHLY', nameAr: 'شهري'),
+  quarterly(id: 4, name: 'QUARTERLY', nameAr: 'ربع سنوي'),
+  yearly(id: 5, name: 'YEARLY', nameAr: 'سنوي');
+
+  final int id;
+  @override
+  final String name;
+  @override
+  final String nameAr;
+
+  const FrequencyEnum({
+    required this.id,
+    required this.name,
+    required this.nameAr,
+  });
+
+  static FrequencyEnum? fromIdOrNull(int? id) =>
+      values.where((e) => e.id == id).firstOrNull;
 }
 
 enum WorkOrderTypeEnum with LocalizedEnumMixin {

@@ -2,6 +2,7 @@ import { formatDateTime } from "@/core/utils/dateTime";
 import { Badge, Box, HStack, Text, VStack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import type { StatusHistoryType } from "../../types/requests.types";
+import { useEnumLabel } from "@/core/hooks/useEnumLabels";
 
 /** The one comment the server writes itself. */
 const CREATED = "Work order created";
@@ -13,6 +14,7 @@ interface HistoryItemProps {
 
 export const HistoryItem = ({ history, isLast }: HistoryItemProps) => {
   const { t } = useTranslation("requests");
+  const enumLabel = useEnumLabel();
 
   const getStatusColor = (status: string | number) => {
     switch (String(status)) {
@@ -58,7 +60,7 @@ export const HistoryItem = ({ history, isLast }: HistoryItemProps) => {
         overflow="hidden">
         <HStack justify="space-between">
           <Badge size="sm" colorPalette={getStatusColor(history.status)}>
-            {t(`corrective.statuses.${history.status}`)}
+            {t(`corrective.statuses.${history.status}`, { defaultValue: enumLabel("work_order_status", history.status) })}
           </Badge>
           <Text fontSize="xs" color="gray.500" dir="ltr">
             {formatDateTime(history.created_at)}

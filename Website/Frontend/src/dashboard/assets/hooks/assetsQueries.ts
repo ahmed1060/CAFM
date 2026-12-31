@@ -34,7 +34,7 @@ export function useGetAssetById(id: string | number) {
 }
 
 export function useGetAssetsStats(params: AxiosRequestConfig["params"]) {
-  return useQuery<GeneralResponseType<AssetsStatsType>>({
+  return useQuery<GeneralResponseType<{ data: AssetsStatsType }>>({
     queryKey: ["assets-stats", params],
     queryFn: () => assetsApi.get("/stats", params),
   });

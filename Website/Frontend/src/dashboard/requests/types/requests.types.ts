@@ -175,7 +175,6 @@ export interface CorrectiveRequestFiltersType {
 }
 
 export interface PriorityOption {
-  id: number;
   value: number;
   title: string;
   color: string;

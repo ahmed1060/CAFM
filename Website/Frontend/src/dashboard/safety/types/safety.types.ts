@@ -24,8 +24,10 @@ export interface WorkPermitType {
   checklist_number: string;
   name: string;
   description?: string;
-  category: number;
+  category: string;
   category_id: number;
+  work_type?: number | null;
+  work_type_label?: string | null;
   tasks: TaskType[];
   mandatory: boolean;
   total_completions: number;
@@ -55,6 +57,7 @@ export interface LinkedPPM {
 export interface WorkPermitFiltersType {
   search_key: string;
   category: number | string;
+  work_type: number | string;
   site_id?: string;
 }
 
@@ -108,6 +111,11 @@ export interface IncidentType {
   site: SiteType;
   description: string;
   specific_location: string;
+  // IC-12: optional links to where it happened.
+  building_id?: number | null;
+  building?: { id: number; name: { en: string; ar?: string } } | null;
+  floor_id?: number | null;
+  floor?: { id: number; name: { en: string; ar?: string } } | null;
   injured_affected_persons: string[];
   witnesses: string[];
   immediate_actions_taken: string;
@@ -161,6 +169,7 @@ export interface WorkPermitFormValues {
   name: string;
   description: string;
   category: number | string;
+  work_type: number | string;
   site: number | string;
   mandatory: boolean;
   asset_category_id: number | string;
@@ -201,6 +210,8 @@ export interface IncidentFormValues {
   status?: string;
   description: string;
   site_id: string;
+  building_id: string;
+  floor_id: string;
   specific_location: string;
   date: string;
   time: string;

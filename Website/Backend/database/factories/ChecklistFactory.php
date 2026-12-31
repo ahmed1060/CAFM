@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Enums\FrequencyEnum;
 use App\Models\AssetCategory;
 use App\Models\Checklist;
 use App\Models\Site;
@@ -23,7 +22,6 @@ class ChecklistFactory extends Factory
             'site_id' => Site::factory(),
             'category_id' => AssetCategory::factory(),
             'name' => ['en' => $name, 'ar' => $name],
-            'frequency' => FrequencyEnum::MONTHLY,
         ];
     }
 }

@@ -10,7 +10,7 @@ import type {
 import type { GeneralResponseType, MetaType } from "@/core/types/types";
 
 export function useGetWorkPermitsStats(params?: AxiosRequestConfig["params"]) {
-  return useQuery<GeneralResponseType<WorkPermitStatsType>>({
+  return useQuery<GeneralResponseType<{ data: WorkPermitStatsType }>>({
     queryKey: ["work-permits-stats", params],
     queryFn: () => workPermitsApi.get("/stats", params),
   });
@@ -37,7 +37,7 @@ export function useGetWorkPermitDetails(id: string | number) {
 //  Start incident
 
 export function useGetIncidentsStats(params?: AxiosRequestConfig["params"]) {
-  return useQuery<GeneralResponseType<IncidentStatsType>>({
+  return useQuery<GeneralResponseType<{ data: IncidentStatsType }>>({
     queryKey: ["incidents-stats", params],
     queryFn: () => incidentsApi.get("/stats", params),
   });

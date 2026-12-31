@@ -8,6 +8,7 @@ import {
   companyTypeOptions,
 } from "../utils/company.constants";
 import { useState } from "react";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 export interface CompanyFiltersType {
   search_key: string;
@@ -25,6 +26,8 @@ export default function CompaniesFilters({
   onFiltersChange,
 }: CompanyFiltersProps) {
   const { t } = useTranslation("companies");
+  const companyTypes = useEnumOptions(companyTypeOptions);
+  const companyIndustries = useEnumOptions(companyIndustryOptions);
   const [_filters, setFilters] = useState<CompanyFiltersType>({
     search_key: "",
     type: "",
@@ -46,10 +49,7 @@ export default function CompaniesFilters({
           <BaseSelect
             options={[
               { label: (t(`types.0`)), value: " " },
-              ...companyTypeOptions.map((option) => ({
-                label: t(`types.${option.value}`),
-                value: option.value,
-              })),
+              ...companyTypes,
             ]}
             placeholder={t("types.placeholder")}
             w="full"
@@ -61,10 +61,7 @@ export default function CompaniesFilters({
           <BaseSelect
             options={[
               { label: (t(`industries.0`)), value: " " },
-              ...companyIndustryOptions.map((option) => ({
-                label: t(`industries.${option.value}`),
-                value: option.value,
-              })),
+              ...companyIndustries,
             ]}
             placeholder={t("industries.placeholder")}
             w="full"

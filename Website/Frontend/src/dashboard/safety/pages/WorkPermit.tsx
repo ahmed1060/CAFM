@@ -32,6 +32,7 @@ export default function WorkPermit() {
   const [filters, setFilters] = useState<WorkPermitFiltersType>({
     search_key: "",
     category: "",
+    work_type: "",
     site_id: "",
   });
 
@@ -129,7 +130,7 @@ export default function WorkPermit() {
                     }}
                   />
                 )}
-                {checkPermission("work_permits.import_bulk") && (
+                {checkPermission("work_permits.export") && (
                   <ExportButton
                     loading={isExporting}
                     label={t("work_permit.actions.export")}

@@ -4,6 +4,7 @@ namespace App\Http\Resources\Dashboard;
 
 use App\Enums\ServiceClassEnum;
 use App\Enums\WorkOrderTypeEnum;
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -68,7 +69,7 @@ class AssetResource extends JsonResource
                     'title' => $wo->work_order_type === WorkOrderTypeEnum::PPM && $wo->ppmPlan
                         ? ($wo->ppmPlan->name ?? $wo->description)
                         : $wo->description,
-                    'date' => $wo->completed_at?->format('F j, Y'),
+                    'date' => ApiTime::written($wo->completed_at),
                     'assigned_to' => $wo->relationLoaded('assignment') && $wo->assignment?->relationLoaded('assignedToUser') && $wo->assignment->assignedToUser
                         ? $wo->assignment->assignedToUser->name
                         : ($wo->relationLoaded('assignedTo') && $wo->assignedTo ? $wo->assignedTo->name : null),
@@ -77,8 +78,8 @@ class AssetResource extends JsonResource
                     'status' => 'completed',
                 ]);
             }),
-            'created_at' => $this->created_at?->toDateTimeString(),
-            'updated_at' => $this->updated_at?->toDateTimeString(),
+            'created_at' => ApiTime::of($this->created_at),
+            'updated_at' => ApiTime::of($this->updated_at),
         ];
     }
 

@@ -28,18 +28,23 @@ import {
   LuUsers,
   LuCheck,
   LuPencil,
+  LuBuilding2,
 } from "react-icons/lu";
 import {
   severityMap,
   statusMap,
   classificationMap,
+  incidentTypeKey,
 } from "../utils/saftey.constants";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { useEnumLabel } from "@/core/hooks/useEnumLabels";
+import { serverClock } from "@/core/utils/dateTime";
 
 export default function IncidentDetails() {
   const { checkPermission } = usePermissions();
   const { id } = useParams<{ id: string }>();
   const { t, i18n } = useTranslation("safety");
+  const enumLabel = useEnumLabel();
   const { data, isLoading } = useGetIncidentDetails(id!);
   const incident = data?.data?.data;
   const currentLang = i18n.language === "ar" ? "ar" : "en";
@@ -48,7 +53,11 @@ export default function IncidentDetails() {
   if (isLoading) return <BaseLoader />;
   if (!incident) return <Text>{t("incidents.not_found")}</Text>;
 
-  const [date, time] = incident.occurred_at?.split(" ") || ["", ""];
+  const typeKey = incidentTypeKey(incident.type);
+  const nameOf = (item?: { name: { en: string; ar?: string } } | null) =>
+    item?.name?.[currentLang] || item?.name?.en || "";
+  const place = [nameOf(incident.building), nameOf(incident.floor)].filter(Boolean).join(" / ");
+  const { date, time } = serverClock(incident.occurred_at);
 
   return (
     <Container fluid pb={10}>
@@ -233,7 +242,7 @@ export default function IncidentDetails() {
                         size="lg"
                         px={3}
                         py={1}>
-                        {t(`incidents.statuses.${incident.status}`)}
+                        {enumLabel("incident_status", incident.status)}
                       </Badge>
                     </VStack>
                     <VStack align="end" gap={0}>
@@ -251,10 +260,21 @@ export default function IncidentDetails() {
                         size="lg"
                         px={3}
                         py={1}>
-                        {t(`incidents.severities.${incident.severity}`)}
+                        {enumLabel("incident_severity", incident.severity)}
                       </Badge>
                     </VStack>
                   </HStack>
+                  <Box>
+                    <Text
+                      fontSize="sm"
+                      color="gray.500"
+                      fontWeight="bold"
+                      textTransform="capitalize"
+                      mb={1}>
+                      {t("report_incident.fields.type")}
+                    </Text>
+                    <Text fontWeight="medium">{typeKey ? t(typeKey) : incident.type}</Text>
+                  </Box>
                   <Box>
                     <Text
                       fontSize="sm"
@@ -273,9 +293,7 @@ export default function IncidentDetails() {
                         }
                       />
                       <Text fontWeight="medium">
-                        {t(
-                          `incidents.classifications.${incident.classification}`,
-                        )}
+                        {enumLabel("incident_classification", incident.classification)}
                       </Text>
                     </HStack>
                   </Box>
@@ -319,6 +337,22 @@ export default function IncidentDetails() {
                     </VStack>
                   </HStack>
 
+                  {place && (
+                    <HStack gap={3}>
+                      <Icon as={LuBuilding2} color="brand.500" />
+                      <VStack align="start" gap={0}>
+                        <Text fontSize="sm" color="gray.500">
+                          {t(
+                            incident.floor
+                              ? "report_incident.fields.building_floor"
+                              : "report_incident.fields.building",
+                          )}
+                        </Text>
+                        <Text fontWeight="medium">{place}</Text>
+                      </VStack>
+                    </HStack>
+                  )}
+
                   <HStack gap={3}>
                     <Icon as={LuClock} color="brand.700" />
                     <VStack align="start" gap={0}>
@@ -326,7 +360,7 @@ export default function IncidentDetails() {
                         {t("report_incident.fields.date")}
                       </Text>
                       <Text fontWeight="medium">
-                        {date} | {time.slice(0, 5)}
+                        {date} | {time}
                       </Text>
                     </VStack>
                   </HStack>

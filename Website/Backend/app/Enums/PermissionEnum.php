@@ -17,6 +17,9 @@ class PermissionEnum
 
     public const COMPANIES_VIEW_LIST = 'companies.view_list';
 
+    /** Also needs companies.view_list. */
+    public const COMPANIES_EXPORT = 'companies.export';
+
     public const COMPANIES_VIEW_DETAILS = 'companies.view_details';
 
     public const COMPANIES_CREATE = 'companies.create';
@@ -36,6 +39,12 @@ class PermissionEnum
     public const SITES_CREATE = 'sites.create';
 
     public const SITES_EDIT = 'sites.edit';
+
+    /** The site's own SLA times. On its own: sites.edit no longer opens it. */
+    public const SITES_EDIT_SLA = 'sites.edit_sla';
+
+    /** Deletes buildings, floors, units and zones. Also needs sites.edit. */
+    public const SITES_DELETE_LOCATIONS = 'sites.delete_locations';
 
     public const SITES_DELETE = 'sites.delete';
 
@@ -70,6 +79,9 @@ class PermissionEnum
     public const ASSETS_SCAN_QR = 'assets.scan_qr';
 
     public const PPM_VIEW_LIST = 'ppm.view_list';
+
+    /** Plans and open PPMs, with ppm.view_list; checklists, with ppm.create_plan. */
+    public const PPM_EXPORT = 'ppm.export';
 
     public const PPM_VIEW_DETAILS = 'ppm.view_details';
 
@@ -127,6 +139,9 @@ class PermissionEnum
 
     public const INCIDENTS_VIEW_LIST = 'incidents.view_list';
 
+    /** Also needs incidents.view_list. */
+    public const INCIDENTS_EXPORT = 'incidents.export';
+
     public const INCIDENTS_VIEW_DETAILS = 'incidents.view_details';
 
     public const INCIDENTS_CREATE = 'incidents.create';
@@ -138,6 +153,9 @@ class PermissionEnum
     public const INCIDENTS_IMPORT_BULK = 'incidents.import_bulk';
 
     public const WORK_PERMITS_VIEW_LIST = 'work_permits.view_list';
+
+    /** Also needs work_permits.view_list. */
+    public const WORK_PERMITS_EXPORT = 'work_permits.export';
 
     public const WORK_PERMITS_VIEW_DETAILS = 'work_permits.view_details';
 
@@ -207,6 +225,12 @@ class PermissionEnum
     /** Frontend page: Settings → Asset Categories and Checklist Task Groups tabs. */
     public const SETTINGS_CONFIGURATION = 'settings.configuration';
 
+    /** The asset categories, sub-categories and types. One tree for every client and site. */
+    public const SETTINGS_MANAGE_CATEGORIES = 'settings.manage_categories';
+
+    /** The groups that checklist tasks are put in. One list for every client and site. */
+    public const SETTINGS_MANAGE_TASK_GROUPS = 'settings.manage_task_groups';
+
     public const SETTINGS_CLIENT_INFO = 'settings.client_info';
 
     public const SETTINGS_NOTIFICATION = 'settings.notification';
@@ -217,6 +241,30 @@ class PermissionEnum
     public const DEFAULT_SLA_VIEW = 'default_sla.view';
 
     public const DEFAULT_SLA_EDIT = 'default_sla.edit';
+
+    /**
+     * Names that nothing asks for: the Roles screen does not offer them, because ticking one changes
+     * nothing. The roles keep them. A name leaves this list when the code starts to ask for it.
+     *
+     * @return list<string>
+     */
+    public static function withoutEffect(): array
+    {
+        return [
+            self::DASHBOARD_HOME_FILTER_COMPANY,
+            self::DASHBOARD_HOME_FILTER_SITE,
+            self::ANALYTICS_FILTER_COMPANY,
+            self::ANALYTICS_FILTER_SITE,
+            self::ASSETS_GENERATE_QR,
+            self::CORRECTIVE_SET_ON_PROGRESS,
+            self::CORRECTIVE_COMMENT,
+            self::CORRECTIVE_UPLOAD_ATTACHMENT,
+            self::WORK_ORDERS_CREATE,
+            // Asked for by the parts of a work order, which are only in facility-industrial so far.
+            self::WORK_ORDERS_EDIT,
+            self::WORK_ORDERS_CLOSE_INCIDENT,
+        ];
+    }
 
     /**
      * @return list<string>
@@ -231,6 +279,7 @@ class PermissionEnum
             self::ANALYTICS_FILTER_COMPANY,
             self::ANALYTICS_FILTER_SITE,
             self::COMPANIES_VIEW_LIST,
+            self::COMPANIES_EXPORT,
             self::COMPANIES_VIEW_DETAILS,
             self::COMPANIES_CREATE,
             self::COMPANIES_EDIT,
@@ -241,6 +290,8 @@ class PermissionEnum
             self::SITES_VIEW_DETAILS,
             self::SITES_CREATE,
             self::SITES_EDIT,
+            self::SITES_EDIT_SLA,
+            self::SITES_DELETE_LOCATIONS,
             self::SITES_DELETE,
             self::SITES_EXPORT,
             self::SITES_IMPORT_BULK,
@@ -258,6 +309,7 @@ class PermissionEnum
             self::ASSETS_UPDATE_SERIAL,
             self::ASSETS_SCAN_QR,
             self::PPM_VIEW_LIST,
+            self::PPM_EXPORT,
             self::PPM_VIEW_DETAILS,
             self::PPM_CREATE_PLAN,
             self::PPM_HOLDS_DECIDE,
@@ -284,12 +336,14 @@ class PermissionEnum
             self::WORK_ORDERS_RESUME,
             self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
+            self::INCIDENTS_EXPORT,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
             self::INCIDENTS_EDIT,
             self::INCIDENTS_DELETE,
             self::INCIDENTS_IMPORT_BULK,
             self::WORK_PERMITS_VIEW_LIST,
+            self::WORK_PERMITS_EXPORT,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMITS_CREATE,
             self::WORK_PERMITS_EDIT,
@@ -323,6 +377,8 @@ class PermissionEnum
             self::SETTINGS_VIEW,
             self::SETTINGS_GENERAL,
             self::SETTINGS_CONFIGURATION,
+            self::SETTINGS_MANAGE_CATEGORIES,
+            self::SETTINGS_MANAGE_TASK_GROUPS,
             self::SETTINGS_CLIENT_INFO,
             self::SETTINGS_NOTIFICATION,
             self::SETTINGS_SECURITY,
@@ -348,6 +404,7 @@ class PermissionEnum
             self::ASSETS_VIEW_DETAILS,
             self::ASSETS_EXPORT,
             self::PPM_VIEW_LIST,
+            self::PPM_EXPORT,
             self::PPM_VIEW_DETAILS,
             self::CORRECTIVE_VIEW_LIST,
             self::CORRECTIVE_VIEW_DETAILS,
@@ -369,11 +426,13 @@ class PermissionEnum
             self::WORK_ORDERS_EXECUTE,
             self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
+            self::INCIDENTS_EXPORT,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
             self::INCIDENTS_EDIT,
             self::INCIDENTS_IMPORT_BULK,
             self::WORK_PERMITS_VIEW_LIST,
+            self::WORK_PERMITS_EXPORT,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMITS_CREATE,
             self::WORK_PERMITS_EDIT,
@@ -420,6 +479,7 @@ class PermissionEnum
             self::ASSETS_GENERATE_QR,
             self::ASSETS_SCAN_QR,
             self::PPM_VIEW_LIST,
+            self::PPM_EXPORT,
             self::PPM_VIEW_DETAILS,
             self::CORRECTIVE_VIEW_LIST,
             self::CORRECTIVE_VIEW_DETAILS,
@@ -441,11 +501,13 @@ class PermissionEnum
             self::WORK_ORDERS_EXECUTE,
             self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
+            self::INCIDENTS_EXPORT,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
             self::INCIDENTS_EDIT,
             self::INCIDENTS_IMPORT_BULK,
             self::WORK_PERMITS_VIEW_LIST,
+            self::WORK_PERMITS_EXPORT,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMITS_CREATE,
             self::WORK_PERMITS_EDIT,
@@ -491,10 +553,12 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
             self::INCIDENTS_VIEW_LIST,
+            self::INCIDENTS_EXPORT,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
             self::INCIDENTS_EDIT,
             self::WORK_PERMITS_VIEW_LIST,
+            self::WORK_PERMITS_EXPORT,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMIT_TASKS_VIEW_LIST,
             self::WORK_PERMIT_TASKS_VIEW_DETAILS,
@@ -534,6 +598,8 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_EDIT,
             self::WORK_ORDERS_EXECUTE,
+            // IC-21: every role can report an incident.
+            self::INCIDENTS_CREATE,
             self::WORK_PERMITS_VIEW_LIST,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMIT_TASKS_VIEW_LIST,
@@ -567,6 +633,7 @@ class PermissionEnum
             self::ASSETS_GENERATE_QR,
             self::ASSETS_SCAN_QR,
             self::PPM_VIEW_LIST,
+            self::PPM_EXPORT,
             self::PPM_VIEW_DETAILS,
             self::PPM_CREATE_PLAN,
             self::PPM_HOLDS_DECIDE,
@@ -591,10 +658,12 @@ class PermissionEnum
             self::WORK_ORDERS_RESUME,
             self::WORK_ORDERS_ACT_ON_BEHALF,
             self::INCIDENTS_VIEW_LIST,
+            self::INCIDENTS_EXPORT,
             self::INCIDENTS_VIEW_DETAILS,
             self::INCIDENTS_CREATE,
             self::INCIDENTS_EDIT,
             self::WORK_PERMITS_VIEW_LIST,
+            self::WORK_PERMITS_EXPORT,
             self::WORK_PERMITS_VIEW_DETAILS,
             self::WORK_PERMITS_CREATE,
             self::WORK_PERMITS_EDIT,

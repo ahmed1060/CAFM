@@ -1,9 +1,11 @@
+import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import i18n from "@/core/lib/i18n";
 import { Box, Button, HStack, Table, Text } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { usePermissions } from "@/core/hooks/usePermissions";
 import { LuPlus } from "react-icons/lu";
 import ActionButtons from "../ActionButtons";
 import { matchesName } from "../AssetCategories/categoryNodes";
@@ -19,6 +21,7 @@ export default function TaskGroups() {
   const { t } = useTranslation(["settings"]);
   const currentLanguage = (i18n.language as "en" | "ar") || "en";
 
+  const canManage = usePermissions().checkPermission("settings.manage_task_groups");
   const [search, setSearch] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [selectedForView, setSelectedForView] = useState<ChecklistTaskGroup | null>(null);
@@ -39,10 +42,12 @@ export default function TaskGroups() {
     <BaseCard>
       <HStack justify="space-between" gap={3} flexWrap="wrap" py={4}>
         <SettingsSearch value={search} onChange={setSearch} label={t("settings:task_groups.search")} />
-        <Button size="sm" onClick={() => setIsAddOpen(true)}>
-          <LuPlus />
-          {t("settings:task_groups.create_button")}
-        </Button>
+        <PermissionGuard permission="settings.manage_task_groups">
+          <Button size="sm" onClick={() => setIsAddOpen(true)}>
+            <LuPlus />
+            {t("settings:task_groups.create_button")}
+          </Button>
+        </PermissionGuard>
       </HStack>
 
       {isLoading ? (
@@ -79,8 +84,8 @@ export default function TaskGroups() {
                         <ActionButtons
                           name={name}
                           onView={{ onClick: () => setSelectedForView(group) }}
-                          onEdit={{ onClick: () => setSelectedForEdit(group) }}
-                          onDelete={{ onClick: () => setSelectedForDelete(group) }}
+                          onEdit={canManage ? { onClick: () => setSelectedForEdit(group) } : undefined}
+                          onDelete={canManage ? { onClick: () => setSelectedForDelete(group) } : undefined}
                         />
                       </HStack>
                     </Table.Cell>

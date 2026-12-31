@@ -4,6 +4,7 @@ namespace App\Http\Resources\Dashboard;
 
 use App\Enums\ServiceTypeEnum;
 use App\Enums\WorkOrderTypeEnum;
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -22,9 +23,9 @@ class WorkOrderCardDetailResource extends JsonResource
             'status' => $this->status,
             'site_id' => $this->site_id,
             'ppm_plan_id' => $this->ppm_plan_id,
-            'target_resolution_at' => $this->target_resolution_at?->toDateTimeString(),
-            'completed_at' => $this->completed_at?->toDateTimeString(),
-            'created_at' => $this->created_at?->toDateTimeString(),
+            'target_resolution_at' => ApiTime::of($this->target_resolution_at),
+            'completed_at' => ApiTime::of($this->completed_at),
+            'created_at' => ApiTime::of($this->created_at),
             'site' => SiteResource::make($this->whenLoaded('site')),
             'assigned_to' => $this->assigned_to,
             'assigned_to_user' => UserResource::make($this->whenLoaded('assignedTo')),

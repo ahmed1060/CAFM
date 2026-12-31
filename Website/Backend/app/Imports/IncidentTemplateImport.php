@@ -8,16 +8,18 @@ use App\Enums\IncidentSeverityEnum;
 use App\Enums\IncidentStatusEnum;
 use App\Enums\IncidentTypeEnum;
 use App\Imports\Concerns\ImportsRowRange;
+use App\Imports\Concerns\ReadsImportSpreadsheet;
+use App\Models\Incident;
 use App\Services\IncidentService;
 use App\Support\ActiveExists;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
 class IncidentTemplateImport
 {
     use ImportsRowRange;
+    use ReadsImportSpreadsheet;
 
     /** Template columns: A=Title, B=Type, C=Classification, D=Severity, E=Status, F=Description, G=Specific Location, H=Injured, I=Witnesses, J=Immediate Actions, K=Contributing Factors, L=Additional Comments, M=Violation, N=Escalation Required, O=Occurred At */
     private const SHEET_NAME = 'Incidents';
@@ -48,12 +50,11 @@ class IncidentTemplateImport
      */
     public function import(string $filePath, array $options = [], ?int $chunkStartRow = null, ?int $chunkEndRow = null): array
     {
-        $spreadsheet = IOFactory::load($filePath);
+        $spreadsheet = $this->loadSpreadsheetRows($filePath, self::SHEET_NAME, $chunkStartRow, $chunkEndRow);
         $sheet = $spreadsheet->getSheetByName(self::SHEET_NAME) ?? $spreadsheet->getActiveSheet();
 
         $created = [];
         $errors = [];
-        $rowNumber = 2;
         $highestRow = $sheet->getHighestDataRow();
         [$fromRow, $toRow] = $this->rowLoopBounds($highestRow, 2, $chunkStartRow, $chunkEndRow);
 
@@ -62,40 +63,44 @@ class IncidentTemplateImport
             if ($this->isEmptyRow($rowData)) {
                 continue;
             }
+            if ($this->rowAlreadyImported($options, $row, Incident::class, $created)) {
+                continue;
+            }
 
             $data = $this->mapRowToIncidentData($rowData);
             $data['site_id'] = $data['site_id'] ?? $options['site_id'] ?? null;
             $data['reported_by_id'] = $data['reported_by_id'] ?? $options['reported_by_id'] ?? null;
 
-            $validator = Validator::make($data, $this->validationRules());
+            $validator = Validator::make($data, $this->validationRules($data));
             if ($validator->fails()) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => implode(' ', $validator->errors()->all()),
                 ];
-                $rowNumber++;
 
                 continue;
             }
 
             try {
-                $incident = $this->incidentService->create($validator->validated(), notify: false);
-                $created[] = [
-                    'id' => $incident->id,
-                    'incident_number' => $incident->incident_number,
-                    'row' => $rowNumber,
-                ];
+                array_push($created, ...$this->importRowOnce($options, $row, Incident::class, function () use ($validator, $row) {
+                    $incident = $this->incidentService->create($validator->validated(), notify: false);
+
+                    return [
+                        'id' => $incident->id,
+                        'incident_number' => $incident->incident_number,
+                        'row' => $row,
+                    ];
+                }));
             } catch (\Throwable $e) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => $e->getMessage(),
                 ];
             }
 
-            $rowNumber++;
         }
 
-        return ['created' => $created, 'errors' => $errors];
+        return ['created' => $created, 'errors' => [...$errors, ...$this->alreadyImportedNote()]];
     }
 
     private function readRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row): array
@@ -112,17 +117,6 @@ class IncidentTemplateImport
         }
 
         return $values;
-    }
-
-    private function getCellValue(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, string $coordinate): mixed
-    {
-        $cell = $sheet->getCell($coordinate);
-        $value = $cell->getValue();
-        if ($value instanceof \PhpOffice\PhpSpreadsheet\RichText\RichText) {
-            return $value->getPlainText();
-        }
-
-        return $value;
     }
 
     /**
@@ -154,15 +148,6 @@ class IncidentTemplateImport
         }
 
         return trim((string) $value);
-    }
-
-    private function isEmptyRow(array $rowData): bool
-    {
-        $trimmed = array_map(function ($v) {
-            return is_scalar($v) ? trim((string) $v) : $v;
-        }, $rowData);
-
-        return implode('', $trimmed) === '';
     }
 
     private function mapRowToIncidentData(array $row): array
@@ -335,12 +320,19 @@ class IncidentTemplateImport
         return date('Y-m-d H:i:s', $ts);
     }
 
-    private function validationRules(): array
+    /** @param  array<string, mixed>  $data */
+    private function validationRules(array $data): array
     {
         return [
             'title' => ['required', 'string', 'max:255'],
             'type' => ['required', 'string', 'max:100', Rule::in(IncidentTypeEnum::all())],
-            'classification' => ['required', 'integer', 'in:' . implode(',', IncidentClassificationEnum::all())],
+            // CLS-05: the type carries it; only "Other" needs the column filled.
+            'classification' => [
+                Rule::requiredIf(IncidentTypeEnum::classificationOf($data['type'] ?? null) === null),
+                'nullable',
+                'integer',
+                'in:' . implode(',', IncidentClassificationEnum::all()),
+            ],
             'severity' => ['required', 'integer', 'in:' . implode(',', IncidentSeverityEnum::all())],
             'status' => ['nullable', 'integer', 'in:' . implode(',', IncidentStatusEnum::all())],
             'description' => ['nullable', 'string'],

@@ -1400,4 +1400,76 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get requestsCardHint => 'Assign, follow up and close';
+
+  @override
+  String get enumIncidentTypeSlip => 'Slip';
+
+  @override
+  String get enumIncidentTypeLeak => 'Leak';
+
+  @override
+  String get enumIncidentTypeFire => 'Fire';
+
+  @override
+  String get enumIncidentTypeTheft => 'Theft';
+
+  @override
+  String get enumIncidentTypeInjury => 'Injury';
+
+  @override
+  String get enumIncidentTypeAccident => 'Accident';
+
+  @override
+  String get enumIncidentTypeNearMiss => 'Near Miss';
+
+  @override
+  String get enumIncidentTypeHazard => 'Hazard';
+
+  @override
+  String get enumIncidentTypeAlarm => 'Alarm';
+
+  @override
+  String get enumIncidentTypeSafetyIncident => 'Safety Incident';
+
+  @override
+  String get enumIncidentTypeEnvironmental => 'Environmental';
+
+  @override
+  String get enumIncidentTypeEquipmentFailure => 'Equipment Failure';
+
+  @override
+  String get enumIncidentTypeProcessDeviation => 'Process Deviation';
+
+  @override
+  String get enumIncidentTypePropertyDamage => 'Property Damage';
+
+  @override
+  String get enumIncidentTypeSecurity => 'Security';
+
+  @override
+  String get enumIncidentTypeOther => 'Other';
+
+  @override
+  String get incidentClassification => 'Classification';
+
+  @override
+  String get selectIncidentClassification => 'Please select the classification';
+
+  @override
+  String get frequency => 'Frequency';
+
+  @override
+  String get enumFrequencyDaily => 'Daily';
+
+  @override
+  String get enumFrequencyWeekly => 'Weekly';
+
+  @override
+  String get enumFrequencyMonthly => 'Monthly';
+
+  @override
+  String get enumFrequencyQuarterly => 'Quarterly';
+
+  @override
+  String get enumFrequencyYearly => 'Yearly';
 }

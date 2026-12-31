@@ -16,9 +16,11 @@ import { assetStatusOptions } from "../../utils/assets.constants";
 import BaseField from "@/core/components/ui/form/BaseField";
 import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { usePermissions } from "@/core/hooks/usePermissions";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 export default function StepOne({ isEdit = false }: { isEdit?: boolean }) {
   const { t, i18n } = useTranslation("assets");
+  const assetStatuses = useEnumOptions(assetStatusOptions);
   const currentLang = i18n.language as "en" | "ar";
   const { id } = useParams();
   const { register, control, getValues } = useFormContext<AssetFormValues>();
@@ -172,12 +174,7 @@ export default function StepOne({ isEdit = false }: { isEdit?: boolean }) {
             error={errors.status?.message}>
             <BaseSelect
               loading={isFetchingCategories}
-              options={assetStatusOptions.map((opt) => ({
-                ...opt,
-                label: t(
-                  `status.${opt.label.toLowerCase().replace(/ /g, "_")}`,
-                ),
-              }))}
+              options={assetStatuses}
               placeholder={t("modals.form.status_placeholder")}
               w="full"
               value={field.value ? [field.value] : []}

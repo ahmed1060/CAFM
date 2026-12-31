@@ -6,7 +6,7 @@ import { LuEye, LuPencil, LuTrash2 } from "react-icons/lu";
 import { type LocalizedText, type UsersType } from "../types/users.types";
 import { UserInfo } from "@/core/components/layout/UserInfo/userInfo";
 import { Link, useNavigate } from "react-router";
-import { statusColorMap, statusMap, UserRole } from "../utils/user.constants";
+import { statusColorMap, UserRole } from "../utils/user.constants";
 import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import { useState } from "react";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
@@ -14,6 +14,7 @@ import { useDeleteUser } from "../hooks/usersMutations";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { useTranslation } from "react-i18next";
 import { a11yLabel } from "@/core/utils/a11y";
+import { enumLabel } from "@/core/utils/enumLabels";
 
 interface UsersProfileTableProps {
   users: UsersType[];
@@ -123,7 +124,6 @@ export default function UsersProfileTable({
       id: "status",
       name: t("table.status"),
       render: (user) => {
-        const statusKey = (statusMap[user.status] || "").toLowerCase();
         return (
           <Badge
             colorPalette={statusColorMap[user.status] || "gray"}
@@ -131,7 +131,7 @@ export default function UsersProfileTable({
             rounded="lg"
             px={3}
             py={0.5}>
-            {t(`status.${statusKey}`, { defaultValue: statusMap[user.status] })}
+            {enumLabel("user_status", user.status, "- - -")}
           </Badge>
         );
       },

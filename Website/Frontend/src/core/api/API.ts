@@ -12,6 +12,8 @@ declare module "axios" {
     showsErrors?: boolean;
     /** The page itself says when the server is down (ServerUnavailable), so no toast for that. */
     showsOutage?: boolean;
+    /** Skip the error toast: the app carries on without the answer. */
+    quietErrors?: boolean;
   }
 }
 
@@ -34,6 +36,8 @@ Axios.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
     // config.headers["X-License-Key"] = licenseKey;
+    // The API standards (D22): the web gets every time as ISO 8601 with its offset.
+    config.headers["X-Client"] = "web";
     if (i18n.language) {
       config.headers["accept-language"] = i18n.language;
     }
@@ -88,7 +92,10 @@ Axios.interceptors.response.use(
     }
 
     // One toast per distinct error: a retried query doesn't show it twice.
-    const shownByPage = error?.config?.showsErrors || (error?.config?.showsOutage && isServerUnavailable(error));
+    const shownByPage =
+      error?.config?.quietErrors ||
+      error?.config?.showsErrors ||
+      (error?.config?.showsOutage && isServerUnavailable(error));
     if (!shownByPage) {
       toaster.create({
         id: `api-error:${response?.status ?? "network"}:${message}`,

@@ -18,6 +18,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
 import 'package:tameer_client/features/general_components/action_card.dart';
 import 'package:tameer_client/features/general_components/new_request_card.dart';
+import 'package:tameer_client/features/general_components/report_incident_card.dart';
 
 @RoutePage()
 class ManagerHomePage extends StatefulWidget {
@@ -211,6 +212,7 @@ class _ManagerHomePageState extends State<ManagerHomePage> {
           ),
 
           const NewRequestSection(padding: EdgeInsets.only(top: 14)),
+          const ReportIncidentSection(padding: EdgeInsets.only(top: 14)),
 
           // The site manager's app had no requests list (CC-35).
           if (context.read<AuthBloc>().user?.permissions?.contains(

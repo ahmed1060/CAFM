@@ -19,6 +19,7 @@ use App\Services\QueuedImportService;
 use App\Support\PublicErrorMessage;
 use App\Support\TranslatableSearch;
 use App\Traits\HandlesSiteScoping;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +44,7 @@ class ChecklistController extends Controller
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_LIST.'|'.PermissionEnum::PPM_CREATE_PLAN)->only(['index', 'stats']);
         $this->middleware('permission:'.PermissionEnum::PPM_VIEW_DETAILS.'|'.PermissionEnum::PPM_CREATE_PLAN)->only('show');
         $this->middleware('permission:'.PermissionEnum::PPM_CREATE_PLAN)->except(['index', 'stats', 'show']);
+        $this->middleware('permission:'.PermissionEnum::PPM_EXPORT)->only('export');
     }
 
     /**
@@ -108,6 +110,7 @@ class ChecklistController extends Controller
             'category.parent.parent',
             'asset:id,serial_number,name,site_id',
             'sites:id,name',
+            ...$this->planFrequencyRelation(),
         ];
 
         if ($includeTasks) {
@@ -130,6 +133,10 @@ class ChecklistController extends Controller
                 ) {
                     $siteId = (int) $user->current_site_id;
                     $query->whereHas('sites', fn ($sites) => $sites->where('sites.id', $siteId));
+                }
+
+                if ($request->filled('frequency')) {
+                    $this->wherePlanFrequency($query, (array) $request->input('frequency'));
                 }
             }
         );
@@ -165,7 +172,7 @@ class ChecklistController extends Controller
                 ->pluck('asset_id');
 
             if ($linkedAssetIds->isEmpty()) {
-                return $this->responseData([]);
+                return $this->responseData(['data' => []]);
             }
 
             $query->whereIn('id', $linkedAssetIds);
@@ -196,9 +203,10 @@ class ChecklistController extends Controller
 
         $assets = $query->limit($limit)->get();
 
-        return $this->responseData($assets->map(function (Asset $asset) {
+        // It sent a Collection where an array was expected, so every answer was a 500.
+        return $this->responseData(['data' => $assets->map(function (Asset $asset) {
             return $this->formatAssetDropdownOption($asset);
-        })->values());
+        })->values()]);
     }
 
     /**
@@ -233,7 +241,7 @@ class ChecklistController extends Controller
 
         try {
             $query = $this->checklistsExportQuery($request);
-            $result = $this->checklistCsvExport->buildFromQuery($query);
+            $result = $this->checklistCsvExport->buildFromQuery($query, $this->planFrequencyRelation());
         } catch (\Throwable $e) {
             return $this->showMessage(PublicErrorMessage::for($e, 'Export failed.'), 500);
         }
@@ -256,11 +264,15 @@ class ChecklistController extends Controller
         $query = Checklist::query();
         ($this->getChecklistSiteScopeCallback())($query);
 
-        foreach (['category_id', 'asset_id', 'frequency'] as $attribute) {
+        foreach (['category_id', 'asset_id'] as $attribute) {
             $value = $request->input($attribute);
             if ($value !== null && $value !== '') {
                 $query->where($attribute, $value);
             }
+        }
+
+        if ($request->filled('frequency')) {
+            $this->wherePlanFrequency($query, (array) $request->input('frequency'));
         }
 
         $searchKey = $request->input('search_key');
@@ -303,6 +315,7 @@ class ChecklistController extends Controller
                 'asset',
                 'sites:id,name',
                 'maintenanceTasks.taskGroup',
+                ...$this->planFrequencyRelation(),
             ])),
             ['message' => 'Checklist created successfully'],
             201
@@ -327,6 +340,7 @@ class ChecklistController extends Controller
             'asset',
             'sites:id,name',
             'maintenanceTasks.taskGroup',
+            ...$this->planFrequencyRelation(),
         ]);
 
         return ChecklistResource::make($checklist);
@@ -367,6 +381,7 @@ class ChecklistController extends Controller
                 'asset',
                 'sites:id,name',
                 'maintenanceTasks.taskGroup',
+                ...$this->planFrequencyRelation(),
             ])),
             ['message' => 'Checklist updated successfully']
         );
@@ -433,7 +448,8 @@ class ChecklistController extends Controller
     }
 
     /**
-     * Get statistics for checklists (templates) grouped by frequency.
+     * Get statistics for checklists (templates) grouped by the frequency of the PPM plans that use
+     * them (CLS-06). A checklist used daily and monthly counts in both; one no plan uses, in the total only.
      *
      * GET /api/v1/checklists/stats
      *
@@ -449,19 +465,43 @@ class ChecklistController extends Controller
         ($this->getChecklistSiteScopeCallback())($baseQuery);
 
         $totalTemplates = (clone $baseQuery)->count();
-        $dailyChecks = (clone $baseQuery)->where('frequency', FrequencyEnum::DAILY)->count();
-        $weeklyMonthly = (clone $baseQuery)
-            ->whereIn('frequency', [FrequencyEnum::WEEKLY, FrequencyEnum::MONTHLY])
-            ->count();
-        $quarterlyPlus = (clone $baseQuery)
-            ->whereIn('frequency', [FrequencyEnum::QUARTERLY, FrequencyEnum::YEARLY])
-            ->count();
+        $countRunBy = fn (array $frequencies): int => $this->wherePlanFrequency(clone $baseQuery, $frequencies)->count();
+        $dailyChecks = $countRunBy([FrequencyEnum::DAILY]);
+        $weeklyMonthly = $countRunBy([FrequencyEnum::WEEKLY, FrequencyEnum::MONTHLY]);
+        $quarterlyPlus = $countRunBy([FrequencyEnum::QUARTERLY, FrequencyEnum::YEARLY]);
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total_templates' => $totalTemplates,
             'daily_checks' => $dailyChecks,
             'weekly_monthly' => $weeklyMonthly,
             'quarterly_plus' => $quarterlyPlus,
         ]);
+    }
+
+    /**
+     * CLS-06: the plans a checklist's frequency is read from: the ones at sites the user may see,
+     * because a checklist can be offered at another company's site too.
+     *
+     * @return array<string, \Closure>
+     */
+    private function planFrequencyRelation(): array
+    {
+        return ['ppmPlans' => function ($plans): void {
+            ($this->getSiteScopeCallback())($plans->getQuery());
+            $plans->select(['ppm_plans.id', 'ppm_plans.frequency']);
+        }];
+    }
+
+    /**
+     * @param  Builder<Checklist>  $query
+     * @param  array<int, mixed>  $frequencies
+     * @return Builder<Checklist>
+     */
+    private function wherePlanFrequency(Builder $query, array $frequencies): Builder
+    {
+        return $query->whereHas('ppmPlans', function (Builder $plans) use ($frequencies): void {
+            ($this->getSiteScopeCallback())($plans);
+            $plans->whereIn('ppm_plans.frequency', $frequencies);
+        });
     }
 }

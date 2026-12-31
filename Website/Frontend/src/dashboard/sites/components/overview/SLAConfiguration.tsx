@@ -32,7 +32,7 @@ import { useTranslation } from "react-i18next";
 export default function SLAConfiguration({ site }: { site?: SiteType }) {
   const { t, i18n } = useTranslation("sites");
   const { checkPermission } = usePermissions();
-  const canEdit = checkPermission("sites.edit");
+  const canEdit = checkPermission("sites.edit_sla");
   const [params, setParams] = useState<AxiosRequestConfig["params"]>({
     page: 1,
     per_page: 10,

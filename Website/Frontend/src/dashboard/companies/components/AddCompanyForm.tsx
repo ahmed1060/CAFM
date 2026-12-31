@@ -18,6 +18,7 @@ import {
 import { useAddCompany } from "../hooks/companiesMutations";
 import { useGetAllUsers } from "@/dashboard/users/hooks/usersQueries";
 import { useMemo } from "react";
+import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
 interface AddCompanyFormProps {
   onSuccess?: (company: string) => void;
@@ -31,6 +32,8 @@ export default function AddCompanyForm({
   hideCancel,
 }: AddCompanyFormProps) {
   const { t } = useTranslation(["companies", "validation", "translation"]);
+  const companyTypes = useEnumOptions(companyTypeOptions);
+  const companyIndustries = useEnumOptions(companyIndustryOptions);
   const { mutate, isPending } = useAddCompany();
 
   const { data: adminsData, isLoading: isLoadingAdmins } = useGetAllUsers({
@@ -104,10 +107,7 @@ export default function AddCompanyForm({
                   error={errors.type?.message}
                   invalid={!!errors.type}>
                   <BaseSelect
-                    options={companyTypeOptions.map((opt) => ({
-                      ...opt,
-                      label: t(("types." + opt.value) as any),
-                    }))}
+                    options={companyTypes}
                     placeholder={t("table.type")}
                     value={[field.value]}
                     onValueChange={(e) => field.onChange(e.value[0])}
@@ -129,10 +129,7 @@ export default function AddCompanyForm({
                   error={errors.industry?.message}
                   invalid={!!errors.industry}>
                   <BaseSelect
-                    options={companyIndustryOptions.map((opt) => ({
-                      ...opt,
-                      label: t(("industries." + opt.value) as any),
-                    }))}
+                    options={companyIndustries}
                     placeholder={t("table.industry")}
                     value={[field.value]}
                     onValueChange={(e) => field.onChange(e.value[0])}

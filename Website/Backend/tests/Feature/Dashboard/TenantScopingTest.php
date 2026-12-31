@@ -8,6 +8,7 @@ use App\Enums\FrequencyEnum;
 use App\Enums\IncidentClassificationEnum;
 use App\Enums\IncidentSeverityEnum;
 use App\Enums\IncidentStatusEnum;
+use App\Enums\IncidentTypeEnum;
 use App\Enums\MediaTypeEnum;
 use App\Enums\PermissionEnum;
 use App\Enums\SafetyCategoryEnum;
@@ -112,6 +113,10 @@ class TenantScopingTest extends TestCase
         $this->get($url)->assertForbidden();
 
         $actor->givePermissionTo(PermissionEnum::COMPANIES_VIEW_LIST);
+        // IC-20: seeing the list is not exporting it.
+        $this->get($url)->assertForbidden();
+
+        $actor->givePermissionTo(PermissionEnum::COMPANIES_EXPORT);
         $response = $this->get($url)->assertOk();
         $path = $response->baseResponse->getFile()->getPathname();
 
@@ -169,7 +174,7 @@ class TenantScopingTest extends TestCase
         $data = [
             'site_id' => $site->id,
             'title' => 'Test incident',
-            'type' => 'Test type',
+            'type' => IncidentTypeEnum::INJURY,
             'classification' => IncidentClassificationEnum::PERSONNEL,
             'severity' => IncidentSeverityEnum::MINOR,
         ];

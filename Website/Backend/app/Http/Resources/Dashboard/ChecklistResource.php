@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Dashboard;
 
+use App\Support\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -15,6 +16,7 @@ class ChecklistResource extends JsonResource
     public function toArray(Request $request): array
     {
         $categoryHierarchyIds = $this->resolveCategoryHierarchyIds();
+        $frequencies = $this->relationLoaded('ppmPlans') ? $this->planFrequencies() : [];
 
         return [
             'id' => $this->id,
@@ -31,7 +33,10 @@ class ChecklistResource extends JsonResource
                 'name' => $site->getTranslations('name'),
             ])->values()),
             'name' => $this->getTranslations('name'),
-            'frequency' => $this->frequency,
+            // CLS-06: read from the PPM plans that use the checklist, never set on it. 'frequency' stays
+            // for older clients: the plans' frequency when they all share one, otherwise null.
+            'frequencies' => $this->whenLoaded('ppmPlans', fn () => $frequencies),
+            'frequency' => count($frequencies) === 1 ? $frequencies[0] : null,
             'duration' => $this->duration,
             'safety_notes' => $this->safety_notes,
             'description' => $this->description,
@@ -94,8 +99,8 @@ class ChecklistResource extends JsonResource
                 ?? ($this->relationLoaded('maintenanceTasks') ? $this->maintenanceTasks->count() : null),
             'tasks_count' => $this->maintenance_tasks_count
                 ?? ($this->relationLoaded('maintenanceTasks') ? $this->maintenanceTasks->count() : null),
-            'created_at' => $this->created_at?->toDateTimeString(),
-            'updated_at' => $this->updated_at?->toDateTimeString(),
+            'created_at' => ApiTime::of($this->created_at),
+            'updated_at' => ApiTime::of($this->updated_at),
         ];
     }
 

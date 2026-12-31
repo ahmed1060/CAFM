@@ -140,7 +140,7 @@ export default function Incidents() {
                 {checkPermission("incidents.import_bulk") && (
                   <ImportIncidentsModal params={queryParams} />
                 )}
-                {checkPermission("incidents.import_bulk") && (
+                {checkPermission("incidents.export") && (
                   <ExportButton
                     loading={isExporting}
                     label={t("incidents.actions.export")}

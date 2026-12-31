@@ -132,7 +132,7 @@ class WorkOrderController extends Controller
 
         $recentOrders = $recentQuery->limit(5)->get();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'today_count' => $todayCount,
             'pending_count' => $pendingCount,
             'done_count' => $doneCount,
@@ -216,7 +216,7 @@ class WorkOrderController extends Controller
             })
             ->values();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'this_month' => [
                 'total_tasks' => $totalTasks,
                 'completed' => $completedCount,

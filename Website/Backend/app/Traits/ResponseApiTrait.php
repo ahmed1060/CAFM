@@ -54,6 +54,22 @@ trait ResponseApiTrait
     }
 
     /**
+     * The standard reply, {data}, for an address whose values used to stand alone
+     * (docs/v2/API-STANDARDS.md, decision D22). The old fields stay beside it while an app
+     * build that reads them is in use.
+     *
+     * @param array $values
+     * @param mixed $data   what goes under data, when it isn't the values themselves
+     * @param int   $status
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function responseWithData(array $values, mixed $data = null, int $status = 200): JsonResponse
+    {
+        return new JsonResponse([...$values, 'data' => $data ?? $values], $status);
+    }
+
+    /**
      * Response Normal array
      *
      * @param array|null $data

@@ -44,6 +44,7 @@ class WorkPermitController extends Controller implements WritesListExport
         private QueuedImportService $queuedImportService
     ) {
         $this->middleware('permission:'.PermissionEnum::WORK_PERMITS_VIEW_LIST)->only(['index', 'stats', 'export']);
+        $this->middleware('permission:'.PermissionEnum::WORK_PERMITS_EXPORT)->only('export');
         $this->middleware('permission:'.PermissionEnum::WORK_PERMITS_VIEW_DETAILS)->only(['show']);
         $this->middleware('permission:'.PermissionEnum::WORK_PERMITS_CREATE)->only(['store']);
         $this->middleware('permission:'.PermissionEnum::WORK_PERMITS_EDIT)->only(['update']);
@@ -267,9 +268,8 @@ class WorkPermitController extends Controller implements WritesListExport
             return $error;
         }
 
-        // Attach assets (will create separate records for each asset)
-        // Using attach() instead of sync() to add without removing existing ones
-        $workPermit->assets()->attach($assetIds);
+        // Adds without removing. One that is already linked stays linked; attach() failed on it.
+        $workPermit->assets()->syncWithoutDetaching($assetIds);
 
         // Reload the work permit with assets
         $workPermit->load(['site', 'assets']);
@@ -338,12 +338,14 @@ class WorkPermitController extends Controller implements WritesListExport
      * Query params (optional) — `?key=value`:
      * - site_id
      * - category
+     * - work_type
      * - mandatory (0|1)
      * - search_key (searches checklist_number, name, description)
      */
     public function stats(Request $request)
     {
         $category = $request->input('category');
+        $workType = $request->input('work_type');
         $mandatory = $request->input('mandatory');
         $searchKey = $request->input('search_key');
 
@@ -352,6 +354,10 @@ class WorkPermitController extends Controller implements WritesListExport
 
         if ($category !== null && $category !== '') {
             $baseQuery->where('category', $category);
+        }
+
+        if ($workType !== null && $workType !== '') {
+            $baseQuery->where('work_type', $workType);
         }
 
         if ($mandatory !== null && $mandatory !== '') {
@@ -397,7 +403,7 @@ class WorkPermitController extends Controller implements WritesListExport
             ->pluck('total', 'category')
             ->toArray();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total_checklists' => $totalChecklists,
             'mandatory' => $mandatoryCount,
             'total_tasks' => $totalTasks,

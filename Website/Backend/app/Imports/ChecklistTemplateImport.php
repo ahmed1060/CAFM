@@ -2,32 +2,35 @@
 
 namespace App\Imports;
 
-use App\Enums\FrequencyEnum;
 use App\Imports\Concerns\ImportsRowRange;
+use App\Imports\Concerns\ReadsImportSpreadsheet;
 use App\Models\Asset;
+use App\Models\Checklist;
 use App\Services\ChecklistService;
 use App\Support\ActiveExists;
 use App\Support\SiteAssetCategories;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class ChecklistTemplateImport
 {
     use ImportsRowRange;
-
-    /** Template columns: A=Name EN, B=Name AR, C=Category ID, D=Frequency, E=Duration, F=Safety Notes, G=Asset Name (ID - EN | AR) */
-    private const SHEET_NAME = 'Checklists';
+    use ReadsImportSpreadsheet;
 
     /**
-     * @var array<string, int>
+     * Template columns: A=Name EN, B=Name AR, C=Category ID, D=Duration, E=Safety Notes, F=Asset Name (ID - EN | AR).
+     * CLS-06: templates downloaded before had Frequency in D and the rest one column later. They
+     * still import; the frequency is left out, because it comes from the PPM plan.
      */
-    private array $frequencyLabelMap;
+    private const SHEET_NAME = 'Checklists';
+
+    private const COLUMNS = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+    private const COLUMNS_WITH_FREQUENCY = ['A', 'B', 'C', 'E', 'F', 'G'];
 
     public function __construct(
         private ChecklistService $checklistService
     ) {
-        $this->frequencyLabelMap = $this->buildLabelMap(FrequencyEnum::labels());
     }
 
     /**
@@ -38,18 +41,21 @@ class ChecklistTemplateImport
      */
     public function import(string $filePath, array $options = [], ?int $chunkStartRow = null, ?int $chunkEndRow = null): array
     {
-        $spreadsheet = IOFactory::load($filePath);
+        $spreadsheet = $this->loadSpreadsheetRows($filePath, self::SHEET_NAME, $chunkStartRow, $chunkEndRow);
         $sheet = $spreadsheet->getSheetByName(self::SHEET_NAME) ?? $spreadsheet->getActiveSheet();
 
+        $columns = $this->columns($sheet);
         $created = [];
         $errors = [];
-        $rowNumber = 2;
         $highestRow = $sheet->getHighestDataRow();
         [$fromRow, $toRow] = $this->rowLoopBounds($highestRow, 2, $chunkStartRow, $chunkEndRow);
 
         for ($row = $fromRow; $row <= $toRow; $row++) {
-            $rowData = $this->readRow($sheet, $row);
+            $rowData = $this->readRow($sheet, $row, $columns);
             if ($this->isEmptyRow($rowData)) {
+                continue;
+            }
+            if ($this->rowAlreadyImported($options, $row, Checklist::class, $created)) {
                 continue;
             }
 
@@ -61,10 +67,9 @@ class ChecklistTemplateImport
             $assetId = $this->parseAssetId($assetLabel, $fallbackSiteId, $options['allowed_site_ids'] ?? null);
             if (is_string($assetLabel) && trim($assetLabel) !== '' && $assetId === null) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => 'Asset not found: ' . trim($assetLabel) . '.',
                 ];
-                $rowNumber++;
 
                 continue;
             }
@@ -78,10 +83,9 @@ class ChecklistTemplateImport
             $assignmentError = $this->validateAssignment($data);
             if ($assignmentError !== null) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => $assignmentError,
                 ];
-                $rowNumber++;
 
                 continue;
             }
@@ -89,10 +93,9 @@ class ChecklistTemplateImport
             $validator = Validator::make($data, $this->validationRules($data['site_id'] ?? null, $options['allowed_site_ids'] ?? null));
             if ($validator->fails()) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => implode(' ', $validator->errors()->all()),
                 ];
-                $rowNumber++;
 
                 continue;
             }
@@ -102,52 +105,44 @@ class ChecklistTemplateImport
                     isset($data['category_id']) ? (int) $data['category_id'] : null,
                     isset($data['site_id']) ? [(int) $data['site_id']] : []
                 );
-                $checklist = $this->checklistService->create($validator->validated());
-                $created[] = [
-                    'id' => $checklist->id,
-                    'row' => $rowNumber,
-                ];
+                array_push($created, ...$this->importRowOnce($options, $row, Checklist::class, function () use ($validator, $row) {
+                    $checklist = $this->checklistService->create($validator->validated());
+
+                    return [
+                        'id' => $checklist->id,
+                        'row' => $row,
+                    ];
+                }));
             } catch (\Throwable $e) {
                 $errors[] = [
-                    'row' => $rowNumber,
+                    'row' => $row,
                     'message' => $e->getMessage(),
                 ];
             }
 
-            $rowNumber++;
         }
 
-        return ['created' => $created, 'errors' => $errors];
+        return ['created' => $created, 'errors' => [...$errors, ...$this->alreadyImportedNote()]];
     }
 
-    private function readRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row): array
+    /**
+     * Only the new template has Duration in D, so any other file is read as the old layout.
+     *
+     * @return list<string>
+     */
+    private function columns(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet): array
     {
-        $values = [];
-        for ($col = 'A'; $col <= 'G'; $col++) {
-            $values[] = $this->getCellValue($sheet, $col . $row);
-        }
-
-        return $values;
+        return str_starts_with(strtolower($this->trim($this->getCellValue($sheet, 'D1'))), 'duration')
+            ? self::COLUMNS
+            : self::COLUMNS_WITH_FREQUENCY;
     }
 
-    private function getCellValue(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, string $coordinate): mixed
+    /**
+     * @param  list<string>  $columns
+     */
+    private function readRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row, array $columns): array
     {
-        $cell = $sheet->getCell($coordinate);
-        $value = $cell->getValue();
-        if ($value instanceof \PhpOffice\PhpSpreadsheet\RichText\RichText) {
-            return $value->getPlainText();
-        }
-
-        return $value;
-    }
-
-    private function isEmptyRow(array $rowData): bool
-    {
-        $trimmed = array_map(function ($v) {
-            return is_scalar($v) ? trim((string) $v) : $v;
-        }, $rowData);
-
-        return implode('', $trimmed) === '';
+        return array_map(fn (string $column) => $this->getCellValue($sheet, $column . $row), $columns);
     }
 
     private function mapRowToChecklistData(array $row): array
@@ -155,10 +150,9 @@ class ChecklistTemplateImport
         $nameEn = $this->trim($row[0]);
         $nameAr = $this->trim($row[1]);
         $categoryId = $this->parseCategoryId($row[2] ?? null);
-        $frequency = $this->mapEnumValue($row[3], $this->frequencyLabelMap, FrequencyEnum::all());
-        $duration = $this->trim($row[4] ?? '');
-        $safetyNotes = $this->trim($row[5] ?? '');
-        $assetLabel = $this->trim($row[6] ?? '');
+        $duration = $this->trim($row[3] ?? '');
+        $safetyNotes = $this->trim($row[4] ?? '');
+        $assetLabel = $this->trim($row[5] ?? '');
 
         $data = [
             'name' => [
@@ -166,7 +160,6 @@ class ChecklistTemplateImport
                 'ar' => $nameAr,
             ],
             'category_id' => $categoryId,
-            'frequency' => $frequency,
             'duration' => $duration ?: null,
             'safety_notes' => $safetyNotes ?: null,
             'asset_label' => $assetLabel !== '' ? $assetLabel : null,
@@ -251,18 +244,6 @@ class ChecklistTemplateImport
         return is_scalar($v) ? trim((string) $v) : '';
     }
 
-    private function toInt(mixed $v): ?int
-    {
-        if ($v === null || $v === '') {
-            return null;
-        }
-        if (is_numeric($v)) {
-            return (int) $v;
-        }
-
-        return null;
-    }
-
     /**
      * Parse category value from either numeric ID or dropdown label "ID - EN | AR".
      */
@@ -285,44 +266,6 @@ class ChecklistTemplateImport
         return null;
     }
 
-    /**
-     * @param  array<int, string>  $labels
-     * @return array<string, int>
-     */
-    private function buildLabelMap(array $labels): array
-    {
-        $map = [];
-        foreach ($labels as $value => $label) {
-            $key = strtolower(trim($label));
-            if ($key !== '') {
-                $map[$key] = (int) $value;
-            }
-        }
-
-        return $map;
-    }
-
-    /**
-     * @param  array<string, int>  $labelMap
-     * @param  array<int, int>  $allowedValues
-     */
-    private function mapEnumValue(mixed $raw, array $labelMap, array $allowedValues): ?int
-    {
-        if ($raw === null || $raw === '') {
-            return null;
-        }
-
-        if (is_numeric($raw)) {
-            $int = (int) $raw;
-
-            return in_array($int, $allowedValues, true) ? $int : null;
-        }
-
-        $key = strtolower(trim((string) $raw));
-
-        return $labelMap[$key] ?? null;
-    }
-
     private function validationRules(?int $siteId, ?array $allowedSiteIds): array
     {
         $assetRule = Rule::exists('assets', 'id')->whereNull('deleted_at')->where('site_id', $siteId);
@@ -338,7 +281,6 @@ class ChecklistTemplateImport
             'category_id' => ['nullable', 'integer', ActiveExists::live('asset_categories')],
             'asset_id' => ['nullable', 'integer', $assetRule],
             'site_id' => [Rule::requiredIf($allowedSiteIds !== null), 'nullable', 'integer', $siteRule],
-            'frequency' => ['required', 'integer', Rule::in(FrequencyEnum::all())],
             'duration' => ['nullable', 'string', 'max:255'],
             'safety_notes' => ['nullable', 'string'],
         ];

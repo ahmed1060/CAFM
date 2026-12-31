@@ -8,6 +8,7 @@ use App\Enums\ImportBatchType;
 use App\Enums\IncidentClassificationEnum;
 use App\Enums\IncidentSeverityEnum;
 use App\Enums\IncidentStatusEnum;
+use App\Enums\IncidentTypeEnum;
 use App\Enums\PermissionEnum;
 use App\Exports\IncidentDataExport;
 use App\Exports\IncidentTemplateExport;
@@ -33,6 +34,8 @@ class IncidentController extends Controller implements WritesListExport
 {
     use HandlesSiteScoping;
 
+    private const RELATIONS = ['reportedBy', 'site', 'media', 'building', 'floor'];
+
     /**
      * Incident controller constructor.
      *
@@ -47,6 +50,7 @@ class IncidentController extends Controller implements WritesListExport
         private IncidentMediaService $incidentMediaService
     ) {
         $this->middleware('permission:'.PermissionEnum::INCIDENTS_VIEW_LIST)->only(['index', 'contributingFactors', 'stats', 'export']);
+        $this->middleware('permission:'.PermissionEnum::INCIDENTS_EXPORT)->only('export');
         $this->middleware('permission:'.PermissionEnum::INCIDENTS_VIEW_DETAILS)->only(['show']);
         $this->middleware('permission:'.PermissionEnum::INCIDENTS_CREATE)->only(['store', 'storeMobile']);
         $this->middleware('permission:'.PermissionEnum::INCIDENTS_EDIT)->only(['update']);
@@ -62,7 +66,7 @@ class IncidentController extends Controller implements WritesListExport
     public function index()
     {
         $incidents = $this->incidentService->list(
-            withRelations: ['reportedBy', 'site', 'media'],
+            withRelations: self::RELATIONS,
             orderBy: 'created_at',
             orderType: 'desc',
             callback: $this->getSiteScopeCallback()
@@ -97,7 +101,7 @@ class IncidentController extends Controller implements WritesListExport
         $request->query->remove('per_page');
 
         $incidents = $this->incidentService->list(
-            withRelations: ['reportedBy', 'site', 'media'],
+            withRelations: self::RELATIONS,
             orderBy: 'created_at',
             orderType: 'desc',
             callback: $this->getSiteScopeCallback(),
@@ -132,7 +136,7 @@ class IncidentController extends Controller implements WritesListExport
         }
 
         return $this->responseResource(
-            IncidentResource::make($incident->load(['reportedBy', 'site', 'media'])),
+            IncidentResource::make($incident->load(self::RELATIONS)),
             ['message' => 'Incident created successfully'],
             201
         );
@@ -142,7 +146,8 @@ class IncidentController extends Controller implements WritesListExport
      * Mobile create incident (minimal payload based on mobile screen).
      *
      * Body:
-     * - incident_type (required)
+     * - incident_type (required; a type, or the classification an older app build sends)
+     * - classification (optional; used only for the type "Other")
      * - severity (required)
      * - description (required)
      * - location (optional; maps to specific_location)
@@ -155,13 +160,17 @@ class IncidentController extends Controller implements WritesListExport
         $user = $request->user();
         $validated = $request->validated();
 
-        $type = $validated['incident_type'];
+        // CLS-05: older app builds send a classification's label or number here.
+        $reported = trim($validated['incident_type']);
+        $type = IncidentTypeEnum::fromReported($reported);
 
         $data = [
             'site_id' => $user?->current_site_id,
-            'title' => $type,
+            'title' => ctype_digit($reported) ? $type : $reported,
             'type' => $type,
-            'classification' => $this->resolveMobileClassification($type),
+            'classification' => IncidentTypeEnum::classificationOf($type)
+                ?? $validated['classification']
+                ?? IncidentClassificationEnum::PERSONNEL,
             'severity' => (int) $validated['severity'],
             'status' => IncidentStatusEnum::REPORTED,
             'reported_by_id' => $user?->id,
@@ -175,39 +184,10 @@ class IncidentController extends Controller implements WritesListExport
         $incident = $this->incidentService->create($data);
 
         return $this->responseResource(
-            IncidentResource::make($incident->load(['reportedBy', 'site', 'media'])),
+            IncidentResource::make($incident->load(self::RELATIONS)),
             ['message' => 'Incident created successfully'],
             201
         );
-    }
-
-    private function resolveMobileClassification(string $type): int
-    {
-        $t = mb_strtolower(trim($type));
-
-        // Builds before P1-20 sent the classification's number ("1" to "7").
-        if (ctype_digit($t) && in_array((int) $t, IncidentClassificationEnum::all(), true)) {
-            return (int) $t;
-        }
-
-        // The app sends its English label ("Process Deviation", "Security"...).
-        // Labels are matched by keyword, so older wording such as "Safety Incident" still works.
-        $keywords = [
-            'near miss' => IncidentClassificationEnum::NEAR_MISS,
-            'environment' => IncidentClassificationEnum::ENVIRONMENT,
-            'property' => IncidentClassificationEnum::PROPERTY_DAMAGE,
-            'equipment' => IncidentClassificationEnum::EQUIPMENT_ASSET,
-            'deviation' => IncidentClassificationEnum::PROCESS_DEVIATION,
-            'security' => IncidentClassificationEnum::SECURITY,
-        ];
-        foreach ($keywords as $keyword => $classification) {
-            if (str_contains($t, $keyword)) {
-                return $classification;
-            }
-        }
-
-        // "Personnel", "Safety Incident" and any unknown wording stay personnel.
-        return IncidentClassificationEnum::PERSONNEL;
     }
 
     /**
@@ -223,7 +203,7 @@ class IncidentController extends Controller implements WritesListExport
 
         $this->authorizeSiteAccessFor($incident);
 
-        $this->incidentService->loadRelations($incident, ['reportedBy', 'site', 'media']);
+        $this->incidentService->loadRelations($incident, self::RELATIONS);
 
         return IncidentResource::make($incident);
     }
@@ -256,7 +236,7 @@ class IncidentController extends Controller implements WritesListExport
         }
 
         return $this->responseResource(
-            IncidentResource::make($incident->load(['reportedBy', 'site', 'media'])),
+            IncidentResource::make($incident->load(self::RELATIONS)),
             ['message' => 'Incident updated successfully']
         );
     }
@@ -284,9 +264,10 @@ class IncidentController extends Controller implements WritesListExport
      */
     public function contributingFactors()
     {
-        return $this->responseData([
-            'contributing_factors' => ContributingFactorEnum::all(),
-        ]);
+        return $this->responseWithData(
+            ['contributing_factors' => ContributingFactorEnum::all()],
+            ContributingFactorEnum::all()
+        );
     }
 
     /**
@@ -366,7 +347,7 @@ class IncidentController extends Controller implements WritesListExport
             ->whereBetween('created_at', [$monthStart, $monthEnd])
             ->count();
 
-        return $this->responseData([
+        return $this->responseWithData([
             'total' => $total,
             'critical' => $critical,
             'investigating' => $investigating,

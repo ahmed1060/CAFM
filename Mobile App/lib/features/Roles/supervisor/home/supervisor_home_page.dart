@@ -19,6 +19,7 @@ import '../../../general_components/alert_messages.dart';
 import '../../../general_components/overlay_loading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:tameer_client/features/general_components/new_request_card.dart';
+import 'package:tameer_client/features/general_components/report_incident_card.dart';
 
 @RoutePage()
 class SupervisorHomePage extends StatefulWidget {
@@ -88,6 +89,7 @@ class _SupervisorHomePageState extends State<SupervisorHomePage> {
                 const SizedBox(height: 12),
                 _SecondaryActions(),
                 const NewRequestSection(padding: EdgeInsets.only(top: 12)),
+                const ReportIncidentSection(padding: EdgeInsets.only(top: 12)),
                 const SizedBox(height: 24),
                 Text(
                   AppLocalizations.of(context)!.unassigned_tasks,

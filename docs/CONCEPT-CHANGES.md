@@ -95,6 +95,12 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-35](#cc-35) | Assigning, closing and sending back a request from the app | 28 Dec 2026 | 🟢 |
 | [CC-36](#cc-36) | A request's pictures are shown at every status | 28 Dec 2026 | 🟢 |
 | [CC-37](#cc-37) | The super admin lets a locked user sign in again | 28 Dec 2026 | 🟢 |
+| [CC-38](#cc-38) | An incident has one type, which sets its classification | 30 Dec 2026 | 🟢 |
+| [CC-39](#cc-39) | Every role can report an incident | 30 Dec 2026 | 🟢 |
+| [CC-40](#cc-40) | Where the names of statuses and types come from | 30 Dec 2026 | 🟢 |
+| [CC-41](#cc-41) | How often a checklist runs | 30 Dec 2026 | 🟢 |
+| [CC-42](#cc-42) | The type of a work permit | 30 Dec 2026 | 🟢 |
+| [CC-43](#cc-43) | Permissions that opened more than their name says | 30 Dec 2026 | 🟢 |
 
 ---
 
@@ -863,3 +869,135 @@ A company admin still deletes the departments they don't need (decision D2): clo
 **Where.** `AuthAttemptLimiter::unlock()`, `POST /users/{user}/unlock-sign-in`, `UnlockSignIn.tsx`. Tests: `AuthThrottlingTest`, `UnlockSignIn.test.tsx`.
 
 **Going back.** Revert the pull request.
+
+<a id="cc-38"></a>
+## CC-38 · An incident has one type, which sets its classification
+
+**Changed** 30 Dec 2026 (row 8 of `docs/v2/GENERAL-FEATURES.md`; owner, Moez, 28 Dec). The same change, with a link to a machine, is IC-12 on `facility-industrial`.
+
+**Before.** An incident had a type (11 words such as Slip or Leak) and a classification (7, such as Personnel or Security), picked separately, so the two could disagree. The phone had no types: it sent a classification's name and the server guessed. An incident could not say which building or floor it happened at, except in free text.
+
+**Now.**
+- **One list of 16 types** on the web, the phone, the Excel template and the server: the 11 old ones plus Equipment Failure, Process Deviation, Property Damage, Security and Other.
+- **The type sets the classification.** Only **Other** asks for one.
+
+| Type | Classification |
+|---|---|
+| Slip, Injury, Accident, Hazard, Safety Incident | Personnel |
+| Leak, Equipment Failure | Equipment Asset |
+| Environmental | Environment |
+| Alarm, Process Deviation | Process Deviation |
+| Fire, Property Damage | Property Damage |
+| Theft, Security | Security |
+| Near Miss | Near Miss |
+| Other | chosen by the reporter |
+
+- **An incident may point at a building and a floor** of its site, on the web form. Both are optional.
+
+**Data.** Nothing old is rewritten. An incident saved before keeps its type, even a free-text one, and its classification; the web form shows the difference with a **Correct it** button. Phones with an older build keep working: the server turns the classification they send into its type. The migration also adds an `asset_id` column, which stays empty in this version: it is the same migration as on `facility-industrial`, so a database copied from here to there needs nothing more.
+
+**Where.** `IncidentTypeEnum::classificationMap()`, `IncidentService`, `IncidentLinks`, `IncidentController::storeMobile`, `IncidentTemplateImport`; the web `IncidentForm.tsx`, `IncidentClassificationField.tsx`, `IncidentLinkFields.tsx`; the app's `IncidentTypeEnum` and `create_incident_page.dart`; migration `2026_12_25_100000_add_asset_and_location_to_incidents`.
+
+**Going back.** Revert the change. Rolling the migration back drops the building and floor, so any chosen since are lost; types and classifications stay.
+
+<a id="cc-39"></a>
+## CC-39 · Every role can report an incident
+
+**Changed** 30 Dec 2026 (row 9 of `docs/v2/GENERAL-FEATURES.md`; decision R12, Moez, 27 Dec). It is IC-21 on `facility-industrial`.
+
+**Before.** A technician could not report an incident. In the app the form was on the technician's page only, so nobody else could open it there either.
+
+**Now.** Every role can report one. In the app, an "Incident report" card is on the home page of the technician, the client, the supervisor and the site manager, and above the requests for the admin, whose app has no home page. On the web, as before, from the incident list.
+
+**Data.** `incidents.create` is added to the roles that miss it. Nothing is taken away, and the Roles screen can still take it from a role.
+
+**Where.** `PermissionEnum::forTechnicianRole()`, migration `2026_12_27_100000_let_every_role_report_an_incident`; `ReportIncidentSection` in the app. Tests: `EveryRoleReportsIncidentsTest`, `report_incident_section_test.dart`.
+
+**Going back.** Roll the migration back: it takes the permission from the technician only.
+
+<a id="cc-40"></a>
+## CC-40 · Where the names of statuses and types come from
+
+**Changed** 30 Dec 2026 (row 11 of `docs/v2/GENERAL-FEATURES.md`; CLS-12). It is IC-15 on `facility-industrial`.
+
+**Before.** The server, the web and the app each had their own copy of every fixed list (statuses, priorities, types, frequencies). A value added on the server showed on the web as a raw key, and in the app as another value's name: an unknown status read "Submitted", an unknown priority "Low". Several web copies had drifted from the server.
+
+**Now.** The server gives every list in one answer, `GET /api/v1/meta/enums`: each value's id with its English and Arabic name. The web and the app find a name by the **id**: their own translation first, then the server's name for a value they don't know, then "—". They never show another value's name. The lists are read after sign-in; the app keeps the last copy for a start without a connection.
+
+**Why.** Adding a value is now one change on the server, and an app already on a phone shows it with no new release.
+
+**What a user notices.** No name or rule changed, but wrong ones now read right. Web: site contract and working hours, user, asset and PPM statuses read in Arabic too; the contract type on a client's page is the saved one; a site's third and fourth status no longer read "Inactive"; an overdue PPM shows its status. App: a PPM plan's frequency is a word, not "frequency: 4"; the request filter offers Overdue; work with no priority shows "—" where it used to say "Low".
+
+**Data.** None. No migration. The lists that belong to Industrial (asset domain, level, criticality, site domain, meter readings, spare parts on a work order) are not in this version.
+
+**Where.** Server: `app/Support/EnumCatalog.php`, `EnumCatalogController`; a new enum is added to that one list. Web: `core/hooks/useEnumLabels.ts`, `core/utils/enumLabels.ts` and `enumCatalog.ts`. App: `core/utils/enum_catalog.dart`, `AuthRepository.loadEnumCatalog`. `/service-types` and `/company-industries` stay for app builds from before this.
+
+**Going back.** Remove the call to `/meta/enums` in the web and the app: every value they know today keeps its name.
+
+<a id="cc-41"></a>
+## CC-41 · How often a checklist runs
+
+**Changed** 30 Dec 2026 (row 10 of `docs/v2/GENERAL-FEATURES.md`; CLS-06). It is IC-13 on `facility-industrial`.
+
+**Before.** A frequency was asked for twice: on the checklist and on the PPM plan. Only the plan's was used. A Monthly checklist on a Weekly plan ran weekly, and its screen still said Monthly.
+
+**Now.** Only the **plan** has a frequency. A checklist **shows** the frequency of the plans that use it, one or several, or "Not on a plan". The filter, the cards and the exports go by the same thing, counting only plans the user may see.
+
+**What a user notices.** No Frequency field on the checklist form or in its Excel template. The list may show another frequency than before, because it is now the one that really runs.
+
+**Why.** Two values for one thing, one of them ignored, told people the wrong schedule.
+
+**Data.** The old value stays in `ppm_checklists.frequency` and is no longer read; new checklists leave it empty. A frequency sent by an older client is ignored. An Excel file made from the old template still imports.
+
+**Where.** `Checklist::planFrequencies()`; `ChecklistResource` (`frequencies`, and `frequency` when there is exactly one); `ChecklistController`; the checklist template, import and exports; the web `ChecklistFrequencies.tsx`; migration `2026_12_25_110000_make_checklist_frequency_nullable`.
+
+**Going back.** Revert the change and roll the migration back: a checklist saved without a frequency takes the most frequent of its plans, or Monthly when it has none.
+
+<a id="cc-42"></a>
+## CC-42 · The type of a work permit
+
+**Changed** 30 Dec 2026 (row 10 of `docs/v2/GENERAL-FEATURES.md`; CLS-07). It is IC-14 on `facility-industrial`.
+
+**Before.** The kind of work a permit covers was kept on each of its **tasks**, only the tasks' Excel import could set it, and no screen showed it. The permit itself had a "safety category" that mixes when (Pre Work, Post Work) with what (Emergency).
+
+**Now.** The **permit** has a type, one of eight: Hot Work, Confined Space Entry, Working at Heights, Electrical Work, Excavation, Chemical Handling, Heavy Lifting, General Maintenance. The web form asks for it on a new permit; the list, the filter, the details page, the Excel template and the exports carry it. The safety category stays as a second, separate label.
+
+**What a user notices.** One more required field on a new permit, a Permit Type column and filter, and the type in place of the fixed "per work" badge on the details page. An old permit without a type says "Not set" and can still be edited without choosing one.
+
+**Why.** The permit type is what a safety officer looks for first, and one permit covers one kind of work.
+
+**Data.** An old permit stays "Not set" until someone picks its type. Its tasks can't tell: the old form offered asset categories under the label "Work type", so their `work_type` may hold a category's id. The API doesn't require the type, so an older client still saves; a value outside the eight is refused. An old Excel file without the column still imports.
+
+**Where.** `work_permits.work_type` (`WorkPermitWorkTypeEnum`); the permit requests, resource, counts, template, import and exports; the names come from the `work_permit_work_type` list (CC-40); the web `WorkPermitForm.tsx`, `PermitTypeBadge.tsx`, `WorkPermitFilters.tsx`; migration `2026_12_25_120000_add_work_type_to_work_permits`.
+
+**Going back.** Revert the change and roll the migration back: the column goes, with the types chosen since.
+
+## CC-43 · Permissions that opened more than their name says
+
+**Changed** 30 Dec 2026 (row 13 of `docs/v2/GENERAL-FEATURES.md`). It is IC-20 on `facility-industrial`, less production lines and spare parts, which are not in this version.
+
+**Before.** Seeing a list also meant exporting it. Editing a site also meant deleting its buildings and changing its SLA. The names on the Roles screen did not say what a permission opens, and some opened nothing.
+
+**Now.** Each of these is a permission of its own:
+
+| New | Came out of | Needs the old one too |
+|---|---|---|
+| Export PPM, clients, incidents, work permits | View list | Yes |
+| Delete buildings, floors, units and zones | Edit a site | Yes |
+| The site's SLA | Edit a site | No |
+
+- **No role lost or gained a right by the split.** Every role that had the old one was given the new one. Taking it away is a choice on the Roles screen.
+- **The technician has no exports** (Moez): the app has none, and one of them was the list of clients. The client keeps theirs.
+- **Asset categories and task groups** were the super admin's by role. They are now two permissions, which only the super admin has until someone gives them. Both are one list for every client and site, and their "?" says so.
+- **Eleven permissions that change nothing** are no longer on the Roles screen. The roles keep them. The list is `PermissionEnum::withoutEffect()`: a name leaves it when the code starts to ask for it.
+- **A "?" beside every permission** says what it opens and what it needs with it, in Arabic and English.
+
+**What a user notices.** The export buttons follow the export permission. Before, some of them followed "import" or "manage plans", so a role that could export did not always see the button. It does now. `ppm.create_plan` was left as it is: it also edits and deletes plans, and its name says so.
+
+**Why.** Moez asked for permissions with more detail, 26 Dec 2026.
+
+**Data.** Six permissions (`2026_12_26_130000_split_wide_permissions`), two more and the technician's exports (`2026_12_26_140000_open_categories_and_task_groups_and_take_exports_from_technicians`).
+
+**Going back.** Roll both migrations back with the code: the wide permissions open everything again.
+
+**Where.** `PermissionEnum`, the `__construct` of each controller, `RolePermissionController`; the texts in `public/locales/*/roles.json`. Tests: `SplitPermissionsTest`, `RolesScreenTest`, `permissionHelp.test.tsx`.

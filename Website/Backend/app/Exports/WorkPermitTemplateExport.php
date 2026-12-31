@@ -4,9 +4,11 @@ namespace App\Exports;
 
 use App\Enums\AssetCategoryLevelEnum;
 use App\Enums\SafetyCategoryEnum;
+use App\Enums\WorkPermitWorkTypeEnum;
 use App\Models\AssetCategory;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class WorkPermitTemplateExport
@@ -50,17 +52,23 @@ class WorkPermitTemplateExport
             'E1' => 'Mandatory (No/Yes)',
             'F1' => 'Last Updated (YYYY-MM-DD)',
             'G1' => 'Asset Category (optional - select from dropdown)',
+            'H1' => 'Permit Type (select from dropdown)',
         ];
 
         foreach ($headers as $cell => $value) {
             $sheet->setCellValue($cell, $value);
         }
 
-        $sheet->getStyle('A1:G1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:H1')->getFont()->setBold(true);
+        // Codes are text, so Excel keeps their leading zeros and doesn't turn long ones into 1.2E+12.
+        foreach (['A'] as $column) {
+            $sheet->getStyle($column . ':' . $column)->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+        }
         $sheet->freezePane('A2');
 
         $this->addCategoryValidation($sheet);
         $this->addMandatoryValidation($sheet);
+        $this->addPermitTypeValidation($sheet);
     }
 
     private function addAssetCategoryValidation(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $lastCategoryRow): void
@@ -90,6 +98,15 @@ class WorkPermitTemplateExport
     {
         $validation = $this->createListValidation('"No,Yes"', 'Select No or Yes');
         $sheet->setDataValidation('E' . self::DATA_ROW_START . ':E' . self::DATA_ROW_END, $validation);
+    }
+
+    private function addPermitTypeValidation(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet): void
+    {
+        $validation = $this->createListValidation(
+            $this->enumLabelsList(WorkPermitWorkTypeEnum::labels()),
+            'Select the kind of work this permit covers'
+        );
+        $sheet->setDataValidation('H' . self::DATA_ROW_START . ':H' . self::DATA_ROW_END, $validation);
     }
 
     /**
@@ -169,7 +186,9 @@ class WorkPermitTemplateExport
 
         $sheet->setCellValue('A1', 'Safety Category');
         $sheet->setCellValue('B1', 'Label');
-        $sheet->getStyle('A1:B1')->getFont()->setBold(true);
+        $sheet->setCellValue('D1', 'Permit Type');
+        $sheet->setCellValue('E1', 'Label');
+        $sheet->getStyle('A1:E1')->getFont()->setBold(true);
         $row = 2;
         foreach (SafetyCategoryEnum::labels() as $value => $label) {
             $sheet->setCellValue('A' . $row, $value);
@@ -177,12 +196,20 @@ class WorkPermitTemplateExport
             $row++;
         }
 
-        $row += 2;
+        $typeRow = 2;
+        foreach (WorkPermitWorkTypeEnum::labels() as $value => $label) {
+            $sheet->setCellValue('D' . $typeRow, $value);
+            $sheet->setCellValue('E' . $typeRow, $label);
+            $typeRow++;
+        }
+
+        $row = max($row, $typeRow) + 2;
         $sheet->setCellValue('A' . $row, 'Asset Category: select from the dropdown in column G (ID - EN | AR). Import stores the ID and links every asset in that category and its subcategories.');
         $sheet->getStyle('A' . $row)->getFont()->setBold(true);
 
         $sheet->getColumnDimension('A')->setAutoSize(true);
         $sheet->getColumnDimension('B')->setAutoSize(true);
+        $sheet->getColumnDimension('E')->setAutoSize(true);
     }
 
     private function sanitizeForExcel(string $value): string
