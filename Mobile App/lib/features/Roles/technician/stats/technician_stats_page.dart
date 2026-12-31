@@ -179,6 +179,12 @@ class TaskTypeCard extends StatelessWidget {
 
   const TaskTypeCard({super.key, required this.tasksByType});
 
+  /// The part of all the tasks that [count] is.
+  double _share(int? count) {
+    final all = (tasksByType.ppm ?? 0) + (tasksByType.corrective ?? 0);
+    return all == 0 ? 0 : (count ?? 0) / all;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -196,23 +202,16 @@ class TaskTypeCard extends StatelessWidget {
             const SizedBox(height: 20),
             TaskProgress(
               title: AppLocalizations.of(context)!.ppm,
-              value: '${tasksByType.ppm}',
-              percent: 0.8,
+              value: '${tasksByType.ppm ?? 0}',
+              percent: _share(tasksByType.ppm),
               color: AppColors.secondary,
             ),
             const SizedBox(height: 12),
             TaskProgress(
               title: AppLocalizations.of(context)!.corrective,
-              value: '${tasksByType.corrective}',
-              percent: 0.5,
+              value: '${tasksByType.corrective ?? 0}',
+              percent: _share(tasksByType.corrective),
               color: AppColors.warning,
-            ),
-            const SizedBox(height: 12),
-            TaskProgress(
-              title: AppLocalizations.of(context)!.emergency,
-              value: '0',
-              percent: 0.15,
-              color: AppColors.error,
             ),
           ],
         ),

@@ -172,3 +172,12 @@ export interface UsersStatsTypes {
   technicians: number;
   clients: number;
 }
+
+/** What one person may do: what their role gives, and what was added for them alone (step 5.4). */
+export interface UserRights {
+  user_id: number;
+  full_name: string;
+  role: string;
+  role_permissions: string[];
+  extra_permissions: string[];
+}

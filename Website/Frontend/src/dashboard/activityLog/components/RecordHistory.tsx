@@ -8,7 +8,7 @@ import { formatDateTime } from "@/core/utils/dateTime";
 import { useIsSuperAdmin } from "@/dashboard/sites/hooks/archivedSites";
 import { useGetActivityLog } from "../hooks/activityLogQueries";
 import type { ActivityLine, LoggedRecord } from "../types";
-import { performer, summary } from "../utils";
+import { performer, permissionsInWords, summary } from "../utils";
 import ActivityLineDialog from "./ActivityLineDialog";
 
 const SHOWN = 5;
@@ -27,9 +27,10 @@ export default function RecordHistory({ record, id }: RecordHistoryProps) {
 
 function History({ record, id }: { record: LoggedRecord; id: string | number }) {
   const { t } = useTranslation("activity_log");
+  const { t: tRoles } = useTranslation("roles");
   const [opened, setOpened] = useState<ActivityLine | null>(null);
   const { data, isLoading, isError, refetch } = useGetActivityLog({ record, record_id: id, per_page: SHOWN });
-  const lines = data?.data?.data ?? [];
+  const lines = (data?.data?.data ?? []).map((line) => permissionsInWords(line, tRoles));
   const total = data?.data?.meta?.total ?? 0;
 
   return (

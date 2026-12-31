@@ -142,7 +142,8 @@
       "deactivate": "تعطيل",
       "edit_user": "تعديل المستخدم",
       "activate": "تفعيل",
-      "unlock_sign_in": "فتح تسجيل الدخول"
+      "unlock_sign_in": "فتح تسجيل الدخول",
+      "extra_permissions": "صلاحيات إضافية"
     },
     "unlock": {
       "title": "فتح تسجيل الدخول؟",

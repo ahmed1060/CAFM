@@ -244,12 +244,12 @@ class ContactInfoCard extends StatelessWidget {
             const SizedBox(height: 14),
             InfoRow(icon: Icons.email, text: user.email ?? ''),
             const SizedBox(height: 10),
-            InfoRow(icon: Icons.phone, text: user.phone ?? ''),
-            const SizedBox(height: 10),
-            InfoRow(
-              icon: Icons.location_on,
-              text: user.currentSite?.name ?? '',
-            ),
+            if ((user.phone ?? '').isNotEmpty) ...[
+              InfoRow(icon: Icons.phone, text: user.phone!),
+              const SizedBox(height: 10),
+            ],
+            if ((user.currentSite?.name ?? '').isNotEmpty)
+              InfoRow(icon: Icons.location_on, text: user.currentSite!.name!),
           ],
         ),
       ),

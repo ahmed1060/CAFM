@@ -9,12 +9,14 @@ import {
   Button,
   Checkbox,
   Container,
+  Field,
   HStack,
   IconButton,
   Popover,
   Portal,
   SimpleGrid,
   Text,
+  Textarea,
   VStack,
 } from "@chakra-ui/react";
 import { memo, useCallback, useMemo, useState } from "react";
@@ -120,6 +122,7 @@ const PermissionGroupSection = memo(function PermissionGroupSection({
   permissionNames,
   groupSelectionKey,
   canSync,
+  ofRole,
   toggleGroupLabel,
   onToggleGroup,
   onTogglePermission,
@@ -131,6 +134,7 @@ const PermissionGroupSection = memo(function PermissionGroupSection({
   permissionNames: string[];
   groupSelectionKey: string;
   canSync: boolean;
+  ofRole: ReadonlySet<string>;
   toggleGroupLabel: string;
   onToggleGroup: (names: string[], checked: boolean) => void;
   onTogglePermission: (permissionName: string, checked: boolean) => void;
@@ -192,7 +196,8 @@ const PermissionGroupSection = memo(function PermissionGroupSection({
               label={rowLabels.get(p.name) ?? p.name}
               groupHeading={groupHeading}
               checked={selectedInGroup.has(p.name)}
-              disabled={!canSync}
+              disabled={!canSync || ofRole.has(p.name)}
+              fromRole={ofRole.has(p.name)}
               onToggle={onTogglePermission}
             />
           ))}
@@ -244,6 +249,7 @@ const PermissionRow = memo(function PermissionRow({
   groupHeading,
   checked,
   disabled,
+  fromRole,
   onToggle,
 }: {
   permissionName: string;
@@ -251,8 +257,10 @@ const PermissionRow = memo(function PermissionRow({
   groupHeading: string;
   checked: boolean;
   disabled: boolean;
+  fromRole: boolean;
   onToggle: (permissionName: string, checked: boolean) => void;
 }) {
+  const { t } = useTranslation("roles");
   return (
     <HStack
       align="flex-start"
@@ -283,6 +291,11 @@ const PermissionRow = memo(function PermissionRow({
             title={permissionName}>
             {label}
           </Text>
+          {fromRole && (
+            <Text fontSize="xs" color="fg.muted">
+              {t("user.from_role")}
+            </Text>
+          )}
         </Checkbox.Label>
       </Checkbox.Root>
       <PermissionHelp permissionName={permissionName} label={label} groupHeading={groupHeading} />
@@ -290,9 +303,14 @@ const PermissionRow = memo(function PermissionRow({
   );
 });
 
-function AssignPermissionsPanel({
+const NONE: string[] = [];
+
+/** The list of permissions with its boxes: a role's, or one person's on top of their role (`ofRole`, step 5.4). */
+export function AssignPermissionsPanel({
   allPermissions,
   initialNames,
+  ofRole = NONE,
+  askReason = false,
   canSync,
   onSave,
   isSaving,
@@ -300,13 +318,20 @@ function AssignPermissionsPanel({
 }: {
   allPermissions: Permission[];
   initialNames: string[];
+  /** Given by the role: ticked, and not to be changed here. */
+  ofRole?: string[];
+  askReason?: boolean;
   canSync: boolean;
-  onSave: (permissionNames: string[]) => void;
+  onSave: (permissionNames: string[], reason: string) => void;
   isSaving: boolean;
   onCancel: () => void;
 }) {
   const { t } = useTranslation("roles");
-  const [selected, setSelected] = useState(() => new Set(initialNames));
+  const [selected, setSelected] = useState(() => new Set([...initialNames, ...ofRole]));
+  const [reason, setReason] = useState("");
+  const roleNames = useMemo(() => new Set(ofRole), [ofRole]);
+  const chosen = [...selected].filter((name) => !roleNames.has(name));
+  const changed = chosen.length !== initialNames.length || initialNames.some((name) => !selected.has(name));
 
   const grouped = useMemo(
     () => groupPermissions(allPermissions, t),
@@ -339,12 +364,13 @@ function AssignPermissionsPanel({
     setSelected((prev) => {
       const next = new Set(prev);
       for (const name of names) {
+        if (roleNames.has(name)) continue;
         if (checked) next.add(name);
         else next.delete(name);
       }
       return next;
     });
-  }, []);
+  }, [roleNames]);
 
   const totalAssignable = allPermissions.length;
   const selectedCount = selected.size;
@@ -373,10 +399,9 @@ function AssignPermissionsPanel({
             </Text>
             <HStack flexWrap="wrap" gap={2} align="center">
               <Text fontSize="lg" fontWeight="semibold" letterSpacing="tight">
-                {t("assign.summary", {
-                  selected: selectedCount,
-                  total: totalAssignable,
-                })}
+                {askReason
+                  ? t("user.summary", { extra: chosen.length, role: roleNames.size })
+                  : t("assign.summary", { selected: selectedCount, total: totalAssignable })}
               </Text>
               <Badge variant="subtle" colorPalette="gray">
                 {t("assign.sections_count", { count: grouped.length })}
@@ -384,24 +409,43 @@ function AssignPermissionsPanel({
             </HStack>
           </Box>
 
-          <HStack justify="flex-start" flexWrap="wrap" gap={3} pt={1}>
-            <Checkbox.Root
-              size="sm"
-              checked={
-                allVisibleOn ? true : someVisibleOn ? "indeterminate" : false
-              }
-              onCheckedChange={(e) => {
-                const on = e.checked === true || e.checked === "indeterminate";
-                toggleGroup(visibleNames, on);
-              }}
-              disabled={!canSync || visibleNames.length === 0}>
-              <Checkbox.HiddenInput />
-              <Checkbox.Control />
-              <Checkbox.Label fontSize="sm" color="fg.muted">
-                {t("assign.toggle_all_visible")}
-              </Checkbox.Label>
-            </Checkbox.Root>
-          </HStack>
+          {/* Everything at once is not for one person. */}
+          {!askReason && (
+            <HStack justify="flex-start" flexWrap="wrap" gap={3} pt={1}>
+              <Checkbox.Root
+                size="sm"
+                checked={
+                  allVisibleOn ? true : someVisibleOn ? "indeterminate" : false
+                }
+                onCheckedChange={(e) => {
+                  const on = e.checked === true || e.checked === "indeterminate";
+                  toggleGroup(visibleNames, on);
+                }}
+                disabled={!canSync || visibleNames.length === 0}>
+                <Checkbox.HiddenInput />
+                <Checkbox.Control />
+                <Checkbox.Label fontSize="sm" color="fg.muted">
+                  {t("assign.toggle_all_visible")}
+                </Checkbox.Label>
+              </Checkbox.Root>
+            </HStack>
+          )}
+
+          {askReason && (
+            <Field.Root required>
+              <Field.Label>
+                {t("user.reason")}
+                <Field.RequiredIndicator />
+              </Field.Label>
+              <Textarea
+                value={reason}
+                maxLength={500}
+                rows={2}
+                placeholder={t("user.reason_placeholder")}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </Field.Root>
+          )}
 
           <HStack
             justify="flex-end"
@@ -415,9 +459,9 @@ function AssignPermissionsPanel({
             </Button>
             <Button
               bg="brand.600"
-              onClick={() => onSave(Array.from(selected))}
+              onClick={() => onSave(chosen, reason.trim())}
               loading={isSaving}
-              disabled={!canSync}>
+              disabled={!canSync || (askReason && (!changed || !reason.trim()))}>
               {t("assign.save")}
             </Button>
           </HStack>
@@ -441,6 +485,7 @@ function AssignPermissionsPanel({
               permissionNames={permissionNames}
               groupSelectionKey={selKey}
               canSync={canSync}
+              ofRole={roleNames}
               toggleGroupLabel={t("assign.toggle_group")}
               onToggleGroup={toggleGroup}
               onTogglePermission={toggle}

@@ -97,6 +97,7 @@ return [
         'is_system' => 'حساب النظام',
         'roles' => 'الدور',
         'permissions' => 'الصلاحيات',
+        'permission_reason' => 'السبب',
         'company_id' => 'العميل',
         'site_id' => 'الموقع',
         'current_site_id' => 'الموقع الأساسي',

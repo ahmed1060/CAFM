@@ -28,6 +28,8 @@ return [
     ],
     'user' => [
         'sign_in_unlocked' => 'This user can sign in again now',
+        'permissions_updated' => 'The user\'s permissions were saved.',
+        'super_admin_has_all' => 'A super admin already has every permission.',
         'created_successfully' => 'User created successfully',
         'updated_successfully' => 'User updated successfully',
         'deleted_successfully' => 'User deleted successfully',
