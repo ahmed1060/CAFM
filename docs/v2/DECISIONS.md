@@ -29,6 +29,7 @@ Source: the review conversation and documents of 23 Nov – 10 Dec 2026 (`PROJEC
 | P19 | **The parts catalog, the stock, the warehouse and the store keeper (row 19) stay in Industrial only.** They were made for a machine's parts. If Facility needs something like it one day, it is thought through then, from the start. Facility keeps the list of spare parts on a work order (row 18). Changes P13, which had chosen all 19 rows. | 31 Dec (Moez) |
 | P20 | **The present live system is not changed before the upgrade.** What was planned for it in January goes out with the Facility version, when that is decided (P16). | 31 Dec (Moez) |
 | P21 | **At the upgrade all the data of the present live system moves to the new one**; it does not start empty. The development server keeps its own data as it is. Before that, once Facility is finished, the upgrade is tried on a copy of the live data in a separate database on a laptop, with mail and notifications off, and the copy is deleted afterwards. It touches neither the live system nor the development server. | 31 Dec (Moez) |
+| P22 | **In Facility too, an asset's status and maintenance dates follow its work orders** instead of being typed (CC-53). Offline and Critical stay a person's choice. The rule is Industrial's (S2). | 31 Dec (Moez) |
 
 ## Work type and departments
 

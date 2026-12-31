@@ -19,11 +19,11 @@
 | 11 | One list of statuses and types from the server | PR 115 | 18 | Yes, before 12 | Yes, 28 Dec. **Done, tried on the development server on 31 Dec** (PR 224) |
 | 12 | One shape for the server's replies, times with their zone | PR 136 | 17 | Yes | Yes, 28 Dec. **Done, tried on the development server on 31 Dec** (PR 224) |
 | 13 | What each permission does, beside its name; the wide permissions split | PR 141, 142 | 24 | Yes | Yes, 28 Dec. **Done, tried on the development server on 31 Dec** (PR 224) |
-| 14 | Who may use the app, by role, and tabs by permission | 22 Dec, IC-10 | — | Yes: 15 needs it | Yes, 28 Dec. In `facility-version`, not on the development server yet |
-| 15 | Web, Mobile or both, on each user | PR 171 | 11 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
-| 16 | App: refusals while offline, clearer messages, the last English texts | PR 144, 165 | 11 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
-| 17 | The reason for a refusal in Arabic | PR 166 | 0 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
-| 18 | One list of spare parts on a work order: requested, approved, issued, used | S3, IC-7 | — | Yes: it isn't tied to a machine | Yes, 28 Dec. In `facility-version`, not on the development server yet |
+| 14 | Who may use the app, by role, and tabs by permission | 22 Dec, IC-10 | — | Yes: 15 needs it | Yes, 28 Dec. **Done, tried on the development server on 31 Dec** (PR 226) |
+| 15 | Web, Mobile or both, on each user | PR 171 | 11 | Yes | Yes, 28 Dec. **Done, tried on the development server on 31 Dec** (PR 226) |
+| 16 | App: refusals while offline, clearer messages, the last English texts | PR 144, 165 | 11 | Yes | Yes, 28 Dec. **Done, tried on the development server on 31 Dec** (PR 226) |
+| 17 | The reason for a refusal in Arabic | PR 166 | 0 | Yes | Yes, 28 Dec. **Done, tried on the development server on 31 Dec** (PR 226) |
+| 18 | One list of spare parts on a work order: requested, approved, issued, used | S3, IC-7 | — | Yes: it isn't tied to a machine | Yes, 28 Dec. **Done, tried on the development server on 31 Dec** (PR 226) |
 | 19 | Parts catalog, stock, warehouse and the store keeper | 23 Dec, PR 137–139 | 63 | No: made for a machine's parts | **Stays in Industrial only** (P19, 31 Dec) |
 
 Pull requests that share a row are added up, so a file in two of them counts twice. 14 and 18 were not made as one pull request, so they were not measured.

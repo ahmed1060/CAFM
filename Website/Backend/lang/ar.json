@@ -1,4 +1,7 @@
 {
+    "Under Maintenance is set by the asset's work orders, not by hand.": "حالة «قيد الصيانة» تحددها أوامر العمل على الأصل، ولا تُختار يدويًا.",
+    "The asset has work in progress; it goes back to Operational when that work is closed.": "يوجد عمل جارٍ على هذا الأصل، وسيعود إلى «قيد التشغيل» عند إغلاق العمل.",
+    "This date comes from the asset's PPM work orders.": "هذا التاريخ يأتي من أوامر الصيانة الدورية لهذا الأصل.",
     "Asset category not found": "فئة الأصول غير موجودة",
     "Asset not found": "الأصل غير موجود",
     "There is an open work order on this asset but it is not assigned to you.": "يوجد أمر عمل مفتوح على هذا الأصل لكنه غير معيَّن لك.",

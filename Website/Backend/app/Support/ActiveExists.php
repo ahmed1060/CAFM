@@ -30,7 +30,8 @@ final class ActiveExists
     public static function asset(?int $siteId): Exists
     {
         return self::record('assets')
-            ->whereIn('status', [AssetStatusEnum::OPERATIONAL, AssetStatusEnum::CRITICAL])
+            // CC-53: Under Maintenance only means that work is going on; another request may still come.
+            ->whereIn('status', [AssetStatusEnum::OPERATIONAL, AssetStatusEnum::UNDER_MAINTENANCE, AssetStatusEnum::CRITICAL])
             ->where('site_id', $siteId);
     }
 

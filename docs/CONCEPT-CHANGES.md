@@ -110,6 +110,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-50](#cc-50) | One person can have more than their role | 31 Dec 2026 | 🟡 |
 | [CC-51](#cc-51) | An import is for one site, chosen first | 31 Dec 2026 | 🟡 |
 | [CC-52](#cc-52) | The app says its version, and an old one can be asked to update | 31 Dec 2026 | 🟡 |
+| [CC-53](#cc-53) | An asset's status and maintenance dates follow its work orders | 31 Dec 2026 | 🟡 |
 
 ---
 
@@ -1213,3 +1214,27 @@ PPM work orders are not part of this.
 **Left.** Step F: when everyone has a new app, set the lowest version, then remove the old fields.
 
 **Where.** `App\Support\MobileClient`, `App\Support\ApiTime`, `EnsureAppVersion`, `AssetController::scanQr`; in the app `app_update.dart`, `api_reply.dart`, `update_required_page.dart`. Tests: `AppVersionTest`, `app_update_test.dart`.
+
+<a id="cc-53"></a>
+## CC-53 · An asset's status and maintenance dates follow its work orders
+
+**Changed** 31 Dec 2026 (decision P22). 🟡
+
+**Before.** They were typed by hand and stayed as typed. An asset could read "Operational" while a technician was working on it, or show a next maintenance date long past.
+
+**Now.**
+
+- **Under Maintenance** while one of the asset's work orders is In progress or On hold, corrective or PPM; back to **Operational** when none is left.
+- **Offline and Critical** are set by a person, and work orders never change them.
+- **Last maintenance** is the day its latest PPM was completed. **Next maintenance** is the due date of its earliest open PPM, a late one included, on the asset's page and in the QR scan.
+- **An asset with no PPM work order keeps its typed dates.**
+- **Under Maintenance can't be chosen by hand**: it is not offered in the asset's form or its import template, and the server refuses it with the reason.
+- **Another request can be raised while work goes on.** An asset Under Maintenance was refused; now only an Offline one is.
+
+**Data.** No migration. Every night at 01:30 each asset is worked out again, so assets that were there before are put right on the first night (or at once with `php artisan assets:refresh-maintenance-state`). A status "Under Maintenance" typed by hand on an asset with no work in progress becomes Operational.
+
+**Going back.** Revert the commit; the last values stay.
+
+**Industrial** has had this for its machines since step S2. When this reaches it, one rule serves both kinds of asset: its own copy of the class goes, and its "facility assets keep their manual status" with it.
+
+**Where.** `App\Services\AssetMaintenanceState`, `App\Observers\WorkOrderAssetObserver`, `RefreshAssetMaintenanceState`, `ActiveExists::asset`. Tests: `AssetMaintenanceStateTest`.

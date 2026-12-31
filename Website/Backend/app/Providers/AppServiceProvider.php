@@ -37,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Company::observe(CompanyObserver::class);
+        \App\Models\WorkOrder::observe(\App\Observers\WorkOrderAssetObserver::class);
 
         // Step 5.3 (A6): what a job or a command changes carries the name of who asked, or its own.
         Context::dehydrating(AuditSource::dehydrating(...));

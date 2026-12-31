@@ -22,6 +22,10 @@ class Kernel extends ConsoleKernel
         $schedule->command('ppm:generate-work-orders')->dailyAt('01:00')
             ->onOneServer()->withoutOverlapping();
 
+        // CC-53: after the night's PPM orders; catches what changed without the observer.
+        $schedule->command('assets:refresh-maintenance-state')->dailyAt('01:30')
+            ->onOneServer()->withoutOverlapping();
+
         // P1-14: remove API tokens that expired more than a day ago.
         $schedule->command('sanctum:prune-expired --hours=24')->dailyAt('02:00')
             ->onOneServer()->withoutOverlapping();

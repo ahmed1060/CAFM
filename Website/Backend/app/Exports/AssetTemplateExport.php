@@ -7,6 +7,7 @@ use App\Enums\AssetStatusEnum;
 use App\Enums\ServiceClassEnum;
 use App\Models\Asset;
 use App\Models\AssetCategory;
+use App\Services\AssetMaintenanceState;
 use App\Support\TemplateSite;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -155,9 +156,15 @@ class AssetTemplateExport
         $sheet->setDataValidation('D' . self::DATA_ROW_START . ':D' . self::DATA_ROW_END, $validation);
     }
 
+    /** Under Maintenance comes from work orders, so a file can't set it (CC-53). */
+    private function statusLabels(): array
+    {
+        return array_intersect_key(AssetStatusEnum::labels(), array_flip(AssetMaintenanceState::MANUAL_STATUSES));
+    }
+
     private function addStatusValidation(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet): void
     {
-        $labels = array_values(AssetStatusEnum::labels());
+        $labels = array_values($this->statusLabels());
         $escapedLabels = array_map(static fn (string $label) => str_replace('"', '""', $label), $labels);
         $list = '"' . implode(',', $escapedLabels) . '"';
 
@@ -239,7 +246,7 @@ class AssetTemplateExport
         $sheet->setCellValue('B1', 'Label');
         $sheet->getStyle('A1:B1')->getFont()->setBold(true);
         $row = 2;
-        foreach (AssetStatusEnum::labels() as $value => $label) {
+        foreach ($this->statusLabels() as $value => $label) {
             $sheet->setCellValue('A' . $row, $value);
             $sheet->setCellValue('B' . $row, $label);
             $row++;
