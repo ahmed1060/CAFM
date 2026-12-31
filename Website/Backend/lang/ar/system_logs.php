@@ -8,6 +8,7 @@ return [
         'restored' => 'استعادة',
         'links_changed' => 'تغيير الارتباطات',
         'role_permissions_changed' => 'تغيير صلاحيات دور',
+        'user_permissions_changed' => 'تغيير الصلاحيات الإضافية لمستخدم',
         'data_exported' => 'تصدير بيانات',
         'lines_archived' => 'نقل السطور القديمة من السجل إلى ملف',
         'signed_in' => 'تسجيل دخول',

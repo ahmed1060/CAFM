@@ -45,8 +45,12 @@ final class PlatformAccess
         };
     }
 
-    /** Why these two boxes can't be saved for this role: they would leave the user nowhere to work. */
-    public static function problem(bool $web, bool $mobile, ?string $role): ?string
+    /**
+     * Why these two boxes can't be saved for this role: they would leave the user nowhere to work.
+     *
+     * @param  list<string>  $extra  the person's own permissions, which may open the app too (CC-50)
+     */
+    public static function problem(bool $web, bool $mobile, ?string $role, array $extra = []): ?string
     {
         if ($web || $role === UserRoleEnum::SUPER_ADMIN) {
             return null;
@@ -55,7 +59,7 @@ final class PlatformAccess
             return self::CHOOSE_ONE;
         }
 
-        return self::roleOpensMobile($role) ? null : self::ROLE_NEEDS_WEB;
+        return in_array(PermissionEnum::MOBILE_ACCESS, $extra, true) || self::roleOpensMobile($role) ? null : self::ROLE_NEEDS_WEB;
     }
 
     /** A new technician or client starts on the app only (Moez, Dec 28), unless their role has no app. */

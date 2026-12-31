@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TFunction } from "i18next";
 import type { ActivityLine } from "./types";
-import { performer, siteName, summary } from "./utils";
+import { performer, permissionsInWords, siteName, summary } from "./utils";
 
 const t = ((key: string) => key) as unknown as TFunction;
 const line = (over: Partial<ActivityLine>): ActivityLine => ({
@@ -28,6 +28,14 @@ describe("a line of the activity log", () => {
     expect(performer(line({}), t)).toBe("An Admin");
     expect(performer(line({ performed_by: system }), t)).toBe("system");
     expect(performer(line({ performed_by: system, metadata: { source: "NightlyJob" } }), t)).toBe("system (NightlyJob)");
+  });
+
+  it("calls a permission what the Roles page calls it", () => {
+    const names: Record<string, string> = { "permission_groups.users": "Users", "permission_names.users.view_list": "View list" };
+    const tRoles = ((key: string, { defaultValue }: { defaultValue: string }) => names[key] ?? defaultValue) as unknown as TFunction<"roles">;
+    const change = { field: "permissions", label: "Permissions", from: ["users.view_list", "brand.new"], to: null };
+    expect(permissionsInWords(line({ changes: [change] }), tRoles).changes[0].from).toEqual(["Users: View list", "brand: brand.new"]);
+    expect(permissionsInWords(line({ changes: [{ ...change, field: "sites" }] }), tRoles).changes[0].from).toEqual(change.from);
   });
 
   it("says the first change and how many more there are", () => {

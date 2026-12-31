@@ -8,6 +8,7 @@ return [
         'restored' => 'Restored',
         'links_changed' => 'Links changed',
         'role_permissions_changed' => 'Permissions of a role changed',
+        'user_permissions_changed' => 'Extra permissions of a user changed',
         'data_exported' => 'Data exported',
         'lines_archived' => 'Old lines of the log moved to a file',
         'signed_in' => 'Signed in',

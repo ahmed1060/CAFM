@@ -46,6 +46,17 @@
     "not_found_description": "The role id in the URL does not exist or you cannot access it.",
     "help_label": "About the permission: {{name}}"
   },
+  "user": {
+    "title": "Extra permissions: {{name}}",
+    "description": "What this person may do on top of the {{role}} role.",
+    "note": "Extras only add to the role. They work on every site this person has, on the web and in the mobile app, and they are removed when the role changes.",
+    "back": "Back to the user",
+    "from_role": "From the role",
+    "summary": "Extra: {{extra}} · From the role: {{role}}",
+    "reason": "Reason",
+    "reason_placeholder": "For example: covers for the supervisor during January",
+    "not_allowed": "Only a super admin changes the permissions of one person."
+  },
   "permission_groups": {
     "analytics": "Analytics",
     "assets": "Assets",

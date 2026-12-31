@@ -28,6 +28,8 @@ return [
     ],
     'user' => [
         'sign_in_unlocked' => 'يمكن للمستخدم تسجيل الدخول الآن',
+        'permissions_updated' => 'تم حفظ صلاحيات المستخدم.',
+        'super_admin_has_all' => 'مدير المنصة لديه كل الصلاحيات بالفعل.',
         'created_successfully' => 'تم إنشاء المستخدم بنجاح',
         'updated_successfully' => 'تم تحديث المستخدم بنجاح',
         'deleted_successfully' => 'تم حذف المستخدم بنجاح',

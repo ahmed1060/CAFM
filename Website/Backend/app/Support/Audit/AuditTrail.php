@@ -79,8 +79,9 @@ class AuditTrail
      * were added and which taken away.
      *
      * @param  Closure(): array<int, int|string>  $links  the ids or names linked now
+     * @param  array<string, mixed>  $about  what else the line says, such as the reason
      */
-    public function links(Model $model, string $name, Closure $links, Closure $change, string $action = SystemLogAction::LINKS_CHANGED): mixed
+    public function links(Model $model, string $name, Closure $links, Closure $change, string $action = SystemLogAction::LINKS_CHANGED, array $about = []): mixed
     {
         if ($this->linking > 0) {
             return $change();
@@ -89,14 +90,14 @@ class AuditTrail
         $this->linking++;
 
         try {
-            return $this->together(DB::connection(), function () use ($model, $name, $links, $change, $action) {
+            return $this->together(DB::connection(), function () use ($model, $name, $links, $change, $action, $about) {
                 $before = $links();
                 $result = $change();
                 $after = $links();
                 $removed = array_values(array_diff($before, $after));
                 $added = array_values(array_diff($after, $before));
                 if ($added !== [] || $removed !== []) {
-                    $this->write($action, $model, $removed === [] ? null : [$name => $removed], $added === [] ? null : [$name => $added]);
+                    $this->write($action, $model, $removed === [] ? null : [$name => $removed], ($added === [] ? [] : [$name => $added]) + $about ?: null);
                 }
 
                 return $result;

@@ -10,11 +10,12 @@ import ActivityLineDialog from "../components/ActivityLineDialog";
 import ActivityLogFilters from "../components/ActivityLogFilters";
 import { useExportActivityLog, useGetActivityLog } from "../hooks/activityLogQueries";
 import { NO_FILTERS, type ActivityFilters, type ActivityLine } from "../types";
-import { performer, siteName, summary } from "../utils";
+import { performer, permissionsInWords, siteName, summary } from "../utils";
 
 /** Who did what, when, and what it was before (step 5.3). For the super admin only. */
 export default function ActivityLogPage() {
   const { t, i18n } = useTranslation("activity_log");
+  const { t: tRoles } = useTranslation("roles");
   const [filters, setFilters] = useState<ActivityFilters>(NO_FILTERS);
   const [page, setPage] = useState({ page: 1, per_page: 20 });
   const [opened, setOpened] = useState<ActivityLine | null>(null);
@@ -32,7 +33,7 @@ export default function ActivityLogPage() {
   const { data, isLoading, isError, refetch } = useGetActivityLog({ ...page, ...asked });
   const { mutate: exportFile, isPending: isExporting } = useExportActivityLog();
 
-  const lines = data?.data?.data ?? [];
+  const lines = (data?.data?.data ?? []).map((line) => permissionsInWords(line, tRoles));
   const total = data?.data?.meta?.total ?? 0;
 
   const columns: ColumnProps<ActivityLine>[] = [

@@ -142,7 +142,8 @@
       "deactivate": "Deactivate",
       "edit_user": "Edit User",
       "activate": "Activate",
-      "unlock_sign_in": "Unlock sign-in"
+      "unlock_sign_in": "Unlock sign-in",
+      "extra_permissions": "Extra permissions"
     },
     "unlock": {
       "title": "Unlock sign-in?",

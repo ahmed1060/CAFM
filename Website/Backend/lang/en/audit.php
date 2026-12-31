@@ -97,6 +97,7 @@ return [
         'is_system' => 'System account',
         'roles' => 'Role',
         'permissions' => 'Permissions',
+        'permission_reason' => 'Reason',
         'company_id' => 'Client',
         'site_id' => 'Site',
         'current_site_id' => 'Main site',

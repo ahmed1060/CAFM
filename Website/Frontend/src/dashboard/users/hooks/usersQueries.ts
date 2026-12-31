@@ -49,3 +49,11 @@ export function useGetAllUsers(params: AxiosRequestConfig["params"], options = {
     ...options,
   });
 }
+
+export function useExtraPermissions(id: string | number, enabled = true) {
+  return useQuery({
+    queryKey: ["user-permissions", String(id)],
+    queryFn: () => usersApi.extraPermissions(id),
+    enabled: enabled && !!id,
+  });
+}

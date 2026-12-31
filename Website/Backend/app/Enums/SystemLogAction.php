@@ -22,6 +22,8 @@ class SystemLogAction
 
     public const ROLE_PERMISSIONS_CHANGED = 'role_permissions_changed';
 
+    public const USER_PERMISSIONS_CHANGED = 'user_permissions_changed';
+
     public const DATA_EXPORTED = 'data_exported';
 
     public const LINES_ARCHIVED = 'lines_archived';
