@@ -1,6 +1,7 @@
 import 'package:auto_route/annotations.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:tameer_client/core/utils/time_date_helpers.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tameer_client/core/routes/reload_on_return.dart';
 import 'package:tameer_client/core/routes/app_router.dart';
@@ -270,7 +271,10 @@ class _ManagerHomePageState extends State<ManagerHomePage> with ReloadOnReturn {
                             ),
                             SizedBox(height: 4),
                             Text(
-                              item.createdAt ?? '',
+                              TimeDateHelper.cardTime(
+                                item.createdAt,
+                                AppLocalizations.of(context)!.localeName,
+                              ),
                               style: TextStyle(color: AppColors.textSecondary),
                             ),
                           ],

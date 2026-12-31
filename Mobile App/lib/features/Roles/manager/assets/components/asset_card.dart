@@ -54,21 +54,23 @@ class AsssetCard extends StatelessWidget {
               asset.site?.name?.getName(context) ?? '',
               style: TextStyle(color: AppColors.textSecondary),
             ),
-            const Divider(),
-
-            Row(
-              children: [
-                Text(
-                  AppLocalizations.of(context)!.last_maintennace,
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  asset.lastMaintenanceDate ?? '',
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
-              ],
-            ),
+            // Typed by a person on this version, so an asset may have none.
+            if ((asset.lastMaintenanceDate ?? '').isNotEmpty) ...[
+              const Divider(),
+              Row(
+                children: [
+                  Text(
+                    AppLocalizations.of(context)!.last_maintennace,
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    asset.lastMaintenanceDate!,
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

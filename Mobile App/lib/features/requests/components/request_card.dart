@@ -1,5 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:tameer_client/core/utils/time_date_helpers.dart';
+import 'package:tameer_client/l10n/app_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/domain/entities/requests/request_order.dart';
@@ -61,7 +63,10 @@ class RequestCard extends StatelessWidget {
                 const Spacer(),
                 Flexible(
                   child: Text(
-                    requestOrder.createdAt ?? "",
+                    TimeDateHelper.cardTime(
+                      requestOrder.createdAt,
+                      AppLocalizations.of(context)!.localeName,
+                    ),
                     textAlign: TextAlign.end,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
