@@ -12,6 +12,8 @@ Moez asked for this on 28 Dec 2026, so that Moez (with Claude) and Arafa (with C
 | **Phases 2 and 3**: industrial module, spare parts, warehouse parts 1 to 3, Arabic, Laravel 13, API standards | Built and tested on the laptop, put together in [PR 182](https://github.com/ahmed1060/CAFM/pull/182) and merged into `facility-industrial` on 30 Dec. **Not tried on the development server yet** |
 | **The new live server and the release** | Not being worked on. Decided on its own, after everything else is finished and tried on the development server (**P16**, 31 Dec) |
 
+**The order now (P18, 31 Dec 2026):** rows 14 to 18 on the development server; then row 19, A1, A2, A6 to A10 and M7 on `facility-version`, each tried there; then all of it into `facility-industrial`, the one switch (A5), M6 and M8, and T1. Where a "Starts when" below names M4 or the switch for one of the shared items, this order wins.
+
 ## The rules
 
 1. **One owner for each piece.** The other person doesn't start it. To swap, change the owner here first, by pull request.
