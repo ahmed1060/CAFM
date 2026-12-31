@@ -75,24 +75,32 @@ class EnumCatalog
     }
 
     /**
-     * Every group with its values in order. `ar` repeats the English label where the enum has no
-     * Arabic one; the apps show their own translation first and use this for values they don't know.
+     * Every group with its values in order. The Arabic names are in lang/ar/enums.php. The apps show
+     * their own translation first and use these for values they don't know.
      *
      * @return array<string, list<array{id: int|string, name: array{en: string, ar: string}}>>
      */
     public static function all(): array
     {
-        return array_map(self::values(...), self::GROUPS);
+        $arabic = trans('enums', [], 'ar');
+        $lists = [];
+
+        foreach (self::GROUPS as $group => $enum) {
+            $lists[$group] = self::values($enum, $arabic[$group] ?? []);
+        }
+
+        return $lists;
     }
 
     /**
      * @param  class-string  $enum
+     * @param  array<int|string, string>  $arabic
      * @return list<array{id: int|string, name: array{en: string, ar: string}}>
      */
-    private static function values(string $enum): array
+    private static function values(string $enum, array $arabic): array
     {
         $english = $enum::labels();
-        $arabic = method_exists($enum, 'labelsAr') ? $enum::labelsAr() : [];
+        $arabic = method_exists($enum, 'labelsAr') ? $enum::labelsAr() : $arabic;
 
         return array_map(fn (int|string $id): array => [
             'id' => $id,

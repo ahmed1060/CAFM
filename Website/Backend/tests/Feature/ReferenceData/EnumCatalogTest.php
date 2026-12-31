@@ -41,7 +41,8 @@ class EnumCatalogTest extends TestCase
 
         foreach ($values as $value) {
             $this->assertNotSame('', $value['name']['en']);
-            $this->assertNotSame('', $value['name']['ar']);
+            // CC-40: the installed app shows this name for a value it doesn't know.
+            $this->assertMatchesRegularExpression('/\p{Arabic}/u', $value['name']['ar'], "{$group} {$value['id']} needs a name in lang/ar/enums.php");
         }
     }
 
@@ -53,7 +54,7 @@ class EnumCatalogTest extends TestCase
 
         $response->assertJsonPath('data.work_order_status.0', [
             'id' => WorkOrderStatusEnum::SUBMITTED,
-            'name' => ['en' => 'Submitted', 'ar' => 'Submitted'],
+            'name' => ['en' => 'Submitted', 'ar' => trans('enums.work_order_status.1', [], 'ar')],
         ]);
         $response->assertJsonPath('data.ppm_hold_reason.0.id', 'spare_part');
         $this->assertSame(array_keys(EnumCatalog::groups()), array_keys($response->json('data')));

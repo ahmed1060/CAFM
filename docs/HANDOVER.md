@@ -45,7 +45,7 @@ This file says where we stopped, what is left, in which order, and what is easy 
 | **8** | **A1 and A2.** They need nothing from the steps above, so they can also be done at any time before | As in `WORK-SPLIT.md` |
 | **9** | **M5: the general features into `facility-version`** (section 6) | Every row of `GENERAL-FEATURES.md` is done; nothing industrial in the branch |
 | **10** | **A6** audit log, then **M6** warehouse part 4, **A7** app versions, **A8** import for one site, **A9** delete a request, **A10** small fixes | As in `WORK-SPLIT.md` |
-| **11** | **M7** extra permissions for one user (needs A6). **M8** the pilot machine (needs the plant's answers) | As in `WORK-SPLIT.md` |
+| **11** | **M7** extra permissions for one user (needs A6). **M8** the pilot machine (test data until the plant answers, P17) | As in `WORK-SPLIT.md` |
 | **12** | **T1 to T5**: the full test, the live server, its deploy, the checks on it, the release | As in `WORK-SPLIT.md`. T2 to T5 need both Arafa and Moez |
 
 Arafa deferred the production branch and reviewer setup on 29 Dec. Development work continues with A5. The production setup resumes with Arafa and Moez when it is ready.
@@ -140,7 +140,7 @@ Then: point PR 182 at `facility-industrial`, take it out of draft, CI green, mer
 - Codex cloud can't reach the development server and has no Flutter. CI runs the app's checks; Arafa does the checks on the server and the phone.
 - **The repository is public until A4.** Nothing about a client, no address, password or key, and no details of an open security point, in files or in pull requests.
 
-**Next free numbers:** concept CC-47 (`docs/CONCEPT-CHANGES.md`) and IC-24 (`docs/v7/CONCEPT-CHANGES.md`), decision P16, database row 34 (`docs/v7/DATABASE.md`).
+**Next free numbers:** concept CC-47 (`docs/CONCEPT-CHANGES.md`) and IC-24 (`docs/v7/CONCEPT-CHANGES.md`), decision P19, database row 34 (`docs/v7/DATABASE.md`).
 
 ## 9. Small things that are easy to forget
 
@@ -154,7 +154,7 @@ Then: point PR 182 at `facility-industrial`, take it out of draft, CI green, mer
 
 | What | Who |
 |---|---|
-| The plant's answers, for M8 | The client. Asked, no reply yet |
+| The plant's answers, for M8 | The client. Asked, no reply yet. They no longer stop M8: marked test data stands in (P17) |
 | A step on the live system in the first week of January | Moez has the details and gives them to Arafa outside the repository |
 | The repository made private, then the full description of PR 143 | Arafa (A4), then Claude |
 
