@@ -377,24 +377,6 @@ abstract class AppLocalizations {
   /// **'Logout from app'**
   String get home_logout_confirm_slogo;
 
-  /// No description provided for @lbl_delete_account.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete account'**
-  String get lbl_delete_account;
-
-  /// No description provided for @delete_account_confirmation_message.
-  ///
-  /// In en, this message translates to:
-  /// **'Are you sure you want to permanently delete your account?'**
-  String get delete_account_confirmation_message;
-
-  /// No description provided for @delete_account_permanently.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete permanently'**
-  String get delete_account_permanently;
-
   /// No description provided for @nav_home.
   ///
   /// In en, this message translates to:

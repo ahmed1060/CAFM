@@ -84,10 +84,6 @@ abstract class RemoteGateway {
     @Body() Map<String, dynamic> dto,
   );
 
-  // The backend only has DELETE for this route; POST got 405 (P1-20, MOB-04, API-03).
-  @DELETE("${AppConstants.prefix}/auth/delete-account")
-  Future<HttpResponse<GeneralResponse>> deleteAccount();
-
   @GET("${AppConstants.prefix}/auth/profile")
   Future<HttpResponse<ProfileResponse>> getMyProfile();
 

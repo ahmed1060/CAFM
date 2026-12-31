@@ -373,21 +373,12 @@ class AuthController extends Controller
     }
 
     /**
-     * Soft-delete the authenticated user's account and revoke all sessions.
+     * Refused for everyone: an account is deleted from the Users page only. The route stays because
+     * apps installed before Jan 2027 still show the button, and they show this reason (A2, CC-47).
      */
-    public function deleteAccount(Request $request): JsonResponse
+    public function deleteAccount(): JsonResponse
     {
-        $user = $request->user();
-        if (! $user) {
-            return $this->showMessage('Unauthenticated.', 401);
-        }
-
-        $this->authService->deleteAccount($user);
-
-        return $this->responseData([
-            'success' => true,
-            'message' => 'Your account has been deleted',
-        ]);
+        return $this->showMessage('Accounts are deleted from the Users page only. Please ask your administrator.', 403);
     }
 
     /**

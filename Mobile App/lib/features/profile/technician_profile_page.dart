@@ -14,7 +14,6 @@ import '../general_components/alert_messages.dart';
 import '../general_components/overlay_loading.dart';
 import 'components/item_widget.dart';
 import 'components/logout_widget.dart';
-import 'delete_account_dialog.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 @RoutePage()
@@ -124,15 +123,6 @@ class _TechnicianProfilePageState extends State<TechnicianProfilePage> {
           title: AppLocalizations.of(context)!.lbl_change_language,
           onTap: () {
             _showLanguageDialog(context);
-          },
-        ),
-        ItemWidget(
-          icon: Icons.delete_forever_outlined,
-          title: AppLocalizations.of(context)!.lbl_delete_account,
-          onTap: () async {
-            final ok = await confirmDeleteAccountDialog(context);
-            if (!context.mounted || !ok) return;
-            context.read<AuthBloc>().add(const DeleteAccountEvent());
           },
         ),
         const LogoutWidget(),

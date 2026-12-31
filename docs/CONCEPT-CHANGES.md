@@ -104,6 +104,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-44](#cc-44) | Who may use the mobile app, and its tabs | 30 Dec 2026 | 🟢 |
 | [CC-45](#cc-45) | Where a user may work: web, mobile or both | 30 Dec 2026 | 🟢 |
 | [CC-46](#cc-46) | One list of spare parts on a work order | 30 Dec 2026 | 🟢 |
+| [CC-47](#cc-47) | Nobody deletes their own account from the app | 31 Dec 2026 | 🟢 |
 
 ---
 
@@ -1067,10 +1068,21 @@ Every existing user keeps both. A new **technician** or **client** starts with t
 - **A closed work order's parts can no longer change** through the steps.
 - **"With spare parts"** on the PPM list, its export and the asset's history count every part that is not rejected or cancelled. The export says the status.
 
-The part is written in words, with an optional number. Picking it from a list comes with row 19. The app has no page for parts yet.
+The part is written in words, with an optional number. Picking it from a list is in Industrial only (row 19, P19). The app has no page for parts yet.
 
 **Data.** A new table `work_order_parts` (`2026_12_13_110000`), the rows of the two old tables copied into it once (`_110100`), and the permission (`_110200`). The old tables stay as they were and are no longer written to. The old addresses (`work-orders/{id}/spare-parts`, `spare-parts/{id}`, `corrective-work-orders/{id}/spare-parts-requests`) answer as before from the new table.
 
 **Going back.** Roll the three migrations back with the code. The old rows are still in their tables; parts added since are not in them and are lost.
 
 **Where.** `App\Services\Industrial\WorkOrderPartService` (every rule; the name is the one it has on `facility-industrial`), `WorkOrderPartController`, `WorkOrderPartResource` (`can`: the buttons), `WorkOrderPartStatusEnum`; the web `dashboard/workOrderParts`. Tests: `WorkOrderPartsTest`, `WorkOrderPartsPanel.test.tsx`.
+
+<a id="cc-47"></a>
+## CC-47 · Nobody deletes their own account from the app
+
+**Changed** 31 Dec 2026 (A2 in `docs/WORK-SPLIT.md`, asked for by Arafa on 28 Dec). 🟢
+
+**Before.** Every profile page in the app had a "Delete account" button. Two presses removed the account, with the work still assigned to it.
+
+**Now.** The button is gone, and the server refuses the request from everyone (403, with the reason in the user's language), because apps installed earlier still show the button. An account is deleted from the Users page only, by whoever has that permission.
+
+**Check it.** On an older app, press "Delete account": the message says to ask the administrator, and the user stays signed in. `DeleteAccountRefusedTest`.

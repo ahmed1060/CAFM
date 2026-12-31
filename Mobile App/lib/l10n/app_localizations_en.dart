@@ -151,15 +151,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get home_logout_confirm_slogo => 'Logout from app';
 
   @override
-  String get lbl_delete_account => 'Delete account';
-
-  @override
-  String get delete_account_confirmation_message => 'Are you sure you want to permanently delete your account?';
-
-  @override
-  String get delete_account_permanently => 'Delete permanently';
-
-  @override
   String get nav_home => 'Home';
 
   @override

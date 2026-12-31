@@ -151,15 +151,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get home_logout_confirm_slogo => 'تسجيل خروج من التطبيق';
 
   @override
-  String get lbl_delete_account => 'حذف الحساب';
-
-  @override
-  String get delete_account_confirmation_message => 'هل أنت متأكد أنك تريد حذف حسابك نهائيًا؟';
-
-  @override
-  String get delete_account_permanently => 'حذف نهائي';
-
-  @override
   String get nav_home => 'الرئيسية';
 
   @override

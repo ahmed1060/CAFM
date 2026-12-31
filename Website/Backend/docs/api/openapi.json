@@ -9165,7 +9165,7 @@
                 "tags": [
                     "Authentication"
                 ],
-                "summary": "Soft-delete the authenticated user's account and revoke all sessions.",
+                "summary": "Refused for everyone: an account is deleted from the Users page only.",
                 "operationId": "delete_v1_auth_delete_account",
                 "parameters": [
                     {
