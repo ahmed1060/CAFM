@@ -36,6 +36,7 @@ use App\Http\Controllers\Dashboard\Sites\SiteServiceSlaController;
 use App\Http\Controllers\Dashboard\Supervisor\SupervisorHomeController;
 use App\Http\Controllers\Dashboard\Units\UnitController;
 use App\Http\Controllers\Dashboard\Users\UserController;
+use App\Http\Controllers\Dashboard\Users\UserPermissionsController;
 use App\Http\Controllers\Dashboard\WorkOrders\CorrectiveWorkOrderController;
 use App\Http\Controllers\Dashboard\WorkOrders\WorkOrderController;
 use App\Http\Controllers\Dashboard\WorkOrders\WorkOrderSparePartController;
@@ -188,6 +189,8 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'platform.access',
     Route::delete('users/{userId}/sites/{siteId}', [UserController::class, 'removeSite']);
     Route::patch('users/{user}/status', [UserController::class, 'updateStatus']);
     Route::post('users/{user}/unlock-sign-in', [UserController::class, 'unlockSignIn']);
+    Route::get('users/{user}/permissions', [UserPermissionsController::class, 'show']);
+    Route::put('users/{user}/permissions', [UserPermissionsController::class, 'sync']);
 
     // Role ↔ permission catalogue (super admin via Gate::before; others need explicit grants)
     Route::get('roles', [RolePermissionController::class, 'roles']);
@@ -218,6 +221,7 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'platform.access',
     Route::patch('notifications/{notification}/read', [DashboardNotificationController::class, 'markAsRead']);
 
     Route::get('system-logs', [SystemLogController::class, 'index']);
+    Route::get('system-logs/export', [SystemLogController::class, 'export']);
     Route::get('system-logs/{system_log}', [SystemLogController::class, 'show']);
 
     // Asset categories (global configuration)

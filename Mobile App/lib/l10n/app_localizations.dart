@@ -248,49 +248,49 @@ abstract class AppLocalizations {
   /// No description provided for @forbidden_exception.
   ///
   /// In en, this message translates to:
-  /// **'Forbidden exception'**
+  /// **'You don't have permission to do this.'**
   String get forbidden_exception;
 
   /// No description provided for @unknown_exception.
   ///
   /// In en, this message translates to:
-  /// **'unknown exception'**
+  /// **'Something went wrong. Please try again.'**
   String get unknown_exception;
 
   /// No description provided for @no_found_exception.
   ///
   /// In en, this message translates to:
-  /// **'Not Founded!'**
+  /// **'Not found'**
   String get no_found_exception;
 
   /// No description provided for @internal_server_error.
   ///
   /// In en, this message translates to:
-  /// **'internal server exception'**
+  /// **'The server had a problem. Please try again.'**
   String get internal_server_error;
 
   /// No description provided for @unauthorized_exception.
   ///
   /// In en, this message translates to:
-  /// **'Session is expired, please login again!'**
+  /// **'Your session has ended. Please sign in again.'**
   String get unauthorized_exception;
 
   /// No description provided for @limit_exception.
   ///
   /// In en, this message translates to:
-  /// **'Limit exception'**
+  /// **'Too many attempts. Wait a little, then try again.'**
   String get limit_exception;
 
   /// No description provided for @record_exception.
   ///
   /// In en, this message translates to:
-  /// **'Record Expired exception'**
+  /// **'This record has expired.'**
   String get record_exception;
 
   /// No description provided for @not_found_exception.
   ///
   /// In en, this message translates to:
-  /// **'Not Found Exception exception'**
+  /// **'Not found'**
   String get not_found_exception;
 
   /// No description provided for @cant_reach_exception.
@@ -302,13 +302,13 @@ abstract class AppLocalizations {
   /// No description provided for @conflict_exception.
   ///
   /// In en, this message translates to:
-  /// **'Conflict exception'**
+  /// **'Someone changed this before you. Refresh and try again.'**
   String get conflict_exception;
 
   /// No description provided for @dialog_msg_some_thing_went_wrong.
   ///
   /// In en, this message translates to:
-  /// **'Something wrong happened!'**
+  /// **'Something went wrong!'**
   String get dialog_msg_some_thing_went_wrong;
 
   /// No description provided for @dialog_msg_sorry.
@@ -326,7 +326,7 @@ abstract class AppLocalizations {
   /// No description provided for @location_permission_exception.
   ///
   /// In en, this message translates to:
-  /// **'Please, give permission to select your location'**
+  /// **'Please allow the app to use your location'**
   String get location_permission_exception;
 
   /// No description provided for @button_ok.
@@ -368,7 +368,7 @@ abstract class AppLocalizations {
   /// No description provided for @home_logout_confirm_msg.
   ///
   /// In en, this message translates to:
-  /// **'Are you sure you are Signed out?'**
+  /// **'Do you want to sign out?'**
   String get home_logout_confirm_msg;
 
   /// No description provided for @home_logout_confirm_slogo.
@@ -376,24 +376,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Logout from app'**
   String get home_logout_confirm_slogo;
-
-  /// No description provided for @lbl_delete_account.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete account'**
-  String get lbl_delete_account;
-
-  /// No description provided for @delete_account_confirmation_message.
-  ///
-  /// In en, this message translates to:
-  /// **'Are you sure you want to permanently delete your account?'**
-  String get delete_account_confirmation_message;
-
-  /// No description provided for @delete_account_permanently.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete permanently'**
-  String get delete_account_permanently;
 
   /// No description provided for @nav_home.
   ///
@@ -686,7 +668,7 @@ abstract class AppLocalizations {
   /// No description provided for @request_created_message.
   ///
   /// In en, this message translates to:
-  /// **'Request is Created successfully'**
+  /// **'Request created successfully'**
   String get request_created_message;
 
   /// No description provided for @request_details.
@@ -812,7 +794,7 @@ abstract class AppLocalizations {
   /// No description provided for @password_confirm_not_matched.
   ///
   /// In en, this message translates to:
-  /// **'Confirm password is not matched'**
+  /// **'The passwords do not match'**
   String get password_confirm_not_matched;
 
   /// No description provided for @select_site.
@@ -1388,7 +1370,7 @@ abstract class AppLocalizations {
   /// No description provided for @last_maintennace.
   ///
   /// In en, this message translates to:
-  /// **'Last Maintenance:'**
+  /// **'Last maintenance:'**
   String get last_maintennace;
 
   /// No description provided for @due_this_week.
@@ -3202,6 +3184,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No assets in this category'**
   String get noAssetsInCategory;
+
+  /// No description provided for @updateRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please update the app'**
+  String get updateRequiredTitle;
+
+  /// No description provided for @updateRequiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This version no longer works with the system. Install the latest version and carry on as usual. Work saved on this phone is kept.'**
+  String get updateRequiredBody;
+
+  /// No description provided for @updateRequiredRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get updateRequiredRetry;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

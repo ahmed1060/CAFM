@@ -4,6 +4,7 @@ namespace App\Exports;
 
 use App\Models\Checklist;
 use App\Models\ChecklistTaskGroup;
+use App\Support\TemplateSite;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -18,14 +19,15 @@ class MaintenanceTaskTemplateExport
 
     private const GROUPS_VALIDATION_MAX_ROWS = 5000;
 
-    public function build(?array $allowedSiteIds = null): string
+    public function build(?int $siteId = null): string
     {
         $spreadsheet = new Spreadsheet();
         $this->buildMaintenanceTasksSheet($spreadsheet->getActiveSheet());
-        $this->buildPpmChecklistsSheet($spreadsheet, $allowedSiteIds);
+        $this->buildPpmChecklistsSheet($spreadsheet, $siteId);
         $this->buildTaskGroupsSheet($spreadsheet);
         $this->buildOptionsSheet($spreadsheet);
 
+        TemplateSite::mark($spreadsheet, $siteId);
         $tempPath = storage_path('app/temp/maintenance_tasks_template_' . uniqid() . '.xlsx');
         if (! is_dir(dirname($tempPath))) {
             mkdir(dirname($tempPath), 0755, true);
@@ -89,7 +91,7 @@ class MaintenanceTaskTemplateExport
         $sheet->setDataValidation('G' . self::DATA_ROW_START . ':G' . self::DATA_ROW_END, $validation);
     }
 
-    private function buildPpmChecklistsSheet(Spreadsheet $spreadsheet, ?array $allowedSiteIds): void
+    private function buildPpmChecklistsSheet(Spreadsheet $spreadsheet, ?int $siteId): void
     {
         $sheet = $spreadsheet->addSheet(new \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet($spreadsheet, 'PPM Checklists'));
 
@@ -104,7 +106,7 @@ class MaintenanceTaskTemplateExport
         $sheet->getStyle('A1:H1')->getFont()->setBold(true);
 
         $checklists = Checklist::query()
-            ->when($allowedSiteIds !== null, fn ($query) => $query->whereHas('sites', fn ($sites) => $sites->whereIn('sites.id', $allowedSiteIds)))
+            ->when($siteId !== null, fn ($query) => $query->whereHas('sites', fn ($sites) => $sites->whereKey($siteId)))
             ->with(['asset:id,name,serial_number', 'category:id,name'])
             ->orderBy('id')
             ->get();

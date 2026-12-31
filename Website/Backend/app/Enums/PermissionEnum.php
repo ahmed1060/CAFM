@@ -274,6 +274,8 @@ class PermissionEnum
             self::ANALYTICS_FILTER_COMPANY,
             self::ANALYTICS_FILTER_SITE,
             self::ASSETS_GENERATE_QR,
+            // A9: deleting a request is the super admin's, whatever a role was given.
+            self::CORRECTIVE_DELETE,
             self::CORRECTIVE_SET_ON_PROGRESS,
             self::CORRECTIVE_COMMENT,
             self::CORRECTIVE_UPLOAD_ATTACHMENT,
@@ -282,6 +284,17 @@ class PermissionEnum
             self::WORK_ORDERS_EDIT,
             self::WORK_ORDERS_CLOSE_INCIDENT,
         ];
+    }
+
+    /**
+     * Not offered on the Roles screen: the ones without effect, and the audit log, which is the
+     * super admin's whatever a role was given (decision A1).
+     *
+     * @return list<string>
+     */
+    public static function notOnRolesScreen(): array
+    {
+        return [...self::withoutEffect(), 'view system logs'];
     }
 
     /**

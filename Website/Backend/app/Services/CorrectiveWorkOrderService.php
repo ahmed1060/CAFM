@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\SystemLogAction;
+use App\Enums\WorkOrderPartStatusEnum;
 use App\Enums\WorkOrderStatusEnum;
 use App\Events\CorrectiveWorkOrderCreated;
 use App\Events\NotificationEvent;
@@ -23,6 +24,7 @@ use App\Support\WorkOrderTransitions;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CorrectiveWorkOrderService extends BaseService
 {
@@ -976,17 +978,27 @@ class CorrectiveWorkOrderService extends BaseService
     /**
      * @param  \App\Models\WorkOrder  $model
      */
-    public function delete($model, bool $force_delete = false)
+    /**
+     * A9: takes a trial or duplicate request out of the lists and the reports. Refused while parts
+     * issued on it are still out, or the stock would be wrong.
+     */
+    public function remove(WorkOrder $workOrder, string $reason): void
     {
-        $before = $model->fresh()->systemLogSnapshot();
-        parent::delete($model, $force_delete);
-        $this->systemLogService->record(
-            SystemLogAction::WORK_ORDER_DELETED,
-            WorkOrder::class,
-            (int) $before['id'],
-            $before,
-            null
-        );
+        DB::transaction(function () use ($workOrder, $reason): void {
+            WorkOrder::query()->whereKey($workOrder->id)->lockForUpdate()->firstOrFail();
+
+            // A part fitted without being issued never left a store.
+            $issued = $workOrder->parts()->where(fn ($query) => $query
+                ->where('status', WorkOrderPartStatusEnum::ISSUED)
+                ->orWhere(fn ($used) => $used->where('status', WorkOrderPartStatusEnum::USED)->whereNotNull('issued_at')))->exists();
+            if ($issued) {
+                throw ValidationException::withMessages(['reason' => [__('messages.corrective.parts_still_out')]]);
+            }
+
+            $before = $workOrder->fresh()->systemLogSnapshot();
+            parent::delete($workOrder);
+            $this->systemLogService->recordForSubject(SystemLogAction::WORK_ORDER_DELETED, $workOrder, $before, ['deletion_reason' => $reason]);
+        });
     }
 
     /**

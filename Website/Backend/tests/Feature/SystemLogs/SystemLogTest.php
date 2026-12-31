@@ -22,7 +22,6 @@ class SystemLogTest extends TestCase
 
     public function test_record_persists_when_sync_and_not_in_transaction(): void
     {
-        config(['system_logs.sync' => true]);
 
         $this->app->make(\App\Services\SystemLogService::class)->record(
             SystemLogAction::ASSET_CREATED,
@@ -40,7 +39,6 @@ class SystemLogTest extends TestCase
 
     public function test_record_not_persisted_when_outer_transaction_rolls_back(): void
     {
-        config(['system_logs.sync' => true]);
 
         DB::beginTransaction();
 

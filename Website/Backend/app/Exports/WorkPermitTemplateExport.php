@@ -6,6 +6,7 @@ use App\Enums\AssetCategoryLevelEnum;
 use App\Enums\SafetyCategoryEnum;
 use App\Enums\WorkPermitWorkTypeEnum;
 use App\Models\AssetCategory;
+use App\Support\TemplateSite;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
@@ -29,6 +30,7 @@ class WorkPermitTemplateExport
         $this->addAssetCategoryValidation($sheet, $lastCategoryRow);
         $this->buildOptionsSheet($spreadsheet);
 
+        TemplateSite::mark($spreadsheet, $siteId);
         $tempPath = storage_path('app/temp/work_permits_template_' . uniqid() . '.xlsx');
         if (! is_dir(dirname($tempPath))) {
             mkdir(dirname($tempPath), 0755, true);

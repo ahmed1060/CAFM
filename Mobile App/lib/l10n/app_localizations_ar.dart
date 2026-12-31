@@ -57,74 +57,76 @@ class AppLocalizationsAr extends AppLocalizations {
   String get email => 'البريد الإلكتروني';
 
   @override
-  String get enter_your_email => 'ادخل البريد الإلكتروني';
+  String get enter_your_email => 'أدخل البريد الإلكتروني';
 
   @override
   String get password => 'كلمة المرور';
 
   @override
-  String get enter_your_password => 'ادخل كلمة المرور';
+  String get enter_your_password => 'أدخل كلمة المرور';
 
   @override
   String get login => 'تسجيل الدخول';
 
   @override
-  String get donot_have_account => 'ليس لدي حساب';
+  String get donot_have_account => 'ليس لديك حساب؟';
 
   @override
-  String get sign_up => 'انشاء حساب';
+  String get sign_up => 'إنشاء حساب';
 
   @override
   String get forget_password => 'نسيت كلمة المرور؟';
 
   @override
-  String get email_error_msg => 'البريد الالكتروني غير صحيح';
+  String get email_error_msg => 'أدخل بريدًا إلكترونيًا صحيحًا';
 
   @override
   String get password_error_msg => 'يجب أن تكون كلمة المرور 8 أحرف على الأقل';
 
   @override
-  String get forbidden_exception => 'برجاء المحاولة';
+  String get forbidden_exception => 'ليس لديك صلاحية لهذا الإجراء.';
 
   @override
-  String get unknown_exception => 'خطأ';
+  String get unknown_exception => 'حدث خطأ ما. حاول مرة أخرى.';
 
   @override
-  String get no_found_exception => 'غير موجود!';
+  String get no_found_exception => 'غير موجود';
 
   @override
-  String get internal_server_error => 'خطأ داخلي في السيرفر';
+  String get internal_server_error => 'حدثت مشكلة في الخادم. حاول مرة أخرى.';
 
   @override
-  String get unauthorized_exception => 'انتهت صلاحية الجلسة، يرجى تسجيل الدخول مرة أخرى!';
+  String get unauthorized_exception => 'انتهت الجلسة. سجّل الدخول مرة أخرى.';
 
   @override
-  String get limit_exception => 'لقد استنفذت عدد المحاولات!';
+  String get limit_exception => 'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.';
 
   @override
-  String get record_exception => 'بيانات منتهية الصلاحية';
+  String get record_exception => 'انتهت صلاحية هذا السجل.';
 
   @override
-  String get not_found_exception => 'غير موجود!';
+  String get not_found_exception => 'غير موجود';
 
   @override
   String get cant_reach_exception =>
       'لا يوجد اتصال بالإنترنت. تأكد من الاتصال وحاول مرة أخرى.';
 
   @override
-  String get conflict_exception => 'حدث خطأ ما';
+  String get conflict_exception =>
+      'قام شخص آخر بتعديل هذا قبلك. حدّث الصفحة وحاول مرة أخرى.';
 
   @override
-  String get dialog_msg_some_thing_went_wrong => 'حدث خطاء ما!';
+  String get dialog_msg_some_thing_went_wrong => 'حدث خطأ ما!';
 
   @override
   String get dialog_msg_sorry => 'نأسف';
 
   @override
-  String get location_exception => 'غير قادر على الوصول لموقعك';
+  String get location_exception => 'تعذّر تحديد موقعك';
 
   @override
-  String get location_permission_exception => 'من فضلك ، إعطاء إذن بتحديد موقعك';
+  String get location_permission_exception =>
+      'من فضلك اسمح للتطبيق بتحديد موقعك';
 
   @override
   String get button_ok => 'موافق';
@@ -136,28 +138,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get button_no => 'لا';
 
   @override
-  String get cancel => 'الغاء';
+  String get cancel => 'إلغاء';
 
   @override
-  String get auth_enter_failure => 'بيانات المرور غير صحيحة، برجاء المحاولة مرة آخري';
+  String get auth_enter_failure => 'بيانات الدخول غير صحيحة. حاول مرة أخرى.';
 
   @override
   String get home_logout_title => 'تسجيل الخروج';
 
   @override
-  String get home_logout_confirm_msg => 'هل انت متأكد من تسجيل خروجك؟';
+  String get home_logout_confirm_msg => 'هل تريد تسجيل الخروج؟';
 
   @override
-  String get home_logout_confirm_slogo => 'تسجيل خروج من التطبيق';
-
-  @override
-  String get lbl_delete_account => 'حذف الحساب';
-
-  @override
-  String get delete_account_confirmation_message => 'هل أنت متأكد أنك تريد حذف حسابك نهائيًا؟';
-
-  @override
-  String get delete_account_permanently => 'حذف نهائي';
+  String get home_logout_confirm_slogo => 'تسجيل الخروج من التطبيق';
 
   @override
   String get nav_home => 'الرئيسية';
@@ -166,13 +159,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nav_requests => 'الطلبات';
 
   @override
-  String get nav_notifications => 'الاشعارات';
+  String get nav_notifications => 'الإشعارات';
 
   @override
   String get nav_support => 'الدعم';
 
   @override
-  String get nav_profile => 'الشخصية';
+  String get nav_profile => 'حسابي';
 
   @override
   String get nav_scan => 'مسح';
@@ -181,7 +174,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nav_orders => 'الطلبات';
 
   @override
-  String get nav_stats => 'الاحصائيات';
+  String get nav_stats => 'الإحصائيات';
 
   @override
   String get nav_teams => 'الفريق';
@@ -190,19 +183,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nav_tasks => 'المهام';
 
   @override
-  String get nav_analytics => 'الاحصائيات';
+  String get nav_analytics => 'الإحصائيات';
 
   @override
   String get nav_sites => 'المواقع';
 
   @override
-  String get nav_settings => 'الاعدادات';
+  String get nav_settings => 'الإعدادات';
 
   @override
-  String get nav_assets => 'اصول';
+  String get nav_assets => 'الأصول';
 
   @override
-  String get nav_reports => 'تقارير';
+  String get nav_reports => 'التقارير';
 
   @override
   String get new_request => 'طلب جديد';
@@ -214,7 +207,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get today => 'اليوم';
 
   @override
-  String get pending => 'قيد التنفيذ';
+  String get pending => 'قيد الانتظار';
 
   @override
   String get done => 'تم التنفيذ';
@@ -232,7 +225,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get continue_lbl => 'متابعة';
 
   @override
-  String get submit_request => 'ارسال الطلب';
+  String get submit_request => 'إرسال الطلب';
 
   @override
   String get category => 'الفئة';
@@ -241,10 +234,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get issueDescription => 'وصف المشكلة';
 
   @override
-  String get describeIssue => 'اوصف المشكلة...';
+  String get describeIssue => 'اشرح المشكلة...';
 
   @override
-  String get location => 'الموقع';
+  String get location => 'المكان';
 
   @override
   String get roomFloorBuilding => 'الغرفة/الطابق/المبنى';
@@ -277,10 +270,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get submitRequest => 'إرسال الطلب';
 
   @override
-  String get select_category => 'اختار الفئة';
+  String get select_category => 'اختر الفئة';
 
   @override
-  String get select_sub_category => 'اختر نوع الخدمة';
+  String get select_sub_category => 'اختر نوع الفئة';
 
   @override
   String get capture_image => 'التقاط صورة بالكاميرا';
@@ -295,7 +288,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get enter_description_message => 'يرجى إدخال الوصف';
 
   @override
-  String get enter_location_message => 'يرجى إدخال الموقع';
+  String get enter_location_message => 'يرجى إدخال المكان';
 
   @override
   String get select_priority_message => 'يرجى تحديد الأولوية';
@@ -442,13 +435,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get assigned_tasks => 'المهام المكلف بها';
 
   @override
-  String get incident_report => 'تقرير واقعة';
+  String get incident_report => 'بلاغ حادث';
 
   @override
-  String get create_incident_report => 'إنشاء تقرير واقعة';
+  String get create_incident_report => 'إنشاء بلاغ حادث';
 
   @override
-  String get performance_statistics => 'احصائيات الاداء';
+  String get performance_statistics => 'إحصائيات الأداء';
 
   @override
   String get this_month => 'هذا الشهر';
@@ -538,7 +531,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get report_issue => 'الإبلاغ عن مشكلة';
 
   @override
-  String get report_issue_message => 'تم ارسال التقرير بنجاح';
+  String get report_issue_message => 'تم إرسال البلاغ بنجاح';
 
   @override
   String get reason => 'السبب';
@@ -619,7 +612,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get total_assets => 'إجمالي الأصول';
 
   @override
-  String get active_ppms => 'الصيانة النشطة';
+  String get active_ppms => 'خطط الصيانة النشطة';
 
   @override
   String get year_to_date => 'من بداية السنة';
@@ -657,7 +650,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get labor => 'العمالة';
 
   @override
-  String get last_maintennace => 'اخر صيانة:';
+  String get last_maintennace => 'آخر صيانة:';
 
   @override
   String get due_this_week => 'المستحق هذا الأسبوع';
@@ -711,7 +704,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get site_performance => 'أداء الموقع';
 
   @override
-  String get building => 'المبني';
+  String get building => 'المبنى';
 
   @override
   String get floor => 'الدور';
@@ -950,7 +943,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get onboarding1Title => 'مرحباً بك في تعمير';
 
   @override
-  String get onboarding1Subtitle => 'منشأتك. طلباتك. بقدرتنا.';
+  String get onboarding1Subtitle => 'منشأتك. طلباتك. ونحن معك.';
 
   @override
   String get onboarding1Body => 'أرسل طلبات الصيانة وتابع تقدمها في الوقت الفعلي، كل ذلك من جهازك المحمول.';
@@ -1004,7 +997,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get onboardingStaff1Title => 'مرحباً بك في تعمير';
 
   @override
-  String get onboardingStaff1Subtitle => 'عملك. أدواتك. بقدرتنا.';
+  String get onboardingStaff1Subtitle => 'عملك. أدواتك. ونحن معك.';
 
   @override
   String get onboardingStaff1Body => 'كل ما تحتاجه لإدارة المهام وتتبع الأصول والتعاون مع فريقك.';
@@ -1583,4 +1576,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noAssetsInCategory => 'لا توجد أصول في هذه الفئة';
+
+  @override
+  String get updateRequiredTitle => 'يرجى تحديث التطبيق';
+
+  @override
+  String get updateRequiredBody =>
+      'هذا الإصدار لم يعد يعمل مع النظام. ثبّت أحدث إصدار، ثم استخدم التطبيق كالمعتاد. ما حفظته على هذا الهاتف لن يضيع.';
+
+  @override
+  String get updateRequiredRetry => 'حاول مرة أخرى';
 }

@@ -2,17 +2,18 @@
 
 namespace App\Services;
 
-use App\Jobs\RecordSystemLogJob;
 use App\Models\Asset;
 use App\Models\Site;
 use App\Models\SystemLog;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Repositories\SystemLogRepository;
+use App\Support\Audit\AuditAlerts;
+use App\Support\Audit\AuditSource;
 use App\Support\WorkOrderExecution;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 class SystemLogService extends BaseService
@@ -23,7 +24,7 @@ class SystemLogService extends BaseService
     }
 
     /**
-     * Queue or sync-insert a system log row. Uses afterCommit when inside a transaction.
+     * Writes one line of the log at once, inside the transaction of the change.
      *
      * @param  array<string, mixed>|null  $oldValues
      * @param  array<string, mixed>|null  $newValues
@@ -49,9 +50,17 @@ class SystemLogService extends BaseService
             $actorType = User::class;
         }
 
-        if ($actorId === null && $request?->user()) {
-            $actorId = $request->user()->id;
+        if ($actorId === null && ($signedIn = $request?->user() ?? Auth::user()) !== null) {
+            $actorId = $signedIn->id;
             $actorType = User::class;
+        }
+
+        // Step 5.3: a job acts for whoever asked for it; otherwise it is the system, by name (A6).
+        if ($actorId === null && ($actorId = AuditSource::actorId()) !== null) {
+            $actorType = User::class;
+        }
+        if ($actorId === null && ($source = AuditSource::name()) !== null) {
+            $metadata = [...($metadata ?? []), 'source' => $source];
         }
 
         if ($companyId === null && $siteId !== null) {
@@ -79,19 +88,8 @@ class SystemLogService extends BaseService
             'created_at' => now(),
         ];
 
-        $dispatch = function () use ($payload) {
-            if (config('system_logs.sync')) {
-                RecordSystemLogJob::dispatchSync($payload);
-            } else {
-                RecordSystemLogJob::dispatch($payload);
-            }
-        };
-
-        if (DB::transactionLevel() > 0) {
-            DB::afterCommit($dispatch);
-        } else {
-            $dispatch();
-        }
+        // Step 5.3: in the transaction of the change itself, so neither exists without the other.
+        AuditAlerts::about(SystemLog::query()->create($payload));
     }
 
     /**
@@ -169,6 +167,7 @@ class SystemLogService extends BaseService
     public function recentForUser(int $userId, int $limit = 25): Collection
     {
         return SystemLog::query()
+            ->forEveryone()
             ->where('actor_type', User::class)
             ->where('actor_id', $userId)
             ->orderByDesc('created_at')

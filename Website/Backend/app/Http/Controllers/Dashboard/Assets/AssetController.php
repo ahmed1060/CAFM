@@ -24,6 +24,7 @@ use App\Services\AssetMediaService;
 use App\Services\AssetService;
 use App\Services\MediaService;
 use App\Services\QueuedImportService;
+use App\Support\ApiTime;
 use App\Support\AssetCategoryHierarchy;
 use App\Support\QueuedListExport;
 use App\Support\TranslatableSearch;
@@ -442,29 +443,18 @@ class AssetController extends Controller implements WritesListExport
      *
      * Generated format:
      * - if site_code is provided: SITECODE-YEAR-SEQ (e.g. ICA-2026-001)
-     * - if site_code is missing: CURRENT-SITE-NAME-YEAR-SEQ, auto-generated for 100 rows
+     * - if site_code is missing: SITE-NAME-YEAR-SEQ, auto-generated for 100 rows
      */
     public function downloadTemplate(Request $request): BinaryFileResponse
     {
-        $user = $request->user();
-
-        // Prefer current_site_id (project convention). Fallback to membership-based currentSite.
-        $currentSite = null;
-        if ($user?->current_site_id) {
-            $currentSite = Site::find($user->current_site_id);
-        } elseif ($user) {
-            $currentSite = $user->currentSite()->first();
-        }
-
-        $currentSiteName = $currentSite?->getTranslation('name', 'en', false)
-            ?? $currentSite?->getTranslation('name', 'ar', false)
-            ?? null;
+        $siteId = $this->siteIdForImport($request);
+        $siteName = Site::query()->findOrFail($siteId)->getTranslations('name');
 
         $options = [
             'site_code' => $request->query('site_code'),
-            'site_name' => $currentSiteName,
+            'site_name' => $siteName['en'] ?? $siteName['ar'] ?? null,
             'quantity' => $request->query('quantity') !== null ? (int) $request->query('quantity') : null,
-            'site_id' => $this->siteIdForTemplate($request),
+            'site_id' => $siteId,
         ];
 
         $path = $this->assetTemplateExport->build($options);
@@ -483,9 +473,7 @@ class AssetController extends Controller implements WritesListExport
     {
         $user = $request->user();
 
-        $siteId = $this->resolveAuthorizedSiteId($request->validated('site_id'));
-
-        $options = array_filter(['site_id' => $siteId]);
+        $options = ['site_id' => $this->siteIdForImport($request)];
 
         $batch = $this->queuedImportService->queue(
             $request->file('file'),
@@ -636,7 +624,7 @@ class AssetController extends Controller implements WritesListExport
             $assetInfo = [
                 'id' => $asset->id,
                 'asset_id' => $asset->serial_number,
-                'type' => $leafCategory ? ($leafCategory->getTranslation('name', 'en', false) ?? $leafCategory->getTranslation('name', 'ar', false)) : null,
+                'type' => $leafCategory?->name,
                 'location' => $asset->location_details,
                 'status' => $asset->status,
                 'status_label' => AssetStatusEnum::labels()[$asset->status] ?? null,
@@ -667,7 +655,7 @@ class AssetController extends Controller implements WritesListExport
             $lastMaintenance = null;
             if ($lastDate) {
                 $lastMaintenance = [
-                    'date' => $lastDate->format('F j, Y'),
+                    'date' => ApiTime::day($lastDate),
                     'date_raw' => $lastDate->toDateString(),
                     'description' => $lastPpmWo
                         ? ($lastPpmWo->ppmPlan?->name ?? $lastPpmWo->description ?? null)
@@ -678,7 +666,7 @@ class AssetController extends Controller implements WritesListExport
             $nextMaintenance = null;
             if ($nextDate) {
                 $nextMaintenance = [
-                    'date' => $nextDate->format('F j, Y'),
+                    'date' => ApiTime::day($nextDate),
                     'date_raw' => $nextDate->toDateString(),
                     'description' => $nextPpmWo
                         ? ($nextPpmWo->ppmPlan?->name ?? $nextPpmWo->description ?? 'Scheduled PPM service')
@@ -707,7 +695,7 @@ class AssetController extends Controller implements WritesListExport
                 default => 'No open work order on this asset.',
             };
 
-            return $this->responseData([
+            return $this->responseWithData([
                 'success' => true,
                 'near' => $result['near'],
                 'message' => $message,
@@ -718,7 +706,7 @@ class AssetController extends Controller implements WritesListExport
                 ],
                 'open_work_order' => $openWoPayload,
                 'has_open_work_order' => $hasOpenWorkOrder,
-            ], 200);
+            ]);
         } catch (ValidationException $e) {
             $msg = $e->getMessage();
             $errors = $e->errors();
@@ -741,15 +729,7 @@ class AssetController extends Controller implements WritesListExport
                 'errors' => $errors,
             ]);
 
-            return $this->responseData([
-                'success' => false,
-                'near' => false,
-                'message' => $msg,
-                'asset_info' => null,
-                'maintenance_schedule' => null,
-                'open_work_order' => null,
-                'has_open_work_order' => false,
-            ], 200);
+            return $this->scanRefused($msg, 422);
         } catch (AuthorizationException $e) {
             Log::warning('Asset QR scan authorization failed.', [
                 'user_id' => request()->user()?->id,
@@ -760,15 +740,7 @@ class AssetController extends Controller implements WritesListExport
                 'message' => $e->getMessage(),
             ]);
 
-            return $this->responseData([
-                'success' => false,
-                'near' => false,
-                'message' => 'You are not authorized to access this asset.',
-                'asset_info' => null,
-                'maintenance_schedule' => null,
-                'open_work_order' => null,
-                'has_open_work_order' => false,
-            ], 200);
+            return $this->scanRefused('You are not authorized to access this asset.', 403);
         } catch (HttpException $e) {
             Log::warning('Asset QR scan HTTP exception.', [
                 'user_id' => request()->user()?->id,
@@ -780,15 +752,7 @@ class AssetController extends Controller implements WritesListExport
                 'message' => $e->getMessage(),
             ]);
 
-            return $this->responseData([
-                'success' => false,
-                'near' => false,
-                'message' => $e->getMessage() !== '' ? $e->getMessage() : 'Request not allowed',
-                'asset_info' => null,
-                'maintenance_schedule' => null,
-                'open_work_order' => null,
-                'has_open_work_order' => false,
-            ], 200);
+            return $this->scanRefused($e->getMessage() !== '' ? $e->getMessage() : 'Request not allowed', $e->getStatusCode());
         } catch (\Throwable $e) {
             Log::error('Asset QR scan failed unexpectedly.', [
                 'user_id' => request()->user()?->id,
@@ -799,18 +763,28 @@ class AssetController extends Controller implements WritesListExport
                 'message' => $e->getMessage(),
             ]);
 
-            return $this->responseData([
-                'success' => false,
-                'near' => false,
-                'message' => app()->hasDebugModeEnabled()
+            return $this->scanRefused(app()->hasDebugModeEnabled()
                     ? ('QR scan failed: ' . ($e->getMessage() !== '' ? $e->getMessage() : $e::class))
-                    : 'QR scan failed. Please try again or contact support.',
-                'asset_info' => null,
-                'maintenance_schedule' => null,
-                'open_work_order' => null,
-                'has_open_work_order' => false,
-            ], 200);
+                    : 'QR scan failed. Please try again or contact support.', 500);
         }
+    }
+
+    /** A scan that failed. App builds before the version header read a 200 with success: false. */
+    private function scanRefused(string $message, int $status): JsonResponse
+    {
+        if (ApiTime::standard()) {
+            return $this->showMessage($message, $status);
+        }
+
+        return $this->responseData([
+            'success' => false,
+            'near' => false,
+            'message' => $message,
+            'asset_info' => null,
+            'maintenance_schedule' => null,
+            'open_work_order' => null,
+            'has_open_work_order' => false,
+        ]);
     }
 
     /**

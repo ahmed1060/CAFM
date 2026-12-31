@@ -46,9 +46,9 @@ class WorkPermitTaskController extends Controller
     /**
      * Download Excel template for work permit tasks import.
      */
-    public function downloadTemplate(): BinaryFileResponse
+    public function downloadTemplate(Request $request): BinaryFileResponse
     {
-        $path = $this->workPermitTaskTemplateExport->build(request()->user()->getAllowedSiteIds());
+        $path = $this->workPermitTaskTemplateExport->build($this->siteIdForImport($request));
         $filename = 'work_permit_tasks_template_' . date('Y-m-d') . '.xlsx';
 
         return response()->download($path, $filename, [
@@ -64,7 +64,7 @@ class WorkPermitTaskController extends Controller
         $batch = $this->queuedImportService->queue(
             $request->file('file'),
             ImportBatchType::WORK_PERMIT_TASKS,
-            [],
+            ['site_id' => $this->siteIdForImport($request)],
             (int) $request->user()->id
         );
 

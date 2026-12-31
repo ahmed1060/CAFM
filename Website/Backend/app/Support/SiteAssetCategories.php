@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\AssetCategory;
 use App\Models\Site;
+use App\Support\Audit\AuditTrail;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -68,7 +69,7 @@ final class SiteAssetCategories
     {
         $wanted = self::withParents($categoryIds);
 
-        DB::transaction(function () use ($siteId, $wanted): void {
+        $change = function () use ($siteId, $wanted): void {
             DB::table(self::TABLE)->where('site_id', $siteId)->whereNotIn('asset_category_id', $wanted)->delete();
             if ($wanted !== []) {
                 self::insert(DB::table('asset_categories')
@@ -76,7 +77,14 @@ final class SiteAssetCategories
                     ->whereIn('asset_categories.id', $wanted)
                     ->where('sites.id', $siteId));
             }
-        });
+        };
+
+        app(AuditTrail::class)->links(
+            Site::withoutGlobalScopes()->findOrFail($siteId),
+            'asset_categories',
+            fn () => DB::table(self::TABLE)->where('site_id', $siteId)->pluck('asset_category_id')->map(fn ($id) => (int) $id)->all(),
+            $change,
+        );
     }
 
     /**

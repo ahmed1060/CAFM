@@ -49,7 +49,6 @@ class WorkOrderTransitionsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['system_logs.sync' => true]);
         $this->seed(RolePermissionSeeder::class);
 
         $company = Company::query()->create(['name' => 'Hemaiah', 'type' => CompanyTypeEnum::CORPORATION]);

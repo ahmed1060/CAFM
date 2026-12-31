@@ -51,6 +51,17 @@ export function useUnlockSignIn(id: string | number) {
   return useMutation({ mutationFn: () => usersApi.unlockSignIn(id) });
 }
 
+export function useSaveExtraPermissions(id: string | number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ names, reason }: { names: string[]; reason: string }) => usersApi.saveExtraPermissions(id, names, reason),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["user-permissions", String(id)] });
+      queryClient.invalidateQueries({ queryKey: ["activity-log"] });
+    },
+  });
+}
+
 export function useDeleteUser() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use App\Models\Scopes\HideArchivedSites;
 use App\Support\MaintenanceDepartment;
 use App\Traits\OnlyNewAtOpenSites;
@@ -17,6 +18,7 @@ use Spatie\Translatable\HasTranslations;
 
 class PpmPlan extends Model
 {
+    use Audited;
     use HasFactory;
     use OnlyNewAtOpenSites;
     use HasTranslations;

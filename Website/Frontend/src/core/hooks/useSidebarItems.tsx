@@ -11,6 +11,7 @@ import {
   LuUsers,
   LuSettings,
   LuBuilding2,
+  LuHistory,
   LuKeyRound,
 } from "react-icons/lu";
 import type { NavItem } from "../components/layout/Sidebar/Sidebar";
@@ -94,6 +95,13 @@ export default function useSidebarItems() {
         label: t("roles"),
         icon: <LuKeyRound />,
         permission: "roles.view_permissions",
+      },
+      {
+        id: "activity-log",
+        path: "activity-log",
+        label: t("activity_log"),
+        icon: <LuHistory />,
+        permission: "view system logs",
       },
       {
         id: "settings",

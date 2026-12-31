@@ -60,7 +60,9 @@ class AssetTemplateImport
 
         for ($row = $fromRow; $row <= $toRow; $row++) {
             $rowData = $this->readRow($sheet, $row);
-            if ($this->isEmptyRow($rowData)) {
+            // The template fills in serial numbers (SITE-2026-001): a row with one of those and nothing else is unused.
+            if ($this->isEmptyRow($rowData)
+                || ($this->isEmptyRow(array_slice($rowData, 1)) && preg_match('/^[A-Z0-9-]+-\d{4}-\d{3,}$/', $this->trimCell($rowData[0])) === 1)) {
                 continue;
             }
             if ($this->rowAlreadyImported($options, $row, Asset::class, $created)) {

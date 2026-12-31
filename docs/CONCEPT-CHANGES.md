@@ -104,6 +104,12 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-44](#cc-44) | Who may use the mobile app, and its tabs | 30 Dec 2026 | 🟢 |
 | [CC-45](#cc-45) | Where a user may work: web, mobile or both | 30 Dec 2026 | 🟢 |
 | [CC-46](#cc-46) | One list of spare parts on a work order | 30 Dec 2026 | 🟢 |
+| [CC-47](#cc-47) | Nobody deletes their own account from the app | 31 Dec 2026 | 🟢 |
+| [CC-48](#cc-48) | Every change leaves a line, and the super admin reads them on a screen | 31 Dec 2026 | 🟡 |
+| [CC-49](#cc-49) | Only the super admin deletes a corrective request, with a reason | 31 Dec 2026 | 🟢 |
+| [CC-50](#cc-50) | One person can have more than their role | 31 Dec 2026 | 🟡 |
+| [CC-51](#cc-51) | An import is for one site, chosen first | 31 Dec 2026 | 🟡 |
+| [CC-52](#cc-52) | The app says its version, and an old one can be asked to update | 31 Dec 2026 | 🟡 |
 
 ---
 
@@ -1067,10 +1073,143 @@ Every existing user keeps both. A new **technician** or **client** starts with t
 - **A closed work order's parts can no longer change** through the steps.
 - **"With spare parts"** on the PPM list, its export and the asset's history count every part that is not rejected or cancelled. The export says the status.
 
-The part is written in words, with an optional number. Picking it from a list comes with row 19. The app has no page for parts yet.
+The part is written in words, with an optional number. Picking it from a list is in Industrial only (row 19, P19). The app has no page for parts yet.
 
 **Data.** A new table `work_order_parts` (`2026_12_13_110000`), the rows of the two old tables copied into it once (`_110100`), and the permission (`_110200`). The old tables stay as they were and are no longer written to. The old addresses (`work-orders/{id}/spare-parts`, `spare-parts/{id}`, `corrective-work-orders/{id}/spare-parts-requests`) answer as before from the new table.
 
 **Going back.** Roll the three migrations back with the code. The old rows are still in their tables; parts added since are not in them and are lost.
 
 **Where.** `App\Services\Industrial\WorkOrderPartService` (every rule; the name is the one it has on `facility-industrial`), `WorkOrderPartController`, `WorkOrderPartResource` (`can`: the buttons), `WorkOrderPartStatusEnum`; the web `dashboard/workOrderParts`. Tests: `WorkOrderPartsTest`, `WorkOrderPartsPanel.test.tsx`.
+
+<a id="cc-47"></a>
+## CC-47 · Nobody deletes their own account from the app
+
+**Changed** 31 Dec 2026 (A2 in `docs/WORK-SPLIT.md`, asked for by Arafa on 28 Dec). 🟢
+
+**Before.** Every profile page in the app had a "Delete account" button. Two presses removed the account, with the work still assigned to it.
+
+**Now.** The button is gone, and the server refuses the request from everyone (403, with the reason in the user's language), because apps installed earlier still show the button. An account is deleted from the Users page only, by whoever has that permission.
+
+**Check it.** On an older app, press "Delete account": the message says to ask the administrator, and the user stays signed in. `DeleteAccountRefusedTest`.
+
+<a id="cc-48"></a>
+## CC-48 · Every change leaves a line, and the super admin reads them on a screen
+
+**Changed** 31 Dec 2026 (step 5.3, decisions P8 and A1 to A6; `docs/v2/AUDIT-LOG.md`). 🟡
+
+**Before.** Work orders, assets and the archiving of a site left lines in `system_logs`. Everything else left nothing: users, roles and their permissions, clients, departments, categories, places, PPM plans, checklists, SLA, incidents, work permits, and signing in. A background job wrote the lines after the change, so a line could be lost. No screen showed them, and whoever was given `view system logs` could read the lines of every client.
+
+**Now.**
+
+- **Every change leaves a line** with who, when, from where, and the values before and after. Signing in, a wrong password, a lock, signing out and a password change leave one too, and so does every export.
+- **The line is saved with the change.** Neither can exist without the other, and no line can be changed or deleted by the system.
+- **"Activity log"** in the web menu, for the super admin only. `view system logs` is no longer offered on the Roles screen, and holding it is not enough.
+- **Notifications** stay stored and are hidden unless asked for.
+- **"Change history"** on the page of an asset, a PPM plan, a user, a site and a role shows that record's last five lines, for the super admin.
+- **Three things alert the other super admins at once:** the permissions of a role changed, someone was made super admin or admin, an account was locked after wrong passwords.
+- **Lines older than a year** move to a file that nothing deletes, on the first of each month. A line leaves the table only after its file was written and read back, and the move leaves a line.
+- **The "Recent activity" cards** no longer show notifications, sign-ins or changes to accounts.
+
+**Flow.** A record is saved → its `Audited` trait compares the values → one line in the same transaction → the screen turns numbers into names ("Status: Active → Suspended").
+
+**Data.** Nothing is moved and no table changes. The log starts on the day this is released: earlier changes were never recorded.
+
+**Going back.** Revert the commit. The lines already written stay and do no harm. Lines moved to files stay in the files.
+
+**Where.** `App\Models\Concerns\Audited`, `App\Support\Audit\*`, `SystemLogService`, `SystemLogController`; the web `dashboard/activityLog`. Tests: `AuditTrailTest`, `AuditCoverageTest`, `ChecksAuditLog`.
+
+<a id="cc-49"></a>
+## CC-49 · Only the super admin deletes a corrective request, with a reason
+
+**Changed** 31 Dec 2026 (A9 in `docs/WORK-SPLIT.md`, asked for by Arafa, decided by Moez on 28 Dec). 🟢
+
+**Before.** The server deleted a request for any role that held `corrective_requests.delete`, without asking why, and no page had the button.
+
+**Now.**
+
+- **A "Delete" button** on the page of a corrective request, for the super admin only. The server refuses everyone else, whatever their role was given, and the Roles screen no longer offers the permission.
+- **For trial and duplicate requests.** Real work is closed, not deleted, or the reports and the time figures change.
+- **A reason is asked for.** The activity log keeps who, when and why.
+- **The request leaves the lists and the reports** and stays in the database, so it can be brought back by a developer.
+- **Refused** while spare parts issued on it have not been returned. A part fitted without being issued doesn't stop it.
+
+PPM work orders are not part of this.
+
+**Data.** Nothing changes. Roles keep the permission; it does nothing.
+
+**Going back.** Revert the commit.
+
+**Where.** `CorrectiveWorkOrderController::destroy`, `DeleteCorrectiveWorkOrderRequest`, `CorrectiveWorkOrderService::remove`; the web `DeleteRequest.tsx`. Tests: `DeleteCorrectiveRequestTest`, `DeleteRequest.test.tsx`.
+
+<a id="cc-50"></a>
+## CC-50 · One person can have more than their role
+
+**Changed** 31 Dec 2026 (step 5.4, M7 in `docs/WORK-SPLIT.md`, decided by Moez on 26 Dec). 🟡
+
+**Before.** What a person may do came from their role alone. To let one supervisor delete PPM work orders, every supervisor had to be able to.
+
+**Now.**
+
+- **"Extra permissions"** on a user's page opens the same list as the Roles screen. What the role gives is ticked and can't be changed there; anything else can be added for this person alone.
+- **It only adds.** To take something away, change the role.
+- **The super admin alone** sees it and saves it, with a reason. The server refuses everyone else. A super admin's own page has no button: they have everything.
+- **It works on the web and in the app**, on every site the person has. The app picks it up the next time it is opened.
+- **It goes when the role changes.** Saving a user without changing the role keeps it.
+- **The activity log keeps** who gave what to whom, and why. On the web it now writes permissions by their names, here and for roles.
+- **An extra can open the app** for someone whose role doesn't, so it counts when their web and mobile boxes are saved (IC-23), and it can't be taken away while it is their only way in.
+
+**What stays by role.** Which records a person sees (a client's own requests, a supervisor's departments), whom they may manage, and which home page and tabs the app opens. An extra adds actions; it doesn't turn one role into another.
+
+**Data.** Nothing changes. The table was there and empty.
+
+**Going back.** Revert the commit. Extras already given would stay in `model_has_permissions` and keep working: empty it as well.
+
+**Where.** `UserPermissionsController`, `App\Support\ExtraPermissions`, `GET` and `PUT /users/{user}/permissions`; the web `ExtraPermissionsPage.tsx`. Tests: `ExtraPermissionsTest`, `ExtraPermissionsPage.test.tsx`.
+
+<a id="cc-51"></a>
+## CC-51 · An import is for one site, chosen first
+
+**Changed** 31 Dec 2026 (A8 in `docs/WORK-SPLIT.md`, asked for by Arafa on 28 Dec). 🟡
+
+**Before.** The templates differed: some listed every site the user has, some the site they work on, some no site at all. Nothing on a filled file said which site it was for, so it could be imported into another one.
+
+**Now.**
+
+- **The site comes first** in every import window: assets, PPM plans, checklists, their tasks, work permits and incidents. The template can't be downloaded before it is chosen. Buildings, floors and units already take the site of the page they are on.
+- **The template holds that site's lists only.** The PPM plan template also got a list of the site's departments.
+- **A file made for another site is refused** before anything is imported, and the message says which site it was made for. If the person may not see that site, its name is left out.
+- **Tasks** are taken only for a checklist offered at the chosen site, or a work permit of it. A checklist shared by two sites is fine for either.
+- **Asset numbers** in the template start after the last one given at the site; before, a second file repeated the first one's. A row with only its ready-made number is skipped, not reported as an error.
+- The "required fields" in the windows now match what the server asks for.
+
+**What stays.** Importing sites themselves. A file filled before this change still works: it has no site on it, so its rows are checked against the chosen site.
+
+**Data.** Nothing changes.
+
+**Going back.** Revert the commit. Files made since then keep an extra sheet at the end, which the old import ignores.
+
+**Where.** `App\Support\TemplateSite` (the last sheet's name, `Site <id>`), `HandlesSiteScoping::siteIdForImport`, `QueuedImportService`; the web `useImportSite` and `ImportSiteField.tsx`. Tests: `OneSiteImportTest`, `ImportForOneSite.test.tsx`.
+
+<a id="cc-52"></a>
+## CC-52 · The app says its version, and an old one can be asked to update
+
+**Changed** 31 Dec 2026 (A7 in `docs/WORK-SPLIT.md`; steps C and E of `docs/v2/API-STANDARDS.md`, decision D22). 🟡
+
+**Before.** The server could not tell an old app from a new one. A failed QR scan was answered as a success with a message in it, and its dates came in English words.
+
+**Now.**
+
+- **The app sends its version** with every call (`X-App-Version`).
+- **The server can name the oldest app it accepts**: `LOWEST_APP_VERSION` in its `.env`. An older app, or one that sends no version, gets one screen, "Please update the app", in Arabic or English, with "Try again". Work saved on the phone while offline stays and is sent by the new version.
+- **It is empty for now, so every app is accepted** and nobody sees that screen.
+- **A new app gets the standard replies**: values under `data`, times with their zone, and a failed scan answered as a real error with its reason in the user's language. The screens write dates and an asset's type and status in that language too.
+
+**What stays.** Apps already installed get exactly the replies they always got.
+
+**Data.** Nothing changes.
+
+**Going back.** Revert the commit. To stop asking for an update at once, empty `LOWEST_APP_VERSION`.
+
+**Left.** Step F: when everyone has a new app, set the lowest version, then remove the old fields.
+
+**Where.** `App\Support\MobileClient`, `App\Support\ApiTime`, `EnsureAppVersion`, `AssetController::scanQr`; in the app `app_update.dart`, `api_reply.dart`, `update_required_page.dart`. Tests: `AppVersionTest`, `app_update_test.dart`.

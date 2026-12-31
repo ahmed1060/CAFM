@@ -114,6 +114,8 @@
     "min": "min"
   },
   "import": {
+    "site": "Site",
+    "site_placeholder": "Choose the site this file is for",
     "success_title": "Import Started",
     "success_description": "We will notify you after importing.",
     "title": "Import",

@@ -1,3 +1,4 @@
+import RecordHistory from "@/dashboard/activityLog/components/RecordHistory";
 import PageHeader from "@/core/components/layout/pages/PageHeader";
 import {
   Badge,
@@ -103,6 +104,7 @@ export default function AssetDetails() {
             />
             <AssetImagesSection asset={asset!} />
             <RecentMaintenanceHistory history={asset?.maintenance_log || []} />
+            <RecordHistory record="Asset" id={id} />
           </VStack>
         </GridItem>
         <GridItem>

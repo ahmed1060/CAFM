@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\SiteStatusEnum;
+use App\Enums\SystemLogAction;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Http\Middleware\ValidateLicenseKey;
@@ -11,6 +12,8 @@ use App\Mail\ForgotPasswordResetLinkMail;
 use App\Models\Site;
 use App\Models\User;
 use App\Repositories\UserRepository;
+use App\Support\Audit\AuditSource;
+use App\Support\Audit\AuditTrail;
 use App\Support\PlatformAccess;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -28,8 +31,25 @@ class AuthService extends BaseService
         private TwoFactorAuthentication $twoFactor,
         private AuthAttemptLimiter $attempts,
         private PasswordSetupLink $passwordSetupLink,
+        private AuditTrail $audit,
     ) {
         parent::__construct($userRepository);
+    }
+
+    /**
+     * Signs a person in and leaves a line in the audit log, whether it worked or not.
+     */
+    public function login(string $email, string $password, bool $remember = false, string $client = ''): array
+    {
+        $result = $this->attemptLogin($email, $password, $remember, $client);
+
+        if ($result['token'] === null) {
+            $this->audit->write(SystemLogAction::SIGN_IN_FAILED, $result['user'], metadata: ['reason' => $result['login_reason'], 'client' => $client ?: null], actorId: $result['user']->id);
+        } elseif (! $result['two_factor_required']) {
+            $this->audit->write(SystemLogAction::SIGNED_IN, $result['user'], metadata: ['client' => $client ?: null], actorId: $result['user']->id);
+        }
+
+        return $result;
     }
 
     /**
@@ -40,7 +60,7 @@ class AuthService extends BaseService
      * @return array
      * @throws ValidationException
      */
-    public function login(string $email, string $password, bool $remember = false, string $client = ''): array
+    private function attemptLogin(string $email, string $password, bool $remember = false, string $client = ''): array
     {
         $this->attempts->ensureLoginAllowed($email);
 
@@ -49,7 +69,13 @@ class AuthService extends BaseService
         $user = $user?->is_system ? null : $user; // P1-26: the System account can never sign in or reset
 
         if (! $user || ! Hash::check($password, $user->password)) {
-            $this->attempts->loginFailed($email);
+            $locked = $this->attempts->loginFailed($email);
+            // No account: only the email that was typed. An account: the line is on its page.
+            $typed = ['email' => $email, 'client' => $client ?: null];
+            $this->audit->write(SystemLogAction::SIGN_IN_FAILED, $user, metadata: ['reason' => 'wrong_password', ...$typed]);
+            if ($locked) {
+                $this->audit->write(SystemLogAction::SIGN_IN_LOCKED, $user, metadata: $typed);
+            }
 
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
@@ -143,6 +169,7 @@ class AuthService extends BaseService
             return;
         }
 
+        $this->audit->write(SystemLogAction::PASSWORD_RESET_REQUESTED, $user);
         $code = (string) random_int(100000, 999999);
 
         $user->forceFill([
@@ -171,6 +198,7 @@ class AuthService extends BaseService
             return;
         }
 
+        $this->audit->write(SystemLogAction::PASSWORD_RESET_REQUESTED, $user);
         $resetUrl = $this->passwordSetupLink->issue($user, 15);
 
         Mail::to($user->email)->queue(new ForgotPasswordResetLinkMail($user, $resetUrl));
@@ -238,11 +266,12 @@ class AuthService extends BaseService
             return false;
         }
 
-        $user->forceFill([
+        // They proved who they are with the link, so the change is theirs.
+        AuditSource::as((int) $user->id, fn () => $user->forceFill([
             'password' => $newPassword,
             'password_reset_token' => null,
             'password_reset_token_expires_at' => null,
-        ])->save();
+        ])->save());
 
         return true;
     }
@@ -260,20 +289,11 @@ class AuthService extends BaseService
         if ($token) {
             $token->delete();
         }
+        $this->audit->write(SystemLogAction::SIGNED_OUT, $user, actorId: $user->id);
 
         // API-18: the signed-out device stops receiving this user's pushes.
         if ($deviceToken !== null && $deviceToken !== '') {
             app(DeviceTokenService::class)->removeToken($user, $deviceToken);
         }
-    }
-
-    /**
-     * Soft-delete the authenticated user and revoke all sessions.
-     */
-    public function deleteAccount(User $user): void
-    {
-        $user->tokens()->delete();
-        app(DeviceTokenService::class)->removeAllForUser($user);
-        $user->delete();
     }
 }

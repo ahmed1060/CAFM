@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\PpmHoldReasonEnum;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Events\NotificationEvent;
@@ -114,17 +115,33 @@ final class WorkOrderNotifier
         );
     }
 
+    /**
+     * The reason in brackets. A PPM's hold keeps its fixed reason in English, so the Arabic notice looks it up.
+     *
+     * @return array{en: string, ar: string}
+     */
+    private static function reasonIn(?string $reason): array
+    {
+        $reason = trim((string) $reason);
+        if ($reason === '') {
+            return ['en' => '', 'ar' => ''];
+        }
+        $fixed = array_search($reason, PpmHoldReasonEnum::labels(), true);
+
+        return ['en' => " ($reason)", 'ar' => ' (' . ($fixed === false ? $reason : PpmHoldReasonEnum::label($fixed)['ar']) . ')'];
+    }
+
     public static function onHold(WorkOrder $workOrder, ?string $reason = null, ?int $actorId = null): void
     {
-        $reasonText = $reason !== null && trim($reason) !== '' ? ' (' . trim($reason) . ')' : '';
+        $reasonText = self::reasonIn($reason);
 
         self::send(
             self::requesters($workOrder),
             $workOrder,
             ['en' => 'Your request is on hold', 'ar' => 'طلبك متوقف مؤقتًا'],
             [
-                'en' => 'Work order ' . $workOrder->wo_number . ' is on hold' . $reasonText . '.',
-                'ar' => 'أمر العمل ' . $workOrder->wo_number . ' متوقف مؤقتًا' . $reasonText . '.',
+                'en' => 'Work order ' . $workOrder->wo_number . ' is on hold' . $reasonText['en'] . '.',
+                'ar' => 'أمر العمل ' . $workOrder->wo_number . ' متوقف مؤقتًا' . $reasonText['ar'] . '.',
             ],
             $actorId,
         );
@@ -136,15 +153,15 @@ final class WorkOrderNotifier
      */
     public static function onHoldNeedsResume(WorkOrder $workOrder, ?string $reason = null, ?int $actorId = null): void
     {
-        $reasonText = $reason !== null && trim($reason) !== '' ? ' (' . trim($reason) . ')' : '';
+        $reasonText = self::reasonIn($reason);
 
         self::send(
             self::departmentSupervisors($workOrder),
             $workOrder,
             ['en' => 'Work is on hold', 'ar' => 'عمل متوقف مؤقتًا'],
             [
-                'en' => 'Work order ' . $workOrder->wo_number . ' is on hold' . $reasonText . '. Resume it when the work can go on.',
-                'ar' => 'أمر العمل ' . $workOrder->wo_number . ' متوقف مؤقتًا' . $reasonText . '. قم باستئنافه عندما يمكن متابعة العمل.',
+                'en' => 'Work order ' . $workOrder->wo_number . ' is on hold' . $reasonText['en'] . '. Resume it when the work can go on.',
+                'ar' => 'أمر العمل ' . $workOrder->wo_number . ' متوقف مؤقتًا' . $reasonText['ar'] . '. قم باستئنافه عندما يمكن متابعة العمل.',
             ],
             $actorId,
         );

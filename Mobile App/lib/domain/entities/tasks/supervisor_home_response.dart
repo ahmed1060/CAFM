@@ -1,3 +1,4 @@
+import 'package:tameer_client/core/utils/api_reply.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 import '../orders/order.dart';
@@ -28,7 +29,7 @@ class SupervisorHomeResponse {
   });
 
   factory SupervisorHomeResponse.fromJson(Map<String, dynamic> json) =>
-      _$SupervisorHomeResponseFromJson(json);
+      _$SupervisorHomeResponseFromJson(valuesOf(json));
 
   Map<String, dynamic> toJson() => _$SupervisorHomeResponseToJson(this);
 }

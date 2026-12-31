@@ -5,7 +5,9 @@ namespace App\Exports;
 use App\Enums\AssetCategoryLevelEnum;
 use App\Enums\AssetStatusEnum;
 use App\Enums\ServiceClassEnum;
+use App\Models\Asset;
 use App\Models\AssetCategory;
+use App\Support\TemplateSite;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
@@ -33,6 +35,7 @@ class AssetTemplateExport
         $this->buildCategoriesSheet($spreadsheet, $options['site_id'] ?? null);
         $this->buildOptionsSheet($spreadsheet);
 
+        TemplateSite::mark($spreadsheet, $options['site_id'] ?? null);
         $tempPath = storage_path('app/temp/assets_template_' . uniqid() . '.xlsx');
         if (! is_dir(dirname($tempPath))) {
             mkdir(dirname($tempPath), 0755, true);
@@ -121,10 +124,14 @@ class AssetTemplateExport
         $quantity = max(1, min($quantity, $maxRows));
 
         $year = date('Y');
+        // After the numbers already given, or a second file for the same site would repeat the first one's.
+        $start = "{$prefix}-{$year}-";
+        $last = Asset::query()->where('serial_number', 'like', $start . '%')->pluck('serial_number')
+            ->map(fn ($serial) => (int) substr((string) $serial, strlen($start)))->max() ?? 0;
 
         for ($i = 1; $i <= $quantity; $i++) {
             $row = self::DATA_ROW_START + $i - 1;
-            $serial = sprintf('%s-%s-%03d', $prefix, $year, $i);
+            $serial = $start . sprintf('%03d', $last + $i);
             $sheet->setCellValue('A' . $row, $serial);
         }
     }
@@ -253,7 +260,7 @@ class AssetTemplateExport
         $sheet->setCellValue('A' . $row, 'Category Level: 1=Category, 2=Sub Category, 3=Type (see Categories sheet).');
         $sheet->getStyle('A' . $row)->getFont()->setBold(true);
         $row++;
-        $sheet->setCellValue('A' . $row, 'Category: select the EN | AR label from the "Categories" sheet. Site: provide site_id in form data when uploading.');
+        $sheet->setCellValue('A' . $row, 'Category: select the EN | AR label from the "Categories" sheet. Site: the one named on the last sheet; choose the same site when uploading.');
         $sheet->getStyle('A' . $row)->getFont()->setBold(true);
         $row++;
         $sheet->setCellValue('A' . $row, 'Serial Number: when site_code and quantity are provided in request, serials are prefilled as SITECODE-YEAR-SEQ.');

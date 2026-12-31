@@ -200,6 +200,9 @@ class Asset extends Model
             'last_maintenance_date' => $this->last_maintenance_date?->toDateString(),
             'next_maintenance_date' => $this->next_maintenance_date?->toDateString(),
             'status' => $this->status,
+            'service_class' => $this->service_class,
+            'specifications' => $this->specifications,
+            'notes' => $this->notes,
         ];
     }
 }

@@ -82,6 +82,7 @@
     "Choose at least one site for this checklist.": "اختر موقعًا واحدًا على الأقل لقائمة المراجعة.",
     "This action is only for corrective work orders.": "هذا الإجراء للطلبات التصحيحية فقط.",
     "Work order must be assigned before it can be re-assigned.": "يجب تعيين أمر العمل قبل إعادة تعيينه.",
+    "Accounts are deleted from the Users page only. Please ask your administrator.": "تُحذف الحسابات من صفحة المستخدمين فقط. يُرجى الرجوع إلى مسؤول النظام.",
     "You are not assigned to this work order.": "أمر العمل هذا غير معيَّن لك.",
     "Work order is on hold. Clear on hold before scanning the asset.": "أمر العمل معلّق. يجب استئنافه قبل مسح الأصل.",
     "This work order is no longer active.": "أمر العمل هذا لم يعد نشطًا.",

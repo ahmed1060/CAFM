@@ -150,32 +150,34 @@ export default function Filters({
                 }}
               />
             </GridItem>
-            <GridItem>
-              {/* company filter */}
-              <BaseSelect
-                loading={isFetching}
-                variant="subtle"
-                size="sm"
-                value={companyId ? [String(companyId)] : [""]}
-                onValueChange={(event) => {
-                  const selectedValue = event.value[0];
-                  const nextCompanyId = selectedValue
-                    ? Number(selectedValue)
-                    : undefined;
-                  onChangeCompany(nextCompanyId);
-                  onChangeSite(undefined);
-                }}
-                placeholder={t("reports_analytics.filters.all_companies")}
-                options={[
-                  {
-                    label: t("reports_analytics.filters.all_companies"),
-                    value: "",
-                    icon: <Icon as={LuBuilding} size="xs" />,
-                  },
-                  ...(companiesOptions ?? []),
-                ]}
-              />
-            </GridItem>
+            {/* company filter: only the super admin is given companies to choose from */}
+            {companiesOptions.length > 0 && (
+              <GridItem>
+                <BaseSelect
+                  loading={isFetching}
+                  variant="subtle"
+                  size="sm"
+                  value={companyId ? [String(companyId)] : [""]}
+                  onValueChange={(event) => {
+                    const selectedValue = event.value[0];
+                    const nextCompanyId = selectedValue
+                      ? Number(selectedValue)
+                      : undefined;
+                    onChangeCompany(nextCompanyId);
+                    onChangeSite(undefined);
+                  }}
+                  placeholder={t("reports_analytics.filters.all_companies")}
+                  options={[
+                    {
+                      label: t("reports_analytics.filters.all_companies"),
+                      value: "",
+                      icon: <Icon as={LuBuilding} size="xs" />,
+                    },
+                    ...(companiesOptions ?? []),
+                  ]}
+                />
+              </GridItem>
+            )}
             {/* site filter */}
             <PermissionGuard permission="sites.view_list">
               <GridItem>

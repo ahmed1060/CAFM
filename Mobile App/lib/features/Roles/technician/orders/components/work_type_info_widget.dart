@@ -34,7 +34,9 @@ class WorkTypeInfoWidget extends StatelessWidget {
           const SizedBox(height: 16),
 
           _row(AppLocalizations.of(context)!.service_type, order.orderType?.getName(context)??''),
-          _row(AppLocalizations.of(context)!.asset_equipment, order.asset?.name?.getName(context)??''),
+          // A request may be about no asset at all.
+          if ((order.asset?.name?.getName(context) ?? '').isNotEmpty)
+            _row(AppLocalizations.of(context)!.asset_equipment, order.asset!.name!.getName(context)),
           _row(AppLocalizations.of(context)!.site, order.site?.name?.getName(context)??''),
           for (final (label, value) in [
             (AppLocalizations.of(context)!.location, order.subLocation),

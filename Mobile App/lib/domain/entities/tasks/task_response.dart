@@ -1,3 +1,4 @@
+import 'package:tameer_client/core/utils/api_reply.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:tameer_client/domain/entities/tasks/tasks_response.dart';
 import 'package:tameer_client/domain/entities/orders/order.dart' show WorkOrderDepartment, departmentsFromJson;
@@ -18,7 +19,7 @@ class TaskResponse {
   });
 
   factory TaskResponse.fromJson(Map<String, dynamic> json) =>
-      _$TaskResponseFromJson(json);
+      _$TaskResponseFromJson(valuesOf(json));
 
   Map<String, dynamic> toJson() => _$TaskResponseToJson(this);
 }

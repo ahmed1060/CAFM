@@ -9,6 +9,39 @@ class SystemLogAction
 {
     public const NOTIFICATION_CREATED = 'notification_created';
 
+    // Step 5.3: any record. What kind it is, is in subject_type.
+    public const RECORD_CREATED = 'created';
+
+    public const RECORD_UPDATED = 'updated';
+
+    public const RECORD_DELETED = 'deleted';
+
+    public const RECORD_RESTORED = 'restored';
+
+    public const LINKS_CHANGED = 'links_changed';
+
+    public const ROLE_PERMISSIONS_CHANGED = 'role_permissions_changed';
+
+    public const USER_PERMISSIONS_CHANGED = 'user_permissions_changed';
+
+    public const DATA_EXPORTED = 'data_exported';
+
+    public const LINES_ARCHIVED = 'lines_archived';
+
+    public const SIGNED_IN = 'signed_in';
+
+    public const SIGN_IN_FAILED = 'sign_in_failed';
+
+    public const SIGN_IN_LOCKED = 'sign_in_locked';
+
+    public const SIGNED_OUT = 'signed_out';
+
+    public const SESSION_ENDED = 'session_ended';
+
+    public const PASSWORD_CHANGED = 'password_changed';
+
+    public const PASSWORD_RESET_REQUESTED = 'password_reset_requested';
+
     public const ASSET_CREATED = 'asset_created';
 
     public const ASSET_UPDATED = 'asset_updated';
@@ -90,6 +123,10 @@ class SystemLogAction
 
     public const WORK_ORDER_PART_STATUS_CHANGED = 'work_order_part_status_changed';
 
+    public const WORK_ORDER_PART_EDITED = 'work_order_part_edited';
+
+    public const WORK_ORDER_PART_REMOVED = 'work_order_part_removed';
+
     public const WORK_ORDER_PHOTOS_ATTACHED = 'work_order_photos_attached';
 
     public const WORK_ORDER_TASKS_UPDATED = 'work_order_tasks_updated';
@@ -144,10 +181,35 @@ class SystemLogAction
             self::WORK_ORDER_SPARE_PARTS_DELIVERED,
             self::WORK_ORDER_PART_ADDED,
             self::WORK_ORDER_PART_STATUS_CHANGED,
+            self::WORK_ORDER_PART_EDITED,
+            self::WORK_ORDER_PART_REMOVED,
             self::WORK_ORDER_PHOTOS_ATTACHED,
             self::WORK_ORDER_TASKS_UPDATED,
             self::WORK_ORDER_TASK_COMPLETED,
             self::WORK_ORDER_TASK_UNCOMPLETED,
+        ];
+    }
+
+    /** @return list<string> */
+    public static function superAdminOnly(): array
+    {
+        return [
+            self::RECORD_CREATED,
+            self::RECORD_UPDATED,
+            self::RECORD_DELETED,
+            self::RECORD_RESTORED,
+            self::LINKS_CHANGED,
+            self::ROLE_PERMISSIONS_CHANGED,
+            self::DATA_EXPORTED,
+            self::LINES_ARCHIVED,
+            self::SIGNED_IN,
+            self::SIGN_IN_FAILED,
+            self::SIGN_IN_LOCKED,
+            self::SIGNED_OUT,
+            self::SESSION_ENDED,
+            self::PASSWORD_CHANGED,
+            self::PASSWORD_RESET_REQUESTED,
+            self::USER_SIGN_IN_UNLOCKED,
         ];
     }
 }

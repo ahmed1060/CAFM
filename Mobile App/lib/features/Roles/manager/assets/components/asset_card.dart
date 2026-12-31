@@ -1,3 +1,4 @@
+import 'package:tameer_client/core/utils/time_date_helpers.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -54,21 +55,23 @@ class AsssetCard extends StatelessWidget {
               asset.site?.name?.getName(context) ?? '',
               style: TextStyle(color: AppColors.textSecondary),
             ),
-            const Divider(),
-
-            Row(
-              children: [
-                Text(
-                  AppLocalizations.of(context)!.last_maintennace,
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  asset.lastMaintenanceDate ?? '',
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
-              ],
-            ),
+            // Typed by a person on this version, so an asset may have none.
+            if ((asset.lastMaintenanceDate ?? '').isNotEmpty) ...[
+              const Divider(),
+              Row(
+                children: [
+                  Text(
+                    AppLocalizations.of(context)!.last_maintennace,
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    TimeDateHelper.cardDate(asset.lastMaintenanceDate, AppLocalizations.of(context)!.localeName),
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

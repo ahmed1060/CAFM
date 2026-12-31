@@ -1,3 +1,4 @@
+import 'package:tameer_client/core/utils/api_reply.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 part 'manager_home_data.g.dart';
@@ -26,7 +27,7 @@ class ManagerHomeData {
   });
 
   factory ManagerHomeData.fromJson(Map<String, dynamic> json) =>
-      _$ManagerHomeDataFromJson(json);
+      _$ManagerHomeDataFromJson(valuesOf(json));
 
   Map<String, dynamic> toJson() => _$ManagerHomeDataToJson(this);
 }

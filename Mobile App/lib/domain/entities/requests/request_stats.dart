@@ -1,3 +1,4 @@
+import 'package:tameer_client/core/utils/api_reply.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:tameer_client/domain/entities/requests/request_order.dart';
 
@@ -34,7 +35,7 @@ class RequestStats {
   });
 
   factory RequestStats.fromJson(Map<String, dynamic> json) =>
-      _$RequestStatsFromJson(json);
+      _$RequestStatsFromJson(valuesOf(json));
 
   Map<String, dynamic> toJson() => _$RequestStatsToJson(this);
 }

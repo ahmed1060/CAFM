@@ -102,6 +102,8 @@
       "choose_site_first": "اختر الموقع أولاً: لكل موقع أقسامه.",
       "choose_company_first": "اختر الشركة أولاً.",
       "select_departments": "اختر الأقسام",
+      "select_all_departments": "اختيار كل الأقسام",
+      "clear_departments": "إزالة كل الأقسام",
       "company_error": "الشركة مطلوبة",
       "select_company": "اختر الشركة",
       "remove_selection": "إزالة الاختيار",
@@ -140,7 +142,8 @@
       "deactivate": "تعطيل",
       "edit_user": "تعديل المستخدم",
       "activate": "تفعيل",
-      "unlock_sign_in": "فتح تسجيل الدخول"
+      "unlock_sign_in": "فتح تسجيل الدخول",
+      "extra_permissions": "صلاحيات إضافية"
     },
     "unlock": {
       "title": "فتح تسجيل الدخول؟",

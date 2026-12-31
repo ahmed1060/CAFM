@@ -84,38 +84,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get password_error_msg => 'Password must be at least 8 characters';
 
   @override
-  String get forbidden_exception => 'Forbidden exception';
+  String get forbidden_exception => 'You don\'t have permission to do this.';
 
   @override
-  String get unknown_exception => 'unknown exception';
+  String get unknown_exception => 'Something went wrong. Please try again.';
 
   @override
-  String get no_found_exception => 'Not Founded!';
+  String get no_found_exception => 'Not found';
 
   @override
-  String get internal_server_error => 'internal server exception';
+  String get internal_server_error =>
+      'The server had a problem. Please try again.';
 
   @override
-  String get unauthorized_exception => 'Session is expired, please login again!';
+  String get unauthorized_exception =>
+      'Your session has ended. Please sign in again.';
 
   @override
-  String get limit_exception => 'Limit exception';
+  String get limit_exception =>
+      'Too many attempts. Wait a little, then try again.';
 
   @override
-  String get record_exception => 'Record Expired exception';
+  String get record_exception => 'This record has expired.';
 
   @override
-  String get not_found_exception => 'Not Found Exception exception';
+  String get not_found_exception => 'Not found';
 
   @override
   String get cant_reach_exception =>
       'No internet connection. Check it and try again.';
 
   @override
-  String get conflict_exception => 'Conflict exception';
+  String get conflict_exception =>
+      'Someone changed this before you. Refresh and try again.';
 
   @override
-  String get dialog_msg_some_thing_went_wrong => 'Something wrong happened!';
+  String get dialog_msg_some_thing_went_wrong => 'Something went wrong!';
 
   @override
   String get dialog_msg_sorry => 'Sorry';
@@ -124,7 +128,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get location_exception => 'Unable to reach your location';
 
   @override
-  String get location_permission_exception => 'Please, give permission to select your location';
+  String get location_permission_exception =>
+      'Please allow the app to use your location';
 
   @override
   String get button_ok => 'OK';
@@ -145,19 +150,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get home_logout_title => 'Sign out';
 
   @override
-  String get home_logout_confirm_msg => 'Are you sure you are Signed out?';
+  String get home_logout_confirm_msg => 'Do you want to sign out?';
 
   @override
   String get home_logout_confirm_slogo => 'Logout from app';
-
-  @override
-  String get lbl_delete_account => 'Delete account';
-
-  @override
-  String get delete_account_confirmation_message => 'Are you sure you want to permanently delete your account?';
-
-  @override
-  String get delete_account_permanently => 'Delete permanently';
 
   @override
   String get nav_home => 'Home';
@@ -304,7 +300,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get select_photo_message => 'Please select at least one photo';
 
   @override
-  String get request_created_message => 'Request is Created successfully';
+  String get request_created_message => 'Request created successfully';
 
   @override
   String get request_details => 'Request Details';
@@ -367,7 +363,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get should_select_role => 'You should select a role';
 
   @override
-  String get password_confirm_not_matched => 'Confirm password is not matched';
+  String get password_confirm_not_matched => 'The passwords do not match';
 
   @override
   String get select_site => 'Select Your Site';
@@ -657,7 +653,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get labor => 'Labor';
 
   @override
-  String get last_maintennace => 'Last Maintenance:';
+  String get last_maintennace => 'Last maintenance:';
 
   @override
   String get due_this_week => 'Due This Week';
@@ -1583,4 +1579,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noAssetsInCategory => 'No assets in this category';
+
+  @override
+  String get updateRequiredTitle => 'Please update the app';
+
+  @override
+  String get updateRequiredBody =>
+      'This version no longer works with the system. Install the latest version and carry on as usual. Work saved on this phone is kept.';
+
+  @override
+  String get updateRequiredRetry => 'Try again';
 }

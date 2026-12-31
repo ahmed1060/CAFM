@@ -1,3 +1,5 @@
+import 'package:tameer_client/core/utils/enum_catalog.dart';
+import 'package:tameer_client/core/utils/time_date_helpers.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 
@@ -84,7 +86,7 @@ class ScanResultPage extends StatelessWidget {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        assetInfo.statusLabel??'',
+                        enumLabelById(context, EnumGroup.assetStatus, assetInfo.status) ?? assetInfo.statusLabel ?? '',
                         style: TextStyle(
                             color: primaryGreen,
                             fontWeight: FontWeight.w600,
@@ -125,7 +127,7 @@ class ScanResultPage extends StatelessWidget {
                     iconColor: AppColors.secondary,
                     textColor: AppColors.secondary,
                     label: l10n.lastMaintenance,
-                    date: maintenanceSchedule?.lastMaintenance?.date??'',
+                    date: TimeDateHelper.cardDate(maintenanceSchedule?.lastMaintenance?.date, l10n.localeName),
                     note: maintenanceSchedule?.lastMaintenance?.description??'',
                   ),
 
@@ -138,7 +140,7 @@ class ScanResultPage extends StatelessWidget {
                     iconColor: primaryGreen,
                     textColor: primaryGreen,
                     label: l10n.nextMaintenance,
-                      date: maintenanceSchedule?.nextMaintenance?.date??'',
+                      date: TimeDateHelper.cardDate(maintenanceSchedule?.nextMaintenance?.date, l10n.localeName),
                       note: maintenanceSchedule?.nextMaintenance?.description??'',
                   ),
                 ],

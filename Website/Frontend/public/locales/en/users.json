@@ -102,6 +102,8 @@
       "choose_site_first": "Choose the site first: each site offers its own departments.",
       "choose_company_first": "Choose the company first.",
       "select_departments": "Select Departments",
+      "select_all_departments": "Select all departments",
+      "clear_departments": "Clear all departments",
       "company_error": "Company is required",
       "select_company": "Select Company",
       "remove_selection": "Remove selection",
@@ -140,7 +142,8 @@
       "deactivate": "Deactivate",
       "edit_user": "Edit User",
       "activate": "Activate",
-      "unlock_sign_in": "Unlock sign-in"
+      "unlock_sign_in": "Unlock sign-in",
+      "extra_permissions": "Extra permissions"
     },
     "unlock": {
       "title": "Unlock sign-in?",

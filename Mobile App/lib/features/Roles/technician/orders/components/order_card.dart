@@ -1,5 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:tameer_client/core/utils/time_date_helpers.dart';
+import 'package:tameer_client/l10n/app_localizations.dart';
 import 'package:tameer_client/core/routes/app_router.dart';
 import 'package:tameer_client/features/general_components/card_view.dart';
 import 'package:tameer_client/features/requests/components/status_widget.dart';
@@ -110,7 +112,10 @@ class OrderCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  order.createdAt ?? "",
+                  TimeDateHelper.cardTime(
+                    order.createdAt,
+                    AppLocalizations.of(context)!.localeName,
+                  ),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: AppColors.textSecondary,
                       ),

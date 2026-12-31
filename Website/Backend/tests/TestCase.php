@@ -4,9 +4,11 @@ namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use RuntimeException;
+use Tests\Concerns\ChecksAuditLog;
 
 abstract class TestCase extends BaseTestCase
 {
+    use ChecksAuditLog;
     use CreatesApplication;
 
     protected function refreshApplication(): void
@@ -26,5 +28,7 @@ abstract class TestCase extends BaseTestCase
         if (! str_ends_with((string) $selectedDatabase, '_test')) {
             throw new RuntimeException($message);
         }
+
+        $this->watchWrites();
     }
 }

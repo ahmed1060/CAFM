@@ -11,6 +11,7 @@ use App\Http\Controllers\Dashboard\OpenPpms\OpenPpmController;
 use App\Http\Requests\Dashboard\WorkOrders\AssignCorrectiveWorkOrderRequest;
 use App\Http\Requests\Dashboard\WorkOrders\CompleteCorrectiveWorkOrderRequest;
 use App\Http\Requests\Dashboard\WorkOrders\CompleteOpenPpmWorkOrderRequest;
+use App\Http\Requests\Dashboard\WorkOrders\DeleteCorrectiveWorkOrderRequest;
 use App\Http\Requests\Dashboard\WorkOrders\ReassignSameTechnicianRequest;
 use App\Http\Requests\Dashboard\WorkOrders\SetOnHoldCorrectiveWorkOrderRequest;
 use App\Http\Requests\Dashboard\WorkOrders\StoreCorrectiveWorkOrderRequest;
@@ -49,7 +50,6 @@ class CorrectiveWorkOrderController extends Controller
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_CREATE)->only(['store']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_VIEW_DETAILS)->only(['show']);
         $this->middleware('permission:'.PermissionEnum::CORRECTIVE_EDIT)->only(['update']);
-        $this->middleware('permission:'.PermissionEnum::CORRECTIVE_DELETE)->only(['destroy']);
         // P1-18 (D6): one assign and one execute permission for correctives and PPMs.
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_ASSIGN)->only(['assign', 'technicians', 'techniciansForWorkOrder']);
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['responding', 'start', 'complete', 'setOnHold', 'createSparePartsRequest']);
@@ -241,22 +241,20 @@ class CorrectiveWorkOrderController extends Controller
     }
 
     /**
-     * Remove the specified corrective work order.
+     * A9: a trial or duplicate request leaves the lists and the reports, and stays in the database.
+     * The super admin only, whatever a role was given (Moez, 28 Dec 2026).
      */
-    public function destroy(string $work_order): JsonResponse
+    public function destroy(DeleteCorrectiveWorkOrderRequest $request, string $work_order): JsonResponse
     {
         $workOrder = $this->correctiveWorkOrderService->findFirst(['id' => $work_order], null, true);
 
-        if (! $workOrder) {
+        if (! $workOrder || (int) $workOrder->work_order_type !== WorkOrderTypeEnum::CORRECTIVE) {
             return $this->showMessage('Corrective work order not found', 404);
         }
 
-        $this->authorizeSiteAccessFor($workOrder);
-        $this->authorizeDepartmentAccessFor($workOrder);
+        $this->correctiveWorkOrderService->remove($workOrder, $request->validated('reason'));
 
-        $this->correctiveWorkOrderService->delete($workOrder);
-
-        return $this->showMessage('Corrective work order deleted successfully');
+        return $this->showMessage(__('messages.corrective.deleted'));
     }
 
     /**

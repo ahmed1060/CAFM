@@ -54,21 +54,12 @@ class ChecklistController extends Controller
      */
     public function downloadTemplate(Request $request): BinaryFileResponse
     {
-        $siteId = $this->resolveSiteIdForTemplate($request);
-
-        $path = $this->checklistTemplateExport->build(array_filter([
-            'site_id' => $siteId,
-        ]));
+        $path = $this->checklistTemplateExport->build(['site_id' => $this->siteIdForImport($request)]);
         $filename = 'checklists_template_' . date('Y-m-d') . '.xlsx';
 
         return response()->download($path, $filename, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ])->deleteFileAfterSend(true);
-    }
-
-    private function resolveSiteIdForTemplate(Request $request): ?int
-    {
-        return $this->resolveAuthorizedSiteId($request->filled('site_id') ? $request->integer('site_id') : null);
     }
 
     /**
@@ -79,9 +70,7 @@ class ChecklistController extends Controller
     {
         $user = $request->user();
 
-        $siteId = $this->resolveAuthorizedSiteId($request->validated('site_id'));
-
-        $options = array_filter(['site_id' => $siteId]);
+        $options = ['site_id' => $this->siteIdForImport($request)];
 
         $batch = $this->queuedImportService->queue(
             $request->file('file'),

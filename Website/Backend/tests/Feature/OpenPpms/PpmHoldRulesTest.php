@@ -53,7 +53,6 @@ class PpmHoldRulesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['system_logs.sync' => true]);
         $this->seed(RolePermissionSeeder::class);
         Carbon::setTestNow(Carbon::parse('2026-12-24 10:00:00'));
 

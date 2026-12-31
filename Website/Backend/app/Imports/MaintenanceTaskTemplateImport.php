@@ -8,6 +8,7 @@ use App\Models\MaintenanceTask;
 use App\Services\ChecklistTaskGroupService;
 use App\Services\MaintenanceTaskService;
 use App\Support\ActiveExists;
+use App\Support\PpmPlanSiteLinks;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -60,7 +61,13 @@ class MaintenanceTaskTemplateImport
 
             $data = $this->mapRowToTaskData($rowData);
 
-            $validator = Validator::make($data, $this->validationRules($options['allowed_site_ids'] ?? null));
+            $validator = Validator::make($data, $this->validationRules(isset($options['site_id']) ? null : ($options['allowed_site_ids'] ?? null)));
+            if (isset($options['site_id'], $data['checklist_id'])
+                && PpmPlanSiteLinks::checklistsAtSite([$data['checklist_id']], (int) $options['site_id']) === []) {
+                $errors[] = ['row' => $row, 'message' => "Checklist {$data['checklist_id']} (column A) is not offered at this site."];
+
+                continue;
+            }
             if ($validator->fails()) {
                 $errors[] = [
                     'row' => $row,

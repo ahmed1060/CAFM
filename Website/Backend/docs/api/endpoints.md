@@ -14,7 +14,7 @@ Register, sign in, password reset, profile, sessions, and the current site.
 | POST | `/v1/auth/2fa/send` | Bearer | — | Send Two Factor Code |
 | POST | `/v1/auth/2fa/verify` | Bearer | — | Verify Two Factor Code |
 | POST | `/v1/auth/change-password` | Bearer | — | Change Password |
-| DELETE | `/v1/auth/delete-account` | Bearer | — | Soft-delete the authenticated user's account and revoke all sessions. |
+| DELETE | `/v1/auth/delete-account` | Bearer | — | Refused for everyone: an account is deleted from the Users page only. |
 | POST | `/v1/auth/device-tokens` | Bearer | — | Register or update a device token for the authenticated user. |
 | DELETE | `/v1/auth/device-tokens` | Bearer | — | Remove a device token for the authenticated user. |
 | POST | `/v1/auth/forgot-password` | Public | — | Step 1 — Send a 6-digit OTP to the given email for password reset. |

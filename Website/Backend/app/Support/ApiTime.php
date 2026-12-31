@@ -7,10 +7,10 @@ use Carbon\CarbonInterface;
 /**
  * A moment in time in an API reply (docs/v2/API-STANDARDS.md, decision D22).
  *
- * The standard is ISO 8601 with the offset: 2026-12-23T11:39:53+02:00. The web says who it is
- * (X-Client: web) and gets it. Everyone else gets what they always got, because the app builds
- * in the field show some of these texts as they arrive. When the lowest app version we accept
- * reads the standard, the old forms and the header check go away.
+ * The standard is ISO 8601 with the offset: 2026-12-23T11:39:53+02:00. The web (X-Client: web) and
+ * every app build that sends its version (X-App-Version) get it. The older builds get what they
+ * always got, because they show some of these texts as they arrive. When the lowest app version we
+ * accept is one that sends it, the old forms and this check go away (step F).
  */
 final class ApiTime
 {
@@ -39,8 +39,16 @@ final class ApiTime
         return self::standard() ? $time?->toIso8601String() : $time?->format('F j, Y');
     }
 
-    private static function standard(): bool
+    /** A day that was sent in English words, from an address that every client keeps reading as a day. */
+    public static function day(?CarbonInterface $day): ?string
     {
-        return strtolower(trim((string) request()->header(MobileClient::HEADER))) === self::WEB_CLIENT;
+        return self::standard() ? $day?->toDateString() : $day?->format('F j, Y');
+    }
+
+    /** Does this caller read the standard replies? */
+    public static function standard(): bool
+    {
+        return strtolower(trim((string) request()->header(MobileClient::HEADER))) === self::WEB_CLIENT
+            || MobileClient::version(request()) !== null;
     }
 }

@@ -87,16 +87,12 @@ trait HandlesSiteScoping
     }
 
     /**
-     * CC-27: the site an Excel template is for: site_id when sent, or the user's current site.
-     * Null lists every asset category.
+     * A8: the one site a template or an import file is for: site_id when sent, or the user's current site.
      */
-    protected function siteIdForTemplate(Request $request): ?int
+    protected function siteIdForImport(Request $request): int
     {
-        if (! $request->filled('site_id') && $request->user()?->current_site_id === null) {
-            return null;
-        }
-
-        return $this->resolveAuthorizedSiteId($request->filled('site_id') ? $request->integer('site_id') : null);
+        return $this->resolveAuthorizedSiteId($request->filled('site_id') ? $request->integer('site_id') : null)
+            ?? throw ValidationException::withMessages(['site_id' => 'Select a site.']);
     }
 
     protected function authorizeDestinationSite(array $data): void

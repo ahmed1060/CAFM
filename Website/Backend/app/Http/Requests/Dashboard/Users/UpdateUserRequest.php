@@ -110,6 +110,8 @@ class UpdateUserRequest extends FormRequest
                     $this->boolean('web_access', $target->web_access),
                     $this->boolean('mobile_access', $target->mobile_access),
                     $roleChanging ? (string) $this->input('role') : $target->getRoleNames()->first(),
+                    // A new role takes the person's extra permissions away.
+                    $roleChanging && ! $target->hasRole((string) $this->input('role')) ? [] : $target->getDirectPermissions()->pluck('name')->all(),
                 );
                 if ($platform !== null) {
                     $validator->errors()->add('web_access', $platform);

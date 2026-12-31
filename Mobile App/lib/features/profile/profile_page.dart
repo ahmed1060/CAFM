@@ -6,7 +6,6 @@ import 'package:tameer_client/core/routes/app_router.dart';
 import 'package:tameer_client/features/profile/components/item_widget.dart';
 import 'package:tameer_client/features/profile/components/logout_widget.dart';
 import 'package:tameer_client/features/profile/components/profile_header_widget.dart';
-import 'package:tameer_client/features/profile/delete_account_dialog.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
 import 'package:tameer_client/core/theme/app_colors.dart';
@@ -93,15 +92,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   title: AppLocalizations.of(context)!.lbl_change_language,
                   onTap: () {
                     _showLanguageDialog(context);
-                  },
-                ),
-                ItemWidget(
-                  icon: Icons.delete_forever_outlined,
-                  title: AppLocalizations.of(context)!.lbl_delete_account,
-                  onTap: () async {
-                    final ok = await confirmDeleteAccountDialog(context);
-                    if (!context.mounted || !ok) return;
-                    context.read<AuthBloc>().add(const DeleteAccountEvent());
                   },
                 ),
                 SizedBox(height: 24.h),

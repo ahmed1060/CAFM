@@ -1,3 +1,4 @@
+import 'package:tameer_client/core/utils/time_date_helpers.dart';
 import 'package:auto_route/annotations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -179,6 +180,12 @@ class TaskTypeCard extends StatelessWidget {
 
   const TaskTypeCard({super.key, required this.tasksByType});
 
+  /// The part of all the tasks that [count] is.
+  double _share(int? count) {
+    final all = (tasksByType.ppm ?? 0) + (tasksByType.corrective ?? 0);
+    return all == 0 ? 0 : (count ?? 0) / all;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -196,23 +203,16 @@ class TaskTypeCard extends StatelessWidget {
             const SizedBox(height: 20),
             TaskProgress(
               title: AppLocalizations.of(context)!.ppm,
-              value: '${tasksByType.ppm}',
-              percent: 0.8,
+              value: '${tasksByType.ppm ?? 0}',
+              percent: _share(tasksByType.ppm),
               color: AppColors.secondary,
             ),
             const SizedBox(height: 12),
             TaskProgress(
               title: AppLocalizations.of(context)!.corrective,
-              value: '${tasksByType.corrective}',
-              percent: 0.5,
+              value: '${tasksByType.corrective ?? 0}',
+              percent: _share(tasksByType.corrective),
               color: AppColors.warning,
-            ),
-            const SizedBox(height: 12),
-            TaskProgress(
-              title: AppLocalizations.of(context)!.emergency,
-              value: '0',
-              percent: 0.15,
-              color: AppColors.error,
             ),
           ],
         ),
@@ -284,7 +284,7 @@ class RecentCompletionCard extends StatelessWidget {
               (order) => CompletionItem(
                 title: order.assetName ?? '',
                 code: order.woNumber ?? '',
-                date: order.completedDate ?? '',
+                date: TimeDateHelper.cardDate(order.completedDate, AppLocalizations.of(context)!.localeName),
               ),
             ),
           ],

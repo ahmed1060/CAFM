@@ -138,6 +138,21 @@ class TimeDateHelper {
     }
   }
 
+  /// The time on a card, in the reader's language and short enough for one line. Words the
+  /// server wrote itself ("2 days ago") stay as they are.
+  static String cardTime(String? dateTime, String localeCode) {
+    final parsed = safeParseDate(dateTime, true);
+    if (parsed == null) return dateTime ?? "";
+    return DateFormat("d MMM yyyy, h:mm a", localeCode).format(parsed);
+  }
+
+  /// A day ("2026-12-30") the way people read it: "30 Dec 2026".
+  static String cardDate(String? date, String localeCode) {
+    final parsed = safeParseDate(date, true);
+    if (parsed == null) return date ?? "";
+    return DateFormat("d MMM yyyy", localeCode).format(parsed);
+  }
+
   static String getReadableTimeFromDateTime(
       String dateTime, String localeCode) {
     try {

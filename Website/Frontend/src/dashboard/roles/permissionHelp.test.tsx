@@ -14,6 +14,7 @@ vi.stubGlobal("ResizeObserver", class {
 const read = (tree: unknown, path: string) =>
   path.split(".").reduce<unknown>((at, key) => (at as Record<string, unknown> | undefined)?.[key], tree);
 
+vi.mock("@/dashboard/activityLog/components/RecordHistory", () => ({ default: () => null }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, options?: { defaultValue?: string; name?: string }) => {

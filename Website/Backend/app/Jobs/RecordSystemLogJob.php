@@ -10,6 +10,10 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Str;
 
+/**
+ * Since step 5.3 a line is written with its change, not by a job. This stays for the lines already
+ * waiting in the queue when that version is installed, and can go in the version after it.
+ */
 class RecordSystemLogJob implements ShouldQueue
 {
     use Dispatchable;

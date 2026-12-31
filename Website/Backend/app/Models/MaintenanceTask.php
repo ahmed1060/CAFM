@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,6 +13,7 @@ use Spatie\Translatable\HasTranslations;
 
 class MaintenanceTask extends Model
 {
+    use Audited;
     use HasFactory;
     use HasTranslations;
     use UseBaseQueryBuilder;

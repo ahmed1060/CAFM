@@ -1,3 +1,4 @@
+import 'package:tameer_client/core/utils/api_reply.dart';
 import 'package:flutter/material.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -23,7 +24,7 @@ class TasksResponse {
   });
 
   factory TasksResponse.fromJson(Map<String, dynamic> json) =>
-      _$TasksResponseFromJson(json);
+      _$TasksResponseFromJson(valuesOf(json));
 
   Map<String, dynamic> toJson() => _$TasksResponseToJson(this);
 }

@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'app' => [
+        'update_required' => 'هذا الإصدار من التطبيق لم يعد يعمل. يرجى تحديثه والمحاولة مرة أخرى.',
+    ],
+    'import' => [
+        'made_for_site' => 'هذا الملف خاص بموقع «:file_site» وليس «:site». اختر «:file_site» لاستيراده، أو نزّل نموذج «:site» واملأه.',
+        'made_for_another_site' => 'هذا الملف خاص بموقع آخر. نزّل نموذج «:site» واملأه.',
+    ],
     'site' => [
         'created_successfully' => 'تم إنشاء الموقع بنجاح',
         'updated_successfully' => 'تم تحديث الموقع بنجاح',
@@ -28,6 +35,8 @@ return [
     ],
     'user' => [
         'sign_in_unlocked' => 'يمكن للمستخدم تسجيل الدخول الآن',
+        'permissions_updated' => 'تم حفظ صلاحيات المستخدم.',
+        'super_admin_has_all' => 'مدير المنصة لديه كل الصلاحيات بالفعل.',
         'created_successfully' => 'تم إنشاء المستخدم بنجاح',
         'updated_successfully' => 'تم تحديث المستخدم بنجاح',
         'deleted_successfully' => 'تم حذف المستخدم بنجاح',
@@ -37,6 +46,10 @@ return [
         'max_sites_reached' => 'وصلت الشركة إلى الحد الأقصى لعدد المواقع (:max).',
         'max_assets_reached' => 'وصلت الشركة إلى الحد الأقصى لعدد الأصول (:max). العدد الحالي: :current.',
         'max_users_reached' => 'وصلت الشركة إلى الحد الأقصى لعدد المستخدمين (:max).',
+    ],
+    'corrective' => [
+        'deleted' => 'تم حذف الطلب، وبياناته محفوظة في سجل النشاط.',
+        'parts_still_out' => 'لا يمكن حذف هذا الطلب لأن قطع غيار صُرفت عليه ولم تُرجع. يمكنك إغلاقه بدلاً من ذلك.',
     ],
     'incident' => [
         'building_not_at_site' => 'يجب أن يكون المبنى في موقع الحادث نفسه.',

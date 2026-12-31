@@ -6,6 +6,7 @@ use App\Enums\UnitStatusEnum;
 use App\Exports\Concerns\BuildsTranslatableLabels;
 use App\Models\Building;
 use App\Models\Floor;
+use App\Support\TemplateSite;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
@@ -33,6 +34,7 @@ class UnitTemplateExport
         $this->buildFloorsSheet($spreadsheet, $options);
         $this->buildOptionsSheet($spreadsheet);
 
+        TemplateSite::mark($spreadsheet, $options['site_id'] ?? null);
         $tempPath = storage_path('app/temp/units_template_' . uniqid('', true) . '.xlsx');
         if (! is_dir(dirname($tempPath))) {
             mkdir(dirname($tempPath), 0755, true);
@@ -158,7 +160,7 @@ class UnitTemplateExport
     {
         $sheet = $spreadsheet->addSheet(new \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet($spreadsheet, 'Options'));
 
-        $sheet->setCellValue('A1', 'Import: upload with multipart field file. Optional site_id filters Buildings/Floors sheets.');
+        $sheet->setCellValue('A1', 'The Buildings and Floors sheets list those of the site named on the last sheet; choose the same site when uploading.');
         $sheet->getStyle('A1')->getFont()->setBold(true);
         $sheet->setCellValue('A2', 'Floor is optional — leave blank to create a building-level unit (no floor).');
         $sheet->getStyle('A2')->getFont()->setBold(true);

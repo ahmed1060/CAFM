@@ -1,3 +1,4 @@
+import 'package:tameer_client/core/utils/api_reply.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:tameer_client/domain/entities/orders/order.dart';
 
@@ -16,7 +17,7 @@ class TeamMemberResponse {
   });
 
   factory TeamMemberResponse.fromJson(Map<String, dynamic> json) =>
-      _$TeamMemberResponseFromJson(json);
+      _$TeamMemberResponseFromJson(valuesOf(json));
 
   Map<String, dynamic> toJson() => _$TeamMemberResponseToJson(this);
 }

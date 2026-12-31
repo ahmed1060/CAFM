@@ -266,7 +266,7 @@ class SiteAssetCategoriesTest extends TestCase
         Sanctum::actingAs($this->user(UserRoleEnum::SUPER_ADMIN));
         foreach (['assets', 'checklists', 'work-permits'] as $list) {
             $this->get("/api/v1/{$list}/template?site_id={$this->siteA->id}")->assertOk();
-            $this->get("/api/v1/{$list}/template")->assertOk();
+            $this->getJson("/api/v1/{$list}/template")->assertStatus(422);
         }
     }
 
