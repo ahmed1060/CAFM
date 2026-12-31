@@ -17,6 +17,7 @@ use App\Services\FloorService;
 use App\Services\QueuedImportService;
 use App\Services\UnitService;
 use App\Traits\HandlesSiteScoping;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class BuildingController extends Controller
@@ -40,9 +41,9 @@ class BuildingController extends Controller
     /**
      * Download Excel template for bulk building import.
      */
-    public function downloadTemplate(): BinaryFileResponse
+    public function downloadTemplate(Request $request): BinaryFileResponse
     {
-        $path = $this->buildingTemplateExport->build();
+        $path = $this->buildingTemplateExport->build($this->siteIdForImport($request));
         $filename = 'buildings_template_' . date('Y-m-d') . '.xlsx';
 
         return response()->download($path, $filename, [
@@ -56,16 +57,11 @@ class BuildingController extends Controller
     public function import(ImportBuildingsRequest $request)
     {
         $user = $request->user();
-        $siteId = $this->resolveAuthorizedSiteId($request->validated('site_id'));
-
-        if ($siteId === null) {
-            return $this->showMessage('site_id is required when it cannot be derived from your current site.', 422);
-        }
 
         $batch = $this->queuedImportService->queue(
             $request->file('file'),
             ImportBatchType::BUILDINGS,
-            ['site_id' => (int) $siteId],
+            ['site_id' => $this->siteIdForImport($request)],
             (int) $user->id
         );
 

@@ -398,9 +398,9 @@ class PpmPlanController extends Controller
      * Download Excel template for filling PPM plan data.
      * Template includes data validation (dropdowns) for frequency and status.
      */
-    public function downloadTemplate(): BinaryFileResponse
+    public function downloadTemplate(Request $request): BinaryFileResponse
     {
-        $path = $this->ppmPlanTemplateExport->build(request()->user()->getAllowedSiteIds());
+        $path = $this->ppmPlanTemplateExport->build($this->siteIdForImport($request));
         $filename = 'ppm_plans_template_' . date('Y-m-d') . '.xlsx';
 
         return response()->download($path, $filename, [
@@ -415,7 +415,7 @@ class PpmPlanController extends Controller
     public function import(ImportPpmPlansRequest $request)
     {
         $options = [
-            'site_id' => $this->resolveAuthorizedSiteId($request->validated('site_id')),
+            'site_id' => $this->siteIdForImport($request),
         ];
 
         $batch = $this->queuedImportService->queue(

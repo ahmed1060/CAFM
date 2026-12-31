@@ -27,6 +27,10 @@ export interface BaseImportDialogProps {
   instructionsTitle?: string;
   instructions?: string[];
 
+  // Chosen before the template is downloaded (ImportSiteField)
+  siteField?: React.ReactNode;
+  templateDisabled?: boolean;
+
   // Template download options (optional)
   onDownloadTemplate?: () => void;
   isDownloadingTemplate?: boolean;
@@ -65,6 +69,8 @@ export default function BaseImportDialog({
   description,
   instructionsTitle,
   instructions = [],
+  siteField,
+  templateDisabled = false,
   onDownloadTemplate,
   isDownloadingTemplate = false,
   downloadTemplateLabel,
@@ -123,6 +129,8 @@ export default function BaseImportDialog({
                 </BaseAlert>
               )}
 
+              {siteField}
+
               {onDownloadTemplate && (
                 <Button
                   variant="outline"
@@ -130,6 +138,7 @@ export default function BaseImportDialog({
                   width="fit-content"
                   onClick={onDownloadTemplate}
                   loading={isDownloadingTemplate}
+                  disabled={templateDisabled}
                 >
                   <LuDownload />
                   {downloadTemplateLabel ||

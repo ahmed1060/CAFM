@@ -60,7 +60,7 @@ class WorkPermitController extends Controller implements WritesListExport
      */
     public function downloadTemplate(Request $request): BinaryFileResponse
     {
-        $path = $this->workPermitTemplateExport->build($this->siteIdForTemplate($request));
+        $path = $this->workPermitTemplateExport->build($this->siteIdForImport($request));
         $filename = 'work_permits_template_' . date('Y-m-d') . '.xlsx';
 
         return response()->download($path, $filename, [
@@ -75,16 +75,11 @@ class WorkPermitController extends Controller implements WritesListExport
     public function import(ImportWorkPermitsRequest $request)
     {
         $user = $request->user();
-        $siteId = $this->resolveAuthorizedSiteId($request->validated('site_id'));
-
-        if ($siteId === null) {
-            return $this->showMessage('site_id is required when it cannot be derived from your current site.', 422);
-        }
 
         $batch = $this->queuedImportService->queue(
             $request->file('file'),
             ImportBatchType::WORK_PERMITS,
-            ['site_id' => (int) $siteId],
+            ['site_id' => $this->siteIdForImport($request)],
             (int) $user->id
         );
 

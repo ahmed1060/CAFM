@@ -6,6 +6,9 @@ use App\Enums\FrequencyEnum;
 use App\Enums\PpmPlanStatusEnum;
 use App\Enums\ServiceClassEnum;
 use App\Models\Checklist;
+use App\Models\Department;
+use App\Support\TemplateSite;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
@@ -20,15 +23,17 @@ class PpmPlanTemplateExport
     private const CHECKLISTS_VALIDATION_MAX_ROWS = 5000;
 
     /**
-     * @param  list<int>|null  $allowedSiteIds  The sites whose checklists are listed; null for all of them.
+     * @param  int|null  $siteId  the site whose checklists and departments are listed; null for all of them
      */
-    public function build(?array $allowedSiteIds = null): string
+    public function build(?int $siteId = null): string
     {
         $spreadsheet = new Spreadsheet();
         $this->buildPpmPlansSheet($spreadsheet->getActiveSheet());
-        $this->buildChecklistsSheet($spreadsheet, $allowedSiteIds);
+        $this->buildChecklistsSheet($spreadsheet, $siteId);
+        $this->buildDepartmentsSheet($spreadsheet, $siteId);
         $this->buildOptionsSheet($spreadsheet);
 
+        TemplateSite::mark($spreadsheet, $siteId);
         $tempPath = storage_path('app/temp/ppm_plans_template_' . uniqid() . '.xlsx');
         if (! is_dir(dirname($tempPath))) {
             mkdir(dirname($tempPath), 0755, true);
@@ -75,7 +80,7 @@ class PpmPlanTemplateExport
         $this->addServiceClassValidation($sheet);
     }
 
-    private function buildChecklistsSheet(Spreadsheet $spreadsheet, ?array $allowedSiteIds): void
+    private function buildChecklistsSheet(Spreadsheet $spreadsheet, ?int $siteId): void
     {
         $sheet = $spreadsheet->addSheet(new \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet($spreadsheet, 'Checklists'));
 
@@ -86,7 +91,7 @@ class PpmPlanTemplateExport
         $sheet->getStyle('A1:D1')->getFont()->setBold(true);
 
         $checklists = Checklist::query()
-            ->when($allowedSiteIds !== null, fn ($query) => $query->whereHas('sites', fn ($sites) => $sites->whereIn('sites.id', $allowedSiteIds)))
+            ->when($siteId !== null, fn ($query) => $query->whereHas('sites', fn ($sites) => $sites->whereKey($siteId)))
             ->orderBy('id')
             ->get();
         $row = 2;
@@ -109,6 +114,37 @@ class PpmPlanTemplateExport
         $sheet->getColumnDimension('B')->setAutoSize(true);
         $sheet->getColumnDimension('C')->setAutoSize(true);
         $sheet->getColumnDimension('D')->setAutoSize(true);
+    }
+
+    private function buildDepartmentsSheet(Spreadsheet $spreadsheet, ?int $siteId): void
+    {
+        $sheet = $spreadsheet->addSheet(new \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet($spreadsheet, 'Departments'));
+        foreach (['Name (EN)', 'Name (AR)', 'Code'] as $i => $heading) {
+            $sheet->setCellValue([$i + 1, 1], $heading);
+        }
+        $sheet->getStyle('A1:C1')->getFont()->setBold(true);
+
+        $departments = Department::query()
+            ->where('active', true)
+            ->when($siteId !== null, fn ($query) => $query->whereHas('sites', fn ($sites) => $sites->whereKey($siteId)))
+            ->orderBy('id')
+            ->get();
+        $row = 2;
+        foreach ($departments as $department) {
+            $name = $department->getTranslations('name');
+            foreach ([$name['en'] ?? '', $name['ar'] ?? '', (string) $department->code] as $i => $value) {
+                $sheet->setCellValueExplicit([$i + 1, $row], $this->sanitizeForExcel($value), DataType::TYPE_STRING);
+            }
+            $row++;
+        }
+        foreach (['A', 'B', 'C'] as $column) {
+            $sheet->getColumnDimension($column)->setAutoSize(true);
+        }
+
+        // The name or the code may also be typed, as before.
+        $validation = $this->createListValidation(sprintf('=Departments!$A$2:$A$%d', max(2, $row - 1)), 'Select the department (see the Departments sheet)', true);
+        $validation->setShowErrorMessage(false);
+        $spreadsheet->getSheet(0)->setDataValidation('K' . self::DATA_ROW_START . ':K' . self::DATA_ROW_END, $validation);
     }
 
     private function addFrequencyValidation(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet): void
@@ -213,7 +249,7 @@ class PpmPlanTemplateExport
         $sheet->setCellValue('A' . $row, 'Asset Serial Number: enter the asset serial number manually to link a specific asset (optional).');
         $sheet->getStyle('A' . $row)->getFont()->setBold(true);
         $row++;
-        $sheet->setCellValue('A' . $row, 'Site: provide site_id in form data when uploading the file.');
+        $sheet->setCellValue('A' . $row, 'Site: the file is for the site named on its last sheet. Choose the same site when uploading it.');
         $sheet->getStyle('A' . $row)->getFont()->setBold(true);
         $row++;
         $sheet->setCellValue('A' . $row, 'Checklist ID: select from dropdown in "PPM Plans" sheet column H (display shows EN/AR name; importer stores the ID).');

@@ -1,10 +1,10 @@
 import BaseAlert from "@/core/components/ui/Alerts/BaseAlert";
 import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import BaseFileUpload from "@/core/components/ui/form/BaseFileUpload";
-import BaseSelect from "@/core/components/ui/form/BaseSelect";
-import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
+import ImportSiteField from "@/core/components/ui/import/ImportSiteField";
+import { useImportSite } from "@/core/hooks/useImportSite";
 import { Button, HStack, List, VStack } from "@chakra-ui/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useGetAssetsTemplateMutation,
@@ -18,46 +18,23 @@ interface ImportAssetsModalProps {
 
 import ImportSuccessScreen from "@/core/components/ui/import/ImportSuccessScreen";
 import { useParams } from "react-router";
-import { usePermissions } from "@/core/hooks/usePermissions";
-import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
 
 export default function ImportAssetsModal({ params }: ImportAssetsModalProps) {
-  const { t, i18n } = useTranslation("assets");
+  const { t } = useTranslation("assets");
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
-  const [selectedSiteId, setSelectedSiteId] = useState<string[]>([]);
   const [isSuccess, setIsSuccess] = useState(false);
   const { id } = useParams();
-  const { checkPermission } = usePermissions();
 
-  const { data: sitesData, isLoading: isLoadingSites } = useGetAllSites(
-    {},
-    {
-      enabled: checkPermission("sites.view_list"),
-    },
-  );
-
-  useEffect(() => {
-    if (id || params.site_id) {
-      setSelectedSiteId([id || params.site_id.toString()]);
-    }
-  }, [id, params.site_id]);
-
-  const siteOptions =
-    sitesData?.data?.data.map((site) => ({
-      label:
-        site.name[i18n.language as "en" | "ar"] || (site.name.en as string),
-      value: site.id.toString(),
-    })) || [];
+  const site = useImportSite(id || params.site_id);
 
   const { mutate: downloadTemplate, isPending: isDownloading } =
     useGetAssetsTemplateMutation();
   const { mutate: importAssets, isPending: isImporting } = useImportAssets();
 
   const handleDownloadTemplate = () => {
-    // CC-27: the template lists the categories of the site the file is for.
     downloadTemplate(
-      { site_id: selectedSiteId[0] },
+      { site_id: site.siteId },
       {
         onSuccess: (response: any) => {
           const url = window.URL.createObjectURL(new Blob([response.data]));
@@ -74,16 +51,12 @@ export default function ImportAssetsModal({ params }: ImportAssetsModalProps) {
   };
 
   const handleImport = () => {
-    if (!file) return;
+    if (!file || !site.siteId) return;
 
     const formData = new FormData();
     formData.append("file", file);
 
-    const siteId =
-      selectedSiteId.length > 0 ? selectedSiteId[0] : params.site_id;
-    if (siteId) {
-      formData.append("site_id", siteId.toString());
-    }
+    formData.append("site_id", site.siteId);
 
     Object.entries(params).forEach(([key, value]) => {
       if (key !== "page" && key !== "per_page" && key !== "site_id" && value) {
@@ -101,7 +74,6 @@ export default function ImportAssetsModal({ params }: ImportAssetsModalProps) {
   const resetAndClose = () => {
     setOpen(false);
     setFile(null);
-    setSelectedSiteId([]);
     setIsSuccess(false);
   };
 
@@ -149,28 +121,18 @@ export default function ImportAssetsModal({ params }: ImportAssetsModalProps) {
                 </List.Root>
               </BaseAlert>
 
+              {!id && <ImportSiteField site={site} />}
+
               <Button
                 variant="outline"
                 size="sm"
                 width="fit-content"
+                disabled={!site.siteId}
                 onClick={handleDownloadTemplate}
                 loading={isDownloading}>
                 <LuDownload />
                 {t("modals.import_assets.download_template")}
               </Button>
-              <PermissionGuard permission="sites.view_list">
-                {!id && (
-                  <BaseSelect
-                    autoSelectSingle
-                    options={siteOptions}
-                    label={t("modals.import_assets.site_selection")}
-                    placeholder={t("modals.form.site_placeholder")}
-                    loading={isLoadingSites}
-                    value={selectedSiteId}
-                    onValueChange={(e) => setSelectedSiteId(e.value)}
-                  />
-                )}
-              </PermissionGuard>
               <BaseFileUpload
                 accept={".xlsx,.xls"}
                 maxFiles={1}
@@ -186,7 +148,7 @@ export default function ImportAssetsModal({ params }: ImportAssetsModalProps) {
                   colorPalette="brand"
                   onClick={handleImport}
                   loading={isImporting}
-                  disabled={!file || selectedSiteId.length === 0}>
+                  disabled={!file || !site.siteId}>
                   {t("modals.import_assets.import_button")}
                 </Button>
               </HStack>

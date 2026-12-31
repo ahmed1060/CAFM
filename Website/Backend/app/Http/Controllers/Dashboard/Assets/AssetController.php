@@ -442,29 +442,18 @@ class AssetController extends Controller implements WritesListExport
      *
      * Generated format:
      * - if site_code is provided: SITECODE-YEAR-SEQ (e.g. ICA-2026-001)
-     * - if site_code is missing: CURRENT-SITE-NAME-YEAR-SEQ, auto-generated for 100 rows
+     * - if site_code is missing: SITE-NAME-YEAR-SEQ, auto-generated for 100 rows
      */
     public function downloadTemplate(Request $request): BinaryFileResponse
     {
-        $user = $request->user();
-
-        // Prefer current_site_id (project convention). Fallback to membership-based currentSite.
-        $currentSite = null;
-        if ($user?->current_site_id) {
-            $currentSite = Site::find($user->current_site_id);
-        } elseif ($user) {
-            $currentSite = $user->currentSite()->first();
-        }
-
-        $currentSiteName = $currentSite?->getTranslation('name', 'en', false)
-            ?? $currentSite?->getTranslation('name', 'ar', false)
-            ?? null;
+        $siteId = $this->siteIdForImport($request);
+        $siteName = Site::query()->findOrFail($siteId)->getTranslations('name');
 
         $options = [
             'site_code' => $request->query('site_code'),
-            'site_name' => $currentSiteName,
+            'site_name' => $siteName['en'] ?? $siteName['ar'] ?? null,
             'quantity' => $request->query('quantity') !== null ? (int) $request->query('quantity') : null,
-            'site_id' => $this->siteIdForTemplate($request),
+            'site_id' => $siteId,
         ];
 
         $path = $this->assetTemplateExport->build($options);
@@ -483,9 +472,7 @@ class AssetController extends Controller implements WritesListExport
     {
         $user = $request->user();
 
-        $siteId = $this->resolveAuthorizedSiteId($request->validated('site_id'));
-
-        $options = array_filter(['site_id' => $siteId]);
+        $options = ['site_id' => $this->siteIdForImport($request)];
 
         $batch = $this->queuedImportService->queue(
             $request->file('file'),

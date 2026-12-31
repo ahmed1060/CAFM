@@ -40,11 +40,7 @@ class UnitController extends Controller
      */
     public function downloadTemplate(Request $request): BinaryFileResponse
     {
-        $siteId = $this->resolveSiteIdForImport($request);
-
-        $path = $this->unitTemplateExport->build(array_filter([
-            'site_id' => $siteId,
-        ]));
+        $path = $this->unitTemplateExport->build(['site_id' => $this->siteIdForImport($request)]);
         $filename = 'units_template_' . date('Y-m-d') . '.xlsx';
 
         return response()->download($path, $filename, [
@@ -58,9 +54,7 @@ class UnitController extends Controller
     public function import(ImportUnitsRequest $request)
     {
         $user = $request->user();
-        $siteId = $this->resolveAuthorizedSiteId($request->validated('site_id'));
-
-        $options = array_filter(['site_id' => $siteId !== null ? (int) $siteId : null]);
+        $options = ['site_id' => $this->siteIdForImport($request)];
 
         $batch = $this->queuedImportService->queue(
             $request->file('file'),
@@ -73,11 +67,6 @@ class UnitController extends Controller
             $this->queuedImportService->toAcceptedPayload($batch),
             202
         );
-    }
-
-    private function resolveSiteIdForImport(Request $request): ?int
-    {
-        return $this->resolveAuthorizedSiteId($request->filled('site_id') ? $request->integer('site_id') : null);
     }
 
     /**

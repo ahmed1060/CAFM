@@ -4,6 +4,7 @@ namespace App\Exports;
 
 use App\Exports\Concerns\BuildsTranslatableLabels;
 use App\Models\Building;
+use App\Support\TemplateSite;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -29,6 +30,7 @@ class FloorTemplateExport
         $this->buildBuildingsSheet($spreadsheet, $options);
         $this->buildOptionsSheet($spreadsheet);
 
+        TemplateSite::mark($spreadsheet, $options['site_id'] ?? null);
         $tempPath = storage_path('app/temp/floors_template_' . uniqid('', true) . '.xlsx');
         if (! is_dir(dirname($tempPath))) {
             mkdir(dirname($tempPath), 0755, true);
@@ -102,7 +104,7 @@ class FloorTemplateExport
     {
         $sheet = $spreadsheet->addSheet(new \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet($spreadsheet, 'Options'));
 
-        $sheet->setCellValue('A1', 'Import: upload with multipart field file. Optional site_id limits the Buildings reference sheet.');
+        $sheet->setCellValue('A1', 'The Buildings sheet lists the buildings of the site named on the last sheet; choose the same site when uploading.');
         $sheet->getStyle('A1')->getFont()->setBold(true);
         $sheet->setCellValue('A2', 'Building column is matched by name (EN/AR). Any ID in the label is ignored.');
         $sheet->getStyle('A2')->getFont()->setBold(true);

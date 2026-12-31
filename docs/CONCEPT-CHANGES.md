@@ -108,6 +108,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-48](#cc-48) | Every change leaves a line, and the super admin reads them on a screen | 31 Dec 2026 | 🟡 |
 | [CC-49](#cc-49) | Only the super admin deletes a corrective request, with a reason | 31 Dec 2026 | 🟢 |
 | [CC-50](#cc-50) | One person can have more than their role | 31 Dec 2026 | 🟡 |
+| [CC-51](#cc-51) | An import is for one site, chosen first | 31 Dec 2026 | 🟡 |
 
 ---
 
@@ -1163,3 +1164,27 @@ PPM work orders are not part of this.
 **Going back.** Revert the commit. Extras already given would stay in `model_has_permissions` and keep working: empty it as well.
 
 **Where.** `UserPermissionsController`, `App\Support\ExtraPermissions`, `GET` and `PUT /users/{user}/permissions`; the web `ExtraPermissionsPage.tsx`. Tests: `ExtraPermissionsTest`, `ExtraPermissionsPage.test.tsx`.
+
+<a id="cc-51"></a>
+## CC-51 · An import is for one site, chosen first
+
+**Changed** 31 Dec 2026 (A8 in `docs/WORK-SPLIT.md`, asked for by Arafa on 28 Dec). 🟡
+
+**Before.** The templates differed: some listed every site the user has, some the site they work on, some no site at all. Nothing on a filled file said which site it was for, so it could be imported into another one.
+
+**Now.**
+
+- **The site comes first** in every import window: assets, PPM plans, checklists, their tasks, work permits and incidents. The template can't be downloaded before it is chosen. Buildings, floors and units already take the site of the page they are on.
+- **The template holds that site's lists only.** The PPM plan template also got a list of the site's departments.
+- **A file made for another site is refused** before anything is imported, and the message says which site it was made for. If the person may not see that site, its name is left out.
+- **Tasks** are taken only for a checklist offered at the chosen site, or a work permit of it. A checklist shared by two sites is fine for either.
+- **Asset numbers** in the template start after the last one given at the site; before, a second file repeated the first one's. A row with only its ready-made number is skipped, not reported as an error.
+- The "required fields" in the windows now match what the server asks for.
+
+**What stays.** Importing sites themselves. A file filled before this change still works: it has no site on it, so its rows are checked against the chosen site.
+
+**Data.** Nothing changes.
+
+**Going back.** Revert the commit. Files made since then keep an extra sheet at the end, which the old import ignores.
+
+**Where.** `App\Support\TemplateSite` (the last sheet's name, `Site <id>`), `HandlesSiteScoping::siteIdForImport`, `QueuedImportService`; the web `useImportSite` and `ImportSiteField.tsx`. Tests: `OneSiteImportTest`, `ImportForOneSite.test.tsx`.

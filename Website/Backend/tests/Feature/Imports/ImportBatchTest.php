@@ -34,11 +34,14 @@ class ImportBatchTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole(UserRoleEnum::SUPER_ADMIN);
         Sanctum::actingAs($user);
+        $company = Company::query()->create(['name' => 'Company', 'type' => CompanyTypeEnum::CORPORATION]);
+        $site = Site::query()->create(['company_id' => $company->id, 'name' => ['en' => 'Site', 'ar' => 'موقع'], 'status' => SiteStatusEnum::ACTIVE]);
 
         $file = UploadedFile::fake()->create('import.xlsx', 20, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
         $response = $this->postJson('/api/v1/checklists/import', [
             'file' => $file,
+            'site_id' => $site->id,
         ]);
 
         $response->assertStatus(202)
