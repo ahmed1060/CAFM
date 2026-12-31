@@ -140,7 +140,7 @@ Then: point PR 182 at `facility-industrial`, take it out of draft, CI green, mer
 - Codex cloud can't reach the development server and has no Flutter. CI runs the app's checks; Arafa does the checks on the server and the phone.
 - **The repository is public until A4.** Nothing about a client, no address, password or key, and no details of an open security point, in files or in pull requests.
 
-**Next free numbers:** concept CC-47 (`docs/CONCEPT-CHANGES.md`) and IC-24 (`docs/v7/CONCEPT-CHANGES.md`), decision P21, database row 34 (`docs/v7/DATABASE.md`).
+**Next free numbers:** concept CC-47 (`docs/CONCEPT-CHANGES.md`) and IC-24 (`docs/v7/CONCEPT-CHANGES.md`), decision P22, database row 34 (`docs/v7/DATABASE.md`).
 
 ## 9. Small things that are easy to forget
 

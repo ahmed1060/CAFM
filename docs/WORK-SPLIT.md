@@ -63,7 +63,7 @@ A2, A7 and M6 all change the app: whoever comes second starts from the other's m
 
 ## Together, at the end
 
-**T1 on the development server ends the present target (P16, 31 Dec 2026).** Its upgrade on a copy of the live data, and T2 to T5, start only when Moez and Arafa decide to go to production.
+**T1 on the development server ends the present target (P16, 31 Dec 2026).** Its upgrade on a copy of the live data is tried on a laptop once Facility is finished (P21). T2 to T5 start only when Moez and Arafa decide to go to production.
 
 **The live server is set up after everything above is finished** (Arafa, 28 Dec 2026). The order:
 
