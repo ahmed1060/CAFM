@@ -39,7 +39,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<ResendLoginCode>(_resendLoginCode);
     on<CancelLoginChallenge>(_cancelLoginChallenge);
     on<LogoutEvent>(_logoutUser);
-    on<DeleteAccountEvent>(_deleteAccount);
     on<GetMyProfileEvent>(_getMyProfile);
     on<ChangePasswordEvent>(_changePassword);
     on<GetNotificationListEvent>(_getNotificationList);
@@ -212,33 +211,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } catch (_) {}
     user = null;
     emit(LogoutLoadedState());
-  }
-
-  Future<void> _deleteAccount(
-    DeleteAccountEvent event,
-    Emitter<AuthState> emit,
-  ) async {
-    try {
-      emit(AuthLoadingState());
-      final res = await _authRepository.deleteAccount();
-      if (res.success == true) {
-        await _authRepository.clearCache();
-        user = null;
-        emit(LogoutLoadedState());
-        return;
-      }
-      emit(
-        AuthErrorState(
-          res.message?.isNotEmpty == true
-              ? res.message!
-              : 'Failed to delete account',
-        ),
-      );
-    } on Exception catch (e) {
-      emit(AuthFailedWithException(e));
-    } catch (e) {
-      emit(AuthFailedWithException(Exception()));
-    }
   }
 
   Future<void> refreshProfile() =>

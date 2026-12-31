@@ -25,8 +25,6 @@ abstract class AuthRepository {
 
   Future<GeneralResponse> logoutUser();
 
-  Future<GeneralResponse> deleteAccount();
-
   Future<ProfileResponse> getMyProfile();
 
   FutureOr storeToken(String token);
@@ -141,11 +139,6 @@ class AuthRepositoryImpl extends AuthRepository {
     return _remoteGateway
         .logoutUser({if (token.isNotEmpty) 'device_token': token})
         .getDateOrThrowException();
-  }
-
-  @override
-  Future<GeneralResponse> deleteAccount() async {
-    return _remoteGateway.deleteAccount().getDateOrThrowException();
   }
 
   @override

@@ -266,14 +266,4 @@ class AuthService extends BaseService
             app(DeviceTokenService::class)->removeToken($user, $deviceToken);
         }
     }
-
-    /**
-     * Soft-delete the authenticated user and revoke all sessions.
-     */
-    public function deleteAccount(User $user): void
-    {
-        $user->tokens()->delete();
-        app(DeviceTokenService::class)->removeAllForUser($user);
-        $user->delete();
-    }
 }

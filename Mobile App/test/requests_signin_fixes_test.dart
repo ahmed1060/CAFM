@@ -82,13 +82,6 @@ void main() {
       gateway = RemoteGateway(dio);
     });
 
-    test('delete account sends DELETE (MOB-04, API-03)', () async {
-      await gateway.deleteAccount();
-
-      expect(adapter.requests.single.method, 'DELETE');
-      expect(adapter.requests.single.path, endsWith('/auth/delete-account'));
-    });
-
     test('a corrective work order is assigned through the corrective endpoint (API-01)', () async {
       final repository = SupervisorRepositoryImpl(gateway, _NoLocation());
 
