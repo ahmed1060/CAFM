@@ -1,3 +1,4 @@
+import { useRoleLabel } from "@/core/hooks/useRoleLabel";
 import type { TFunction } from "i18next";
 import TopBar from "@/core/components/layout/pages/Topbar";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
@@ -421,6 +422,7 @@ export default function AssignRolePermissionsPage() {
     () => roles.find((r) => String(r.id) === String(roleId)),
     [roles, roleId],
   );
+  const roleLabel = useRoleLabel();
   const roleName = role?.name ?? stateName ?? roleId;
 
   const { data: permsRes, isFetching: allPermsLoading } = useGetPermissions();
@@ -493,7 +495,7 @@ export default function AssignRolePermissionsPage() {
         <VStack gap={6} align="stretch">
           {backButton}
           <TopBar
-            title={t("assign.title", { role: roleName })}
+            title={t("assign.title", { role: roleLabel(roleName) })}
             description={t("assign.description_readonly")}
           />
           <BaseCard>
@@ -511,7 +513,7 @@ export default function AssignRolePermissionsPage() {
       <VStack gap={6} align="stretch">
         {backButton}
         <TopBar
-          title={t("assign.title", { role: roleName })}
+          title={t("assign.title", { role: roleLabel(roleName) })}
           description={t("assign.description")}
           props={{ flexDirection: { base: "column", md: "row" } }}
         />

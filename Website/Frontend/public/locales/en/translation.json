@@ -8,7 +8,8 @@
   "showing": "Showing {{count}} of {{total}}",
   "pagination": {
     "per_page": "Per Page",
-    "showing": "Showing"
+    "showing": "Showing",
+    "rows": "Rows on each page"
   },
   "technician_unavailable": {
     "badge": "Technician unavailable, re-assign",
@@ -69,6 +70,7 @@
     "contact_support": "Contact Support"
   },
   "actions": {
+    "show_password": "Show or hide the password",
     "prev": "Previous",
     "next": "Next",
     "submit": "Submit",
@@ -84,12 +86,14 @@
     "show_less": "Show Less",
     "show_more": "Show More",
     "import": "Import",
-    "logout": "Logout"
+    "logout": "Logout",
+    "confirm": "Confirm"
   },
   "errors": {
     "failed_to_load": "Failed to load data. Please try again.",
     "no_access_work_order": "You do not have access to this work order.",
     "no_access_ppm_plan": "You do not have access to this PPM plan.",
+    "no_access_record": "You do not have access to this record.",
     "record_not_found": "This record doesn't exist or was deleted.",
     "something_went_wrong": "Something went wrong",
     "network": "Can't reach the server. Check your connection and try again.",
@@ -341,7 +345,9 @@
     "notifications": "Notifications",
     "settings": "Settings",
     "expand": "Expand",
-    "collapse": "Collapse"
+    "collapse": "Collapse",
+    "main_menu": "Main menu",
+    "skip_to_content": "Skip to content"
   },
   "enums": {
     "site_status": {
@@ -403,5 +409,31 @@
     "supervisor": "Supervisor Panel",
     "technician": "Technician Panel",
     "client_user": "Client Panel"
+  },
+  "page_titles": {
+    "dashboard": "Dashboard",
+    "analytics": "Analytics",
+    "clients": "Clients",
+    "sites": "Sites",
+    "assets": "Assets",
+    "open_ppms": "Open PPMs",
+    "ppms": "PPMs",
+    "ppms_checklist": "PPMs Checklist",
+    "general_settings": "General Settings",
+    "departments": "Departments",
+    "roles": "Roles",
+    "safety": "Safety",
+    "incidents": "Incidents",
+    "users": "Users",
+    "pending_assignment": "Pending Assignment",
+    "open_requests": "Open Requests",
+    "in_progress": "In Progress",
+    "pending_review": "Pending Review",
+    "reassigned": "Reassigned",
+    "on_hold": "On Hold",
+    "closed": "Closed",
+    "corrective_requests": "Corrective Requests",
+    "asset_categories": "Asset Categories",
+    "task_groups": "Checklist Task Groups"
   }
 }

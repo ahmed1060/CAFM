@@ -28,6 +28,8 @@ interface BaseSelectProps extends Omit<
   label?: string;
   icon?: React.ReactNode;
   placeholder?: string;
+  /** The name a screen reader says, for a field with no label or placeholder. */
+  inputLabel?: string;
   loading?: boolean;
   value?: (string | number)[];
   /**
@@ -41,6 +43,7 @@ export default function BaseSelect({
   options,
   label,
   placeholder,
+  inputLabel,
   icon,
   loading,
   value,
@@ -140,6 +143,7 @@ export default function BaseSelect({
           <Combobox.Input asChild>
             <Input
               cursor="pointer"
+              aria-label={inputLabel}
               placeholder={pickedNames || placeholder}
               _placeholder={pickedNames ? { color: "fg" } : undefined}
               onFocus={(e) => {

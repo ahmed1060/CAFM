@@ -25,14 +25,7 @@ export default function CheckListItem({
         <Text fontSize="sm" color="gray.500">
           #{number}
         </Text>
-        <Text
-          maxW={"65%"}
-          overflow="hidden"
-          textOverflow="ellipsis"
-          whiteSpace="nowrap"
-        >
-          {name}
-        </Text>
+        <Text flex="1" minW={0}>{name}</Text>
       </HStack>
       <Badge colorPalette={colorPalette} textTransform="capitalize">{status}</Badge>
     </HStack>

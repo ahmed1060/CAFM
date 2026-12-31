@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/core/utils/dateTime";
 import { useTranslation } from "react-i18next";
 import type { NotificationType } from "./types/notification.type";
 import BaseDialog from "../../ui/dialogs/BaseDialog";
@@ -95,7 +96,7 @@ export const NotificationDetailsDialog = ({
           {/* Full content */}
           <VStack align="start" gap={1.5}>
             <HStack gap={1.5}>
-              <Icon as={LuBell} boxSize={3.5} color="gray.400" />
+              <Icon as={LuBell} boxSize={3.5} color="gray.500" />
               <Text
                 fontSize="xs"
                 fontWeight="semibold"
@@ -135,7 +136,7 @@ export const NotificationDetailsDialog = ({
                 </Text>
               </HStack>
               <Text fontSize="xs" color="gray.600">
-                {moment(notification.created_at).format("h:mm:ss a")}
+                {formatDateTime(notification.created_at, "HH:mm")}
               </Text>
             </HStack>
 
@@ -148,7 +149,7 @@ export const NotificationDetailsDialog = ({
                   </Text>
                 </HStack>
                 <Text fontSize="xs" color="gray.600">
-                  {moment(notification.read_at).format("YYYY-MM-DD h:mm a")}
+                  <bdi dir="ltr">{formatDateTime(notification.read_at)}</bdi>
                 </Text>
               </HStack>
             )}

@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuGlobe } from "react-icons/lu";
-import { Box, HStack, Text } from "@chakra-ui/react";
-import { keyboardClick } from "@/core/utils/a11y";
+import { Button, HStack, Menu, Text } from "@chakra-ui/react";
 
 const languages = {
   en: { label: "English", code: "EN" },
@@ -11,112 +9,49 @@ const languages = {
 
 export default function LanguageSwitcher() {
   const { i18n } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const [isSwitching, setIsSwitching] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
   const currentLang = languages[i18n.language as keyof typeof languages];
-  const changeLanguage = (lang: string) => {
-    setIsSwitching(true);
-
-    setTimeout(() => {
-      i18n.changeLanguage(lang);
-
-      setIsSwitching(false);
-      setOpen(false);
-    }, 200);
-  };
-
-  useEffect(() => {
-    if (isSwitching) {
-      document.body.style.transition = "all 0.2s ease";
-      document.body.style.opacity = "0";
-    } else {
-      document.body.style.opacity = "1";
-    }
-  }, [isSwitching]);
-  useEffect(() => {
-    if (i18n.language.includes("-")) {
-      i18n.changeLanguage("en");
-    }
-  }, []);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   return (
-    <Box ref={ref} position="relative" w="full">
-      <HStack
-        as="button"
-        w="full"
-        px={3}
-        py={1.5}
-        borderWidth="1px"
-        borderRadius="md"
-        justifyContent="space-between"
-        cursor="pointer"
-        onClick={() => setOpen((o) => !o)}
-        _hover={{ bg: "gray.50" }}
-        bg="gray.100"
-      >
-        <HStack>
-          <LuGlobe />
-          <Text fontSize="sm">{currentLang?.label}</Text>
-        </HStack>
-        <HStack>
-          <Text fontWeight="normal" fontSize="xs" color="gray.500">
-            {currentLang?.code}
-          </Text>
-          <LuChevronDown
-            size={14}
-            style={{
-              transform: open ? "rotate(180deg)" : "rotate(0deg)",
-              transition: "transform 0.15s",
-            }}
-          />
-        </HStack>
-      </HStack>
-
-      {open && (
-        <Box
-          position="absolute"
-          top="calc(100% + 4px)"
-          left={0}
+    <Menu.Root positioning={{ sameWidth: true }}>
+      <Menu.Trigger asChild>
+        <Button
+          variant="outline"
           w="full"
-          bg="white"
-          borderWidth="1px"
+          h="auto"
+          px={3}
+          py={1.5}
           borderRadius="md"
-          overflow="hidden"
-          zIndex="dropdown"
-          boxShadow="sm"
+          justifyContent="space-between"
+          bg="gray.100"
+          _hover={{ bg: "gray.50" }}
         >
-          {Object.entries(languages).map(([lang, { label, code }], i) => (
-            <HStack
-              key={lang}
-              px={3}
-              py={2}
-              justifyContent="space-between"
-              cursor="pointer"
-              bg={i18n.language === lang ? "gray.50" : "white"}
-              _hover={{ bg: "gray.50" }}
-              {...keyboardClick} onClick={() => changeLanguage(lang)}
-              borderTopWidth={i > 0 ? "1px" : 0}
-            >
-              <Text fontSize="sm">{label}</Text>
-              <Text fontSize="xs" color="gray.500">
-                {code}
-              </Text>
-            </HStack>
-          ))}
-        </Box>
-      )}
-    </Box>
+          <HStack>
+            <LuGlobe />
+            <Text fontSize="sm">{currentLang?.label}</Text>
+          </HStack>
+          <HStack>
+            <Text fontWeight="normal" fontSize="xs" color="gray.600">
+              {currentLang?.code}
+            </Text>
+            <LuChevronDown size={14} />
+          </HStack>
+        </Button>
+      </Menu.Trigger>
+      <Menu.Positioner>
+        <Menu.Content minW="0">
+          <Menu.RadioItemGroup
+            value={i18n.language}
+            onValueChange={(e) => i18n.changeLanguage(e.value)}
+          >
+            {Object.entries(languages).map(([lang, { label }]) => (
+              <Menu.RadioItem key={lang} value={lang} lang={lang}>
+                {label}
+                <Menu.ItemIndicator />
+              </Menu.RadioItem>
+            ))}
+          </Menu.RadioItemGroup>
+        </Menu.Content>
+      </Menu.Positioner>
+    </Menu.Root>
   );
 }

@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/core/utils/dateTime";
 import { Badge, Card, HStack, Icon, Text, VStack } from "@chakra-ui/react";
 import { FiCheckSquare, FiSquare, FiClock } from "react-icons/fi";
 import { RiCheckboxCircleLine } from "react-icons/ri";
@@ -72,7 +73,7 @@ export default function PPMTaskItem({ task, lang, order }: Props) {
                   {task.completed_at && (
                     <HStack gap={1}>
                       <Icon as={FiClock} />
-                      <Text>{task.completed_at}</Text>
+                      <Text><bdi dir="ltr">{formatDateTime(task.completed_at)}</bdi></Text>
                     </HStack>
                   )}
                 </HStack>

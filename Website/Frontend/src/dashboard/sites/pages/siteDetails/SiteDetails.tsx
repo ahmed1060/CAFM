@@ -1,3 +1,4 @@
+import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import {
   Badge,
   Box,
@@ -68,7 +69,7 @@ export default function SiteDetails() {
   const currentLang = i18n.language as "en" | "ar";
   const navigate = useNavigate();
   const { id } = useParams();
-  const { data, isLoading } = useGetSiteDetails(id!);
+  const { data, isLoading, error } = useGetSiteDetails(id!);
   const site = data?.data?.data;
 
   const filteredLinks = links.filter((link) => {
@@ -83,6 +84,7 @@ export default function SiteDetails() {
       </Center>
     );
   }
+  if (error && !data) return <LoadErrorState error={error} onBack={() => navigate("/sites")} />;
   return (
     <>
       <VStack alignItems="stretch" bg="white" gap="4" p="4" pb="0" shadow="sm">

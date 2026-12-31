@@ -1,3 +1,5 @@
+import { formatDateTime } from "@/core/utils/dateTime";
+import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import {
   Badge,
@@ -18,7 +20,6 @@ import { useGetWorkPermitDetails } from "../hooks/safetyQueries";
 import { Heading as ChakraHeading } from "@chakra-ui/react";
 import BaseLoader from "@/core/components/ui/loaders/BaseLoader";
 import { usePermissions } from "@/core/hooks/usePermissions";
-import moment from "moment";
 import { FaRegEdit } from "react-icons/fa";
 import { keyboardClick } from "@/core/utils/a11y";
 
@@ -26,7 +27,7 @@ export default function WorkPermitDetails() {
   const { checkPermission } = usePermissions();
   const { id } = useParams();
   const { t, i18n } = useTranslation("safety");
-  const { data, isLoading } = useGetWorkPermitDetails(id!);
+  const { data, isLoading, error } = useGetWorkPermitDetails(id!);
   const workPermit = data?.data?.data;
   const navigate = useNavigate();
 
@@ -38,6 +39,7 @@ export default function WorkPermitDetails() {
     workPermit?.tasks?.filter((task) => !task.required) || [];
 
   if (isLoading) return <BaseLoader />;
+  if (error && !data) return <LoadErrorState error={error} onBack={() => navigate("/safety")} />;
 
   return (
     <Container>
@@ -108,14 +110,14 @@ export default function WorkPermitDetails() {
                       key={task.id}
                       number={index + 1}
                       name={task.name[currentLang]}
-                      status={task.required ? "mandatory" : "optional"}
+                      status={t(`work_permit.details.badges.${task.required ? "mandatory" : "optional"}`)}
                       colorPalette="red"
                     />
                   ))}
 
                   <ChakraHeading size="md">
                     {t("work_permit.details.checklist_items.optional")}
-                    <Badge ml={2}> {optionalTasks.length}</Badge>
+                    <Badge ms={2}> {optionalTasks.length}</Badge>
                   </ChakraHeading>
                   {optionalTasks.map((task, index) => (
                     <CheckListItem
@@ -299,11 +301,9 @@ export default function WorkPermitDetails() {
                   </Text>
                   <HStack>
                     <LuCalendar />
-                    <Text fontWeight="medium">
+                    <Text fontWeight="medium" dir="ltr">
                       {workPermit?.updated_at
-                        ? moment(workPermit.updated_at).format(
-                            "YYYY-MM-DD   , hh:mm a ",
-                          )
+                        ? formatDateTime(workPermit.updated_at)
                         : "-"}
                     </Text>
                   </HStack>

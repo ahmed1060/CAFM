@@ -57,6 +57,7 @@ const LoginForm = () => {
           >
             <Input
               type="email"
+              autoComplete="username"
               placeholder="name@company.com"
               {...register("email", { required: t("login.email_required") })}
             />
@@ -67,6 +68,7 @@ const LoginForm = () => {
             invalid={!!errors.password}
           >
             <PasswordInput
+              autoComplete="current-password"
               placeholder={t("login.password_placeholder")}
               {...register("password", { required: t("login.password_required") })}
             />
@@ -94,7 +96,7 @@ const LoginForm = () => {
             {t("login.submit")}
           </Button>
           <ChakraLink asChild alignSelf="center" fontSize="sm" color="brand.700">
-            <Link to="/forgot-password">Forgot your password?</Link>
+            <Link to="/forgot-password">{t("forgot.title")}</Link>
           </ChakraLink>
         </Stack>
       </form>

@@ -196,7 +196,7 @@ export default function DateRangeFilter({
 
           <Flex gap={3} direction={{ base: "column", sm: "row" }}>
             <Field.Root>
-              <Field.Label fontSize="xs" color="gray.400">
+              <Field.Label fontSize="xs" color="gray.500">
                 {t("date_range_filter.start_date")}
               </Field.Label>
               <Input
@@ -208,7 +208,7 @@ export default function DateRangeFilter({
             </Field.Root>
 
             <Field.Root>
-              <Field.Label fontSize="xs" color="gray.400">
+              <Field.Label fontSize="xs" color="gray.500">
                 {t("date_range_filter.end_date")}
               </Field.Label>
               <Input

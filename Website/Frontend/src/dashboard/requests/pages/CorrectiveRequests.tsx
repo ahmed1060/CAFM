@@ -279,6 +279,8 @@ export default function CorrectiveRequests() {
                 }}
                 key={btn.value}
                 as="button"
+                flexShrink={{ base: 0, md: 1 }}
+                whiteSpace={{ base: "nowrap", md: "normal" }}
                 onClick={() => handleStatusChange(btn)}
                 px={6}
                 py={3}
@@ -288,11 +290,11 @@ export default function CorrectiveRequests() {
                   lg: "14px",
                 }}
                 fontWeight="medium"
-                color={isActive ? "brand.600" : "gray.600"}
+                color={isActive ? "brand.700" : "gray.600"}
                 borderBottom="2px solid"
                 borderColor={isActive ? "brand.600" : "transparent"}
                 _hover={{
-                  color: "brand.600",
+                  color: "brand.700",
                 }}
                 transition="all 0.2s"
                 textAlign="center">
@@ -323,7 +325,7 @@ export default function CorrectiveRequests() {
               )}
             </HStack>
           }>
-          <HStack wrap={{ sm: "wrap", md: "nowrap" }}>
+          <HStack wrap={{ base: "wrap", md: "nowrap" }}>
             {/* Date filter */}
 
             <DateRangeFilter

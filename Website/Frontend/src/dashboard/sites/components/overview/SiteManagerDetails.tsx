@@ -33,7 +33,7 @@ export default function SiteManagerDetails({ site }: { site?: SiteType }) {
               {item.label}
             </Text>
             <Text fontSize="sm" fontWeight="medium">
-              {item.value}
+              <bdi>{item.value}</bdi>
             </Text>
           </VStack>
         ))}

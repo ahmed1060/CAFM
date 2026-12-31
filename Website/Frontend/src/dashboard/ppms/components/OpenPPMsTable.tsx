@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/core/utils/dateTime";
 import { TechnicianUnavailableBadge } from "@/core/components/ui/Alerts/TechnicianUnavailable";
 import BaseTable, {
   type ColumnProps,
@@ -17,7 +18,6 @@ import {
 } from "../hooks/ppmsMutations";
 import ExportButton from "@/core/components/ui/buttons/ExportButton";
 import BaseConfirm from "@/core/components/ui/dialogs/BaseConfirm";
-import moment from "moment";
 import { useState } from "react";
 import { BsPersonPlusFill, BsFillTrash3Fill } from "react-icons/bs";
 import { PermissionGuard } from "@/core/components/ui/PermissionGuard";
@@ -160,9 +160,9 @@ export default function OpenPPMsTable({
       name: t("table.opened_date"),
       render: (item) => (
         <HStack>
-          <Icon as={LuCalendar} color="gray.400" />
+          <Icon as={LuCalendar} color="gray.500" />
           <Text>
-            {moment(item.opened_date).format("DD/MM/YYYY, h:mm A") || "- - -"}
+            {formatDateTime(item.opened_date)}
           </Text>
         </HStack>
       ),
@@ -172,7 +172,7 @@ export default function OpenPPMsTable({
       name: t("table.due_by_date"),
       render: (item) => (
         <HStack>
-          <Icon as={LuClock} color="gray.400" />
+          <Icon as={LuClock} color="gray.500" />
           <Text>{lastDueDay(item.due_by_date)}</Text>
         </HStack>
       ),
@@ -265,7 +265,7 @@ export default function OpenPPMsTable({
           placeholder: t("filters.search_open_ppms"),
         }}
         tableHeadingSlot={
-          <Box mr={5}>
+          <Box me={5}>
             <ExportButton
               loading={isExporting}
               onExport={handleExport}

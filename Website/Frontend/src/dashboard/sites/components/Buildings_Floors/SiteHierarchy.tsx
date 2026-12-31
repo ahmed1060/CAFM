@@ -356,7 +356,7 @@ export default function SiteHierarchy() {
         <HStack justify="space-between" align="center">
           <VStack align="start" gap="0">
             <HStack>
-              <Icon as={LuBuilding2} size="md" color="brand.500" />
+              <Icon as={LuBuilding2} size="md" color="brand.700" />
               <Text fontSize="md">
                 {t("hierarchy.title", "Site Hierarchy")}
               </Text>
@@ -381,9 +381,9 @@ export default function SiteHierarchy() {
         pt={4}>
         {/* Column 1: Buildings */}
         <GridItem
-          borderRight={{ lg: "1px solid" }}
+          borderEnd={{ lg: "1px solid" }}
           borderColor={{ lg: "gray.200" }}
-          pr={{ lg: 6 }}>
+          pe={{ lg: 6 }}>
           <VStack align="stretch" gap="3">
             <Text fontSize="sm" fontWeight="bold" color="gray.700">
               {t("hierarchy.buildings", "Buildings")}
@@ -415,9 +415,9 @@ export default function SiteHierarchy() {
 
         {/* Column 2: Floors */}
         <GridItem
-          borderRight={{ lg: "1px solid" }}
+          borderEnd={{ lg: "1px solid" }}
           borderColor={{ lg: "gray.200" }}
-          pr={{ lg: 6 }}>
+          pe={{ lg: 6 }}>
           <VStack align="stretch" gap="3" h="full">
             <Text fontSize="sm" fontWeight="bold" color="gray.700">
               {t("hierarchy.floors", "Floors")}

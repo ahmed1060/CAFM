@@ -90,7 +90,7 @@
     },
     "create": {
       "header": {
-        "title": "أنشاء طلب عمل جديد",
+        "title": "إنشاء طلب عمل جديد",
         "description": "تقديم طلب صيانة تصحيحية جديد",
         "back_button": "الرجوع للطلبات"
       },
@@ -124,7 +124,8 @@
         "maintenance_category": "فئة الصيانة",
         "all_sites": "جميع المواقع",
         "clear_location": "مسح التحديد",
-        "category": "فئة الطلب"
+        "category": "فئة الطلب",
+        "site": "الموقع"
       },
       "validation": {
         "priority_required": "الأولوية مطلوبة",
@@ -232,7 +233,9 @@
       },
       "click_to_preview": "اضغط للعرض",
       "by": "بواسطة:",
-      "reason_label": "السبب:"
+      "reason_label": "السبب:",
+      "request_details": "بيانات الطلب",
+      "created_note": "تم إنشاء أمر العمل"
     },
     "complete": {
       "photo_required": "أضف صورة واحدة على الأقل",

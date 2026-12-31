@@ -64,7 +64,7 @@ export default function NotFound() {
 
             <Text
               color="gray.500"
-              _dark={{ color: "gray.400" }}
+              _dark={{ color: "gray.500" }}
               fontSize={{ base: "md", md: "lg" }}
               maxW="md"
             >

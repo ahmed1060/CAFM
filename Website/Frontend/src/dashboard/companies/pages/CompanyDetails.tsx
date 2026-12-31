@@ -1,3 +1,4 @@
+import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import TopBar from "@/core/components/layout/pages/Topbar";
 import {
   Badge,
@@ -14,11 +15,11 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { useGetCompanyById } from "../hooks/companiesQueries";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import BasicCard from "@/core/components/ui/cards/BasicCard";
-import moment from "moment";
+import { formatDateTime, timeAgo } from "@/core/utils/dateTime";
 import {
   companyIndustryOptions,
   companyTypeOptions,
@@ -73,10 +74,10 @@ function DetailRow({
       py={2}
       borderBottomWidth="1px"
       borderColor="gray.100">
-      <Text fontSize="sm" color="gray.500" minW="40">
+      <Text fontSize="sm" color="gray.500" minW={{ base: "24", md: "40" }}>
         {label}
       </Text>
-      <Box textAlign="end">{children}</Box>
+      <Box textAlign="end" minW={0} wordBreak="break-word">{children}</Box>
     </HStack>
   );
 }
@@ -89,7 +90,8 @@ export default function CompanyDetails() {
   const { i18n } = useTranslation();
   const lang = i18n.language as "en" | "ar";
 
-  const { data, isLoading } = useGetCompanyById(id!);
+  const navigate = useNavigate();
+  const { data, isLoading, error } = useGetCompanyById(id!);
   const company = data?.data?.data;
 
   const typeLabelKey = companyTypeOptions.find(
@@ -98,6 +100,8 @@ export default function CompanyDetails() {
   const industryLabelKey = companyIndustryOptions.find(
     (o) => String(o.value) === String(company?.industry),
   )?.label;
+
+  if (error && !data) return <LoadErrorState error={error} onBack={() => navigate("/clients")} />;
 
   return (
     <Container fluid pb={10}>
@@ -152,7 +156,7 @@ export default function CompanyDetails() {
 
         {/* ── main grid ── */}
         <Grid
-          templateColumns={{ base: "1fr", lg: "3fr 2fr" }}
+          templateColumns={{ base: "minmax(0, 1fr)", lg: "3fr 2fr" }}
           gap={5}
           alignItems="start">
           {/* LEFT column */}
@@ -179,14 +183,14 @@ export default function CompanyDetails() {
                   </DetailRow>
                   <DetailRow label={t("table.headquarters") || "Headquarters"}>
                     <HStack gap={1}>
-                      <Icon as={LuMapPin} color="gray.400" size="sm" />
+                      <Icon as={LuMapPin} color="gray.500" size="sm" />
                       <Text>{company?.headquarters || "—"}</Text>
                     </HStack>
                   </DetailRow>
                   <DetailRow
                     label={t("table.contact_email") || "Contact Email"}>
                     <HStack gap={1}>
-                      <Icon as={LuMail} color="gray.400" size="sm" />
+                      <Icon as={LuMail} color="gray.500" size="sm" />
                       <Text>{company?.contact_email || "—"}</Text>
                     </HStack>
                   </DetailRow>
@@ -196,7 +200,7 @@ export default function CompanyDetails() {
                         t("details.procurement_email") || "Procurement Email"
                       }>
                       <HStack gap={1}>
-                        <Icon as={LuMail} color="gray.400" size="sm" />
+                        <Icon as={LuMail} color="gray.500" size="sm" />
                         <Text>{company.procurement_email}</Text>
                       </HStack>
                     </DetailRow>
@@ -207,33 +211,33 @@ export default function CompanyDetails() {
                         t("details.backoffice_email") || "Backoffice Email"
                       }>
                       <HStack gap={1}>
-                        <Icon as={LuMail} color="gray.400" size="sm" />
+                        <Icon as={LuMail} color="gray.500" size="sm" />
                         <Text>{company.backoffice_email}</Text>
                       </HStack>
                     </DetailRow>
                   )}
                   <DetailRow label={t("table.contact_phone") || "Phone"}>
                     <HStack gap={1}>
-                      <Icon as={LuPhone} color="gray.400" size="sm" />
-                      <Text>{company?.contact_phone || "—"}</Text>
+                      <Icon as={LuPhone} color="gray.500" size="sm" />
+                      <Text><bdi>{company?.contact_phone || "—"}</bdi></Text>
                     </HStack>
                   </DetailRow>
                   <DetailRow label={t("details.created_at") || "Created At"}>
                     <HStack gap={1}>
-                      <Icon as={LuCalendar} color="gray.400" size="sm" />
+                      <Icon as={LuCalendar} color="gray.500" size="sm" />
                       <Text>
                         {company?.created_at
-                          ? moment(company.created_at).format("DD MMM YYYY")
+                          ? formatDateTime(company.created_at, "YYYY-MM-DD")
                           : "—"}
                       </Text>
                     </HStack>
                   </DetailRow>
                   <DetailRow label={t("details.updated_at") || "Last Updated"}>
                     <HStack gap={1}>
-                      <Icon as={LuClock} color="gray.400" size="sm" />
+                      <Icon as={LuClock} color="gray.500" size="sm" />
                       <Text>
                         {company?.updated_at
-                          ? moment(company.updated_at).fromNow()
+                          ? timeAgo(company.updated_at, i18n.language)
                           : "—"}
                       </Text>
                     </HStack>
@@ -258,7 +262,7 @@ export default function CompanyDetails() {
                 }>
                 {!company?.sites || company.sites.length === 0 ? (
                   <Text
-                    color="gray.400"
+                    color="gray.500"
                     fontSize="sm"
                     py={4}
                     textAlign="center">
@@ -291,7 +295,7 @@ export default function CompanyDetails() {
                               <Text fontWeight="semibold">
                                 {site.name?.[lang] || site.name?.en || "—"}
                               </Text>
-                              <Text fontSize="xs" color="gray.400">
+                              <Text fontSize="xs" color="gray.500">
                                 #{site.site_code}
                               </Text>
                             </VStack>

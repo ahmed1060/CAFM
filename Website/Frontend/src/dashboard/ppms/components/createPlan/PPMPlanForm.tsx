@@ -437,7 +437,7 @@ export default function PPMPlanForm({
             <SimpleGrid
               columns={{ base: 1, md: 2 }}
               gap={4}
-              gridColumn="span 2">
+              gridColumn={{ base: "auto", md: "span 2" }}>
               {/* select description en */}
               <BaseField
                 label={t("form.description_en")}
@@ -954,7 +954,7 @@ export default function PPMPlanForm({
                             align="stretch"
                             gap={2.5}
                             overflowY="auto"
-                            pr={1}>
+                            pe={1}>
                             {checklistGroupedTasks.groups.length > 0 ? (
                               <>
                                 <VirtualizedList

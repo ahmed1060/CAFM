@@ -24,7 +24,7 @@ const OTPPage = () => {
       {/* OTP form part */}
       <Box
         w={{ base: "100%", md: "42%" }}
-        minW="360px"
+        minW={{ base: "auto", md: "360px" }}
         bg="gray.100"
         px={{ base: 6, md: 10 }}
         py={12}
@@ -44,7 +44,7 @@ const OTPPage = () => {
               color="gray.600"
             >
               <LuArrowLeft className="rtl-flip" />
-              <Text ml={2} fontSize="sm">
+              <Text ms={2} fontSize="sm">
                 {t("otp.back_to_login")}
               </Text>
             </IconButton>

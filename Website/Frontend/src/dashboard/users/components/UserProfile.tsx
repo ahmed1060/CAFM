@@ -1,3 +1,4 @@
+import { useRoleLabel } from "@/core/hooks/useRoleLabel";
 import { Avatar, Badge, Box, Flex, Icon, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { LuMail, LuPhone, LuShield } from "react-icons/lu";
@@ -10,6 +11,7 @@ import type { DepartmentsTypes, UsersType } from "../types/users.types";
 
 export function UserProfile() {
   const { t, i18n } = useTranslation("users");
+  const roleLabel = useRoleLabel();
   const lang = i18n.language as "en" | "ar";
   const { id } = useParams<{ id: string }>();
   const { data, isLoading } = useGetUser(Number(id));
@@ -62,7 +64,7 @@ export function UserProfile() {
             gap={6}>
             <Box>
               <Flex align="center" gap={1.5} mb={1}>
-                <Icon as={LuMail} color="gray.400" boxSize={4} />
+                <Icon as={LuMail} color="gray.500" boxSize={4} />
                 <Text fontSize="sm" color="gray.500">
                   {t("view_user.profile.email")}
                 </Text>
@@ -74,19 +76,19 @@ export function UserProfile() {
 
             <Box>
               <Flex align="center" gap={1.5} mb={1}>
-                <Icon as={LuPhone} color="gray.400" boxSize={4} />
+                <Icon as={LuPhone} color="gray.500" boxSize={4} />
                 <Text fontSize="sm" color="gray.500">
                   {t("view_user.profile.phone")}
                 </Text>
               </Flex>
               <Text fontSize="sm" fontWeight="bold" color="gray.800">
-                {user?.phone || "- - -"}
+                <bdi>{user?.phone || "- - -"}</bdi>
               </Text>
             </Box>
 
             <Box>
               <Flex align="center" gap={1.5} mb={1}>
-                <Icon as={LuShield} color="gray.400" boxSize={4} />
+                <Icon as={LuShield} color="gray.500" boxSize={4} />
                 <Text fontSize="sm" color="gray.500">
                   {t("view_user.profile.role")}
                 </Text>
@@ -98,7 +100,7 @@ export function UserProfile() {
                 px={3}
                 py={1}
                 fontSize="sm">
-                {user.role || "- - -"}
+                {roleLabel(user.role)}
               </Badge>
             </Box>
             {/* department */}
