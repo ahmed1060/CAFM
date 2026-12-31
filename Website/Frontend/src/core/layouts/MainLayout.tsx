@@ -33,6 +33,8 @@ const titles: Record<string, string> = {
   "/corrective-requests/on_hold": "on_hold",
   "/corrective-requests/closed": "closed",
   "/corrective-requests/overdue": "corrective_requests",
+  // Last, so that the lists above come first: the page of one request.
+  "/corrective-requests": "corrective_requests",
 };
 
 export default function MainLayout() {
