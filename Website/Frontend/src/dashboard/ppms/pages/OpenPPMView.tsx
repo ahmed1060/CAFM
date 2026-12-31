@@ -18,7 +18,7 @@ import { LuExternalLink, LuPackage, LuShoppingCart } from "react-icons/lu";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import ProgressChecking from "../components/openPPMsView/ProgressChecking";
 import PPMChecklist from "../components/openPPMsView/PPMChecklist";
-import SpareParts from "../components/openPPMsView/SpareParts";
+import WorkOrderPartsPanel from "@/dashboard/workOrderParts/WorkOrderPartsPanel";
 import AssetInformation from "../components/openPPMsView/AssetInformation";
 import ScheduleInformation from "../components/openPPMsView/ScheduleInformation";
 import PPMTopbar from "../components/openPPMsView/PPMTopbar";
@@ -115,11 +115,11 @@ export default function OpenPPMView() {
       <PpmHoldDialog ppmId={Number(id)} open={openHold} onClose={() => setOpenHold(false)} />
 
       <Grid templateColumns={{ base: "1fr", lg: "2fr 1fr" }} gap={6}>
-        <Box>
+        <Box minW={0}>
           <VStack alignItems={"start"} gap={4}>
             <ProgressChecking />
             <PPMChecklist />
-            <SpareParts key={id} />
+            <WorkOrderPartsPanel key={id} workOrderId={id ?? ""} workOrderStatus={ppm?.status} />
           </VStack>
         </Box>
         <Box spaceY={4}>

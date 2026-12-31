@@ -314,6 +314,12 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'platform.access',
     Route::post('corrective-work-orders/{id}/set-on-progress', [CorrectiveWorkOrderController::class, 'setOnProgress']);
     Route::post('corrective-work-orders/{id}/reassign-same', [CorrectiveWorkOrderController::class, 'reassignSameTechnician']);
     Route::post('corrective-work-orders/{id}/close', [CorrectiveWorkOrderController::class, 'close']);
+    // One list of spare parts for correctives and PPMs (CC-46)
+    Route::get('work-orders/{id}/parts', [\App\Http\Controllers\Dashboard\WorkOrders\WorkOrderPartController::class, 'index']);
+    Route::post('work-orders/{id}/parts', [\App\Http\Controllers\Dashboard\WorkOrders\WorkOrderPartController::class, 'store']);
+    foreach (['approve', 'reject', 'issue', 'use', 'cancel'] as $partAction) {
+        Route::post("work-order-parts/{id}/{$partAction}", [\App\Http\Controllers\Dashboard\WorkOrders\WorkOrderPartController::class, $partAction]);
+    }
     Route::post('corrective-work-orders/{id}/spare-parts-requests', [CorrectiveWorkOrderController::class, 'createSparePartsRequest']);
     Route::get('corrective-work-orders/{id}/spare-parts-requests', [CorrectiveWorkOrderController::class, 'getSparePartsRequests']);
 

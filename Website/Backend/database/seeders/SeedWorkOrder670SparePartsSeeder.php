@@ -3,11 +3,11 @@
 namespace Database\Seeders;
 
 use App\Enums\UserRoleEnum;
+use App\Enums\WorkOrderPartStatusEnum;
 use App\Models\Asset;
 use App\Models\User;
 use App\Models\WorkOrder;
-use App\Models\WorkOrderSparePart;
-use App\Models\WorkOrderSparePartsRequest;
+use App\Models\WorkOrderPart;
 use Carbon\Carbon;
 
 class SeedWorkOrder670SparePartsSeeder extends DemoSeeder
@@ -47,10 +47,11 @@ class SeedWorkOrder670SparePartsSeeder extends DemoSeeder
 
         $requestedAt = Carbon::parse('2026-02-08 13:30:00');
 
-        WorkOrderSparePartsRequest::updateOrCreate(
+        WorkOrderPart::updateOrCreate(
             [
                 'work_order_id' => $workOrder->id,
-                'part_name' => $partName,
+                'description' => $partName,
+                'status' => WorkOrderPartStatusEnum::REQUESTED,
             ],
             [
                 'quantity' => 1,
@@ -61,14 +62,16 @@ class SeedWorkOrder670SparePartsSeeder extends DemoSeeder
             ]
         );
 
-        WorkOrderSparePart::updateOrCreate(
+        WorkOrderPart::updateOrCreate(
             [
                 'work_order_id' => $workOrder->id,
                 'asset_id' => $asset->id,
-                'part_name' => $partName,
+                'description' => $partName,
+                'status' => WorkOrderPartStatusEnum::USED,
             ],
             [
                 'quantity' => 1,
+                'quantity_used' => 1,
                 'po_number' => 'PO-2026-0670',
             ]
         );

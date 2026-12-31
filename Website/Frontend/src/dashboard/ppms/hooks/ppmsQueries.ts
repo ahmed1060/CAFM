@@ -15,7 +15,6 @@ import type {
   ChecklistStatsType,
   ChecklistType,
   WorkOrderTasksType,
-  OpenPPMSparePartType,
 } from "../types/ppms.types";
 import type { GeneralResponseType, MetaType } from "@/core/types/types";
 import { fetchAllPages, type PageResponse } from "@/core/api/allPages";
@@ -51,14 +50,6 @@ export function useGetOpenPPMWorkeOrders(id: string | number) {
     queryKey: ["work-orders", id],
     queryFn: () => openWorkOrdersApi.get(`/${id}/tasks`),
     enabled: !!id,
-  });
-}
-
-export function useGetWorkOrderSpareParts(workOrderId: string | number) {
-  return useQuery<GeneralResponseType<{ data: OpenPPMSparePartType[] }>>({
-    queryKey: ["work-order-spare-parts", workOrderId],
-    queryFn: () => openWorkOrdersApi.get(`/${workOrderId}/spare-parts`),
-    enabled: !!workOrderId,
   });
 }
 

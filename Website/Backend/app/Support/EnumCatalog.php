@@ -23,6 +23,7 @@ use App\Enums\SparePartClassEnum;
 use App\Enums\UnitStatusEnum;
 use App\Enums\UserStatusEnum;
 use App\Enums\WorkingHoursTypeEnum;
+use App\Enums\WorkOrderPartStatusEnum;
 use App\Enums\WorkOrderPriorityEnum;
 use App\Enums\WorkOrderStatusEnum;
 use App\Enums\WorkOrderTypeEnum;
@@ -59,6 +60,7 @@ class EnumCatalog
         'spare_part_class' => SparePartClassEnum::class,
         'unit_status' => UnitStatusEnum::class,
         'user_status' => UserStatusEnum::class,
+        'work_order_part_status' => WorkOrderPartStatusEnum::class,
         'work_order_priority' => WorkOrderPriorityEnum::class,
         'work_order_status' => WorkOrderStatusEnum::class,
         'work_order_type' => WorkOrderTypeEnum::class,

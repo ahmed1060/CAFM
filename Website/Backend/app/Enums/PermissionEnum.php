@@ -122,6 +122,9 @@ class PermissionEnum
 
     public const WORK_ORDERS_EDIT = 'work_orders.edit';
 
+    /** Approve, reject and issue spare parts on a work order (CC-46, migration 2026_12_13_110200). */
+    public const WORK_ORDER_PARTS_APPROVE = 'work_order_parts.approve';
+
     public const WORK_ORDERS_DELETE = 'work_orders.delete';
 
     public const WORK_ORDERS_ASSIGN = 'work_orders.assign';
@@ -347,6 +350,7 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
             self::WORK_ORDERS_EDIT,
+            self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_DELETE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
@@ -440,6 +444,7 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
             self::WORK_ORDERS_EDIT,
+            self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
             self::WORK_ORDERS_EXECUTE,
@@ -517,6 +522,7 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
             self::WORK_ORDERS_EDIT,
+            self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
             self::WORK_ORDERS_EXECUTE,
@@ -677,6 +683,7 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
             self::WORK_ORDERS_EDIT,
+            self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
             self::WORK_ORDERS_EXECUTE,

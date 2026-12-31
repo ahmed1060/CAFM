@@ -13,7 +13,7 @@ use App\Models\Site;
 use App\Models\User;
 use App\Models\WorkOrderAssignment;
 use App\Models\WorkOrderMedia;
-use App\Models\WorkOrderSparePartsRequest;
+use App\Models\WorkOrderPart;
 use App\Models\WorkOrderStatusHistory;
 use App\Services\CorrectiveWorkOrderService;
 use App\Support\LegacyServiceTypes;
@@ -121,9 +121,10 @@ class WorkOrderSeeder extends DemoSeeder
         $service->setOnHold($wo4->fresh(), 'Spare Parts', 'Waiting for conveyor motor delivery.');
 
         $sparePartAt = Carbon::parse('2026-02-08 13:30:00');
-        WorkOrderSparePartsRequest::create([
+        WorkOrderPart::create([
             'work_order_id' => $wo4->id,
-            'part_name' => 'Conveyor Motor 3HP 220V',
+            'description' => 'Conveyor Motor 3HP 220V',
+            'status' => \App\Enums\WorkOrderPartStatusEnum::REQUESTED,
             'quantity' => 1,
             'reason' => 'Current motor burned due to overheating',
             'estimated_delivery' => '5 days',

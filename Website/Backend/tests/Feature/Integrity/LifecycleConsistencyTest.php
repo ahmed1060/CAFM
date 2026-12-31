@@ -23,7 +23,7 @@ use App\Models\Site;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAssignment;
-use App\Models\WorkOrderSparePart;
+use App\Models\WorkOrderPart;
 use App\Models\WorkPermit;
 use App\Services\PpmPlanService;
 use App\Services\UserService;
@@ -207,8 +207,9 @@ class LifecycleConsistencyTest extends TestCase
         $first = $this->makeAsset($this->site);
         $second = $this->makeAsset($this->site);
         $order = $this->makeOrder(['asset_id' => $first->id]);
-        $part = WorkOrderSparePart::query()->create([
-            'work_order_id' => $order->id, 'asset_id' => $first->id, 'part_name' => 'Belt', 'quantity' => 1,
+        $part = WorkOrderPart::query()->create([
+            'work_order_id' => $order->id, 'asset_id' => $first->id, 'description' => 'Belt', 'quantity' => 1,
+            'status' => \App\Enums\WorkOrderPartStatusEnum::USED,
         ]);
 
         $order->update(['asset_id' => $second->id]);
