@@ -25,6 +25,7 @@ import {
 } from "../hooks/requestsMutations";
 import { LuArrowLeft, LuArrowRight, LuCircleCheck } from "react-icons/lu";
 
+import DeleteRequest from "../components/CorrectiveDetails/DeleteRequest";
 import CompletionNotes from "../components/CorrectiveDetails/CompletionNotes";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import AuditTrail from "../components/CorrectiveDetails/AuditTrail";
@@ -82,6 +83,8 @@ export default function CorrectiveDetails() {
           <Icon as={LuArrowLeft} className="rtl-flip" size="xs" />
           {t("corrective.create.header.back_button")}
         </Button>
+        <HStack flexWrap="wrap" justifyContent="flex-end">
+        {request && <DeleteRequest id={request.id} number={request.wo_number} />}
         {/* starting and finishing the work need work_orders.execute (as the server) */}
         {isInProgressOrder && canExecute && <CompeleteCorrective />}
 
@@ -97,6 +100,7 @@ export default function CorrectiveDetails() {
               "Start Implement"}
           </Button>
         )}
+        </HStack>
       </HStack>
       <CorrectiveDetailsHeader request={request} isLoading={isLoading} />
       <VStack align="stretch" gap={6}>

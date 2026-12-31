@@ -274,6 +274,8 @@ class PermissionEnum
             self::ANALYTICS_FILTER_COMPANY,
             self::ANALYTICS_FILTER_SITE,
             self::ASSETS_GENERATE_QR,
+            // A9: deleting a request is the super admin's, whatever a role was given.
+            self::CORRECTIVE_DELETE,
             self::CORRECTIVE_SET_ON_PROGRESS,
             self::CORRECTIVE_COMMENT,
             self::CORRECTIVE_UPLOAD_ATTACHMENT,

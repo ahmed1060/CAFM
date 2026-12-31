@@ -218,6 +218,7 @@ return [
         'wo_number' => 'Work order number',
         'work_order_type' => 'Work order type',
         'maintenance_category' => 'Maintenance category',
+        'deletion_reason' => 'Reason for deleting',
         'on_hold_reason' => 'Reason for the hold',
         'target_response_at' => 'Respond by',
         'target_resolution_at' => 'Resolve by',

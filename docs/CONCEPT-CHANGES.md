@@ -106,6 +106,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-46](#cc-46) | One list of spare parts on a work order | 30 Dec 2026 | 🟢 |
 | [CC-47](#cc-47) | Nobody deletes their own account from the app | 31 Dec 2026 | 🟢 |
 | [CC-48](#cc-48) | Every change leaves a line, and the super admin reads them on a screen | 31 Dec 2026 | 🟡 |
+| [CC-49](#cc-49) | Only the super admin deletes a corrective request, with a reason | 31 Dec 2026 | 🟢 |
 
 ---
 
@@ -1113,3 +1114,26 @@ The part is written in words, with an optional number. Picking it from a list is
 **Going back.** Revert the commit. The lines already written stay and do no harm. Lines moved to files stay in the files.
 
 **Where.** `App\Models\Concerns\Audited`, `App\Support\Audit\*`, `SystemLogService`, `SystemLogController`; the web `dashboard/activityLog`. Tests: `AuditTrailTest`, `AuditCoverageTest`, `ChecksAuditLog`.
+
+<a id="cc-49"></a>
+## CC-49 · Only the super admin deletes a corrective request, with a reason
+
+**Changed** 31 Dec 2026 (A9 in `docs/WORK-SPLIT.md`, asked for by Arafa, decided by Moez on 28 Dec). 🟢
+
+**Before.** The server deleted a request for any role that held `corrective_requests.delete`, without asking why, and no page had the button.
+
+**Now.**
+
+- **A "Delete" button** on the page of a corrective request, for the super admin only. The server refuses everyone else, whatever their role was given, and the Roles screen no longer offers the permission.
+- **For trial and duplicate requests.** Real work is closed, not deleted, or the reports and the time figures change.
+- **A reason is asked for.** The activity log keeps who, when and why.
+- **The request leaves the lists and the reports** and stays in the database, so it can be brought back by a developer.
+- **Refused** while spare parts issued on it have not been returned. A part fitted without being issued doesn't stop it.
+
+PPM work orders are not part of this.
+
+**Data.** Nothing changes. Roles keep the permission; it does nothing.
+
+**Going back.** Revert the commit.
+
+**Where.** `CorrectiveWorkOrderController::destroy`, `DeleteCorrectiveWorkOrderRequest`, `CorrectiveWorkOrderService::remove`; the web `DeleteRequest.tsx`. Tests: `DeleteCorrectiveRequestTest`, `DeleteRequest.test.tsx`.

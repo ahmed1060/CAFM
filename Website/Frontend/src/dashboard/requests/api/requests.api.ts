@@ -61,6 +61,10 @@ class RequestsApi extends HttpClient {
   createWorkOrder(data: CorrectiveRequestType | []) {
     return this.post("/", data);
   }
+  // A9: the super admin only, with a reason
+  deleteRequest(id: number | string, reason: string) {
+    return this.delete(`/${id}`, { data: { reason } });
+  }
   // close work order
   closeWorkOrder(id: number | string) {
     return this.post(`/${id}/close`);

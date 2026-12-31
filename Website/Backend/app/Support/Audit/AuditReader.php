@@ -113,7 +113,7 @@ class AuditReader
         $record = class_basename((string) $log->subject_type);
 
         $changes = [];
-        foreach (array_keys($old + $new) as $field) {
+        foreach (array_keys($new + $old) as $field) {
             if ($field === 'id' || ($old[$field] ?? null) === ($new[$field] ?? null)) {
                 continue;
             }

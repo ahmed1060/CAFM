@@ -87,7 +87,8 @@ class TenantIsolationTest extends TestCase
 
         $this->getJson("/api/v1/{$route}/{$own->getKey()}")->assertOk()->assertJsonPath('data.id', $own->getKey());
         $this->putJson("/api/v1/{$route}/{$own->getKey()}", $this->updatePayload($route))->assertOk();
-        $this->deleteJson("/api/v1/{$route}/{$own->getKey()}")->assertOk();
+        // A9 (CC-49): a corrective request is deleted by the super admin only.
+        $this->deleteJson("/api/v1/{$route}/{$own->getKey()}")->assertStatus($route === 'corrective-work-orders' ? 403 : 200);
     }
 
     #[DataProvider('resources')]

@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({ request: {} as Record<string, unknown>, permis
 const nothing = vi.hoisted(() => () => null);
 const mutation = vi.hoisted(() => () => ({ mutate: vi.fn(), isPending: false }));
 
+vi.mock("../components/CorrectiveDetails/DeleteRequest", () => ({ default: () => null }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }),
 }));
