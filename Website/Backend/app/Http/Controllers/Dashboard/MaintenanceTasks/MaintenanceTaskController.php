@@ -44,9 +44,9 @@ class MaintenanceTaskController extends Controller
      * Download Excel template for filling maintenance task data.
      * Template includes PPM Checklists sheet for reference.
      */
-    public function downloadTemplate(): BinaryFileResponse
+    public function downloadTemplate(Request $request): BinaryFileResponse
     {
-        $path = $this->maintenanceTaskTemplateExport->build(request()->user()->getAllowedSiteIds());
+        $path = $this->maintenanceTaskTemplateExport->build($this->siteIdForImport($request));
         $filename = 'maintenance_tasks_template_' . date('Y-m-d') . '.xlsx';
 
         return response()->download($path, $filename, [
@@ -62,7 +62,7 @@ class MaintenanceTaskController extends Controller
         $batch = $this->queuedImportService->queue(
             $request->file('file'),
             ImportBatchType::MAINTENANCE_TASKS,
-            [],
+            ['site_id' => $this->siteIdForImport($request)],
             (int) $request->user()->id
         );
 

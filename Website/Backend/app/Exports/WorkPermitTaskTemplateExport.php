@@ -4,6 +4,7 @@ namespace App\Exports;
 
 use App\Enums\WorkPermitWorkTypeEnum;
 use App\Models\WorkPermit;
+use App\Support\TemplateSite;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -14,13 +15,14 @@ class WorkPermitTaskTemplateExport
 
     private const DATA_ROW_END = 500;
 
-    public function build(?array $allowedSiteIds = null): string
+    public function build(?int $siteId = null): string
     {
         $spreadsheet = new Spreadsheet();
         $this->buildTasksSheet($spreadsheet->getActiveSheet());
-        $this->buildWorkPermitsSheet($spreadsheet, $allowedSiteIds);
+        $this->buildWorkPermitsSheet($spreadsheet, $siteId);
         $this->buildOptionsSheet($spreadsheet);
 
+        TemplateSite::mark($spreadsheet, $siteId);
         $tempPath = storage_path('app/temp/work_permit_tasks_template_' . uniqid() . '.xlsx');
         if (! is_dir(dirname($tempPath))) {
             mkdir(dirname($tempPath), 0755, true);
@@ -70,7 +72,7 @@ class WorkPermitTaskTemplateExport
         $sheet->setDataValidation('F' . self::DATA_ROW_START . ':F' . self::DATA_ROW_END, $validation);
     }
 
-    private function buildWorkPermitsSheet(Spreadsheet $spreadsheet, ?array $allowedSiteIds): void
+    private function buildWorkPermitsSheet(Spreadsheet $spreadsheet, ?int $siteId): void
     {
         $sheet = $spreadsheet->addSheet(new \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet($spreadsheet, 'Work Permits'));
 
@@ -80,7 +82,7 @@ class WorkPermitTaskTemplateExport
         $sheet->getStyle('A1:C1')->getFont()->setBold(true);
 
         $permits = WorkPermit::query()
-            ->when($allowedSiteIds !== null, fn ($query) => $query->whereIn('site_id', $allowedSiteIds))->orderBy('id')->get();
+            ->when($siteId !== null, fn ($query) => $query->where('site_id', $siteId))->orderBy('id')->get();
         $row = 2;
         foreach ($permits as $permit) {
             $sheet->setCellValue('A' . $row, $permit->id);

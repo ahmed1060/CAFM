@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'import' => [
+        'made_for_site' => 'هذا الملف خاص بموقع «:file_site» وليس «:site». اختر «:file_site» لاستيراده، أو نزّل نموذج «:site» واملأه.',
+        'made_for_another_site' => 'هذا الملف خاص بموقع آخر. نزّل نموذج «:site» واملأه.',
+    ],
     'site' => [
         'created_successfully' => 'تم إنشاء الموقع بنجاح',
         'updated_successfully' => 'تم تحديث الموقع بنجاح',

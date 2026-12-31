@@ -1,10 +1,10 @@
 import BaseAlert from "@/core/components/ui/Alerts/BaseAlert";
 import BaseDialog from "@/core/components/ui/dialogs/BaseDialog";
 import BaseFileUpload from "@/core/components/ui/form/BaseFileUpload";
-import BaseSelect from "@/core/components/ui/form/BaseSelect";
-import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
+import ImportSiteField from "@/core/components/ui/import/ImportSiteField";
+import { useImportSite } from "@/core/hooks/useImportSite";
 import { Button, HStack, List, VStack } from "@chakra-ui/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useGetPpmPlansTemplateMutation,
@@ -13,7 +13,6 @@ import {
 import { LuDownload, LuFileUp } from "react-icons/lu";
 import ImportSuccessScreen from "@/core/components/ui/import/ImportSuccessScreen";
 import { useParams } from "react-router";
-import { usePermissions } from "@/core/hooks/usePermissions";
 
 interface ImportPpmPlansModalProps {
   params: any;
@@ -22,33 +21,13 @@ interface ImportPpmPlansModalProps {
 export default function ImportPpmPlansModal({
   params,
 }: ImportPpmPlansModalProps) {
-  const { t, i18n } = useTranslation("ppms");
+  const { t } = useTranslation("ppms");
   const [open, setOpen] = useState(false);
   const { id } = useParams();
   const [file, setFile] = useState<File | null>(null);
-  const [selectedSiteId, setSelectedSiteId] = useState<string[]>([]);
   const [isSuccess, setIsSuccess] = useState(false);
-  const { checkPermission } = usePermissions();
 
-  const { data: sitesData, isLoading: isLoadingSites } = useGetAllSites(
-    {},
-    {
-      enabled: checkPermission("sites.view_list"),
-    },
-  );
-
-  useEffect(() => {
-    if (id || params.site_id) {
-      setSelectedSiteId([id || params.site_id.toString()]);
-    }
-  }, [id, params.site_id]);
-
-  const siteOptions =
-    sitesData?.data?.data.map((site) => ({
-      label:
-        site.name[i18n.language as "en" | "ar"] || (site.name.en as string),
-      value: site.id.toString(),
-    })) || [];
+  const site = useImportSite(id || params.site_id);
 
   const { mutate: downloadTemplate, isPending: isDownloading } =
     useGetPpmPlansTemplateMutation();
@@ -57,7 +36,7 @@ export default function ImportPpmPlansModal({
 
   const handleDownloadTemplate = () => {
     downloadTemplate(
-      {},
+      { site_id: site.siteId },
       {
         onSuccess: (response: any) => {
           const url = window.URL.createObjectURL(new Blob([response.data]));
@@ -74,16 +53,12 @@ export default function ImportPpmPlansModal({
   };
 
   const handleImport = () => {
-    if (!file) return;
+    if (!file || !site.siteId) return;
 
     const formData = new FormData();
     formData.append("file", file);
 
-    const siteId =
-      selectedSiteId.length > 0 ? selectedSiteId[0] : params.site_id;
-    if (siteId) {
-      formData.append("site_id", siteId.toString());
-    }
+    formData.append("site_id", site.siteId);
 
     Object.entries(params).forEach(([key, value]) => {
       if (key !== "page" && key !== "per_page" && key !== "site_id" && value) {
@@ -101,7 +76,6 @@ export default function ImportPpmPlansModal({
   const resetAndClose = () => {
     setOpen(false);
     setFile(null);
-    setSelectedSiteId([]);
     setIsSuccess(false);
   };
 
@@ -152,27 +126,19 @@ export default function ImportPpmPlansModal({
                 </List.Root>
               </BaseAlert>
 
+              {!id && <ImportSiteField site={site} />}
+
               <Button
                 variant="outline"
                 size="sm"
                 width="fit-content"
+                disabled={!site.siteId}
                 onClick={handleDownloadTemplate}
                 loading={isDownloading}>
                 <LuDownload />
                 {t("ppm_plans.import_ppm_plans.download_template")}
               </Button>
 
-              {!id && (
-                <BaseSelect
-                  autoSelectSingle
-                  options={siteOptions}
-                  label={t("form.target_site")}
-                  placeholder={t("form.site_placeholder")}
-                  loading={isLoadingSites}
-                  value={selectedSiteId}
-                  onValueChange={(e) => setSelectedSiteId(e.value)}
-                />
-              )}
               <BaseFileUpload
                 accept={".xlsx,.xls"}
                 maxFiles={1}
@@ -188,7 +154,7 @@ export default function ImportPpmPlansModal({
                   colorPalette="brand"
                   onClick={handleImport}
                   loading={isImporting}
-                  disabled={!file || selectedSiteId.length === 0}>
+                  disabled={!file || !site.siteId}>
                   {t("ppm_plans.import_ppm_plans.import_button")}
                 </Button>
               </HStack>

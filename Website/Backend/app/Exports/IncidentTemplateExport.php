@@ -7,6 +7,7 @@ use App\Enums\IncidentClassificationEnum;
 use App\Enums\IncidentSeverityEnum;
 use App\Enums\IncidentStatusEnum;
 use App\Enums\IncidentTypeEnum;
+use App\Support\TemplateSite;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -21,12 +22,13 @@ class IncidentTemplateExport
      * Build and return the Excel template as a downloadable file path.
      * Caller is responsible for deleting the temp file after sending the response.
      */
-    public function build(): string
+    public function build(?int $siteId = null): string
     {
         $spreadsheet = new Spreadsheet();
         $this->buildIncidentsSheet($spreadsheet->getActiveSheet());
         $this->buildOptionsSheet($spreadsheet);
 
+        TemplateSite::mark($spreadsheet, $siteId);
         $tempPath = storage_path('app/temp/incidents_template_' . uniqid() . '.xlsx');
         if (! is_dir(dirname($tempPath))) {
             mkdir(dirname($tempPath), 0755, true);

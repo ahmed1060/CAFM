@@ -48,7 +48,7 @@ class WorkPermitTaskTemplateImport
 
             $mapped = $this->mapRowToData($rowData);
 
-            $validator = Validator::make($mapped, $this->validationRules($options['allowed_site_ids'] ?? null));
+            $validator = Validator::make($mapped, $this->validationRules(isset($options['site_id']) ? [(int) $options['site_id']] : ($options['allowed_site_ids'] ?? null)));
             if ($validator->fails()) {
                 $errors[] = [
                     'row' => $row,

@@ -385,7 +385,7 @@
       "step_download": "Download the template file and fill in floors information",
       "step_auto": "System will validate and import floors automatically",
       "description": "Import \"Floors\" from a CSV or Excel file.",
-      "step_fields": "Required fields: Floor Name (AR/EN)",
+      "step_fields": "Required fields: Building and Floor Name (AR / EN)",
       "title": "Import & Export Floors",
       "upload": "Upload Floor File"
     },
@@ -393,7 +393,7 @@
       "step_download": "Download the template file and fill in unit information",
       "step_auto": "System will validate and import units automatically",
       "description": "Import \"Units\" from a CSV or Excel file.",
-      "step_fields": "Required fields: Unit Name (AR/EN)",
+      "step_fields": "Required fields: Building and Unit Name (AR / EN)",
       "title": "Import & Export Units",
       "upload": "Upload Units File"
     },

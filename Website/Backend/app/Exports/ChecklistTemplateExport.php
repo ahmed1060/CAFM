@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Enums\AssetCategoryLevelEnum;
 use App\Models\Asset;
 use App\Models\AssetCategory;
+use App\Support\TemplateSite;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -29,6 +30,7 @@ class ChecklistTemplateExport
         $this->buildAssetsSheet($spreadsheet, $options);
         $this->buildOptionsSheet($spreadsheet);
 
+        TemplateSite::mark($spreadsheet, $options['site_id'] ?? null);
         $tempPath = storage_path('app/temp/checklists_template_' . uniqid() . '.xlsx');
         if (! is_dir(dirname($tempPath))) {
             mkdir(dirname($tempPath), 0755, true);

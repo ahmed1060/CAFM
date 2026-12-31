@@ -274,9 +274,9 @@ class IncidentController extends Controller implements WritesListExport
      * Download Excel template for filling incident data.
      * Template includes data validation (dropdowns) for type, classification, severity, status, violation, escalation_required.
      */
-    public function downloadTemplate(): BinaryFileResponse
+    public function downloadTemplate(Request $request): BinaryFileResponse
     {
-        $path = $this->incidentTemplateExport->build();
+        $path = $this->incidentTemplateExport->build($this->siteIdForImport($request));
         $filename = 'incidents_template_' . date('Y-m-d') . '.xlsx';
 
         return response()->download($path, $filename, [
@@ -291,7 +291,7 @@ class IncidentController extends Controller implements WritesListExport
     public function import(ImportIncidentsRequest $request)
     {
         $options = [
-            'site_id' => $this->requireIncidentSite($request->validated('site_id')),
+            'site_id' => $this->siteIdForImport($request),
             'reported_by_id' => $request->user()?->id,
         ];
 

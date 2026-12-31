@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Enums\ImportBatchStatus;
 use App\Jobs\ProcessImportBatchJob;
 use App\Models\ImportBatch;
+use App\Models\User;
+use App\Support\TemplateSite;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -18,6 +20,10 @@ class QueuedImportService
      */
     public function queue(UploadedFile $file, string $type, array $options, int $userId): ImportBatch
     {
+        if (isset($options['site_id'])) {
+            TemplateSite::assertFor($file, (int) $options['site_id'], User::query()->findOrFail($userId));
+        }
+
         $uuid = (string) Str::uuid();
 
         // The request's `mimes:xlsx,xls` rule checks the content. Prefer the detected type for the

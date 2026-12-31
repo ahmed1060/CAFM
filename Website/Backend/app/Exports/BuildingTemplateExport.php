@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Support\TemplateSite;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
@@ -11,13 +12,14 @@ class BuildingTemplateExport
 
     private const DATA_ROW_END = 500;
 
-    public function build(): string
+    public function build(?int $siteId = null): string
     {
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $this->buildBuildingsSheet($sheet);
         $this->buildOptionsSheet($spreadsheet);
 
+        TemplateSite::mark($spreadsheet, $siteId);
         $tempPath = storage_path('app/temp/buildings_template_' . uniqid('', true) . '.xlsx');
         if (! is_dir(dirname($tempPath))) {
             mkdir(dirname($tempPath), 0755, true);
@@ -54,7 +56,7 @@ class BuildingTemplateExport
 
         $sheet->setCellValue('A1', 'Import: upload this file with multipart field file.');
         $sheet->getStyle('A1')->getFont()->setBold(true);
-        $sheet->setCellValue('A2', 'Pass site_id in the form (required if not using current site). All rows are created under that site.');
+        $sheet->setCellValue('A2', 'All rows are created under the site named on the last sheet; choose the same site when uploading.');
         $sheet->getStyle('A2')->getFont()->setBold(true);
 
         $sheet->getColumnDimension('A')->setAutoSize(true);

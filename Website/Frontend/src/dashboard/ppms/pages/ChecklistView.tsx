@@ -154,7 +154,7 @@ export default function ChecklistView() {
         </TopBar>
         {/* Import & export csv Files */}
         {/* <HStack justify="flex-start" w="full">
-          <ImportMaintenanceTasksModal checklistId={checklist?.id} />
+          <ImportMaintenanceTasksModal checklistId={checklist.id} siteId={checklist.sites?.[0]?.id} />
         </HStack> */}
 
         <VStack gap={4} alignItems="stretch">

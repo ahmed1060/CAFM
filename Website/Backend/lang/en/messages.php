@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'import' => [
+        'made_for_site' => 'This file was made for ":file_site", not ":site". Choose ":file_site" to import it, or download the template of ":site" and fill that one.',
+        'made_for_another_site' => 'This file was made for another site. Download the template of ":site" and fill that one.',
+    ],
     'site' => [
         'created_successfully' => 'Site created successfully',
         'updated_successfully' => 'Site updated successfully',

@@ -63,7 +63,7 @@ class FilesStayWithTheirOwnerTest extends TestCase
         $open($this->user(UserRoleEnum::ADMIN, $this->site('Other')), 403);
     }
 
-    public function test_the_ppm_plan_template_lists_the_checklists_of_the_users_sites(): void
+    public function test_the_ppm_plan_template_lists_the_checklists_of_the_chosen_site(): void
     {
         $own = $this->site('Own');
         $other = $this->site('Other');
@@ -73,16 +73,16 @@ class FilesStayWithTheirOwnerTest extends TestCase
 
         $this->assertSame(['Own checklist'], $this->templateChecklists($this->user(UserRoleEnum::SUPERVISOR, $own)));
         $this->assertSame(
-            ['Own checklist', 'Other checklist'],
-            $this->templateChecklists($this->user(UserRoleEnum::SUPER_ADMIN, $own))
+            ['Other checklist'],
+            $this->templateChecklists($this->user(UserRoleEnum::SUPER_ADMIN, $own), $other)
         );
     }
 
     /** @return list<string> */
-    private function templateChecklists(User $user): array
+    private function templateChecklists(User $user, ?Site $site = null): array
     {
         Sanctum::actingAs($user, ['*']);
-        $file = $this->get('/api/v1/ppm-plans/template')->assertOk()->baseResponse->getFile()->getPathname();
+        $file = $this->get('/api/v1/ppm-plans/template'.($site ? "?site_id={$site->id}" : ''))->assertOk()->baseResponse->getFile()->getPathname();
 
         try {
             $rows = IOFactory::load($file)->getSheetByName('Checklists')->toArray();
