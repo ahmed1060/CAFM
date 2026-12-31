@@ -107,6 +107,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-47](#cc-47) | Nobody deletes their own account from the app | 31 Dec 2026 | 🟢 |
 | [CC-48](#cc-48) | Every change leaves a line, and the super admin reads them on a screen | 31 Dec 2026 | 🟡 |
 | [CC-49](#cc-49) | Only the super admin deletes a corrective request, with a reason | 31 Dec 2026 | 🟢 |
+| [CC-50](#cc-50) | One person can have more than their role | 31 Dec 2026 | 🟡 |
 
 ---
 
@@ -1137,3 +1138,28 @@ PPM work orders are not part of this.
 **Going back.** Revert the commit.
 
 **Where.** `CorrectiveWorkOrderController::destroy`, `DeleteCorrectiveWorkOrderRequest`, `CorrectiveWorkOrderService::remove`; the web `DeleteRequest.tsx`. Tests: `DeleteCorrectiveRequestTest`, `DeleteRequest.test.tsx`.
+
+<a id="cc-50"></a>
+## CC-50 · One person can have more than their role
+
+**Changed** 31 Dec 2026 (step 5.4, M7 in `docs/WORK-SPLIT.md`, decided by Moez on 26 Dec). 🟡
+
+**Before.** What a person may do came from their role alone. To let one supervisor delete PPM work orders, every supervisor had to be able to.
+
+**Now.**
+
+- **"Extra permissions"** on a user's page opens the same list as the Roles screen. What the role gives is ticked and can't be changed there; anything else can be added for this person alone.
+- **It only adds.** To take something away, change the role.
+- **The super admin alone** sees it and saves it, with a reason. The server refuses everyone else. A super admin's own page has no button: they have everything.
+- **It works on the web and in the app**, on every site the person has. The app picks it up the next time it is opened.
+- **It goes when the role changes.** Saving a user without changing the role keeps it.
+- **The activity log keeps** who gave what to whom, and why. On the web it now writes permissions by their names, here and for roles.
+- **An extra can open the app** for someone whose role doesn't, so it counts when their web and mobile boxes are saved (IC-23), and it can't be taken away while it is their only way in.
+
+**What stays by role.** Which records a person sees (a client's own requests, a supervisor's departments), whom they may manage, and which home page and tabs the app opens. An extra adds actions; it doesn't turn one role into another.
+
+**Data.** Nothing changes. The table was there and empty.
+
+**Going back.** Revert the commit. Extras already given would stay in `model_has_permissions` and keep working: empty it as well.
+
+**Where.** `UserPermissionsController`, `App\Support\ExtraPermissions`, `GET` and `PUT /users/{user}/permissions`; the web `ExtraPermissionsPage.tsx`. Tests: `ExtraPermissionsTest`, `ExtraPermissionsPage.test.tsx`.
