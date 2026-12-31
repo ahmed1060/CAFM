@@ -174,7 +174,7 @@ class WorkOrder extends Model
         // P1-34 (INT-23): spare parts follow the work order's asset when the asset is corrected.
         static::updated(function (WorkOrder $workOrder): void {
             if ($workOrder->wasChanged('asset_id')) {
-                WorkOrderSparePart::query()
+                WorkOrderPart::query()
                     ->where('work_order_id', $workOrder->id)
                     ->update(['asset_id' => $workOrder->asset_id]);
             }
@@ -466,17 +466,29 @@ class WorkOrder extends Model
             ->withTrashed();
     }
 
-    public function sparePartsRequests(): HasMany
+    /**
+     * Every spare part on this work order, any status (CC-46).
+     */
+    public function parts(): HasMany
     {
-        return $this->hasMany(WorkOrderSparePartsRequest::class);
+        return $this->hasMany(WorkOrderPart::class);
     }
 
     /**
-     * Spare parts actually used on this work order (consumption / PO lines).
+     * Parts that were requested, whatever became of them since.
+     */
+    public function sparePartsRequests(): HasMany
+    {
+        return $this->hasMany(WorkOrderPart::class)->whereNotNull('requested_at');
+    }
+
+    /**
+     * Parts on this work order that count: requested, approved, issued or used (not rejected or
+     * cancelled).
      */
     public function workOrderSpareParts(): HasMany
     {
-        return $this->hasMany(WorkOrderSparePart::class);
+        return $this->hasMany(WorkOrderPart::class)->whereIn('status', \App\Enums\WorkOrderPartStatusEnum::live());
     }
 
     /**

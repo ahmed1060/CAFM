@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tameer_client/core/di/injection_container.dart';
 import 'package:tameer_client/domain/gateways/local/technician_offline_store.dart';
+import 'package:tameer_client/domain/respositories/technician_work_orders_repository.dart';
 import 'package:tameer_client/l10n/app_localizations.dart';
 
 /// Shows the changes made offline that the server refused for good (P1-21, MOB-06), so they
@@ -18,21 +19,36 @@ class OfflineFailuresBanner extends StatefulWidget {
 class _OfflineFailuresBannerState extends State<OfflineFailuresBanner> {
   TechnicianOfflineStore get _store => widget.store ?? getIt<TechnicianOfflineStore>();
 
+  /// Rebuilt when a sync is refused while the page is open, not only when it opens.
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder(
+      valueListenable: _store.failedOperationsListenable,
+      builder: (context, _, _) => _buildBanner(context),
+    );
+  }
+
+  Widget _buildBanner(BuildContext context) {
     final failed = _store.readFailedOperations();
     if (failed.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Material(
-        color: Theme.of(context).colorScheme.errorContainer,
+        color: colors.error,
         borderRadius: BorderRadius.circular(12),
         child: ListTile(
-          leading: const Icon(Icons.sync_problem),
-          title: Text('${l10n.offlineChangesFailed} (${failed.length})'),
-          subtitle: Text(l10n.offlineChangesFailedHint),
+          leading: Icon(Icons.sync_problem, color: colors.onError),
+          title: Text(
+            '${l10n.offlineChangesFailed} (${failed.length})',
+            style: TextStyle(color: colors.onError, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            l10n.offlineChangesFailedHint,
+            style: TextStyle(color: colors.onError),
+          ),
           onTap: () => _showDetails(context, failed),
         ),
       ),
@@ -53,7 +69,7 @@ class _OfflineFailuresBannerState extends State<OfflineFailuresBanner> {
               for (final op in failed)
                 ListTile(
                   dense: true,
-                  title: Text(_describe(op)),
+                  title: Text(_describe(l10n, op)),
                   subtitle: Text('${op['failedReason'] ?? ''}'),
                 ),
             ],
@@ -71,16 +87,25 @@ class _OfflineFailuresBannerState extends State<OfflineFailuresBanner> {
         ],
       ),
     );
-    if (dismissed == true) {
-      await _store.dismissFailedOperations();
-      if (mounted) setState(() {});
-    }
+    if (dismissed == true) await _store.dismissFailedOperations();
   }
 
-  static String _describe(Map<String, dynamic> op) {
+  static String _describe(AppLocalizations l10n, Map<String, dynamic> op) {
     final payload = op['payload'];
     final orderId = payload is Map ? payload['orderId'] : null;
-    final type = '${op['type'] ?? ''}';
-    return orderId == null ? type : '$type #$orderId';
+    final label = switch (op['type']) {
+      TechnicianPendingMutationTypes.markChecklist => l10n.offlineOpTask,
+      TechnicianPendingMutationTypes.completeCorrective ||
+      TechnicianPendingMutationTypes.completePpm => l10n.offlineOpComplete,
+      TechnicianPendingMutationTypes.holdCorrective ||
+      TechnicianPendingMutationTypes.holdPpm => l10n.offlineOpHold,
+      TechnicianPendingMutationTypes.extendPpmHold => l10n.offlineOpMoreTime,
+      TechnicianPendingMutationTypes.progressCorrective ||
+      TechnicianPendingMutationTypes.progressPpm => l10n.offlineOpStart,
+      TechnicianPendingMutationTypes.createIncident => l10n.offlineOpIncident,
+      TechnicianPendingMutationTypes.scanQr => l10n.offlineOpScan,
+      _ => '${op['type'] ?? ''}',
+    };
+    return orderId == null ? label : '$label #$orderId';
   }
 }

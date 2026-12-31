@@ -1,6 +1,7 @@
 import 'package:auto_route/annotations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tameer_client/core/routes/reload_on_return.dart';
 import 'package:tameer_client/core/di/injection_container.dart';
 import 'package:tameer_client/features/Roles/client/home/components/add_request_card.dart';
 import 'package:tameer_client/features/auth/bloc/auth_bloc.dart';
@@ -22,7 +23,7 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with ReloadOnReturn {
   final requestBloc = getIt<RequestBloc>();
   final loading = LoadingOverlay();
   @override
@@ -30,6 +31,9 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     requestBloc.add(const GetRequestStatsEvent());
   }
+
+  @override
+  void reload() => requestBloc.add(const GetRequestStatsEvent());
 
   Future<void> _refresh() async {
     await Future.wait([

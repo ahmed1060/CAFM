@@ -36,6 +36,8 @@ return [
         'work_order_ppm_hold_extension_approved' => 'More hold time approved',
         'work_order_ppm_hold_extension_rejected' => 'More hold time rejected',
         'work_order_spare_parts_requested' => 'Spare parts requested',
+        'work_order_part_added' => 'Spare part added to work order',
+        'work_order_part_status_changed' => 'Spare part status changed',
         'work_order_sla_frozen' => 'SLA timer frozen',
         'work_order_sla_resumed' => 'SLA timer resumed',
         'work_order_procurement_notification_sent' => 'Procurement notification sent',

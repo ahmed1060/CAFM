@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tameer_client/core/di/injection_container.dart';
 import 'package:tameer_client/core/utils/enums.dart';
 import 'package:tameer_client/domain/entities/orders/complete_order_dto.dart';
+import 'package:tameer_client/domain/gateways/local/technician_offline_store.dart';
 import 'package:tameer_client/features/Roles/technician/orders/bloc/orders_bloc.dart';
 import 'package:tameer_client/features/Roles/technician/orders/components/check_list_widget.dart';
 import 'package:tameer_client/features/Roles/technician/orders/components/on_hold_notice.dart';
@@ -249,6 +250,13 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
     );
   }
 
+  /// Offline the work waits on the phone; a finished PPM closes, only a corrective is reviewed.
+  String _completedMessage(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    if (getIt<TechnicianOfflineStore>().hasPendingFor(widget.orderId)) return l10n.orderSavedOffline;
+    return _isPpm ? l10n.ppmDone : l10n.orderSentForReview;
+  }
+
   void _listenToOrdersBloc(BuildContext context, OrdersState state) {
     if (state is OrdersLoadingState) {
       loading.show(context);
@@ -256,7 +264,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
       loading.hide();
       AlertMessages(
         context,
-      ).showAlertSuccess(AppLocalizations.of(context)!.orderSentForReview);
+      ).showAlertSuccess(_completedMessage(context));
     } else if (state is OrderHoldLoaded) {
       loading.hide();
       AlertMessages(
@@ -348,7 +356,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
             }
 
             return AlertDialog(
-              title: Text("Enter Details"),
+              title: Text(l10n.enter_details),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

@@ -122,6 +122,9 @@ class PermissionEnum
 
     public const WORK_ORDERS_EDIT = 'work_orders.edit';
 
+    /** Approve, reject and issue spare parts on a work order (CC-46, migration 2026_12_13_110200). */
+    public const WORK_ORDER_PARTS_APPROVE = 'work_order_parts.approve';
+
     public const WORK_ORDERS_DELETE = 'work_orders.delete';
 
     public const WORK_ORDERS_ASSIGN = 'work_orders.assign';
@@ -243,6 +246,21 @@ class PermissionEnum
     public const DEFAULT_SLA_EDIT = 'default_sla.edit';
 
     /**
+     * Owner decision (Dec 22): may this role sign in to and use the mobile app? A switch on the
+     * Roles screen; every role has it unless an admin turns it off (EnsurePlatformAccess).
+     */
+    public const MOBILE_ACCESS = 'mobile.access';
+
+    /**
+     * Owner decision (Dec 22, "صلاحية لكل هوم"): one switch per mobile home, so a role calls only
+     * the home it was given. Supervisor home (and its team, tasks and analytics screens).
+     */
+    public const MOBILE_SUPERVISOR_HOME = 'mobile.supervisor_home';
+
+    /** Site manager home and its analytics screen on the mobile app. */
+    public const MOBILE_SITE_MANAGER_HOME = 'mobile.site_manager_home';
+
+    /**
      * Names that nothing asks for: the Roles screen does not offer them, because ticking one changes
      * nothing. The roles keep them. A name leaves this list when the code starts to ask for it.
      *
@@ -272,6 +290,9 @@ class PermissionEnum
     public static function all(): array
     {
         return [
+            self::MOBILE_ACCESS,
+            self::MOBILE_SUPERVISOR_HOME,
+            self::MOBILE_SITE_MANAGER_HOME,
             self::DASHBOARD_HOME_VIEW,
             self::DASHBOARD_HOME_FILTER_COMPANY,
             self::DASHBOARD_HOME_FILTER_SITE,
@@ -329,6 +350,7 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
             self::WORK_ORDERS_EDIT,
+            self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_DELETE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
@@ -397,6 +419,7 @@ class PermissionEnum
     public static function forAdminRole(): array
     {
         return [
+            self::MOBILE_ACCESS,
             self::DASHBOARD_HOME_VIEW,
             self::ANALYTICS_VIEW,
             self::SITES_VIEW_LIST,
@@ -421,6 +444,7 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
             self::WORK_ORDERS_EDIT,
+            self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
             self::WORK_ORDERS_EXECUTE,
@@ -468,6 +492,8 @@ class PermissionEnum
     public static function forSiteManagerRole(): array
     {
         return [
+            self::MOBILE_ACCESS,
+            self::MOBILE_SITE_MANAGER_HOME,
             self::DASHBOARD_HOME_VIEW,
             self::ANALYTICS_VIEW,
             // Owner, 7 Dec 2026: they pick their own site when they send a request.
@@ -496,6 +522,7 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
             self::WORK_ORDERS_EDIT,
+            self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
             self::WORK_ORDERS_EXECUTE,
@@ -540,6 +567,7 @@ class PermissionEnum
     public static function forClientUserRole(): array
     {
         return [
+            self::MOBILE_ACCESS,
             self::DASHBOARD_HOME_VIEW,
             self::ANALYTICS_VIEW,
             // Owner, 7 Dec 2026: they pick their own site when they send a request.
@@ -580,6 +608,7 @@ class PermissionEnum
     public static function forTechnicianRole(): array
     {
         return [
+            self::MOBILE_ACCESS,
             self::ANALYTICS_VIEW,
             self::COMPANIES_VIEW_LIST,
             self::COMPANIES_VIEW_DETAILS,
@@ -619,6 +648,8 @@ class PermissionEnum
     public static function forSupervisorRole(): array
     {
         return [
+            self::MOBILE_ACCESS,
+            self::MOBILE_SUPERVISOR_HOME,
             self::DASHBOARD_HOME_VIEW,
             self::DASHBOARD_HOME_FILTER_SITE,
             self::ANALYTICS_VIEW,
@@ -652,6 +683,7 @@ class PermissionEnum
             self::WORK_ORDERS_VIEW,
             self::WORK_ORDERS_CREATE,
             self::WORK_ORDERS_EDIT,
+            self::WORK_ORDER_PARTS_APPROVE,
             self::WORK_ORDERS_ASSIGN,
             self::WORK_ORDERS_CLOSE_INCIDENT,
             self::WORK_ORDERS_EXECUTE,

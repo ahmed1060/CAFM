@@ -90,8 +90,16 @@ class User extends Authenticatable
         'password',
         'avatar_url',
         'status',
+        'web_access',
+        'mobile_access',
         'fcm_token',
         'fcm_token_last_used_at',
+    ];
+
+    /** Owner decision (Dec 28): a new user works on both unless said otherwise. */
+    protected $attributes = [
+        'web_access' => true,
+        'mobile_access' => true,
     ];
 
     /**
@@ -142,6 +150,8 @@ class User extends Authenticatable
         'password_reset_token_expires_at' => 'datetime',
         'password' => 'hashed',
         'status' => 'integer',
+        'web_access' => 'boolean',
+        'mobile_access' => 'boolean',
         'fcm_token_last_used_at' => 'datetime',
     ];
 

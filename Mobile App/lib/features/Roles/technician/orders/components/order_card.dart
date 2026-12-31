@@ -16,13 +16,20 @@ class OrderCard extends StatelessWidget {
 
   const OrderCard({super.key, required this.order, this.showStatus = true});
 
+  /// A PPM opens by scanning its machine, which starts the work. On hold or closed there is
+  /// nothing to start and the server refuses the scan, so it opens directly: asking for more
+  /// time on a hold could not be reached from the list.
+  @visibleForTesting
+  static bool needsScan(Order order) =>
+      order.workOrderType == 1 && order.status != 5 && order.status != 8;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(bottom: AppSpacing.listItemGap(context)),
       child: CardView(
         onTap: () {
-          if (order.workOrderType == 1) {
+          if (needsScan(order)) {
             context.router.push(const ScanSplashRoute());
           } else {
             context.router.push(

@@ -71,10 +71,10 @@ Route::get('media/file', [MediaFileController::class, 'show'])
 Route::middleware(['auth:sanctum', 'license'])->prefix('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/2fa/send', [AuthController::class, 'sendTwoFactorCode']);
-    Route::post('/2fa/verify', [AuthController::class, 'verifyTwoFactorCode']);
+    Route::post('/2fa/verify', [AuthController::class, 'verifyTwoFactorCode'])->middleware('platform.access');
 });
 
-Route::middleware(['auth:sanctum', 'license', '2fa.verified'])->group(function () {
+Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'platform.access'])->group(function () {
 
     // Auth routes
     Route::prefix('auth')->group(function () {
@@ -101,7 +101,7 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified'])->group(function (
 });
 
 // Main dashboard API routes require auth + current site access.
-Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'current.site'])->group(function () {
+Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'platform.access', 'current.site'])->group(function () {
 
     Route::get('reports/dashboard', HomeDashboardController::class);
     Route::get('reports/dashboard/cards/{card_key}/details', DashboardCardDetailsController::class);
@@ -314,6 +314,12 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'current.site'])->
     Route::post('corrective-work-orders/{id}/set-on-progress', [CorrectiveWorkOrderController::class, 'setOnProgress']);
     Route::post('corrective-work-orders/{id}/reassign-same', [CorrectiveWorkOrderController::class, 'reassignSameTechnician']);
     Route::post('corrective-work-orders/{id}/close', [CorrectiveWorkOrderController::class, 'close']);
+    // One list of spare parts for correctives and PPMs (CC-46)
+    Route::get('work-orders/{id}/parts', [\App\Http\Controllers\Dashboard\WorkOrders\WorkOrderPartController::class, 'index']);
+    Route::post('work-orders/{id}/parts', [\App\Http\Controllers\Dashboard\WorkOrders\WorkOrderPartController::class, 'store']);
+    foreach (['approve', 'reject', 'issue', 'use', 'cancel'] as $partAction) {
+        Route::post("work-order-parts/{id}/{$partAction}", [\App\Http\Controllers\Dashboard\WorkOrders\WorkOrderPartController::class, $partAction]);
+    }
     Route::post('corrective-work-orders/{id}/spare-parts-requests', [CorrectiveWorkOrderController::class, 'createSparePartsRequest']);
     Route::get('corrective-work-orders/{id}/spare-parts-requests', [CorrectiveWorkOrderController::class, 'getSparePartsRequests']);
 

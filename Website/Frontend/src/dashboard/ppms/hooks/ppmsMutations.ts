@@ -4,14 +4,9 @@ import openPpmsApi, {
   maintenanceTasksApi,
   openWorkOrdersApi,
   ppmsApi,
-  sparePartsApi,
 } from "../api/ppms.api";
 import type { GeneralResponseType } from "@/core/types/types";
-import type {
-  OpenPPMSparePartPayload,
-  OpenPPMSparePartType,
-  PPMPlanType,
-} from "../types/ppms.types";
+import type { PPMPlanType } from "../types/ppms.types";
 import { useNavigate } from "react-router";
 import i18n from "@/core/lib/i18n";
 import { toaster } from "@/core/components/ui/toaster";
@@ -46,52 +41,6 @@ export function useUpdateOpenPPM(id: string | number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["open-ppm", id] });
       queryClient.invalidateQueries({ queryKey: ["open-ppms-stats"] });
-    },
-  });
-}
-
-export function useCreateWorkOrderSparePart(workOrderId: string | number) {
-  const queryClient = useQueryClient();
-  return useMutation<
-    GeneralResponseType<{ data: OpenPPMSparePartType }>,
-    Error,
-    OpenPPMSparePartPayload
-  >({
-    mutationFn: (data) => {
-      return openWorkOrdersApi.post(`/${workOrderId}/spare-parts`, data);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["work-order-spare-parts", workOrderId],
-      });
-    },
-  });
-}
-
-export function useUpdateWorkOrderSparePart(workOrderId: string | number) {
-  const queryClient = useQueryClient();
-  return useMutation<
-    GeneralResponseType<{ data: OpenPPMSparePartType }>,
-    Error,
-    { id: number } & OpenPPMSparePartPayload
-  >({
-    mutationFn: ({ id, ...data }) => sparePartsApi.patch(`/${id}`, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["work-order-spare-parts", workOrderId],
-      });
-    },
-  });
-}
-
-export function useDeleteWorkOrderSparePart(workOrderId: string | number) {
-  const queryClient = useQueryClient();
-  return useMutation<GeneralResponseType<unknown>, Error, number>({
-    mutationFn: (sparePartId) => sparePartsApi.delete(`/${sparePartId}`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["work-order-spare-parts", workOrderId],
-      });
     },
   });
 }
