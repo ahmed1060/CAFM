@@ -85,6 +85,7 @@ class HomeDashboardController extends Controller
         $cards = $this->cardsPayload($cardCounts);
 
         $recentActivity = SystemLog::query()
+            ->forEveryone()
             ->whereIn('site_id', $siteIds)
             ->latest('id')
             ->limit(5)

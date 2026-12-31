@@ -2,17 +2,36 @@
 
 namespace App\Models;
 
+use App\Enums\SystemLogAction;
 use App\Models\Scopes\HideArchivedSites;
 use App\Traits\UseBaseQueryBuilder;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use LogicException;
 
 class SystemLog extends Model
 {
     use UseBaseQueryBuilder;
 
     public $timestamps = false;
+
+    /**
+     * The lines the cards and a user's page show. Sign-ins, accounts, permissions and plain changes
+     * of records are read by the super admin only (decision A1).
+     */
+    public function scopeForEveryone(Builder $query): void
+    {
+        $query->whereNotIn('action', SystemLogAction::superAdminOnly());
+    }
+
+    /** Step 5.3: a line is written once. Only the retention command moves old lines out, by itself. */
+    protected static function booted(): void
+    {
+        static::updating(fn () => throw new LogicException('A line of the audit log cannot be changed.'));
+        static::deleting(fn () => throw new LogicException('A line of the audit log cannot be deleted.'));
+    }
 
     /**
      * @var array<int, string>
@@ -58,17 +77,18 @@ class SystemLog extends Model
 
     public function actor(): MorphTo
     {
-        return $this->morphTo(__FUNCTION__, 'actor_type', 'actor_id');
+        // A deleted person keeps their name on what they did.
+        return $this->morphTo(__FUNCTION__, 'actor_type', 'actor_id')->withTrashed();
     }
 
     public function site(): BelongsTo
     {
         // P1-27: history keeps pointing at its site after the site is archived.
-        return $this->belongsTo(Site::class)->withoutGlobalScope(HideArchivedSites::class);
+        return $this->belongsTo(Site::class)->withoutGlobalScope(HideArchivedSites::class)->withTrashed();
     }
 
     public function company(): BelongsTo
     {
-        return $this->belongsTo(Company::class);
+        return $this->belongsTo(Company::class)->withTrashed();
     }
 }

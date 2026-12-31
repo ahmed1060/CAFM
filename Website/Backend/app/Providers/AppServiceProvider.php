@@ -4,7 +4,12 @@ namespace App\Providers;
 
 use App\Models\Company;
 use App\Observers\CompanyObserver;
+use App\Support\Audit\AuditSource;
 use App\Support\WorkOrderExecution;
+use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -21,6 +26,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(\App\Support\SiteCompanyLookup::class);
         $this->app->scoped(\App\Support\RequestUserLookup::class);
         $this->app->scoped(\App\Support\LatePpmLock::class);
+        // Step 5.3: it knows when a change of links is already being logged.
+        $this->app->scoped(\App\Support\Audit\AuditTrail::class);
+        $this->app->scoped(\App\Support\Audit\AuditReader::class);
     }
 
     /**
@@ -29,6 +37,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Company::observe(CompanyObserver::class);
+
+        // Step 5.3 (A6): what a job or a command changes carries the name of who asked, or its own.
+        Context::dehydrating(AuditSource::dehydrating(...));
+        Event::listen(JobProcessing::class, fn (JobProcessing $event) => AuditSource::running($event->job->resolveName()));
+        Event::listen(CommandStarting::class, fn (CommandStarting $event) => AuditSource::running((string) $event->command));
 
         // FRM-07: one password rule for every place a password is set
         // (change, reset, user create and update). Clients mirror it.

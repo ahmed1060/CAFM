@@ -35,11 +35,15 @@ class AuthAttemptLimiter
         $this->ensureAllowed($this->loginKeys($email), 'Too many sign-in attempts. Try again later.');
     }
 
-    public function loginFailed(string $email): void
+    /** @return bool whether this wrong password is the one that stopped the account */
+    public function loginFailed(string $email): bool
     {
-        foreach (array_keys($this->loginKeys($email)) as $key) {
-            RateLimiter::hit($key, self::WINDOW_SECONDS);
+        $locked = false;
+        foreach ($this->loginKeys($email) as $key => $maxAttempts) {
+            $locked = RateLimiter::hit($key, self::WINDOW_SECONDS) === $maxAttempts || $locked;
         }
+
+        return $locked;
     }
 
     public function loginSucceeded(string $email): void

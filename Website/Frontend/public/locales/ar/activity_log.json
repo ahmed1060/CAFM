@@ -1,0 +1,68 @@
+{
+  "header": {
+    "title": "سجل النشاط",
+    "description": "من فعل ماذا، ومتى، وما القيمة قبل التغيير"
+  },
+  "system": "النظام",
+  "export": "تصدير إلى Excel",
+  "table": {
+    "date": "التاريخ",
+    "person": "الشخص",
+    "action": "ما حدث",
+    "record": "السجل",
+    "changes": "التغييرات",
+    "more_zero": "(+{{count}} أخرى)",
+    "more_one": "(+{{count}} أخرى)",
+    "more_two": "(+{{count}} أخرى)",
+    "more_few": "(+{{count}} أخرى)",
+    "more_many": "(+{{count}} أخرى)",
+    "more_other": "(+{{count}} أخرى)"
+  },
+  "filters": {
+    "all": "الكل",
+    "search": "بحث",
+    "search_hint": "اسم السجل أو البريد أو رقم أمر العمل",
+    "area": "المجال",
+    "person": "الشخص",
+    "company": "العميل",
+    "site": "الموقع",
+    "from": "من",
+    "to": "إلى",
+    "notifications": "الإشعارات",
+    "notifications_hidden": "مخفية",
+    "notifications_shown": "ظاهرة"
+  },
+  "details": {
+    "field": "الحقل",
+    "before": "قبل",
+    "after": "بعد",
+    "ip_address": "عنوان IP",
+    "no_values": "لا توجد قيم للمقارنة في هذا السطر"
+  },
+  "areas": {
+    "sign_in": "الدخول",
+    "users": "المستخدمون والأدوار",
+    "clients": "العملاء والمواقع",
+    "settings": "الأقسام والفئات و SLA",
+    "assets": "الأصول",
+    "work_orders": "أوامر العمل",
+    "ppm": "خطط الصيانة وقوائم الفحص",
+    "safety": "الحوادث وتصاريح العمل",
+    "imports": "استيراد الملفات",
+    "exports": "التصدير"
+  },
+  "history": {
+    "title": "سجل التغييرات",
+    "empty": "لا توجد تغييرات منذ بدء السجل.",
+    "failed": "لم يتم تحميل السجل.",
+    "retry": "إعادة المحاولة",
+    "all_zero": "كل التغييرات ({{count}})",
+    "all_one": "كل التغييرات ({{count}})",
+    "all_two": "كل التغييرات ({{count}})",
+    "all_few": "كل التغييرات ({{count}})",
+    "all_many": "كل التغييرات ({{count}})",
+    "all_other": "كل التغييرات ({{count}})",
+    "only": "تغييرات {{record}} فقط",
+    "show_all": "عرض الكل"
+  }
+}

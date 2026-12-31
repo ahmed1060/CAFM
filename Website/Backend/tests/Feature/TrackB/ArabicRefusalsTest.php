@@ -52,6 +52,9 @@ class ArabicRefusalsTest extends TestCase
 
     public function test_a_message_with_values_keeps_them(): void
     {
+        // Laravel's own message is already in Arabic; only its ending is not.
+        $this->assertSame('حقل الاسم مطلوب. (+3)', ErrorTranslations::message('حقل الاسم مطلوب. (and 3 more errors)', 'ar'));
+        $this->assertSame('Nobody translated it. (and 3 more errors)', ErrorTranslations::message('Nobody translated it. (and 3 more errors)', 'ar'));
         $this->assertSame(
             'لا تزال هذه الفئة مستخدمة (3 assets). انقلها أو احذفها أولًا.',
             ErrorTranslations::message('This category is still in use (3 assets). Move or delete those first.', 'ar'),

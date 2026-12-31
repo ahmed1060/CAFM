@@ -1,3 +1,4 @@
+import RecordHistory from "@/dashboard/activityLog/components/RecordHistory";
 import TopBar from "@/core/components/layout/pages/Topbar";
 import BaseCard from "@/core/components/ui/cards/BaseCard";
 import {
@@ -366,6 +367,7 @@ export default function PPMDetails() {
                   )}
                 </VStack>
               </BaseCard>
+              <RecordHistory record="PpmPlan" id={ppm.id} />
             </VStack>
           </GridItem>
 

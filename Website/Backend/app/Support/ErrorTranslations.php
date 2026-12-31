@@ -40,7 +40,10 @@ final class ErrorTranslations
         if (preg_match('/^(.*) \(and (\d+) more errors?\)$/su', $message, $more)) {
             $first = self::message($more[1], $locale);
 
-            return $first === $more[1] ? $message : "{$first} (+{$more[2]})";
+            // The first one may come from Laravel already in Arabic.
+            $translated = $first !== $more[1] || ($locale === 'ar' && preg_match('/\p{Arabic}/u', $first));
+
+            return $translated ? "{$first} (+{$more[2]})" : $message;
         }
 
         ['lines' => $lines, 'patterns' => $patterns] = self::load($locale);

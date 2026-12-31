@@ -1,0 +1,60 @@
+{
+  "header": {
+    "title": "Activity log",
+    "description": "Who did what, when, and what it was before"
+  },
+  "system": "System",
+  "export": "Export to Excel",
+  "table": {
+    "date": "Date",
+    "person": "Person",
+    "action": "What happened",
+    "record": "Record",
+    "changes": "Changes",
+    "more_one": "(+{{count}} more)",
+    "more_other": "(+{{count}} more)"
+  },
+  "filters": {
+    "all": "All",
+    "search": "Search",
+    "search_hint": "Record name, email or work order number",
+    "area": "Area",
+    "person": "Person",
+    "company": "Client",
+    "site": "Site",
+    "from": "From",
+    "to": "To",
+    "notifications": "Notifications",
+    "notifications_hidden": "Hidden",
+    "notifications_shown": "Shown"
+  },
+  "details": {
+    "field": "Field",
+    "before": "Before",
+    "after": "After",
+    "ip_address": "IP address",
+    "no_values": "This line has no values to compare"
+  },
+  "areas": {
+    "sign_in": "Sign-in",
+    "users": "Users and roles",
+    "clients": "Clients and sites",
+    "settings": "Departments, categories and SLA",
+    "assets": "Assets",
+    "work_orders": "Work orders",
+    "ppm": "PPM plans and checklists",
+    "safety": "Incidents and work permits",
+    "imports": "File imports",
+    "exports": "Exports"
+  },
+  "history": {
+    "title": "Change history",
+    "empty": "No changes yet since the log started.",
+    "failed": "The history didn't load.",
+    "retry": "Try again",
+    "all_one": "All {{count}} changes",
+    "all_other": "All {{count}} changes",
+    "only": "Only the changes of {{record}}",
+    "show_all": "Show everything"
+  }
+}

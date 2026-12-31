@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Models\Site;
 use App\Models\User;
 use App\Repositories\UserRepository;
+use App\Support\Audit\AuditTrail;
 use App\Traits\HandlesUserSiteAssignment;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
@@ -344,7 +345,12 @@ class UserService extends BaseService
         $user = $this->update($user, $data);
 
         if ($roleName) {
-            $user->syncRoles([$roleName]);
+            app(AuditTrail::class)->links(
+                $user,
+                'roles',
+                fn () => $user->roles()->pluck('name')->all(),
+                fn () => $user->syncRoles([$roleName]),
+            );
         }
 
         return $user;
@@ -361,7 +367,8 @@ class UserService extends BaseService
     {
         Site::where('site_manager_id', $user->id)
             ->whereNotIn('id', $newSiteIds)
-            ->update(['site_manager_id' => null]);
+            ->get()
+            ->each(fn (Site $site) => $site->update(['site_manager_id' => null]));
     }
 
     /**

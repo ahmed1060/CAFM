@@ -978,15 +978,11 @@ class CorrectiveWorkOrderService extends BaseService
      */
     public function delete($model, bool $force_delete = false)
     {
-        $before = $model->fresh()->systemLogSnapshot();
-        parent::delete($model, $force_delete);
-        $this->systemLogService->record(
-            SystemLogAction::WORK_ORDER_DELETED,
-            WorkOrder::class,
-            (int) $before['id'],
-            $before,
-            null
-        );
+        DB::transaction(function () use ($model, $force_delete): void {
+            $before = $model->fresh()->systemLogSnapshot();
+            parent::delete($model, $force_delete);
+            $this->systemLogService->recordForSubject(SystemLogAction::WORK_ORDER_DELETED, $model, $before);
+        });
     }
 
     /**

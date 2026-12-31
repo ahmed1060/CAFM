@@ -3,11 +3,21 @@
 namespace App\Models;
 
 use App\Enums\ImportBatchStatus;
+use App\Enums\SystemLogAction;
+use App\Models\Concerns\Audited;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ImportBatch extends Model
 {
+    use Audited;
+
+    /** The file that was sent leaves a line; how far the job got doesn't. */
+    protected static function auditedEvents(): array
+    {
+        return [SystemLogAction::RECORD_CREATED];
+    }
+
     protected $fillable = [
         'uuid',
         'user_id',

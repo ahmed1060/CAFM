@@ -218,6 +218,7 @@ Route::middleware(['auth:sanctum', 'license', '2fa.verified', 'platform.access',
     Route::patch('notifications/{notification}/read', [DashboardNotificationController::class, 'markAsRead']);
 
     Route::get('system-logs', [SystemLogController::class, 'index']);
+    Route::get('system-logs/export', [SystemLogController::class, 'export']);
     Route::get('system-logs/{system_log}', [SystemLogController::class, 'show']);
 
     // Asset categories (global configuration)

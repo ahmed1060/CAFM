@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use App\Models\Scopes\HideArchivedSites;
 use App\Traits\OnlyNewAtOpenSites;
 use App\Traits\UseBaseQueryBuilder;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class WorkPermit extends Model
 {
+    use Audited;
     use HasFactory;
     use OnlyNewAtOpenSites;
     use UseBaseQueryBuilder;

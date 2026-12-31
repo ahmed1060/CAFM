@@ -53,7 +53,8 @@ class CompanyDefaultSlaController extends Controller
             CompanyDefaultSla::query()
                 ->where('company_id', $model->id)
                 ->when($priorities !== [], fn ($q) => $q->whereNotIn('priority', $priorities))
-                ->delete();
+                ->get()
+                ->each->delete();
 
             foreach ($rows as $row) {
                 CompanyDefaultSla::query()->updateOrCreate(

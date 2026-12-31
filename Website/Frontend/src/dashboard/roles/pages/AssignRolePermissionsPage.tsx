@@ -1,3 +1,4 @@
+import RecordHistory from "@/dashboard/activityLog/components/RecordHistory";
 import { useRoleLabel } from "@/core/hooks/useRoleLabel";
 import type { TFunction } from "i18next";
 import TopBar from "@/core/components/layout/pages/Topbar";
@@ -578,6 +579,7 @@ export default function AssignRolePermissionsPage() {
             onCancel={() => navigate("/roles")}
           />
         )}
+        <RecordHistory record="Role" id={roleId} />
       </VStack>
     </Container>
   );
