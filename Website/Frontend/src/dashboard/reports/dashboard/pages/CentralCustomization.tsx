@@ -133,31 +133,33 @@ export default function CentralCustomization() {
               }}
             />
 
-            {/* clients filter */}
-            <BaseSelect
-              fontWeight="semibold"
-              loading={isFetchingDashboard}
-              variant="subtle"
-              size="sm"
-              value={selectedCompanyValue}
-              onValueChange={(event) => {
-                const selectedValue = event.value[0];
-                const nextCompanyId = selectedValue
-                  ? Number(selectedValue)
-                  : undefined;
-                setCompanyId(nextCompanyId);
-                setSiteId(undefined);
-              }}
-              placeholder={t("reports_dashboard.filters.all_clients")}
-              options={[
-                {
-                  label: t("reports_dashboard.filters.all_clients"),
-                  value: "",
-                },
-                ...companiesOptions,
-              ]}
-              icon={<Icon as={SlLocationPin} size={"sm"} color={"gray.600"} />}
-            />
+            {/* clients filter: only the super admin is given clients to choose from */}
+            {companiesOptions.length > 0 && (
+              <BaseSelect
+                fontWeight="semibold"
+                loading={isFetchingDashboard}
+                variant="subtle"
+                size="sm"
+                value={selectedCompanyValue}
+                onValueChange={(event) => {
+                  const selectedValue = event.value[0];
+                  const nextCompanyId = selectedValue
+                    ? Number(selectedValue)
+                    : undefined;
+                  setCompanyId(nextCompanyId);
+                  setSiteId(undefined);
+                }}
+                placeholder={t("reports_dashboard.filters.all_clients")}
+                options={[
+                  {
+                    label: t("reports_dashboard.filters.all_clients"),
+                    value: "",
+                  },
+                  ...companiesOptions,
+                ]}
+                icon={<Icon as={SlLocationPin} size={"sm"} color={"gray.600"} />}
+              />
+            )}
 
             {/* sites filter */}
             <PermissionGuard permission="sites.view_list">

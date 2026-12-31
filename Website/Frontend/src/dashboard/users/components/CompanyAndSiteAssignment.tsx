@@ -5,12 +5,15 @@ import type { Control, FieldErrors, UseFormSetValue } from "react-hook-form";
 import { useGetAllSites } from "@/dashboard/sites/hooks/sitesQueries";
 import { useTranslation } from "react-i18next";
 import type { UpdateUserPayload } from "../types/users.types";
-import { Badge, Box, HStack, IconButton, Text, VStack } from "@chakra-ui/react";
+import { Badge, Box, Button, HStack, IconButton, Text, VStack } from "@chakra-ui/react";
 import { useGetDepartments } from "../hooks/departmentsQueries";
 import { useGetAllCompanies } from "@/dashboard/companies/hooks/companiesQueries";
 import { LuX, LuStar } from "react-icons/lu";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { departmentsForUser, keepFittingDepartments } from "../utils/departmentsForUser";
+
+/** The buttons on the main site's solid chip take its text color, or they cannot be seen on it. */
+const ON_SOLID = { color: "inherit", _hover: { bg: "whiteAlpha.300" } } as const;
 
 interface CompanyAndSiteAssignmentProps {
   control: Control<UpdateUserPayload>;
@@ -121,6 +124,8 @@ export default function CompanyAndSiteAssignment({
       : undefined);
 
   const isAdmin = role === "admin";
+  const allowedIds = allowedDepartments.map((d) => d.id);
+  const allPicked = allowedIds.every((id) => selectedDepartmentIds.map(Number).includes(id));
 
   return (
     <BaseCard
@@ -264,7 +269,8 @@ export default function CompanyAndSiteAssignment({
                                   <IconButton
                                     size="xs"
                                     variant="ghost"
-                                    colorPalette={isPrimary ? "white" : "brand"}
+                                    colorPalette={isPrimary ? undefined : "brand"}
+                                    {...(isPrimary && ON_SOLID)}
                                     aria-label={t("add_user.company_site.set_primary")}
                                     onClick={() => primaryField.onChange(id)}>
                                     <LuStar
@@ -276,7 +282,8 @@ export default function CompanyAndSiteAssignment({
                               <IconButton
                                 size="xs"
                                 variant="ghost"
-                                colorPalette={isPrimary ? "white" : "red"}
+                                colorPalette={isPrimary ? undefined : "red"}
+                                {...(isPrimary && ON_SOLID)}
                                 aria-label={t("add_user.company_site.remove_site")}
                                 onClick={() => {
                                   const newIds = (field.value || []).filter(
@@ -331,6 +338,21 @@ export default function CompanyAndSiteAssignment({
                     field.onChange(newIds);
                   }}
                 />
+                {/* Only the departments of the chosen sites, or of the admin's company. */}
+                {allowedIds.length > 1 && !isDisabled && (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    colorPalette="brand"
+                    onClick={() => field.onChange(allPicked ? [] : allowedIds)}>
+                    {t(
+                      allPicked
+                        ? "add_user.company_site.clear_departments"
+                        : "add_user.company_site.select_all_departments",
+                    )}
+                  </Button>
+                )}
                 {needsWorkplaceFirst && (
                   <Text fontSize="xs" color="fg.muted">
                     {role === "admin"

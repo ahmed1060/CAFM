@@ -38,7 +38,7 @@ const assetSchema = z.object({
     en: z.string().min(1, message("form.required")),
     ar: z.string().min(1, message("form.required")),
   }),
-  manufacturer: z.string().min(1, message("form.required")),
+  manufacturer: z.string().optional(),
   model: z.string().optional(),
   location_details: z.string().min(1, message("form.required")),
   installation_date: z.string().optional(),
