@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Dashboard\WorkOrders;
 
 use App\Enums\PermissionEnum;
+use App\Enums\SystemLogAction;
 use App\Enums\WorkOrderPartStatusEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\WorkOrders\StoreWorkOrderSparePartRequest;
 use App\Http\Requests\Dashboard\WorkOrders\UpdateWorkOrderSparePartRequest;
 use App\Http\Resources\Dashboard\WorkOrderSparePartResource;
+use App\Models\WorkOrder;
 use App\Models\WorkOrderPart;
+use App\Services\SystemLogService;
 use App\Services\WorkOrderService;
 use App\Support\WorkOrderExecution;
 use App\Traits\AuthorizesSiteAccess;
@@ -24,6 +27,7 @@ class WorkOrderSparePartController extends Controller
 
     public function __construct(
         private WorkOrderService $workOrderService,
+        private SystemLogService $systemLogService,
     ) {
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_VIEW)->only(['index']);
         $this->middleware('permission:'.PermissionEnum::WORK_ORDERS_EXECUTE)->only(['store', 'update', 'destroy']);
@@ -84,6 +88,8 @@ class WorkOrderSparePartController extends Controller
             'used_at' => now(),
         ]);
 
+        $this->log(SystemLogAction::WORK_ORDER_PART_ADDED, $workOrder, $part, null, $this->values($part));
+
         return $this->responseResource(
             WorkOrderSparePartResource::make($part->load('asset')),
             ['message' => 'Spare part added successfully'],
@@ -120,7 +126,12 @@ class WorkOrderSparePartController extends Controller
             $changes['po_number'] = $data['po_number'];
         }
 
+        $before = $this->values($work_order_spare_part);
         $work_order_spare_part->update($changes);
+        [$old, $new] = $this->systemLogService->diffAttributeSnapshots($before, $this->values($work_order_spare_part));
+        if ($new !== []) {
+            $this->log(SystemLogAction::WORK_ORDER_PART_EDITED, $workOrder, $work_order_spare_part, $old, $new);
+        }
 
         return $this->responseResource(
             WorkOrderSparePartResource::make($work_order_spare_part->fresh()->load('asset')),
@@ -144,9 +155,25 @@ class WorkOrderSparePartController extends Controller
         $this->authorizeSiteAccessFor($workOrder);
         app(WorkOrderExecution::class)->authorize(request(), $workOrder);
 
+        $this->log(SystemLogAction::WORK_ORDER_PART_REMOVED, $workOrder, $work_order_spare_part, $this->values($work_order_spare_part), null);
         $work_order_spare_part->delete();
 
         return $this->showMessage('Spare part removed successfully');
+    }
+
+    /** @return array<string, mixed> */
+    private function values(WorkOrderPart $part): array
+    {
+        return ['part_name' => $part->description, 'quantity' => (float) $part->quantity, 'po_number' => $part->po_number];
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $old
+     * @param  array<string, mixed>|null  $new
+     */
+    private function log(string $action, WorkOrder $workOrder, WorkOrderPart $part, ?array $old, ?array $new): void
+    {
+        $this->systemLogService->recordForSubject($action, $workOrder, $old, $new, ['work_order_part_id' => $part->id, 'description' => $part->description]);
     }
 
     /** A part that was asked for keeps its history; only one recorded straight as used changes here. */

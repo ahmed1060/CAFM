@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use App\Support\SiteAssetCategories;
 use App\Traits\UseBaseQueryBuilder;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,6 +16,7 @@ use Spatie\Translatable\HasTranslations;
 
 class AssetCategory extends Model
 {
+    use Audited;
     use HasFactory;
     use HasTranslations;
     use UseBaseQueryBuilder;

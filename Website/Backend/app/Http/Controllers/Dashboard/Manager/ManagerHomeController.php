@@ -89,6 +89,7 @@ class ManagerHomeController extends Controller
             ->count();
 
         $recentActivity = SystemLog::query()
+            ->forEveryone()
             ->where('site_id', $siteId)
             ->where('subject_type', WorkOrder::class)
             ->latest('id')

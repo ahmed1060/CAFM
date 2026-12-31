@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -13,6 +14,7 @@ use Spatie\Translatable\HasTranslations;
  */
 class DepartmentCategory extends Model
 {
+    use Audited;
     use HasTranslations;
     use SoftDeletes;
 

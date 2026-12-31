@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Website\Auth;
 
+use App\Enums\SystemLogAction;
 use App\Enums\UserRoleEnum;
 use App\Enums\WorkOrderStatusEnum;
 use App\Http\Controllers\Controller;
@@ -23,6 +24,7 @@ use App\Services\AuthService;
 use App\Services\DeviceTokenService;
 use App\Services\TwoFactorAuthentication;
 use App\Support\ApiTime;
+use App\Support\Audit\AuditTrail;
 use App\Support\PlatformAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -427,6 +429,7 @@ class AuthController extends Controller
         }
 
         $token->delete();
+        app(AuditTrail::class)->write(SystemLogAction::SESSION_ENDED, $user);
 
         return $this->responseData([
             'message' => 'Session revoked successfully.',

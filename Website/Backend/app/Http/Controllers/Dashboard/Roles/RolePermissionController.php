@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Dashboard\Roles;
 
 use App\Enums\PermissionEnum;
+use App\Enums\SystemLogAction;
 use App\Enums\UserRoleEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\Roles\SyncRolePermissionsRequest;
 use App\Http\Resources\Dashboard\PermissionDefinitionResource;
 use App\Http\Resources\Dashboard\RoleSummaryResource;
+use App\Support\Audit\AuditTrail;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -40,7 +42,7 @@ class RolePermissionController extends Controller
     public function index()
     {
         $permissions = Permission::query()->where('guard_name', 'web')
-            ->whereNotIn('name', PermissionEnum::withoutEffect())
+            ->whereNotIn('name', PermissionEnum::notOnRolesScreen())
             ->orderBy('name')->get();
 
         return PermissionDefinitionResource::collection($permissions);
@@ -59,7 +61,7 @@ class RolePermissionController extends Controller
 
         $permissions = $roleModel->permissions
             ->where('guard_name', 'web')
-            ->whereNotIn('name', PermissionEnum::withoutEffect())
+            ->whereNotIn('name', PermissionEnum::notOnRolesScreen())
             ->sortBy('name')
             ->values();
 
@@ -97,7 +99,7 @@ class RolePermissionController extends Controller
         // The screen does not show the names without effect, so saving it must not take them away.
         $names = array_values(array_unique([
             ...$request->validated('permission_names'),
-            ...$roleModel->permissions->pluck('name')->intersect(PermissionEnum::withoutEffect())->all(),
+            ...$roleModel->permissions->pluck('name')->intersect(PermissionEnum::notOnRolesScreen())->all(),
         ]));
 
         $permissionModels = Permission::query()
@@ -105,7 +107,13 @@ class RolePermissionController extends Controller
             ->whereIn('name', $names)
             ->get();
 
-        $roleModel->syncPermissions($permissionModels);
+        app(AuditTrail::class)->links(
+            $roleModel,
+            'permissions',
+            fn () => $roleModel->permissions()->pluck('name')->all(),
+            fn () => $roleModel->syncPermissions($permissionModels),
+            SystemLogAction::ROLE_PERMISSIONS_CHANGED,
+        );
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 

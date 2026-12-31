@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\SystemLogAction;
 use App\Enums\UserRoleEnum;
 use App\Enums\UserStatusEnum;
 use App\Http\Middleware\ValidateLicenseKey;
@@ -9,6 +10,7 @@ use App\Mail\TwoFactorOtpMail;
 use App\Models\Company;
 use App\Models\Site;
 use App\Models\User;
+use App\Support\Audit\AuditTrail;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -28,6 +30,10 @@ class TwoFactorAuthentication
     private const REMEMBER_PENDING_TOKEN = 'two-factor-challenge-remember';
 
     private const CODE_LIFETIME_MINUTES = 10;
+
+    public function __construct(private AuditTrail $audit)
+    {
+    }
 
     public function isRequiredFor(User $user): bool
     {
@@ -95,7 +101,11 @@ class TwoFactorAuthentication
             }
 
             if (! $locked->two_factor_otp_code || ! $locked->two_factor_otp_expires_at?->isFuture() || ! Hash::check($code, $locked->two_factor_otp_code)) {
-                RateLimiter::hit($attempts, 900);
+                $stopped = RateLimiter::hit($attempts, 900) === 5;
+                $this->audit->write(SystemLogAction::SIGN_IN_FAILED, $user, metadata: ['reason' => 'wrong_code']);
+                if ($stopped) {
+                    $this->audit->write(SystemLogAction::SIGN_IN_LOCKED, $user, metadata: ['reason' => 'wrong_code']);
+                }
 
                 return null;
             }
@@ -109,6 +119,7 @@ class TwoFactorAuthentication
             $locked->tokens()->whereKey($user->currentAccessToken()->getKey())->delete();
             $token = $locked->createToken('auth-token', [ValidateLicenseKey::LICENSED_ABILITY, self::VERIFIED_ABILITY], ApiTokenLifetime::expiresAt($remember))->plainTextToken;
             DB::afterCommit(fn () => RateLimiter::clear($attempts));
+            $this->audit->write(SystemLogAction::SIGNED_IN, $locked, metadata: ['two_factor' => true]);
 
             return $token;
         });

@@ -6,6 +6,7 @@ import { settingsRoutes } from "@/dashboard/settings/routes/settings_routes";
 import { sitesRoutes } from "@/dashboard/sites/routes/sites_routes";
 import { safetyRoutes } from "@/dashboard/safety/routes/safety_routes";
 import { usersRoutes } from "@/dashboard/users/routes/users_routes";
+import { activityLogRoutes } from "@/dashboard/activityLog/routes/activity_log_routes";
 import { rolesRoutes } from "@/dashboard/roles/routes/roles_routes";
 import { requestsRoutes } from "@/dashboard/requests/routes/requestes_routes";
 import { dashboardRoutes } from "@/dashboard/reports/dashboard/routes/dashboard_routes";
@@ -35,6 +36,7 @@ const protectedRoutes = [
   ...companiesRoutes,
   ...usersRoutes,
   ...rolesRoutes,
+  ...activityLogRoutes,
   ...settingsRoutes,
   ...assetsRoutes,
   ...ppmsRoutes,

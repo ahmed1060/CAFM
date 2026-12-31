@@ -223,6 +223,15 @@ class WorkOrderService extends BaseService
             'created_at' => now(),
         ]);
 
+        // Step 5.3: giving a PPM to a technician left no line.
+        $this->systemLogService->recordForSubject(
+            $prevAssignedTo === null ? SystemLogAction::WORK_ORDER_ASSIGNED : SystemLogAction::WORK_ORDER_REASSIGNED,
+            $workOrder,
+            ['assigned_to' => $prevAssignedTo !== null ? (int) $prevAssignedTo : null, 'status' => (int) $prevStatus],
+            ['assigned_to' => $assignedToUserId, 'status' => $status],
+            ['assigned_by' => $assignedByUserId],
+        );
+
         $receiver = User::find($assignedToUserId);
         $sender = User::find($assignedByUserId);
 
@@ -1155,4 +1164,13 @@ class WorkOrderService extends BaseService
         ];
     }
 
+    /** Step 5.3: deleting a PPM work order left no line. */
+    public function delete($model, bool $force_delete = false)
+    {
+        DB::transaction(function () use ($model, $force_delete): void {
+            $before = $model->systemLogSnapshot();
+            parent::delete($model, $force_delete);
+            $this->systemLogService->recordForSubject(SystemLogAction::WORK_ORDER_DELETED, $model, $before);
+        });
+    }
 }

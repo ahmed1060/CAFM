@@ -40,7 +40,7 @@ Update this table in the same pull request that finishes a step. A step is **Don
 | **5** | **The rest of Phase 3** | One pull request each | | To do |
 | 5.1 | Warehouse: stock, issue and receive, reorder, the keeper's role | | Design approved, then built | To do; needs the keeper's role decided |
 | 5.2 | Pilot machine set up | | The pilot decisions in `DECISIONS.md` ("Deferred") are taken | To do |
-| 5.3 | Audit log (P8) | | Scope written, then built | To do |
+| 5.3 | Audit log (P8) | | Scope written, then built | Built on `facility-version`, 31 Dec 2026 (CC-48, `docs/v2/AUDIT-LOG.md`). To do: tried on the development server, then taken into Industrial |
 | 5.4 | Extra permissions for one user, on top of the role | | The extras work on web and app, and the audit log records them | Decided by Moez, 26 Dec 2026: only adds, never takes away; it holds on every site the user has; the super admin alone gives it, with a reason; it goes when the role changes. Before it: the places that ask for a role's name instead of a permission |
 | **6** | **The full test** | Development server, phones | Every role, web and mobile, and the upgrade on a fresh copy of the live data; signed by name and date | To do |
 | **7** | **Production** | Owner | `RELEASE-MANUAL.md`, step by step. Before go-live, the five "Checks that need the real server" in `docs/v2/PHASE-1-LOG.md` pass on it | To do |

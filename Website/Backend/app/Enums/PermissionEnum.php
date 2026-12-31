@@ -285,6 +285,17 @@ class PermissionEnum
     }
 
     /**
+     * Not offered on the Roles screen: the ones without effect, and the audit log, which is the
+     * super admin's whatever a role was given (decision A1).
+     *
+     * @return list<string>
+     */
+    public static function notOnRolesScreen(): array
+    {
+        return [...self::withoutEffect(), 'view system logs'];
+    }
+
+    /**
      * @return list<string>
      */
     public static function all(): array

@@ -105,6 +105,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-45](#cc-45) | Where a user may work: web, mobile or both | 30 Dec 2026 | 🟢 |
 | [CC-46](#cc-46) | One list of spare parts on a work order | 30 Dec 2026 | 🟢 |
 | [CC-47](#cc-47) | Nobody deletes their own account from the app | 31 Dec 2026 | 🟢 |
+| [CC-48](#cc-48) | Every change leaves a line, and the super admin reads them on a screen | 31 Dec 2026 | 🟡 |
 
 ---
 
@@ -1086,3 +1087,29 @@ The part is written in words, with an optional number. Picking it from a list is
 **Now.** The button is gone, and the server refuses the request from everyone (403, with the reason in the user's language), because apps installed earlier still show the button. An account is deleted from the Users page only, by whoever has that permission.
 
 **Check it.** On an older app, press "Delete account": the message says to ask the administrator, and the user stays signed in. `DeleteAccountRefusedTest`.
+
+<a id="cc-48"></a>
+## CC-48 · Every change leaves a line, and the super admin reads them on a screen
+
+**Changed** 31 Dec 2026 (step 5.3, decisions P8 and A1 to A6; `docs/v2/AUDIT-LOG.md`). 🟡
+
+**Before.** Work orders, assets and the archiving of a site left lines in `system_logs`. Everything else left nothing: users, roles and their permissions, clients, departments, categories, places, PPM plans, checklists, SLA, incidents, work permits, and signing in. A background job wrote the lines after the change, so a line could be lost. No screen showed them, and whoever was given `view system logs` could read the lines of every client.
+
+**Now.**
+
+- **Every change leaves a line** with who, when, from where, and the values before and after. Signing in, a wrong password, a lock, signing out and a password change leave one too, and so does every export.
+- **The line is saved with the change.** Neither can exist without the other, and no line can be changed or deleted by the system.
+- **"Activity log"** in the web menu, for the super admin only. `view system logs` is no longer offered on the Roles screen, and holding it is not enough.
+- **Notifications** stay stored and are hidden unless asked for.
+- **"Change history"** on the page of an asset, a PPM plan, a user, a site and a role shows that record's last five lines, for the super admin.
+- **Three things alert the other super admins at once:** the permissions of a role changed, someone was made super admin or admin, an account was locked after wrong passwords.
+- **Lines older than a year** move to a file that nothing deletes, on the first of each month. A line leaves the table only after its file was written and read back, and the move leaves a line.
+- **The "Recent activity" cards** no longer show notifications, sign-ins or changes to accounts.
+
+**Flow.** A record is saved → its `Audited` trait compares the values → one line in the same transaction → the screen turns numbers into names ("Status: Active → Suspended").
+
+**Data.** Nothing is moved and no table changes. The log starts on the day this is released: earlier changes were never recorded.
+
+**Going back.** Revert the commit. The lines already written stay and do no harm. Lines moved to files stay in the files.
+
+**Where.** `App\Models\Concerns\Audited`, `App\Support\Audit\*`, `SystemLogService`, `SystemLogController`; the web `dashboard/activityLog`. Tests: `AuditTrailTest`, `AuditCoverageTest`, `ChecksAuditLog`.

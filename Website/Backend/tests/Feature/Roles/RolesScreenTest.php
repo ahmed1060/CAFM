@@ -51,7 +51,9 @@ class RolesScreenTest extends TestCase
 
         $offered = collect($this->getJson('/api/v1/permissions')->assertOk()->json('data'))->pluck('name');
         $this->assertSame([], $offered->intersect(P::withoutEffect())->all());
-        $this->assertCount(Permission::query()->count() - count(P::withoutEffect()), $offered);
+        // Nor the audit log: it is the super admin's (decision A1).
+        $this->assertNotContains('view system logs', $offered);
+        $this->assertCount(Permission::query()->count() - count(P::notOnRolesScreen()), $offered);
 
         $shown = collect($this->getJson($url)->assertOk()->json('data'))->pluck('name');
         $this->assertSame([], $shown->intersect(P::withoutEffect())->all());

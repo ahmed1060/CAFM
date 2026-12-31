@@ -1,3 +1,4 @@
+import RecordHistory from "@/dashboard/activityLog/components/RecordHistory";
 import LoadErrorState from "@/core/components/ui/emptyStats/LoadErrorState";
 import { Box, Button, VStack } from "@chakra-ui/react";
 import SolidTopBar from "../../../core/components/layout/pages/SolidTopBar";
@@ -95,6 +96,7 @@ export default function ViewUser() {
         <UserTicketsOverView />
         <RecentActivity />
         <LoginInformation userData={user}  isLoading={isLoading}/>
+        <RecordHistory record="User" id={id} />
       </Box>
     </VStack>
   );

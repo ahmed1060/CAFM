@@ -1,3 +1,4 @@
+import RecordHistory from "@/dashboard/activityLog/components/RecordHistory";
 import { Container, SimpleGrid, VStack } from "@chakra-ui/react";
 import SiteManagerDetails from "../../components/overview/SiteManagerDetails";
 import SLAConfiguration from "../../components/overview/SLAConfiguration";
@@ -32,6 +33,7 @@ export default function Overview() {
           <MaintenanceStatus site={site} />
           <SiteInformation site={site} />
         </SimpleGrid>
+        <RecordHistory record="Site" id={id} />
       </VStack>
     </Container>
   );

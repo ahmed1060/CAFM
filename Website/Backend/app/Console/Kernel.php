@@ -50,6 +50,10 @@ class Kernel extends ConsoleKernel
             ->dailyAt('03:00')->onOneServer()->withoutOverlapping();
         $schedule->command('queue:prune-batches', ['--hours' => 48, '--unfinished' => 72])
             ->dailyAt('03:10')->onOneServer()->withoutOverlapping();
+
+        // Step 5.3 (A3): lines of the audit log older than a year move to a file kept for good.
+        $schedule->command('system-logs:archive')->monthlyOn(1, '03:30')
+            ->onOneServer()->withoutOverlapping();
     }
 
     /**
