@@ -784,7 +784,8 @@ ReplayOutcome classifyReplayError(Object error) {
   }
   if (error is HttpException) {
     final status = error.statusCode ?? 0;
-    if (status >= 500 || status == 0 || status == 408) {
+    // 426: the change waits on the phone for the updated app.
+    if (status >= 500 || status == 0 || status == 408 || status == 426) {
       return const ReplayOutcome(ReplayResult.retryLater);
     }
     return ReplayOutcome(ReplayResult.refused, serverMessage(error.body) ?? 'HTTP $status');

@@ -1579,4 +1579,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noAssetsInCategory => 'No assets in this category';
+
+  @override
+  String get updateRequiredTitle => 'Please update the app';
+
+  @override
+  String get updateRequiredBody =>
+      'This version no longer works with the system. Install the latest version and carry on as usual. Work saved on this phone is kept.';
+
+  @override
+  String get updateRequiredRetry => 'Try again';
 }

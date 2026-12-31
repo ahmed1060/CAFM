@@ -69,6 +69,7 @@ class Kernel extends HttpKernel
         'locale' => \App\Http\Middleware\ApiLanguage::class,
         'current.site' => \App\Http\Middleware\EnsureCurrentSiteSet::class,
         '2fa.verified' => \App\Http\Middleware\EnsureTwoFactorVerified::class,
+        'app.version' => \App\Http\Middleware\EnsureAppVersion::class,
         'platform.access' => \App\Http\Middleware\EnsurePlatformAccess::class,
         'license' => \App\Http\Middleware\ValidateLicenseKey::class,
         'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,

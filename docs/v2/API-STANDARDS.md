@@ -1,8 +1,8 @@
 # API standards: what we have, and the proposal (step 4.3)
 
 **Status: approved by Moez, 26 Dec 2026, as recommended below (decision D22).** Steps A, B and D are built: on
-`facility-industrial` with PR 182, and here on 30 Dec 2026 (row 12 of `GENERAL-FEATURES.md`). C, E and F are the app's part
-(A7 in `docs/WORK-SPLIT.md`).
+`facility-industrial` with PR 182, and here on 30 Dec 2026 (row 12 of `GENERAL-FEATURES.md`). C and E, the app's part (A7 in
+`docs/WORK-SPLIT.md`), are built since 31 Dec 2026. F is left.
 Closes API-09, API-10, API-16 and API-17 of `docs/review/06-api-contract.md`.
 
 ## How it was measured
@@ -103,9 +103,9 @@ For whoever writes the next address:
 | A moment in time | `ApiTime::of($date)`, never `toDateTimeString()` or `diffForHumans()` |
 | A day | `toDateString()` |
 
-**Who gets the new times.** The web says who it is (`X-Client: web`, `core/api/API.ts`) and gets every time as ISO 8601
-with its offset. Every other client keeps the old texts, because some screens of the app show them as they arrive.
-At step F the header check in `App\Support\ApiTime` goes, with its old forms.
+**Who gets the new times.** The web (`X-Client: web`, `core/api/API.ts`) and every app build that sends its version
+(`X-App-Version`) get every time as ISO 8601 with its offset. Older builds keep the old texts, because some of their
+screens show them as they arrive. At step F the header check in `App\Support\ApiTime` goes, with its old forms.
 
 **On the web,** `core/utils/dateTime.ts` writes a time for people: `formatDateTime`, `timeAgo` ("2 days ago", now in Arabic
 too) and `serverClock`, for a time that people type and the form sends back (an incident).
@@ -117,8 +117,21 @@ reply without `data`, a page without the four `meta` fields, an old time, or a 5
 header, every old field has its old value and the new fields stand beside them. With it, about 13,800 times changed
 form, none changed its hour, and no other value changed; no time in the old form is left.
 
-**Not changed, for steps E and F:** `assets/scan-qr` still answers 200 when the scan failed, and still sends its two dates as
-words beside `date_raw`. Notifications sent live carry the old time form (no request, so no header); the web reads both.
+**Notifications.** Those sent live carry the old time form (no request, so no header); the web reads both.
+
+## As built (31 Dec 2026): C and E
+
+- **Version.** The app sends `X-App-Version` (`1.2.9`). `LOWEST_APP_VERSION` in the server's `.env` is the oldest it accepts;
+  empty, as now, accepts any. An older app, one that sends no version, or a first build that doesn't even send `X-Client`
+  (known by its `Dart/` user agent) gets `426` with `code: app_update_required`, sign-in included. Signed picture links are
+  let through: the app's picture loader sends no headers.
+- **In the app.** `AppUpdate` turns the whole app into the update screen on that answer. Changes made offline wait on the phone.
+- **Reading.** `valuesOf(json)` takes the values from `data` and the page from `meta`, and the old places when they are missing.
+- **`assets/scan-qr`.** A caller that reads the standard gets a real status (422, 403, ...) and `{message}` when the scan failed,
+  and days as `2026-12-30`. Older builds still get 200 with `success: false` and the dates in words.
+
+**Step F, later:** set `LOWEST_APP_VERSION` to the first build with this change, wait until nobody is refused, then remove the
+old fields, the old forms in `ApiTime` and the 200 in `AssetController::scanRefused`.
 
 ## Decided (Moez, 26 Dec 2026: as recommended)
 

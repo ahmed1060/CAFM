@@ -526,5 +526,8 @@
   "daysShort": "{days} ي",
   "technicianAvailable": "متاح",
   "technicianOffDuty": "خارج الدوام",
-  "noAssetsInCategory": "لا توجد أصول في هذه الفئة"
+  "noAssetsInCategory": "لا توجد أصول في هذه الفئة",
+  "updateRequiredTitle": "يرجى تحديث التطبيق",
+  "updateRequiredBody": "هذا الإصدار لم يعد يعمل مع النظام. ثبّت أحدث إصدار، ثم استخدم التطبيق كالمعتاد. ما حفظته على هذا الهاتف لن يضيع.",
+  "updateRequiredRetry": "حاول مرة أخرى"
 }

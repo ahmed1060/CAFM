@@ -1,3 +1,4 @@
+import 'package:tameer_client/core/utils/time_date_helpers.dart';
 import 'package:auto_route/annotations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -283,7 +284,7 @@ class RecentCompletionCard extends StatelessWidget {
               (order) => CompletionItem(
                 title: order.assetName ?? '',
                 code: order.woNumber ?? '',
-                date: order.completedDate ?? '',
+                date: TimeDateHelper.cardDate(order.completedDate, AppLocalizations.of(context)!.localeName),
               ),
             ),
           ],

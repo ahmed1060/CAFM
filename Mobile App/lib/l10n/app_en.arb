@@ -568,5 +568,8 @@
   },
   "technicianAvailable": "Available",
   "technicianOffDuty": "Off duty",
-  "noAssetsInCategory": "No assets in this category"
+  "noAssetsInCategory": "No assets in this category",
+  "updateRequiredTitle": "Please update the app",
+  "updateRequiredBody": "This version no longer works with the system. Install the latest version and carry on as usual. Work saved on this phone is kept.",
+  "updateRequiredRetry": "Try again"
 }

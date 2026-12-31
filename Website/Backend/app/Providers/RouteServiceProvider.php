@@ -58,7 +58,7 @@ class RouteServiceProvider extends ServiceProvider
         });
 
         $this->routes(function () {
-            Route::middleware(['api', 'locale'])
+            Route::middleware(['api', 'locale', 'app.version'])
                 ->prefix('api')
                 ->group(base_path('routes/api.php'));
 

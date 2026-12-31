@@ -109,6 +109,7 @@ One work order per asset, with its own copy of the checklist tasks ── the pl
 | [CC-49](#cc-49) | Only the super admin deletes a corrective request, with a reason | 31 Dec 2026 | 🟢 |
 | [CC-50](#cc-50) | One person can have more than their role | 31 Dec 2026 | 🟡 |
 | [CC-51](#cc-51) | An import is for one site, chosen first | 31 Dec 2026 | 🟡 |
+| [CC-52](#cc-52) | The app says its version, and an old one can be asked to update | 31 Dec 2026 | 🟡 |
 
 ---
 
@@ -1188,3 +1189,27 @@ PPM work orders are not part of this.
 **Going back.** Revert the commit. Files made since then keep an extra sheet at the end, which the old import ignores.
 
 **Where.** `App\Support\TemplateSite` (the last sheet's name, `Site <id>`), `HandlesSiteScoping::siteIdForImport`, `QueuedImportService`; the web `useImportSite` and `ImportSiteField.tsx`. Tests: `OneSiteImportTest`, `ImportForOneSite.test.tsx`.
+
+<a id="cc-52"></a>
+## CC-52 · The app says its version, and an old one can be asked to update
+
+**Changed** 31 Dec 2026 (A7 in `docs/WORK-SPLIT.md`; steps C and E of `docs/v2/API-STANDARDS.md`, decision D22). 🟡
+
+**Before.** The server could not tell an old app from a new one. A failed QR scan was answered as a success with a message in it, and its dates came in English words.
+
+**Now.**
+
+- **The app sends its version** with every call (`X-App-Version`).
+- **The server can name the oldest app it accepts**: `LOWEST_APP_VERSION` in its `.env`. An older app, or one that sends no version, gets one screen, "Please update the app", in Arabic or English, with "Try again". Work saved on the phone while offline stays and is sent by the new version.
+- **It is empty for now, so every app is accepted** and nobody sees that screen.
+- **A new app gets the standard replies**: values under `data`, times with their zone, and a failed scan answered as a real error with its reason in the user's language. The screens write dates and an asset's type and status in that language too.
+
+**What stays.** Apps already installed get exactly the replies they always got.
+
+**Data.** Nothing changes.
+
+**Going back.** Revert the commit. To stop asking for an update at once, empty `LOWEST_APP_VERSION`.
+
+**Left.** Step F: when everyone has a new app, set the lowest version, then remove the old fields.
+
+**Where.** `App\Support\MobileClient`, `App\Support\ApiTime`, `EnsureAppVersion`, `AssetController::scanQr`; in the app `app_update.dart`, `api_reply.dart`, `update_required_page.dart`. Tests: `AppVersionTest`, `app_update_test.dart`.

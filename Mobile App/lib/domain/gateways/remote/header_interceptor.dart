@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:tameer_client/features/app/bloc/app_bloc.dart';
 
 import '../../../core/di/injection_container.dart';
+import '../../../core/services/app_update.dart';
 import '../local/local_gateway.dart';
 import '../local/technician_offline_store.dart';
 
@@ -33,6 +34,7 @@ class HeaderInterceptor extends Interceptor {
         AUTH_HEADER: BEARER + token,
       "Accept": "application/json",
       clientHeader: clientMobile,
+      if (AppUpdate.version.isNotEmpty) AppUpdate.versionHeader: AppUpdate.version,
       "X-FCM-Token": localGateway.getFCMToken(),
       "Accept-Language": getIt<AppBloc>().state.locale.languageCode,
     };
@@ -44,6 +46,13 @@ class HeaderInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
+    // Too old for the server: nothing works until the app is updated. The session and the
+    // changes made offline stay for the new version.
+    if (AppUpdate.isRefusal(err.response)) {
+      AppUpdate.required.value = true;
+      return handler.next(err);
+    }
+
     // The role's mobile.access switch was turned off while signed in: end the session here
     // like a 401, keeping changes made offline. The screen shows the server's message.
     final body = err.response?.data;

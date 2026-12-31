@@ -17,12 +17,14 @@ import 'package:tameer_client/domain/gateways/local/local_gateway.dart';
 import 'package:tameer_client/domain/gateways/local/technician_offline_constants.dart';
 import 'core/di/injection_container.dart';
 import 'core/routes/app_router.dart';
+import 'core/services/app_update.dart';
 import 'core/services/firebase/app_notification.dart';
 import 'core/services/network_debug_status.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/app_constants.dart';
 import 'core/utils/responsive.dart';
 import 'features/app/bloc/app_bloc.dart';
+import 'features/app/update_required_page.dart';
 import 'features/auth/bloc/auth_bloc.dart';
 import 'firebase_options.dart';
 import 'l10n/app_localizations.dart';
@@ -56,6 +58,7 @@ void main() async {
   await configureDependencies();
   // P1-14: the sign-in tokens live in secure storage; load them before any request.
   await getIt<LocalGateway>().loadSecureValues();
+  await AppUpdate.loadVersion();
   if (AppConstants.isInternalBuild && Platform.isAndroid) {
     // Remove request dumps saved by older internal builds.
     await getIt<SharedPreferences>().remove('api_responses');
@@ -133,7 +136,12 @@ class MyApp extends StatelessWidget {
                     .toList(),
                 supportedLocales: AppLocalizations.supportedLocales,
                 builder: (context, child) {
-                  final app = ResponsiveLayout.appBuilder(context, child);
+                  final app = ValueListenableBuilder<bool>(
+                    valueListenable: AppUpdate.required,
+                    builder: (context, required, _) => required
+                        ? const UpdateRequiredPage()
+                        : ResponsiveLayout.appBuilder(context, child),
+                  );
                   if (!(AppConstants.isInternalBuild && Platform.isAndroid)) return app;
                   return Stack(
                     fit: StackFit.expand,

@@ -1,3 +1,4 @@
+import 'package:tameer_client/core/utils/api_reply.dart';
 import 'package:tameer_client/domain/entities/orders/order.dart';
 
 /// A technician who can take a corrective request (CC-35): the server lists the active ones of
@@ -32,7 +33,7 @@ class AssignableTechniciansResponse {
   const AssignableTechniciansResponse({this.technicians = const []});
 
   factory AssignableTechniciansResponse.fromJson(Map<String, dynamic> json) {
-    final rows = json['technicians'];
+    final rows = valuesOf(json)['technicians'];
     return AssignableTechniciansResponse(
       technicians: [
         if (rows is List)
