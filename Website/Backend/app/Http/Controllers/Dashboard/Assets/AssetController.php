@@ -6,7 +6,6 @@ use App\Enums\AssetStatusEnum;
 use App\Enums\ExportBatchType;
 use App\Enums\ImportBatchType;
 use App\Enums\PermissionEnum;
-use App\Enums\WorkOrderTypeEnum;
 use App\Exports\AssetDataExport;
 use App\Exports\AssetTemplateExport;
 use App\Http\Controllers\Controller;
@@ -20,6 +19,7 @@ use App\Models\Asset;
 use App\Models\AssetCategory;
 use App\Models\Site;
 use App\Models\WorkOrder;
+use App\Services\AssetMaintenanceState;
 use App\Services\AssetMediaService;
 use App\Services\AssetService;
 use App\Services\MediaService;
@@ -227,6 +227,8 @@ class AssetController extends Controller implements WritesListExport
 
         $this->setSiteIdForCreate($data);
 
+        app(AssetMaintenanceState::class)->guardManualFields($data);
+
         // P1-25 (BE-04): the asset and its photos are saved together; a bad photo leaves no asset behind.
         $asset = DB::transaction(function () use ($data, $mediaItems) {
             $asset = $this->assetService->create($data);
@@ -380,6 +382,8 @@ class AssetController extends Controller implements WritesListExport
         $this->authorizeDestinationSite($data);
 
         $this->resolveAssetCategoryIdFromRequest($data);
+
+        app(AssetMaintenanceState::class)->guardManualFields($data, $asset);
 
         $asset = $this->assetService->update($asset, $data);
 
@@ -631,22 +635,10 @@ class AssetController extends Controller implements WritesListExport
             ];
 
             // --- Maintenance schedule section ---
-            $lastPpmWo = WorkOrder::query()
-                ->where('asset_id', $asset->id)
-                ->where('work_order_type', WorkOrderTypeEnum::PPM)
-                ->whereNotNull('completed_at')
-                ->with('ppmPlan:id,name')
-                ->latest('completed_at')
-                ->first();
-
-            // Only return upcoming (future) PPM; if none scheduled ahead, next_maintenance stays null.
-            $nextPpmWo = WorkOrder::query()
-                ->where('asset_id', $asset->id)
-                ->openPpmWorkOrders()
-                ->with('ppmPlan:id,name')
-                ->where('ppm_due_date', '>=', now()->toDateString())
-                ->oldest('ppm_due_date')
-                ->first();
+            // The same rule as the asset's stored dates: an overdue open PPM shows as the next one.
+            $maintenanceState = app(AssetMaintenanceState::class);
+            $lastPpmWo = $maintenanceState->lastCompletedPpm($asset);
+            $nextPpmWo = $maintenanceState->nextOpenPpm($asset);
 
             // Prefer work-order derived dates; fall back to the asset's static columns.
             $lastDate = $lastPpmWo?->completed_at ?? $asset->last_maintenance_date;

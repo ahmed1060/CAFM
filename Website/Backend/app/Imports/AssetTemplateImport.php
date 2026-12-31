@@ -7,6 +7,7 @@ use App\Enums\ServiceClassEnum;
 use App\Imports\Concerns\ImportsRowRange;
 use App\Imports\Concerns\ReadsImportSpreadsheet;
 use App\Models\Asset;
+use App\Services\AssetMaintenanceState;
 use App\Services\AssetService;
 use App\Support\ActiveExists;
 use Illuminate\Support\Facades\Validator;
@@ -74,7 +75,7 @@ class AssetTemplateImport
                 $data['site_id'] = $options['site_id'];
             }
 
-            $validator = Validator::make($data, $this->validationRules());
+            $validator = Validator::make($data, $this->validationRules(), ['status.in' => "Under Maintenance is set by the asset's work orders, not by hand."]);
             if ($validator->fails()) {
                 $errors[] = [
                     'row' => $row,
@@ -300,7 +301,7 @@ class AssetTemplateImport
             'warranty_expiry' => ['nullable', 'date'],
             'last_maintenance_date' => ['nullable', 'date'],
             'next_maintenance_date' => ['nullable', 'date'],
-            'status' => ['nullable', 'integer', Rule::in(AssetStatusEnum::all())],
+            'status' => ['nullable', 'integer', Rule::in(AssetMaintenanceState::MANUAL_STATUSES)],
             'service_class' => ['nullable', 'integer', Rule::in(ServiceClassEnum::all())],
         ];
     }

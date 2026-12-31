@@ -18,6 +18,8 @@ import BaseSelect from "@/core/components/ui/form/BaseSelect";
 import { usePermissions } from "@/core/hooks/usePermissions";
 import { useEnumOptions } from "@/core/hooks/useEnumLabels";
 
+const UNDER_MAINTENANCE = 2; // AssetStatusEnum::UNDER_MAINTENANCE
+
 export default function StepOne({ isEdit = false }: { isEdit?: boolean }) {
   const { t, i18n } = useTranslation("assets");
   const assetStatuses = useEnumOptions(assetStatusOptions);
@@ -174,7 +176,11 @@ export default function StepOne({ isEdit = false }: { isEdit?: boolean }) {
             error={errors.status?.message}>
             <BaseSelect
               loading={isFetchingCategories}
-              options={assetStatuses}
+              // CC-53: "Under Maintenance" comes from the asset's work orders, so it is offered
+              // only to show an asset that already has it.
+              options={assetStatuses.filter(
+                (opt) => opt.value !== UNDER_MAINTENANCE || Number(field.value) === UNDER_MAINTENANCE,
+              )}
               placeholder={t("modals.form.status_placeholder")}
               w="full"
               value={field.value ? [field.value] : []}
