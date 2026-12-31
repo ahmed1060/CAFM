@@ -1,3 +1,4 @@
+import 'package:tameer_client/core/utils/api_reply.dart';
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -15,7 +16,7 @@ class NotificationCountResponse {
   NotificationCountResponse(this.message,this.success,this.count);
 
   factory NotificationCountResponse.fromJson(Map<String, dynamic> json) =>
-      _$NotificationCountResponseFromJson(json);
+      _$NotificationCountResponseFromJson(valuesOf(json));
 
   Map<String, dynamic> toJson() => _$NotificationCountResponseToJson(this);
 

@@ -95,29 +95,39 @@ class InternalAppUpdater {
   ) async {
     if (!AppConstants.isInternalBuild || !Platform.isAndroid || _started) return;
 
-    final manifestUrl = Uri.tryParse(_updateManifestUrl);
-    if (manifestUrl == null || !_isCompanyUpdateUrl(manifestUrl)) return;
+    if (_manifestUrl == null) return;
     _started = true;
+
+    final manifest = await available();
+    final context = navigatorKey.currentContext;
+    if (manifest == null || context == null || !context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => InternalUpdateDialog(manifest: manifest),
+    );
+  }
+
+  /// The update waiting for this phone, or null: up to date, another kind of build, or no answer.
+  static Future<InternalUpdateManifest?> available() async {
+    final manifestUrl = _manifestUrl;
+    if (!AppConstants.isInternalBuild || !Platform.isAndroid || manifestUrl == null) return null;
 
     try {
       final installed = await PackageInfo.fromPlatform().timeout(
         _updateTimeout,
       );
       final manifest = await _fetchManifest(manifestUrl);
-      if (manifest == null || !manifest.isNewerThan(installed.buildNumber)) {
-        return;
-      }
-
-      final context = navigatorKey.currentContext;
-      if (context == null || !context.mounted) return;
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => _InternalUpdateDialog(manifest: manifest),
-      );
+      return manifest != null && manifest.isNewerThan(installed.buildNumber) ? manifest : null;
     } catch (_) {
       // Leave the installed app usable if the update service is unavailable.
+      return null;
     }
+  }
+
+  static Uri? get _manifestUrl {
+    final url = Uri.tryParse(_updateManifestUrl);
+    return url != null && _isCompanyUpdateUrl(url) ? url : null;
   }
 
   static Future<InternalUpdateManifest?> _fetchManifest(Uri manifestUrl) async {
@@ -157,16 +167,16 @@ class InternalAppUpdater {
   }
 }
 
-class _InternalUpdateDialog extends StatefulWidget {
-  const _InternalUpdateDialog({required this.manifest});
+class InternalUpdateDialog extends StatefulWidget {
+  const InternalUpdateDialog({super.key, required this.manifest});
 
   final InternalUpdateManifest manifest;
 
   @override
-  State<_InternalUpdateDialog> createState() => _InternalUpdateDialogState();
+  State<InternalUpdateDialog> createState() => _InternalUpdateDialogState();
 }
 
-class _InternalUpdateDialogState extends State<_InternalUpdateDialog> {
+class _InternalUpdateDialogState extends State<InternalUpdateDialog> {
   static const _installer = MethodChannel('com.tameer.client/internal_update');
   bool _installing = false;
   bool _permissionRequired = false;

@@ -1576,4 +1576,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noAssetsInCategory => 'لا توجد أصول في هذه الفئة';
+
+  @override
+  String get updateRequiredTitle => 'يرجى تحديث التطبيق';
+
+  @override
+  String get updateRequiredBody =>
+      'هذا الإصدار لم يعد يعمل مع النظام. ثبّت أحدث إصدار، ثم استخدم التطبيق كالمعتاد. ما حفظته على هذا الهاتف لن يضيع.';
+
+  @override
+  String get updateRequiredRetry => 'حاول مرة أخرى';
 }

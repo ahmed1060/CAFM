@@ -1,3 +1,4 @@
+import 'package:tameer_client/core/utils/api_reply.dart';
 import 'package:injectable/injectable.dart' hide Order;
 import 'package:json_annotation/json_annotation.dart';
 
@@ -28,7 +29,7 @@ class ScanQrcodeResponse {
   });
 
   factory ScanQrcodeResponse.fromJson(Map<String, dynamic> json) =>
-      _$ScanQrcodeResponseFromJson(json);
+      _$ScanQrcodeResponseFromJson(valuesOf(json));
 
   Map<String, dynamic> toJson() => _$ScanQrcodeResponseToJson(this);
 }

@@ -1,3 +1,4 @@
+import 'package:tameer_client/core/utils/api_reply.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 part 'manager_report_response.g.dart';
@@ -34,7 +35,7 @@ class ManagerReportResponse {
   });
 
   factory ManagerReportResponse.fromJson(Map<String, dynamic> json) =>
-      _$ManagerReportResponseFromJson(json);
+      _$ManagerReportResponseFromJson(valuesOf(json));
 
   Map<String, dynamic> toJson() => _$ManagerReportResponseToJson(this);
 }

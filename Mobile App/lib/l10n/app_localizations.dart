@@ -3184,6 +3184,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No assets in this category'**
   String get noAssetsInCategory;
+
+  /// No description provided for @updateRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please update the app'**
+  String get updateRequiredTitle;
+
+  /// No description provided for @updateRequiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This version no longer works with the system. Install the latest version and carry on as usual. Work saved on this phone is kept.'**
+  String get updateRequiredBody;
+
+  /// No description provided for @updateRequiredRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get updateRequiredRetry;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

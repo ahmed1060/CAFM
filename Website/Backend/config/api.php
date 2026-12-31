@@ -14,6 +14,9 @@ return [
         'guest_per_minute' => (int) env('API_RATE_LIMIT_GUEST_PER_MINUTE', 60),
     ],
 
+    // The oldest mobile app we accept, such as 1.2.9 (docs/v2/API-STANDARDS.md). Empty: any version.
+    'lowest_app_version' => (string) env('LOWEST_APP_VERSION', ''),
+
     // Comma-separated IPs with no API rate limit, for load tests only. Leave empty in production.
     'load_test_ips' => (string) env('LOAD_TEST_IPS', ''),
 

@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'app' => [
+        'update_required' => 'This version of the app no longer works. Please update it and try again.',
+    ],
     'import' => [
         'made_for_site' => 'This file was made for ":file_site", not ":site". Choose ":file_site" to import it, or download the template of ":site" and fill that one.',
         'made_for_another_site' => 'This file was made for another site. Download the template of ":site" and fill that one.',
