@@ -218,6 +218,7 @@ return [
         'wo_number' => 'رقم أمر العمل',
         'work_order_type' => 'نوع أمر العمل',
         'maintenance_category' => 'فئة الصيانة',
+        'deletion_reason' => 'سبب الحذف',
         'on_hold_reason' => 'سبب التعليق',
         'target_response_at' => 'الاستجابة قبل',
         'target_resolution_at' => 'الحل قبل',

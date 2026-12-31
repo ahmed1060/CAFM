@@ -46,6 +46,21 @@ export function useChangeRequestDepartment() {
   });
 }
 
+// delete a trial or duplicate request (A9)
+export function useDeleteRequest(id: number | string) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  return useMutation({
+    mutationFn: (reason: string) => requestsApi.deleteRequest(id, reason),
+    onSuccess: () => {
+      navigate("/corrective-requests", { replace: true });
+      queryClient.invalidateQueries({ queryKey: ["corrective-requests"] });
+      // The page that is closing must not ask for a request that is gone.
+      queryClient.invalidateQueries({ queryKey: ["corrective-request"], refetchType: "none" });
+    },
+  });
+}
+
 // create work order (corrective request)
 export function useCreateWorkOrder() {
   const queryClient = useQueryClient();

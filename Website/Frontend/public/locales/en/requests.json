@@ -41,6 +41,15 @@
       "wo_number": "Wo Number",
       "on_hold": "On Hold"
     },
+    "delete": {
+      "button": "Delete",
+      "title": "Delete request {{number}}",
+      "description": "For trial and duplicate requests only. It leaves the lists and the reports. Real work is closed, not deleted.",
+      "reason": "Reason",
+      "placeholder": "For example: a duplicate of another request",
+      "cancel": "Cancel",
+      "confirm": "Delete request"
+    },
     "on_hold_dialog": {
       "title": "Put Work Order on Hold",
       "description": "This action will temporarily pause the work order until the issue is resolved.",

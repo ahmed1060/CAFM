@@ -38,6 +38,10 @@ return [
         'max_assets_reached' => 'This company has reached its maximum number of assets (:max). Current count: :current.',
         'max_users_reached' => 'This company has reached its maximum number of users (:max).',
     ],
+    'corrective' => [
+        'deleted' => 'Request deleted. It is kept in the activity log.',
+        'parts_still_out' => 'Spare parts issued on this request have not been returned, so it can\'t be deleted. Close it instead.',
+    ],
     'incident' => [
         'building_not_at_site' => 'The building must be at the incident\'s site.',
         'floor_not_in_building' => 'The floor must be in the chosen building.',
