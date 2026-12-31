@@ -72,6 +72,21 @@ class User {
   /// Whether the server gave this user [permission]. A user saved before permissions were
   /// kept counts as having it, so an app update never hides a tab until the next sign-in.
   bool can(String permission) => permissions?.contains(permission) ?? true;
+
+  /// This user with the role and the permissions that [current] holds.
+  User withRightsOf(User current) => User(
+    id: id,
+    firstName: firstName,
+    lastName: lastName,
+    fullName: fullName,
+    email: email,
+    phone: phone,
+    roleId: current.roleId,
+    currentSite: currentSite,
+    currentSiteId: currentSiteId,
+    statusId: statusId,
+    permissions: current.permissions,
+  );
 }
 
 @JsonSerializable()

@@ -58,45 +58,11 @@ class _Tab {
 }
 
 @RoutePage()
-class MainPage extends StatelessWidget {
+class MainPage extends StatefulWidget {
   const MainPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final user = context.read<AuthBloc>().user;
-    final tabs = _tabsFor(user);
-    final l10n = AppLocalizations.of(context)!;
-    return AutoTabsScaffold(
-      backgroundColor: AppColors.backgroundHome,
-      routes: [for (final tab in tabs) tab.route],
-      bottomNavigationBuilder: (_, tabsRouter) {
-        return BottomNavigationBar(
-          currentIndex: tabsRouter.activeIndex,
-          onTap: (index) {
-            tabsRouter.setActiveIndex(index);
-          },
-          selectedItemColor: Theme.of(context).colorScheme.primary,
-          unselectedItemColor: Theme.of(context).colorScheme.onSurfaceVariant,
-          showUnselectedLabels: true,
-          backgroundColor: AppColors.white,
-          unselectedLabelStyle: AppTypography.meta(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-          selectedLabelStyle: AppTypography.meta(
-            color: Theme.of(context).colorScheme.primary,
-          ).copyWith(fontWeight: FontWeight.w500),
-          type: BottomNavigationBarType.fixed,
-          items: [
-            for (final tab in tabs)
-              BottomNavigationBarItem(
-                icon: Icon(tab.icon),
-                label: tab.label(l10n),
-              ),
-          ],
-        );
-      },
-    );
-  }
+  State<MainPage> createState() => _MainPageState();
 
   /// The tabs for [user]: the layout of their role, keeping only the tabs whose data their
   /// permissions allow. Owner decision (Dec 22): any role that may sign in to the app gets
@@ -246,4 +212,68 @@ class MainPage extends StatelessWidget {
   static String _analytics(AppLocalizations l) => l.nav_analytics;
   static String _assets(AppLocalizations l) => l.nav_assets;
   static String _reports(AppLocalizations l) => l.nav_reports;
+}
+
+class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refreshRights();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshRights();
+  }
+
+  /// The tabs follow the permissions, so they are asked for each time the app is opened.
+  Future<void> _refreshRights() async {
+    if (await context.read<AuthBloc>().refreshRights() && mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = context.read<AuthBloc>().user;
+    final tabs = MainPage._tabsFor(user);
+    final l10n = AppLocalizations.of(context)!;
+    return AutoTabsScaffold(
+      backgroundColor: AppColors.backgroundHome,
+      routes: [for (final tab in tabs) tab.route],
+      bottomNavigationBuilder: (_, tabsRouter) {
+        return BottomNavigationBar(
+          currentIndex: tabsRouter.activeIndex,
+          onTap: (index) {
+            tabsRouter.setActiveIndex(index);
+          },
+          selectedItemColor: Theme.of(context).colorScheme.primary,
+          unselectedItemColor: Theme.of(context).colorScheme.onSurfaceVariant,
+          showUnselectedLabels: true,
+          backgroundColor: AppColors.white,
+          unselectedLabelStyle: AppTypography.meta(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          selectedLabelStyle: AppTypography.meta(
+            color: Theme.of(context).colorScheme.primary,
+          ).copyWith(fontWeight: FontWeight.w500),
+          type: BottomNavigationBarType.fixed,
+          items: [
+            for (final tab in tabs)
+              BottomNavigationBarItem(
+                icon: Icon(tab.icon),
+                label: tab.label(l10n),
+              ),
+          ],
+        );
+      },
+    );
+  }
 }

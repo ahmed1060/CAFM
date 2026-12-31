@@ -5,6 +5,7 @@ import 'package:bloc/bloc.dart';
 import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:injectable/injectable.dart';
 import 'package:tameer_client/core/services/firebase/app_notification.dart';
@@ -191,6 +192,35 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   bool isLoggedIn() {
     user = _authRepository.getUser();
     return _authRepository.getToken().isNotEmpty;
+  }
+
+  /// Takes the role and the permissions the server gives this user now, so a change on the Roles
+  /// or the Users screen reaches the app without a new sign-in. True when they changed; offline
+  /// or on any error the saved ones stay.
+  Future<bool> refreshRights() async {
+    final saved = user;
+    final session = _authRepository.getToken();
+    if (saved == null || session.isEmpty) return false;
+    try {
+      final current = (await _authRepository.getMyProfile()).data;
+      final permissions = current?.permissions;
+      if (current == null ||
+          permissions == null ||
+          current.id != saved.id ||
+          session != _authRepository.getToken()) {
+        return false;
+      }
+      if (current.roleId == saved.roleId &&
+          setEquals(permissions.toSet(), saved.permissions?.toSet())) {
+        return false;
+      }
+      final updated = saved.withRightsOf(current);
+      await _authRepository.storeUser(updated);
+      user = updated;
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<Position> getLocation() async {
