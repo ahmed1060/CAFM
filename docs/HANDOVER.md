@@ -140,7 +140,7 @@ Then: point PR 182 at `facility-industrial`, take it out of draft, CI green, mer
 - Codex cloud can't reach the development server and has no Flutter. CI runs the app's checks; Arafa does the checks on the server and the phone.
 - **The repository is public until A4.** Nothing about a client, no address, password or key, and no details of an open security point, in files or in pull requests.
 
-**Next free numbers:** concept CC-47 (`docs/CONCEPT-CHANGES.md`) and IC-24 (`docs/v7/CONCEPT-CHANGES.md`), decision P19, database row 34 (`docs/v7/DATABASE.md`).
+**Next free numbers:** concept CC-47 (`docs/CONCEPT-CHANGES.md`) and IC-24 (`docs/v7/CONCEPT-CHANGES.md`), decision P21, database row 34 (`docs/v7/DATABASE.md`).
 
 ## 9. Small things that are easy to forget
 
@@ -155,7 +155,7 @@ Then: point PR 182 at `facility-industrial`, take it out of draft, CI green, mer
 | What | Who |
 |---|---|
 | The plant's answers, for M8 | The client. Asked, no reply yet. They no longer stop M8: marked test data stands in (P17) |
-| A step on the live system in the first week of January | Moez has the details and gives them to Arafa outside the repository |
+| The step on the live system that was planned for January | Not done on its own: it goes out with the upgrade (P20) |
 | The repository made private, then the full description of PR 143 | Arafa (A4), then Claude |
 
 ## 11. When Moez is back

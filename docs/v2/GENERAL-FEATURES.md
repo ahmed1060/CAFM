@@ -24,7 +24,7 @@
 | 16 | App: refusals while offline, clearer messages, the last English texts | PR 144, 165 | 11 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
 | 17 | The reason for a refusal in Arabic | PR 166 | 0 | Yes | Yes, 28 Dec. In `facility-version`, not on the development server yet |
 | 18 | One list of spare parts on a work order: requested, approved, issued, used | S3, IC-7 | — | Yes: it isn't tied to a machine | Yes, 28 Dec. In `facility-version`, not on the development server yet |
-| 19 | Parts catalog, stock, warehouse and the store keeper | 23 Dec, PR 137–139 | 63 | Later: made for a machine's parts | Yes, 28 Dec |
+| 19 | Parts catalog, stock, warehouse and the store keeper | 23 Dec, PR 137–139 | 63 | No: made for a machine's parts | **Stays in Industrial only** (P19, 31 Dec) |
 
 Pull requests that share a row are added up, so a file in two of them counts twice. 14 and 18 were not made as one pull request, so they were not measured.
 
